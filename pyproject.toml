@@ -23,6 +23,7 @@ dev = [
     "pytest-asyncio",
     "playwright",
     "ruff",
+    "pyarrow>=26.0.1",
 ]
 
 [project.scripts]

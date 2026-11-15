@@ -2,6 +2,7 @@
 
 Until a step is built its commands print "not built yet (step N)" and exit with a non-zero code.
 """
+
 import argparse
 import sys
 from dataclasses import replace
@@ -37,8 +38,11 @@ def _start(args: argparse.Namespace) -> int:
     from rca import launcher
 
     settings = get_settings()
-    settings = replace(settings, data_dir=Path(args.data_dir) if args.data_dir else settings.data_dir,
-                       demo_mode=args.demo_mode or settings.demo_mode)
+    settings = replace(
+        settings,
+        data_dir=Path(args.data_dir) if args.data_dir else settings.data_dir,
+        demo_mode=args.demo_mode or settings.demo_mode,
+    )
     return launcher.start(settings)
 
 
@@ -63,6 +67,26 @@ def _spec_check(args: argparse.Namespace) -> int:
     from rca import spec_check
 
     return spec_check.run(Path(args.spec_dir) if args.spec_dir else None)
+
+
+def _build_catalog(args: argparse.Namespace) -> int:
+    from rca.core.spec import SpecError, load_spec
+    from rca.shop.catalog import build_catalog
+
+    try:
+        spec = load_spec()
+    except SpecError as err:
+        print(f"build-catalog failed: {err}", file=sys.stderr)
+        return 1
+    out = Path(args.out) if args.out else get_settings().data_dir / "catalog.db"
+    meta = build_catalog(spec, out)
+    print(f"wrote {out}: {meta['products']} products, {meta['queries']} queries, {meta['candidates']} candidates")
+    if meta["seed_file_used"] == "yes":
+        products, queries = float(meta["seed_share_products"]), float(meta["seed_share_queries"])
+        print(f"seeded share from public data: products {products:.1%}, queries {queries:.1%}")
+    else:
+        print("seeded share 0%: spec/seed/seed.json is missing, so everything is generated (note it in docs/deviations.md)")
+    return 0
 
 
 def _gen_edge_stubs(args: argparse.Namespace) -> int:
@@ -90,11 +114,18 @@ def build_parser() -> argparse.ArgumentParser:
     parsers["start"].add_argument("--demo-mode", action="store_true", help="investigations wait for the presenter to press Start")
     for name in ("setup-model", "preflight"):
         parsers[name].add_argument("--models-dir", default="models", help="where the embedding model lives (default ./models)")
+    parsers["build-catalog"].add_argument("--out", help="where to write the catalog (default <data dir>/catalog.db)")
     parsers["spec-check"].add_argument("--spec-dir", help="the specification folder (default ./spec, or RCA_SPEC_DIR)")
     parsers["gen-edge-stubs"].add_argument("--tests-dir", default="tests", help="the tests folder (default ./tests)")
 
-    handlers = {"start": _start, "setup-model": _setup_model, "preflight": _preflight, "gen-edge-stubs": _gen_edge_stubs,
-                "spec-check": _spec_check}
+    handlers = {
+        "start": _start,
+        "setup-model": _setup_model,
+        "preflight": _preflight,
+        "gen-edge-stubs": _gen_edge_stubs,
+        "spec-check": _spec_check,
+        "build-catalog": _build_catalog,
+    }
     for name, step, _ in COMMANDS:
         parsers[name].set_defaults(run=handlers.get(name) or _not_built(name, step))
     return parser

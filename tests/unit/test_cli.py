@@ -8,7 +8,7 @@ PLAN_COMMANDS = {
     "build-corpus", "eval-generate", "eval-run", "eval-review-pack", "eval-judge-pack", "eval-judge-collect", "eval-report",
     "record", "gen-edge-stubs", "test-report",
 }
-BUILT = {"setup-model", "start", "preflight", "gen-edge-stubs", "spec-check"}
+BUILT = {"setup-model", "start", "preflight", "gen-edge-stubs", "spec-check", "build-catalog"}
 
 
 def test_the_command_list_is_exactly_the_plans():

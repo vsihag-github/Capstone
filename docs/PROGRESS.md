@@ -16,7 +16,7 @@ where the build stands. Update it at every milestone, in the same commit as the 
 | Step | What | Status |
 |---|---|---|
 | 0 | Project setup | **done** (see checklist below) |
-| 1 | Shop specification | not started |
+| 1 | Shop specification | **done** (see checklist below) |
 | 2 | The shop | not started |
 | 3 | Shoppers, telemetry, history | not started |
 | 4 | Detector and incidents | not started |
@@ -45,9 +45,19 @@ where the build stands. Update it at every milestone, in the same commit as the 
 - [x] `tests/conftest.py` fixtures, `data/test-results.json` hook, `run_axe`, Playwright opens the hello page
 - [x] Inventory copied to `tests/edge/inventory.toml`; `rca gen-edge-stubs` made 92 + 92 failing stubs; meta coverage test
 
+## Step 1 checklist (plan chapter 11, "Done when")
+
+- [x] All eleven spec files exist and load into typed models (`rca.core.spec`); the plan's "ten" is stale, its own table has eleven
+- [x] `rca spec-check` passes (18 checks) and a table-driven test damages one file at a time to show each check can fail
+- [x] `rca build-catalog` writes `catalog.db`: 10,000 products, 2,000 per category, 5,000 queries (150 / 850 / 4,000), volume shares 50 / 30 / 20
+- [x] A rerun with the same seed gives an identical catalog (a content digest over every row is compared)
+- [x] The traffic-weighted KPI from the segment factors is 9.100%; the latency sampler meets the quantile targets
+- [x] The thirteen scripted incidents are written; each names a valid cause, slice, decoy, knobs inside their ranges and a full scenario card
+- [x] About a fifth of the catalog is real: 17.8% of products and 19.2% of queries from ESCI and WANDS (`spec/seed/seed.json`, with `NOTICE.md`)
+
 ## Test commands
 
-- `uv run pytest -m "not owed"`: everything built (102 tests at the end of step 0; all green).
+- `uv run pytest -m "not owed"`: everything built (198 tests at the end of step 1; all green, about 35 seconds).
 - `uv run pytest`: also the 184 edge-case stubs that fail on purpose (they shrink as step 12 and the earlier steps implement them).
 - `uv run ruff check src tests`: must be clean.
 
