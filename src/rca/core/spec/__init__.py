@@ -18,7 +18,7 @@ from rca.core.spec.causes import ActionsSpec, CausesSpec, ToolsSpec
 from rca.core.spec.documents import ArtifactsSpec, DocumentsSpec
 from rca.core.spec.incidents import ChangesSpec, ChecklistSpec, GeneratorSpec
 from rca.core.spec.ranker import RankerSpec
-from rca.core.spec.shop import ShopSpec
+from rca.core.spec.shop import Behaviour, ShopSpec
 from rca.core.spec.thresholds import Thresholds
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
@@ -58,6 +58,12 @@ class Spec(Frozen):
     documents: DocumentsSpec
     artifacts: ArtifactsSpec
     calibration: CalibrationSpec = CalibrationSpec()
+
+    @property
+    def behaviour(self) -> Behaviour:
+        """How shoppers behave: shop.toml's `[behaviour]` with the sensitivities `rca calibrate` tuned laid over it. The
+        simulators read this, never `shop.behaviour`, so a tuned value cannot be missed."""
+        return self.shop.behaviour.model_copy(update=self.calibration.sensitivities())
 
 
 def default_spec_dir() -> Path:

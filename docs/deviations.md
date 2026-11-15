@@ -149,3 +149,33 @@ Every time the build departs from the plan, add a dated entry with the reason.
 - **An unavailable item is a weaker fault than its share suggests**, because the ranker demotes out-of-stock items and substitutes fill
   the top ten (with 40% of all items out, cart per click fell about 9%). This is realistic and it is what the inventory incident's
   knob has to overcome: M4 sets `unavailable_share` from measured effects, not the starting guess.
+- **Calibration tunes the global sensitivities and each incident's knobs, not a single `p0`.** The plan names `p0_click` and `p0_cart`;
+  those are solved exactly per cell by `build_baseline` (see above), so what is left to tune is the response of shoppers: how strongly
+  worse results, slow answers, price rises and delivery fees change what they do. Four of those live in `[behaviour]` of
+  `spec/shop.toml` as starting values; `spec/calibration.toml` overrides them, and `Spec.behaviour` is the one place that applies the
+  override (the simulators never read `shop.behaviour` directly).
+- **The values changed from their starting guesses:** `relevance_exponent` 1.5 to 4 (a ranking fault saturates, because even a bad
+  ranker returns some relevant items, so about 50% needs a steep response *and* strong knobs); `patience_scale_ms` 600 to 400 (CL-05
+  reaches 50%); `delivery_fee_sensitivity` 1.0 to 1.65 (the plan's anchor: tripling the fee cuts checkout starts by about 25%);
+  `price_elasticity` kept at 1.5; `checkout_start_scale` 1.0564 (the start rate is starts per cart event, which a session with two
+  carts counts twice, so it needed a nudge to read 55%).
+- **A ranking fault also lowers cart per click by about 6%**, because a clicking session that clicks less often has fewer cart
+  chances. The plan's example footprint says "less than 5%"; the executable specification (`ranking.click_share_drop`) says "within
+  8%", and the tests assert that.
+- **`target_basis` is a new field of an incident** (`slice` or `overall`; default `overall`), because the cards disagree on where the
+  target is measured: "about 35% there" (CL-02, CL-04) against "overall" (CL-03, CL-08, CL-09). Decided by the owner.
+- **The inventory knob's range grew from 0.05-0.60 to 0.05-0.90.** The ranker pushes unavailable items down, so substitutes fill the top
+  ten and the effect is modest until most items are gone: in apparel, 0.45 gives 8%, 0.60 gives 17%, 0.84 gives 35%, 0.90 gives 41%.
+  The generator's effect range is 10-40%, so the knob must reach about 0.9. The cause's "reachable" text says 10 to 40% now.
+- **CL-13 gained a `delivery_fee` of 8.** The causes file already says scripted delivery incidents use a threshold of 100-150 *and* a
+  fee of 8-12; raising only the threshold gave a start drop of 3% at the calibrated sensitivity.
+- **CL-09 is not calibrated, on purpose.** See `docs/PROGRESS.md`: its target needs about 99% of two categories unavailable. The test is
+  a strict `xfail`, so the gap stays visible, and `rca calibrate` exits non-zero until it is resolved.
+- **`simulate_range` takes the world and an operator rather than a list of faults.** The plan's signature is
+  `simulate_range(start, end, faults, seed, sink)`; here the faults are injected through the real `Operator` (so a calibrated incident
+  is exactly what a demo causes, including scheduled starts and recoveries) while a fake clock walks forward, and every distinct state
+  becomes a segment (`rca/simulator/timeline.py`). `rca backfill` and the step 11 generators use the same function.
+- **`Operator.scratch(world, folder)`** builds an operator with a truth store of its own for a throwaway world. The truth boundary
+  test allows only a few modules to touch `rca.truth`; this keeps calibration outside that list.
+- **The calibration tests assert against the spec as it is, not against copies of its numbers.** Tests that used to quote a knob value
+  (`popularity_weight == 2.0`) now read it from the spec, so the next calibration cannot break them.

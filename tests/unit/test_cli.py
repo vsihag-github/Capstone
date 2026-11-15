@@ -26,7 +26,18 @@ PLAN_COMMANDS = {
     "test-report",
     "kpi",  # not in step 0's list: step 3's "done when" asks for `rca kpi --monitor all --last 12`
 }
-BUILT = {"setup-model", "start", "preflight", "gen-edge-stubs", "spec-check", "build-catalog", "inject", "kpi", "backfill"}
+BUILT = {
+    "setup-model",
+    "start",
+    "preflight",
+    "gen-edge-stubs",
+    "spec-check",
+    "build-catalog",
+    "inject",
+    "kpi",
+    "backfill",
+    "calibrate",
+}
 
 
 def test_the_command_list_is_exactly_the_plans():

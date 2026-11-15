@@ -89,14 +89,14 @@ supports_claim = "A {artifact_kind} dated {minutes_before_onset} minutes before 
 [cause.inventory]
 mechanism = "A feed failure marks more items unavailable in some categories, so shoppers cannot add what they find"
 home_stages = ["add_to_cart"]
-reachable_kpi_drop = "10 to 50% in the affected categories"
+reachable_kpi_drop = "10 to 40% in the affected categories"
 runbook = "rb-inventory"
 action = "inventory_feed_resync"
 still_active = "The unavailable share in the affected categories is still at least 5 points above its baseline"
 [cause.inventory.knobs.unavailable_share]
 min = 0.05
-max = 0.60
-note = "share of items unavailable in the affected categories; baseline 0.05"
+max = 0.90
+note = "share of items unavailable in the affected categories; baseline 0.05. The ranker pushes unavailable items down, so the effect is modest until most are gone (calibrated: 0.60 gives 17% fewer carts per click in the category, 0.84 gives 35%, 0.90 gives 41%)"
 
 [[cause.inventory.signals]]
 id = "inventory.unavailable_rise"

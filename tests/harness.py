@@ -5,6 +5,7 @@ import asyncio
 from types import SimpleNamespace
 
 import httpx
+import numpy as np
 from fastapi import FastAPI
 
 from rca.core.spec import load_spec
@@ -49,3 +50,10 @@ async def stop_crowd(crowd) -> None:
     crowd.runner.cancel()
     await crowd.sim.stop()
     await crowd.client.aclose()
+
+
+def pooled_z(hits_a, n_a, hits_b, n_b):
+    """How many pooled standard errors apart two proportions (hits out of n) are."""
+    pooled = (hits_a + hits_b) / (n_a + n_b)
+    spread = np.sqrt(pooled * (1 - pooled) * (1 / n_a + 1 / n_b))
+    return abs(hits_a / n_a - hits_b / n_b) / spread

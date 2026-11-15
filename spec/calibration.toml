@@ -1,0 +1,12 @@
+# What `rca calibrate` worked out (plan step 3, section 6). Generated: re-run `rca calibrate`, do not edit by hand.
+# Only tuned numbers live here; the rest stays in the other spec files. Sensitivities override shop.toml's [behaviour].
+
+click_scale = 1.0
+cart_scale = 1.0
+checkout_start_scale = 1.0564
+
+relevance_exponent = 4
+patience_scale_ms = 400
+delivery_fee_sensitivity = 1.65
+
+notes = "solved by rca calibrate; the incidents' knobs are adjusted in spec/incidents/checklist.toml"

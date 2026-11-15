@@ -8,6 +8,7 @@ rca.simulator.faults), writes the truth, registers the data quirks, publishes th
 import json
 import logging
 from datetime import datetime, timedelta
+from pathlib import Path
 
 import numpy as np
 
@@ -38,6 +39,12 @@ class Operator:
         self.world, self.truth = world, truth
         self.clock = world.clock
         self._checklist = {incident.id: incident for incident in world.spec.checklist.incident}
+
+    @classmethod
+    def scratch(cls, world: World, folder: Path) -> "Operator":
+        """An operator with a sealed truth of its own in `folder`, for a throwaway world (calibration, the generators). Only this
+        module reaches the truth store, so tools that need an operator ask for one here."""
+        return cls(world, TruthStore(folder / "truth.db"))
 
     # ------------------------------------------------------------------------------------------------------------------ listing
     def incident(self, label: str) -> Incident:

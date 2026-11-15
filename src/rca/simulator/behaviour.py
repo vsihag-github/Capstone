@@ -149,7 +149,7 @@ def compute_state(
     promo_discount: np.ndarray,
 ) -> StateTables:
     """Rank every query once for this state of the shop. About 0.15 s for 5,000 queries; the backfill does it once per state."""
-    b = spec.shop.behaviour
+    b = spec.behaviour
     weights, count = position_weights(b), len(catalog.query_ids)
     rows, quality = np.zeros((count, TOP), dtype=np.int64), np.zeros(count)
     for index, query_id in enumerate(catalog.query_ids):
@@ -193,7 +193,7 @@ def baseline_world(spec: Spec, catalog: Catalog):
 
 def build_baseline(spec: Spec, catalog: Catalog) -> Baseline:
     """Solve the per-cell chances so the model reproduces `ShopSpec.cell_rates`, plus the normalisers that keep it unbiased."""
-    b, shop, calibration = spec.shop.behaviour, spec.shop, spec.calibration
+    b, shop, calibration = spec.behaviour, spec.shop, spec.calibration
     pmf = search_count_pmf(b)
     state = compute_state(catalog, spec, *baseline_world(spec, catalog))
     rng = np.random.default_rng(shop.latency.check_seed)
@@ -214,7 +214,7 @@ def build_baseline(spec: Spec, catalog: Catalog) -> Baseline:
     click_p = solve_per_search(click_target, pmf)
     search_cart_p = solve_per_search(cart_target, pmf)  # a search that ends in a cart: click then cart
     cart_p = np.minimum(search_cart_p / click_p, 1.0)
-    sensitivity = calibration.delivery_sensitivity if calibration.delivery_sensitivity is not None else b.delivery_fee_sensitivity
+    sensitivity = b.delivery_fee_sensitivity
     return Baseline(
         state=state,
         click_base={c: float(min(p * calibration.click_scale, 1.0)) for c, p in zip(cells, click_p, strict=True)},
@@ -240,7 +240,7 @@ def tracked_items(spec: Spec, catalog: Catalog, baseline: Baseline) -> list[int]
     """The product ids most clicked at baseline (as many as `telemetry.tracked_items`): `item_hour` keeps rows only for these,
     plus one row for every other item. A query's share of searches is its type's share x its category's share x its volume among
     queries of that type and category; a click lands on rank r with the position weight."""
-    shop, weights, state = spec.shop, position_weights(spec.shop.behaviour), baseline.state
+    shop, weights, state = spec.shop, position_weights(spec.behaviour), baseline.state
     share = np.zeros(len(catalog.query_ids))
     for kind in shop.mix.query:
         for category in shop.mix.category:

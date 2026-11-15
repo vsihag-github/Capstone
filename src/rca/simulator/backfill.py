@@ -124,7 +124,7 @@ class Backfill:
     def __init__(self, spec: Spec, catalog: Catalog, baseline: bh.Baseline, tracked: Collection[int], volume_scale: float = 1.0):
         self.spec, self.catalog, self.baseline, self.volume_scale = spec, catalog, baseline, volume_scale
         shop, mix = spec.shop, spec.shop.mix
-        self.behaviour = shop.behaviour
+        self.behaviour = spec.behaviour
         self.query_types, self.categories, self.devices = list(mix.query), list(mix.category), list(mix.device)
         self.cells = shop.cells()
         self.click_base = np.array([baseline.click_base[c] for c in self.cells])

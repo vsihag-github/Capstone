@@ -2,7 +2,10 @@
 
 from fastapi.testclient import TestClient
 
+from rca.core.spec import load_spec
 from rca.shop.app import app
+
+CL01_POPULARITY = next(i for i in load_spec().checklist.incident if i.id == "CL-01").faults[0].knobs["popularity_weight"]
 
 
 def inject(client, label):
@@ -35,7 +38,7 @@ def test_the_incidents_are_listed_previewed_and_unknown_ones_refused(shop):
 def test_inject_then_fix_through_the_admin_api_then_reset(shop):
     assert inject(shop, "CL-01").status_code == 200
     state = shop.app.state.world
-    assert state.ranker_version_of() == "v42" and state.settings_for("home")["popularity_weight"] == 2.0
+    assert state.ranker_version_of() == "v42" and state.settings_for("home")["popularity_weight"] == CL01_POPULARITY
     assert inject(shop, "CL-02").status_code == 409  # one at a time
     response = fix(shop, "/admin/ranker/rollback", {"to_version": "v41", "expected_current": "v42"}, "fix-1")
     assert response.status_code == 200 and state.ranker_version_of() == "v41"

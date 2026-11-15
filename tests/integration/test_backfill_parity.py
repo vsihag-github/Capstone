@@ -13,7 +13,7 @@ from datetime import timedelta
 import numpy as np
 import pytest
 
-from harness import build_crowd, run_for, stop_crowd
+from harness import build_crowd, pooled_z, run_for, stop_crowd
 from rca.core.clock import FakeClock
 from rca.core.spec import load_spec
 from rca.shop.world import World
@@ -69,13 +69,6 @@ def counts(sink, field, dimension=None, value=None):
 def slices(spec):
     """Every (dimension, value) the mix is made of: three query types, five categories, three devices."""
     return [(dimension, value) for dimension, values in spec.shop.mix.dimensions().items() for value in values] + [(None, None)]
-
-
-def pooled_z(live_hits, live_n, back_hits, back_n):
-    """How many pooled standard errors apart two proportions are."""
-    pooled = (live_hits + back_hits) / (live_n + back_n)
-    spread = np.sqrt(pooled * (1 - pooled) * (1 / live_n + 1 / back_n))
-    return abs(live_hits / live_n - back_hits / back_n) / spread
 
 
 def per_session(sink, field):

@@ -7,6 +7,12 @@ import pytest
 from rca.core.spec import load_spec
 from rca.shop.operator import IncidentActive, UnknownIncident
 
+
+def knob(label: str, name: str, fault: int = 0) -> float:
+    """A knob of a scripted incident as the spec has it now (calibration moves these, so tests must not copy them)."""
+    return next(i for i in load_spec().checklist.incident if i.id == label).faults[fault].knobs[name]
+
+
 SPEC = load_spec()
 LABELS = [i.id for i in SPEC.checklist.incident]
 DELAYED = [i.id for i in SPEC.checklist.incident if any(f.start_offset_minutes > 0 for f in i.faults)]
@@ -71,7 +77,7 @@ def test_the_truth_records_the_incident_and_each_injection(world, operator, trut
     assert (
         injection["cause"] == "ranking"
         and injection["knob"] == "ranker_weights"
-        and injection["knobs"]["popularity_weight"] == 2.0
+        and injection["knobs"]["popularity_weight"] == knob("CL-01", "popularity_weight")
     )
     assert world.telemetry.change(injection["change_id"]).type == "ranker_config"
 
@@ -101,10 +107,10 @@ def test_a_fault_with_a_later_start_waits_for_its_time(world, operator, truth, f
 
 def test_a_transient_incident_recovers_by_itself_and_ends(world, operator, truth, fake_clock):
     result = operator.inject("CL-10")
-    assert world.latency_factor("search") == 4.0 and operator.active()
+    assert world.latency_factor("search") == knob("CL-10", "slowdown_factor") and operator.active()
     fake_clock.advance(9 * 60)
     operator.tick()
-    assert world.latency_factor("search") == 4.0
+    assert world.latency_factor("search") == knob("CL-10", "slowdown_factor")
     fake_clock.advance(2 * 60)
     operator.tick()
     assert world.latency_factor("search") == 1.0 and not operator.active()

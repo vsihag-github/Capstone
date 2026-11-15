@@ -54,7 +54,7 @@ def test_a_fault_that_starts_at_once_splits_the_run_at_the_injection(lab):
 def test_a_transient_fault_recovers_by_itself(lab):
     segments = timeline(lab, "CL-10")  # latency x4 for ten minutes
     assert len(segments) == 3
-    assert [s.latency_factor for s in segments] == [1.0, 4.0, 1.0]
+    assert [s.latency_factor for s in segments] == [1.0, lab.checklist["CL-10"].faults[0].knobs["slowdown_factor"], 1.0]
     slow = segments[1]
     assert slow.start == lab.start + timedelta(hours=1)
     assert slow.end - slow.start == timedelta(minutes=10)

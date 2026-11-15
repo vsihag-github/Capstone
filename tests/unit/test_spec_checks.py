@@ -12,6 +12,10 @@ from rca import cli
 from rca.core.spec import SpecError, default_spec_dir, load_spec
 from rca.core.spec.checks import CHECKS, run_checks
 
+CHECKLIST = {i.id: i for i in load_spec().checklist.incident}  # the damage below is found in the file as calibration left it
+CL02_SHARE = CHECKLIST["CL-02"].faults[0].knobs["unavailable_share"]
+CL01_POPULARITY = CHECKLIST["CL-01"].faults[0].knobs["popularity_weight"]
+
 
 @pytest.fixture
 def spec_copy(tmp_path):
@@ -124,10 +128,10 @@ CASES = [
     (
         "knob range",
         "incidents/checklist.toml",
-        'unavailable_share = 0.45 }, slice = { categories = ["apparel"] }',
+        f'unavailable_share = {CL02_SHARE} }}, slice = {{ categories = ["apparel"] }}',
         'unavailable_share = 0.95 }, slice = { categories = ["apparel"] }',
         "incidents",
-        "outside 0.05 to 0.6",
+        "outside 0.05 to 0.9",
     ),
     ("unknown knob", "incidents/checklist.toml", "slowdown_factor = 5.0", "slowdown_speed = 5.0", "incidents", "no knob"),
     (
@@ -149,7 +153,7 @@ CASES = [
     (
         "empty card",
         "incidents/checklist.toml",
-        'root_cause = "A price list push raised electronics prices by 30%"',
+        f'root_cause = "{CHECKLIST["CL-04"].card.root_cause}"',
         'root_cause = ""',
         "incidents",
         "root_cause",
@@ -280,8 +284,9 @@ def test_a_fault_needs_exactly_one_of_cause_and_outside(spec_copy):
     damage(
         spec_copy,
         "incidents/checklist.toml",
-        'faults = [ { cause = "ranking", knobs = { popularity_weight = 2.0',
-        'faults = [ { cause = "ranking", outside = "ios_cart_break", knobs = { popularity_weight = 2.0',
+        f'faults = [ {{ cause = "ranking", knobs = {{ popularity_weight = {CL01_POPULARITY}',
+        'faults = [ { cause = "ranking", outside = "ios_cart_break", knobs = { popularity_weight = '
+        f"{CHECKLIST['CL-01'].faults[0].knobs['popularity_weight']}",
     )
     with pytest.raises(SpecError, match="exactly one of `cause` and `outside`"):
         load_spec(spec_copy)

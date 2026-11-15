@@ -122,6 +122,7 @@ class Incident(Frozen):
     size: Literal["large", "small"]
     change_id: str
     target_kpi_drop: float
+    target_basis: Literal["slice", "overall"] = "overall"  # measured in the faulty slice ("about 35% there") or across the shop
     target_stage_drop: dict[str, float] = {}
     demo_role: str | None = None
     text_trail: Literal["default", "none", "explicit"]

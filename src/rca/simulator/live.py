@@ -40,7 +40,7 @@ class LiveSimulator:
         self.rng = rng or world.rng("shoppers")
         self.rate_scale = rate_scale  # tests run a fraction of the crowd
         self.spec, self.catalog = world.spec, world.catalog
-        self.behaviour = self.spec.shop.behaviour
+        self.behaviour = self.spec.behaviour
         self.timeout_ms = self.spec.shop.latency.timeout_ms
         self.window_seconds = self.spec.shop.time.session_window_minutes * 60
         self.weights = bh.position_weights(self.behaviour)

@@ -18,7 +18,7 @@ COMMANDS = (
     ("spec-check", "1", "validate the shop specification"),
     ("build-catalog", "1 to 3", "build the product catalog and relevance labels"),
     ("backfill", "3", "generate the seven days of history"),
-    ("calibrate", "1 to 3", "calibrate the shop's baseline numbers"),
+    ("calibrate", "3", "calibrate the shop's baseline numbers"),
     ("kpi", "3", "print the last final buckets of the KPI and its stage rates"),
     ("tune-detector", "4", "tune the detector on the history"),
     ("inject", "2", "inject a fault into the running shop"),
@@ -101,6 +101,12 @@ def _inject(args: argparse.Namespace) -> int:
     return inject.run(args.incident, args.list, args.preview, args.reset, args.port)
 
 
+def _calibrate(args: argparse.Namespace) -> int:
+    from rca import calibrate
+
+    return calibrate.main(args.catalog, write=not args.check, resolve=args.resolve)
+
+
 def _backfill(args: argparse.Namespace) -> int:
     from rca import backfill
 
@@ -160,6 +166,9 @@ def build_parser() -> argparse.ArgumentParser:
         "--scale", type=float, default=1.0, help="a fraction of the crowd, for quick tries (default 1)"
     )
     parsers["backfill"].add_argument("--data-dir", help="where the shop's files are (default ./data)")
+    parsers["calibrate"].add_argument("--catalog", help="the catalog to calibrate on (default: catalog.db in the data folder)")
+    parsers["calibrate"].add_argument("--check", action="store_true", help="only check that every target is met; write nothing")
+    parsers["calibrate"].add_argument("--resolve", action="store_true", help="also re-derive the sensitivities (several minutes)")
     parsers["kpi"].add_argument("--monitor", default="all", help="a series (kpi, click_share, ...) or all (default)")
     parsers["kpi"].add_argument("--last", type=int, default=12, help="how many final buckets to print (default 12)")
     parsers["kpi"].add_argument("--data-dir", help="where telemetry.db is (default ./data)")
@@ -175,6 +184,7 @@ def build_parser() -> argparse.ArgumentParser:
         "build-catalog": _build_catalog,
         "inject": _inject,
         "backfill": _backfill,
+        "calibrate": _calibrate,
         "kpi": _kpi,
     }
     for name, step, _ in COMMANDS:

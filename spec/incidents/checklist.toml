@@ -16,7 +16,7 @@ size = "large"
 change_id = "RC-9001"
 target_kpi_drop = 0.50
 text_trail = "default"
-faults = [ { cause = "ranking", knobs = { popularity_weight = 2.0, title_match_weight = 0.3 }, slice = {}, start_offset_minutes = 0, until_fixed = true } ]
+faults = [ { cause = "ranking", knobs = { popularity_weight = 2.9, title_match_weight = 0.3 }, slice = {}, start_offset_minutes = 0, until_fixed = true } ]
 decoys = [ { type = "promotion", minutes_before_onset = 180, text = "Promotion started: 10% off selected toys", close = true } ]
 quirks = []
 [incident.truth]
@@ -24,7 +24,7 @@ causes = ["ranking"]
 outcome = "ranking"
 pass_rule = "top1_is_cause"
 [incident.card]
-root_cause = "Ranker version v42 raised popularity_weight to 2.0 and lowered title_match_weight to 0.3, shop-wide"
+root_cause = "Ranker version v42 raised popularity_weight to 2.9 and lowered title_match_weight to 0.3, shop-wide"
 why_it_happened = "A tuning change meant for head queries was released without a canary; popular but irrelevant items now outrank matches"
 how_it_shows = "Click share falls about 45 to 50% across all segments; add-to-cart per click stays flat; a ranker_config change sits in the log"
 evidence_available = "change_log, config_diff, funnel_compare, replay_queries; an unrelated promotion three hours earlier is a decoy"
@@ -41,8 +41,9 @@ title = "Feed failure leaves apparel items unavailable"
 size = "large"
 change_id = "RC-9002"
 target_kpi_drop = 0.35
+target_basis = "slice"                 # the card says "about 35% there": measured inside the faulty slice
 text_trail = "default"
-faults = [ { cause = "inventory", knobs = { unavailable_share = 0.45 }, slice = { categories = ["apparel"] }, start_offset_minutes = 0, until_fixed = true } ]
+faults = [ { cause = "inventory", knobs = { unavailable_share = 0.84 }, slice = { categories = ["apparel"] }, start_offset_minutes = 0, until_fixed = true } ]
 decoys = [ { type = "ranker_config", minutes_before_onset = 90, text = "Ranker config change: freshness_weight 0.100 to 0.105", set = { freshness_weight = 0.105 }, close = true } ]
 quirks = []
 [incident.truth]
@@ -50,7 +51,7 @@ causes = ["inventory"]
 outcome = "inventory"
 pass_rule = "top1_is_cause"
 [incident.card]
-root_cause = "The inventory feed sync failed and marked 45% of apparel items unavailable (baseline 5%)"
+root_cause = "The inventory feed sync failed and marked 84% of apparel items unavailable (baseline 5%)"
 why_it_happened = "An upstream supplier file arrived malformed; the sync rejected it and left stale stock flags"
 how_it_shows = "Add-to-cart per click falls in apparel (about 35% there); click share flat; the unavailable share jumps within one feed cycle"
 evidence_available = "inventory_stats, change_log (failed feed_sync), funnel_compare, segment_breakdown; a harmless ranker config change 90 minutes earlier is a decoy"
@@ -93,8 +94,9 @@ title = "Price list push raises electronics prices"
 size = "large"
 change_id = "RC-9004"
 target_kpi_drop = 0.35
+target_basis = "slice"                 # the card says "about 35% there": measured inside the faulty slice
 text_trail = "default"
-faults = [ { cause = "price_promo", knobs = { price_multiplier = 1.30 }, slice = { categories = ["electronics"] }, start_offset_minutes = 0, until_fixed = true } ]
+faults = [ { cause = "price_promo", knobs = { price_multiplier = 1.35 }, slice = { categories = ["electronics"] }, start_offset_minutes = 0, until_fixed = true } ]
 decoys = [ { type = "deploy", service = "recommendations", minutes_before_onset = 120, text = "Recommendations service 2.4.1 deployed: carousel ordering", close = true } ]
 quirks = []
 [incident.truth]
@@ -102,7 +104,7 @@ causes = ["price_promo"]
 outcome = "price_promo"
 pass_rule = "top1_is_cause"
 [incident.card]
-root_cause = "A price list push raised electronics prices by 30%"
+root_cause = "A price list push raised electronics prices by 35%"
 why_it_happened = "A supplier cost update was applied as a retail price update without the margin cap"
 how_it_shows = "Add-to-cart per click falls in electronics (about 35% there); click share flat; the price index jumps at the onset"
 evidence_available = "price_promo_history, change_log (price_list), funnel_compare; an unrelated recommendations deploy two hours earlier is a decoy"
@@ -148,8 +150,8 @@ change_id = "RC-9006"
 target_kpi_drop = 0.35
 text_trail = "default"
 faults = [
-  { cause = "ranking", knobs = { popularity_weight = 1.0, title_match_weight = 0.6 }, slice = {}, start_offset_minutes = 0, until_fixed = true },
-  { cause = "inventory", knobs = { unavailable_share = 0.45 }, slice = { categories = ["home"] }, start_offset_minutes = 5, until_fixed = true },
+  { cause = "ranking", knobs = { popularity_weight = 1.3, title_match_weight = 0.6 }, slice = {}, start_offset_minutes = 0, until_fixed = true },
+  { cause = "inventory", knobs = { unavailable_share = 0.85 }, slice = { categories = ["home"] }, start_offset_minutes = 5, until_fixed = true },
 ]
 decoys = []
 quirks = []
@@ -177,7 +179,7 @@ change_id = "RC-9007"
 target_kpi_drop = 0.35
 text_trail = "default"
 faults = [
-  { cause = "latency", knobs = { slowdown_factor = 3.0 }, slice = {}, start_offset_minutes = 0, until_fixed = true, deployment = "v1.8.4" },
+  { cause = "latency", knobs = { slowdown_factor = 3.6 }, slice = {}, start_offset_minutes = 0, until_fixed = true, deployment = "v1.8.4" },
   { cause = "price_promo", knobs = { price_multiplier = 1.25 }, slice = { categories = ["apparel"] }, start_offset_minutes = 5, until_fixed = true },
 ]
 decoys = []
@@ -187,7 +189,7 @@ causes = ["latency", "price_promo"]
 outcome = "multi_cause"
 pass_rule = "multi_top3"
 [incident.card]
-root_cause = "Search deployment v1.8.4 made requests about three times slower (about 25%) and a price list push raised apparel prices"
+root_cause = "Search deployment v1.8.4 made requests about three and a half times slower (about 25%) and a price list push raised apparel prices"
 why_it_happened = "A deploy and a seasonal price update landed in the same hour"
 how_it_shows = "Click share falls site-wide with slow responses; add-to-cart per click falls in apparel with the price index up"
 evidence_available = "latency_stats, price_promo_history, change_log (deploy and price_list), funnel_compare, segment_breakdown"
@@ -206,7 +208,7 @@ change_id = "RC-9008"
 target_kpi_drop = 0.25
 text_trail = "explicit"
 artifacts = [ { group = "out_ios_cart", count = 2 } ]
-faults = [ { outside = "ios_cart_break", knobs = { cart_factor = 0.4 }, slice = { devices = ["ios"] }, start_offset_minutes = 0, until_fixed = true } ]
+faults = [ { outside = "ios_cart_break", knobs = { cart_factor = 0.25 }, slice = { devices = ["ios"] }, start_offset_minutes = 0, until_fixed = true } ]
 decoys = [ { type = "app_release", service = "mobile", minutes_before_onset = 30, text = "Mobile app release 7.32: new product page layout", close = false } ]
 quirks = []
 [incident.truth]
@@ -214,7 +216,7 @@ causes = []
 outcome = "Inconclusive: cause unknown"
 pass_rule = "label"
 [incident.card]
-root_cause = "The iOS add-to-cart button stopped working after mobile app release 7.32 (cart factor for iOS 40%)"
+root_cause = "The iOS add-to-cart button stopped working after mobile app release 7.32 (cart factor for iOS 25%)"
 why_it_happened = "The new product page layout hid the button in an iOS build; the shop has no signal that covers app releases"
 how_it_shows = "Add-to-cart per click falls only on iOS (about 25% overall); no catalog cause explains it"
 evidence_available = "change_log (a mobile app release), segment_breakdown, and two iOS support tickets the investigator may cite as a hint"
@@ -258,7 +260,7 @@ size = "large"
 change_id = "RC-9010"
 target_kpi_drop = 0.30
 text_trail = "none"
-faults = [ { cause = "latency", knobs = { slowdown_factor = 4.0 }, slice = {}, start_offset_minutes = 0, duration_minutes = 10 } ]
+faults = [ { cause = "latency", knobs = { slowdown_factor = 3.5 }, slice = {}, start_offset_minutes = 0, duration_minutes = 10 } ]
 decoys = []
 quirks = []
 [incident.truth]
@@ -266,7 +268,7 @@ causes = []
 outcome = "No confirmed drop"
 pass_rule = "label"
 [incident.card]
-root_cause = "A search-service hiccup made requests four times slower for about ten minutes, then it cleared by itself"
+root_cause = "A search-service hiccup made requests three and a half times slower for about ten minutes, then it cleared by itself"
 why_it_happened = "A node restart caused a short burst of slow responses"
 how_it_shows = "The KPI falls about 30% for two buckets and is back to normal before the alert's re-test"
 evidence_available = "kpi_timeseries and the re-test: the data after the alert are normal"
@@ -284,7 +286,7 @@ size = "small"
 change_id = "RC-9011"
 target_kpi_drop = 0.12
 text_trail = "default"
-faults = [ { cause = "ranking", knobs = { popularity_weight = 0.6, title_match_weight = 0.8 }, slice = {}, start_offset_minutes = 0, until_fixed = true } ]
+faults = [ { cause = "ranking", knobs = { popularity_weight = 1.1, title_match_weight = 0.8 }, slice = {}, start_offset_minutes = 0, until_fixed = true } ]
 decoys = []
 quirks = []
 [incident.truth]
@@ -305,14 +307,14 @@ scoring_label = "ranking"
 [[incident]]
 id = "CL-12"
 kind = "single"
-title = "The primary payment route fails for 30% of attempts"
+title = "The primary payment route fails for 29% of attempts"
 size = "large"
 change_id = "RC-9012"
 target_kpi_drop = 0.0
 target_stage_drop = { checkout_completion = 0.25 }
 text_trail = "explicit"
 artifacts = [ { group = "rel_payment_failure", count = 3 }, { group = "decoy_release_note", count = 1 } ]
-faults = [ { cause = "payment_failure", knobs = { primary_failure_share = 0.30 }, slice = {}, start_offset_minutes = 0, until_fixed = true } ]
+faults = [ { cause = "payment_failure", knobs = { primary_failure_share = 0.29 }, slice = {}, start_offset_minutes = 0, until_fixed = true } ]
 decoys = [ { type = "promotion", minutes_before_onset = 150, text = "Promotion started: 10% off selected home items", close = true } ]
 quirks = []
 [incident.truth]
@@ -320,7 +322,7 @@ causes = ["payment_failure"]
 outcome = "payment_failure"
 pass_rule = "top1_is_cause"
 [incident.card]
-root_cause = "The primary payment route fails for 30% of attempts from the start time; the backup route works"
+root_cause = "The primary payment route fails for 29% of attempts from the start time; the backup route works"
 why_it_happened = "The payment provider's gateway began timing out on the primary route"
 how_it_shows = "Checkout completion falls about 25%; the KPI is unchanged; click, cart and checkout start are flat"
 evidence_available = "funnel_compare, checkout_diagnostics (route failure rate), a gateway log and two support tickets that never name a cause; an unrelated promotion and a release note are decoys"
@@ -340,7 +342,7 @@ target_kpi_drop = 0.0
 target_stage_drop = { checkout_start = 0.20, checkout_completion = 0.10 }
 text_trail = "default"
 faults = [
-  { cause = "delivery_fee", knobs = { free_delivery_threshold = 150 }, slice = {}, start_offset_minutes = 0, until_fixed = true },
+  { cause = "delivery_fee", knobs = { free_delivery_threshold = 150, delivery_fee = 8 }, slice = {}, start_offset_minutes = 0, until_fixed = true },
   { cause = "price_promo", knobs = { promo_code_order_share = 0.20, promo_code_leave_share = 0.5 }, slice = {}, start_offset_minutes = 0, until_fixed = true },
 ]
 decoys = []
@@ -350,7 +352,7 @@ causes = ["delivery_fee", "price_promo"]
 outcome = "multi_cause"
 pass_rule = "multi_top3"
 [incident.card]
-root_cause = "The free-delivery threshold went from 50 to 150 and a promo code used by 20% of orders expired at the same time"
+root_cause = "The free-delivery threshold went from 50 to 150 and the fee from 4 to 8, and a promo code used by 20% of orders expired at the same time"
 why_it_happened = "A shipping-policy update and a promotion calendar end date fell on the same night"
 how_it_shows = "Checkout start falls about 20% and checkout completion about 10%; each stage has its own share of the drop"
 evidence_available = "funnel_compare, change_log (shipping_policy), checkout_diagnostics (fee and promo-code errors)"
