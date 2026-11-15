@@ -158,6 +158,7 @@ class Baseline:
     patience_mean: float
     cart_mult_mean: dict[tuple[str, str], float]  # baseline mean cart multiplier by (query type, category)
     checkout_normaliser: float  # baseline mean of exp(-k x fee / cart value) over carts
+    checkout_start_base: float  # the chance a cart starts checkout when delivery costs nothing extra relative to the baseline
     sensitivity: float
     pmf: np.ndarray
 
@@ -205,6 +206,7 @@ def build_baseline(spec: Spec, catalog: Catalog) -> Baseline:
         patience_mean=patience_mean,
         cart_mult_mean=cart_mult_mean,
         checkout_normaliser=_checkout_normaliser(spec, catalog, state, sensitivity),
+        checkout_start_base=shop.scale.checkout_start_share * calibration.checkout_start_scale,
         sensitivity=sensitivity,
         pmf=pmf,
     )
@@ -216,3 +218,26 @@ def _checkout_normaliser(spec: Spec, catalog: Catalog, state: StateTables, sensi
     fee = np.where(state.price >= scale.free_delivery_threshold, 0.0, scale.delivery_fee)
     weight = catalog.query_volume[:, None] * state.cart_weight
     return float(np.sum(weight * np.exp(-sensitivity * fee / state.price)) / np.sum(weight))
+
+
+def tracked_items(spec: Spec, catalog: Catalog, baseline: Baseline) -> list[int]:
+    """The product ids most clicked at baseline (as many as `telemetry.tracked_items`): `item_hour` keeps rows only for these,
+    plus one row for every other item. A query's share of searches is its type's share x its category's share x its volume among
+    queries of that type and category; a click lands on rank r with the position weight."""
+    shop, weights, state = spec.shop, position_weights(spec.shop.behaviour), baseline.state
+    share = np.zeros(len(catalog.query_ids))
+    for kind in shop.mix.query:
+        for category in shop.mix.category:
+            members = np.array(
+                [t == kind and c == category for t, c in zip(catalog.query_type, catalog.query_category, strict=True)]
+            )
+            share[members] = (
+                shop.mix.query[kind]
+                * shop.mix.category[category]
+                * catalog.query_volume[members]
+                / catalog.query_volume[members].sum()
+            )
+    clicks = np.zeros(catalog.n_products)
+    np.add.at(clicks, state.rows.ravel(), (share[:, None] * weights).ravel())
+    best = np.argsort(-clicks, kind="stable")[: shop.telemetry.tracked_items]
+    return [int(catalog.product_ids[row]) for row in best]

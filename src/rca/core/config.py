@@ -40,6 +40,7 @@ class Settings:
     investigator_port: int = INVESTIGATOR_PORT_DEFAULT
     display_tz: str = "UTC"
     demo_mode: bool = False
+    simulator: bool = True  # RCA_SIMULATOR=0 starts the shop with no shoppers
 
     @classmethod
     def from_env(cls, environ: Mapping[str, str] | None = None) -> "Settings":
@@ -59,6 +60,7 @@ class Settings:
             investigator_port=_port(env, "RCA_INVESTIGATOR_PORT", INVESTIGATOR_PORT_DEFAULT),
             display_tz=tz,
             demo_mode=env.get("RCA_DEMO_MODE", "").strip().lower() in {"1", "true", "yes"},
+            simulator=env.get("RCA_SIMULATOR", "").strip().lower() not in {"0", "false", "no"},
         )
 
     @property

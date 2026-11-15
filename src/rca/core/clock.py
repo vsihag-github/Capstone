@@ -6,6 +6,7 @@ A meta test scans the source and fails if anything else calls the system clock.
 
 import asyncio
 from abc import ABC, abstractmethod
+from collections.abc import Awaitable
 from datetime import UTC, datetime, timedelta
 
 
@@ -75,3 +76,22 @@ class FakeClock(Clock):
             else:
                 still_waiting.append((wake, fut))
         self._waiters = still_waiting
+
+
+async def within[T](clock: Clock, work: Awaitable[T], seconds: float) -> T:
+    """Wait for `work`, but at most `seconds` of THIS clock's time; raises TimeoutError and cancels the work if it is slower.
+
+    `asyncio.wait_for` counts real seconds, which would make a test with a FakeClock wait for real."""
+    task, timer = asyncio.ensure_future(work), asyncio.ensure_future(clock.sleep(seconds))
+    try:
+        await asyncio.wait({task, timer}, return_when=asyncio.FIRST_COMPLETED)
+    except asyncio.CancelledError:
+        task.cancel()
+        timer.cancel()
+        raise
+    if task.done():
+        timer.cancel()
+        return task.result()
+    task.cancel()
+    await asyncio.gather(task, return_exceptions=True)  # let the work see its cancellation before we report the timeout
+    raise TimeoutError

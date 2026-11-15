@@ -83,9 +83,12 @@ Built in milestones; each is committed. Update this list as each one lands.
 - [x] **M1b, the telemetry store** (`src/rca/telemetry/schema.py`, `aggregates.py`, `reader.py`, `src/rca/kpi.py`): `minute_agg`,
   `lat_hist`, `item_hour`, `availability_hourly`, `price_history`, `logs_sample`, `ingest_status`, `meta`; WAL; `is_final`;
   read-only reader tested from a second process while the world writes; `snapshot`; `rca kpi --monitor all --last 12`.
-- [ ] **M2, the live simulator**: the shop's `/shop/search`, `/shop/click`, `/shop/cart` (+ checkout and payment) record events into
-  `Aggregates`; sessions as tasks over local HTTP; `POST /operator/simulator/pause`; hourly availability and price snapshots;
-  `logs_sample`.
+- [x] **M2, the live simulator** (`src/rca/shop/recorder.py`, `shopping.py`, `shopper_api.py`, `src/rca/simulator/live.py`; tests
+  `test_recorder.py`, `test_shopper_api.py`, `test_live_simulator.py`, `test_world_live.py`): the shop's routes record events into
+  `Aggregates`; sessions are tasks calling the shop over HTTP; `POST /operator/simulator/pause`; hourly availability and price
+  snapshots; `logs_sample`; the storefront now goes through the same operations. Measured: with no tuning the live path gave a
+  click share of 64.7%, cart per click 14.0% and KPI 9.07% over 20,800 sessions (targets 65%, 14%, 9.1%); a real `rca start` used
+  about 8% CPU. The checkout start rate came out 3 points low (51.8% against 55%): that is M4's `checkout_start_scale`.
 - [ ] **M3, the backfill** (`rca backfill`, `simulate_range`): vectorised, seeded, 7 days; parity test against the live path.
 - [ ] **M4, calibration** (`rca calibrate`): baseline targets within tolerance; CL-01 and CL-05 near 50%; footprints asserted;
   CL-10 duration; delivery-fee and promo-code effects; writes `spec/calibration.toml`.

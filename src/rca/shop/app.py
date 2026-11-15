@@ -8,6 +8,7 @@ import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 
+import httpx
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
@@ -15,14 +16,18 @@ from rca.core.clock import RealClock
 from rca.core.config import get_settings
 from rca.core.spec import load_spec
 from rca.core.web import create_program_app
-from rca.shop import admin, operator_api, storefront
+from rca.shop import admin, operator_api, shopper_api, storefront
 from rca.shop.events import EventSink
 from rca.shop.operator import Operator
+from rca.shop.recorder import Recorder
 from rca.shop.world import World
+from rca.simulator import behaviour
+from rca.simulator.live import LiveSimulator
 from rca.truth.store import TruthStore
 
 log = logging.getLogger("rca.shop.app")
 TICK_SECONDS = 1.0  # how often delayed faults, recoveries and artifacts are checked
+SIMULATOR_START_DELAY = 1.0  # the shoppers call this very program, so let it start listening first
 
 
 async def _tick_forever(operator: Operator, clock) -> None:
@@ -34,10 +39,24 @@ async def _tick_forever(operator: Operator, clock) -> None:
             log.exception("operator tick failed")
 
 
+async def _flush_forever(recorder: Recorder, front: storefront.Storefront, clock, seconds: float) -> None:
+    while True:
+        await clock.sleep(seconds)
+        try:
+            front.shopping.forget(recorder.flush())
+        except Exception:  # a failed write must not stop the next one
+            log.exception("telemetry flush failed")
+
+
+async def _start_shoppers(simulator: LiveSimulator, clock) -> None:
+    await clock.sleep(SIMULATOR_START_DELAY)
+    await simulator.run()
+
+
 @asynccontextmanager
 async def run(app: FastAPI):
     settings, clock = get_settings(), RealClock()
-    app.state.world = app.state.operator = app.state.storefront = None
+    app.state.world = app.state.operator = app.state.storefront = app.state.simulator = None
     catalog = settings.data_dir / "catalog.db"
     if not catalog.exists():
         log.warning("no catalog at %s: run `rca build-catalog`", catalog)
@@ -46,12 +65,29 @@ async def run(app: FastAPI):
     world = World(settings.data_dir, load_spec(), clock, catalog)
     truth = TruthStore(settings.data_dir / "truth.db")
     app.state.world, app.state.operator = world, Operator(world, truth)
-    app.state.storefront = storefront.Storefront(world, EventSink(clock, world.spec.shop.time.bucket_minutes))
-    ticker = asyncio.create_task(_tick_forever(app.state.operator, clock))
+    baseline = behaviour.build_baseline(world.spec, world.catalog)
+    recorder = Recorder(world, behaviour.tracked_items(world.spec, world.catalog, baseline), clock)
+    front = app.state.storefront = storefront.Storefront(world, EventSink(clock, world.spec.shop.time.bucket_minutes), recorder)
+    tasks = [
+        asyncio.create_task(_tick_forever(app.state.operator, clock)),
+        asyncio.create_task(_flush_forever(recorder, front, clock, world.spec.shop.telemetry.flush_seconds)),
+    ]
+    client = None
+    if settings.simulator:
+        timeout = world.spec.shop.latency.timeout_ms / 1000 + 1  # the shop gives up on a search first and says so
+        client = httpx.AsyncClient(base_url=f"http://127.0.0.1:{settings.world_port}", timeout=timeout, trust_env=False)
+        simulator = app.state.simulator = LiveSimulator(world, baseline, client, clock)
+        tasks.append(asyncio.create_task(_start_shoppers(simulator, clock)))
     try:
         yield
     finally:
-        ticker.cancel()
+        for task in tasks:
+            task.cancel()
+        if app.state.simulator:
+            await app.state.simulator.stop()
+        if client:
+            await client.aclose()
+        recorder.flush()  # whatever the last seconds counted
         world.close()
         truth.close()
 
@@ -72,4 +108,5 @@ app = create_program_app(
 app.include_router(admin.router)
 app.include_router(operator_api.router)
 app.include_router(storefront.router)
+app.include_router(shopper_api.router)
 app.mount("/store-static", StaticFiles(directory=Path(__file__).parent / "static"), name="store-static")

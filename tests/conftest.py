@@ -291,6 +291,7 @@ def shop_server(tmp_path_factory, small_catalog_path):
     patch = pytest.MonkeyPatch()
     patch.setenv("RCA_DATA_DIR", str(data))
     patch.delenv("RCA_DEMO_MODE", raising=False)
+    patch.setenv("RCA_SIMULATOR", "0")
     servers = _start_servers([world_app])
     yield SimpleNamespace(url=f"http://127.0.0.1:{servers[0][0].config.port}", state=world_app.state)
     _stop_servers(servers)
@@ -302,6 +303,7 @@ def data_dir(tmp_path, monkeypatch):
     """An empty data folder the settings point at."""
     monkeypatch.setenv("RCA_DATA_DIR", str(tmp_path / "data"))
     monkeypatch.delenv("RCA_DEMO_MODE", raising=False)
+    monkeypatch.setenv("RCA_SIMULATOR", "0")  # no shoppers unless a test starts them
     return tmp_path / "data"
 
 

@@ -5,7 +5,6 @@ Every click on a result and every "Add to cart" goes to `POST /shop/event` with 
 Nothing here loads anything from outside the machine, and every title is shown as text (templates escape it).
 """
 
-import asyncio
 import secrets
 from dataclasses import dataclass
 from pathlib import Path
@@ -16,8 +15,9 @@ from pydantic import BaseModel, Field
 
 from rca.core.constants import DEVICES
 from rca.core.web import make_templates
-from rca.shop.events import ADD_TO_CART, ADD_TO_CART_BLOCKED, CLICK, DEMO_USER, SEARCH, EventSink
-from rca.shop.search import SearchService, add_to_cart
+from rca.shop.events import CLICK, DEMO_USER, EventSink
+from rca.shop.recorder import Recorder
+from rca.shop.shopping import Shopping
 from rca.shop.world import World
 
 SESSION_COOKIE = "rca_session"
@@ -30,10 +30,10 @@ router = APIRouter()
 class Storefront:
     """What the routes share: the shop, the event sink, the carts (in memory) and an index for matching what a person types."""
 
-    def __init__(self, world: World, events: EventSink):
-        self.world, self.events, self.search = world, events, SearchService(world)
-        self.carts: dict[str, list[int]] = {}
-        self.timeout_seconds = world.spec.shop.latency.timeout_ms / 1000  # a search slower than this is given up on
+    def __init__(self, world: World, events: EventSink, recorder: Recorder):
+        self.world, self.events = world, events
+        self.shopping = Shopping(world, events, recorder)
+        self.search, self.carts = self.shopping.search_service, self.shopping.carts
         catalog = world.catalog
         self._exact = {text.lower(): query_id for query_id, text in zip(catalog.query_ids, catalog.query_text, strict=True)}
         self._tokens = [set(text.lower().split()) for text in catalog.query_text]
@@ -69,11 +69,6 @@ class Storefront:
             "on_promotion": bool(world.promo_discount[row] > 0),
             "available": not bool(world.unavailable[row]),
         }
-
-    def cart(self, session_id: str) -> dict:
-        prices = [self.world.price(self.world.catalog.product_row[p]) for p in self.carts.get(session_id, [])]
-        value = round(sum(prices), 2)
-        return {"items": len(prices), "value": value, "delivery_fee": self.world.delivery_fee(value) if prices else 0.0}
 
 
 def _front(request: Request) -> Storefront:
@@ -116,13 +111,10 @@ async def store(request: Request, q: str = ""):
             context["message"] = f"Nothing matches “{query}”. Try one of the searches below."
         else:
             try:
-                response = await asyncio.wait_for(
-                    front.search.search(query_id, DEVICE, None, visit.session_id), front.timeout_seconds
-                )
+                response = await front.shopping.search(visit.session_id, query_id, DEVICE, DEMO_USER)
             except TimeoutError:
                 context["message"] = "The search took too long. Please try again."
                 return _page(request, visit, "store.html", context, status_code=504)
-            front.events.record(visit.session_id, SEARCH, DEMO_USER, device=DEVICE, query_id=query_id)
             context.update(hits=response.hits, query_id=query_id)
     return _page(request, visit, "store.html", context)
 
@@ -167,17 +159,14 @@ def shop_event(request: Request, body: EventIn):
         raise HTTPException(400, {"error": "no session: open the shop page first"})
     if body.product_id not in front.world.catalog.product_row:
         raise HTTPException(404, {"error": "unknown product"})
-    fields = {"device": DEVICE, "query_id": body.query_id, "product_id": body.product_id, "position": body.position}
+    args = (session_id, body.query_id, body.product_id, body.position, DEVICE, body.source)
     if body.type == CLICK:
-        front.events.record(session_id, CLICK, body.source, **fields)
+        front.shopping.click(*args)
         return {"status": "recorded"}
-    allowed, message = add_to_cart(front.world, body.product_id)
+    allowed, message = front.shopping.add_to_cart(*args)
     if not allowed:
-        front.events.record(session_id, ADD_TO_CART_BLOCKED, body.source, **fields)
         return JSONResponse({"error": message}, status_code=409)
-    front.carts.setdefault(session_id, []).append(body.product_id)
-    front.events.record(session_id, ADD_TO_CART, body.source, **fields)
-    return {"status": "added", "message": message, "cart": front.cart(session_id)}
+    return {"status": "added", "message": message, "cart": front.shopping.cart(session_id)}
 
 
 @router.get("/shop/funnel/live")

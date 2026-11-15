@@ -53,6 +53,20 @@ def reset(request: Request):
     return _operator(request).reset()
 
 
+class PauseRequest(BaseModel):
+    paused: bool
+
+
+@router.post("/simulator/pause")
+def simulator_pause(request: Request, body: PauseRequest):
+    """Stop (or restart) the arrival of new shoppers. Those under way finish. For tests and for the demo."""
+    simulator = getattr(request.app.state, "simulator", None)
+    if simulator is None:
+        raise HTTPException(409, {"error": "there is no simulator running (it is off, or there is no catalog)"})
+    simulator.paused = body.paused
+    return {"paused": simulator.paused, "active_shoppers": simulator.active}
+
+
 @router.get("/markers")
 def markers(request: Request):
     if not get_settings().demo_mode:

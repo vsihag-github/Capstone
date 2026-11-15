@@ -230,6 +230,22 @@ class World:
         members = np.array(self.catalog.product_category) == category
         return float(self.unavailable[members].mean())
 
+    def category_stats(self) -> dict[str, dict[str, float]]:
+        """Per category: the share of items unavailable, how many items, the average price against base prices (the price index)
+        and the share of items on promotion. The telemetry writer takes these once an hour."""
+        categories = np.array(self.catalog.product_category)
+        ratio = np.array([self.price_multiplier[c] for c in self.catalog.product_category]) * (1 - self.promo_discount)
+        out = {}
+        for category in self.price_multiplier:
+            members = categories == category
+            out[category] = {
+                "unavailable_share": float(self.unavailable[members].mean()),
+                "items_total": int(members.sum()),
+                "price_index": float(ratio[members].mean()),
+                "promo_share": float((self.promo_discount[members] > 0).mean()),
+            }
+        return out
+
     def snapshot(self) -> dict:
         """The whole current state, comparable: after a reset it must equal the baseline."""
         return {

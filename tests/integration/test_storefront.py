@@ -171,7 +171,7 @@ def test_the_live_funnel_reflects_what_the_page_did_and_marks_the_latest_bucket(
 
 def test_a_search_that_takes_too_long_is_given_up_on_and_counted(shop, front):
     front.world.deploy("search", "9.9.9", 100.0, "operator", "slow deploy", True)
-    front.timeout_seconds = 0.05
+    front.shopping.timeout_seconds = 0.05
     response = shop.get("/store", params={"q": first_query(front)[1]})
     assert response.status_code == 504 and "took too long" in response.text
     assert front.search.counters["timeouts"] == 1 and front.events.events() == []

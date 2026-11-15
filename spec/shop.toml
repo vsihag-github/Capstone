@@ -129,6 +129,14 @@ think_checkout_to_payment_s = 60
 delivery_fee_sensitivity = 1.0        # Starting value: checkout start x exp(-k x fee / cart value); step 3 calibrates k so that
                                       # tripling the fee cuts checkout starts by about 25%
 
+# ---- telemetry writer (plan step 3) -----------------------------------------------------------------------------------
+[telemetry]
+flush_seconds = 5                     # counts of the last W + 2 minutes are upserted this often
+tracked_items = 500                   # item_hour keeps rows for the items most clicked at baseline, plus one row for all the others
+log_sample_every = 200                # logs_sample keeps one request in this many ...
+log_errors_per_minute = 20            # ... and every error, up to this many a minute
+session_idle_minutes = 30             # a session nobody has touched for this long is forgotten (carts included)
+
 # ---- vocabularies: small fictional lists, so products and queries are generated deterministically -----------------------
 # A product title is "<brand> <attribute one> <attribute two> <type>". Brands are made up.
 [vocab.home]

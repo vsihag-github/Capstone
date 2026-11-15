@@ -30,6 +30,7 @@ class SearchResponse:
     category: str
     hits: list[Hit]
     elapsed_ms: float  # measured in the handler on the clock, not computed: telemetry latency is a real measurement
+    quality: float  # how relevant the top results are, 0 to 1: what a shopper sees at a glance
 
 
 class SearchService:
@@ -57,7 +58,7 @@ class SearchService:
             raise
         hits = [self._hit(row, position) for position, row in enumerate(results.products, start=1)]
         elapsed_ms = (self.clock.now() - started).total_seconds() * 1000
-        return SearchResponse(query_id, category, hits, elapsed_ms)
+        return SearchResponse(query_id, category, hits, elapsed_ms, results.quality())
 
     def _hit(self, row: int, position: int) -> Hit:
         world = self.world

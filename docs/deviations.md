@@ -97,3 +97,34 @@ Every time the build departs from the plan, add a dated entry with the reason.
   once and left both programs running (four such orphans had piled up from earlier test runs). It now turns SIGTERM into the same
   clean stop as Ctrl-C, a test proves it, and the launcher test fixture asks the launcher to stop (SIGTERM) instead of SIGKILL.
 
+## Step 3 (shoppers, telemetry, history): departures so far
+
+- **Per-cell chances are solved exactly, not as one global `p0` times a factor.** The plan's `p_click = p0_click x click_factor x ...`
+  would only hit the 65% overall, with each cell's session share bent by the nonlinearity of "at least one of 1 to 5 searches". The
+  behaviour module instead solves each of the 45 cells' per-search chance so its *session* click share and cart share equal
+  `ShopSpec.cell_rates` exactly (a test checks all 45 to 1e-6). The baseline is the same arithmetic the specification uses, so the
+  campaign's drop in the simulation agrees with the specification's own number. `calibration.toml` then holds only what simulation
+  has to tune (global scales), not a copy of what can be derived.
+- **The baseline quality per query is not stored in `calibration.toml`.** It is deterministic from the specification and the catalog
+  and takes 0.14 s to derive (`build_baseline`), so a stored copy could only go stale.
+- **Abandonment is derived**, not a free number: `1 - completion / (1 - payment failure)`, about 7.4% of checkouts, so the baseline
+  completion share is exactly 88% with the baseline payment route (the specification's 0.07 and 0.05 are per-checkout shares; the
+  route's failure chance is per attempt).
+- **Later searches in a session keep the first search's type and category**, so a session has one cell. The plan did not say.
+- **A checkout step has three routes** (`/shop/checkout`, `/shop/promo`, `/shop/pay`) instead of one, so a promo-code error is
+  counted once and a checkout is not counted twice when the shopper retries without the code.
+- **One set of shop operations for the storefront and the simulator** (`rca/shop/shopping.py`): the plan describes the storefront as a
+  client of the same endpoints; the code goes one step further and shares the operations, so a demo click and a simulated click
+  cannot drift apart. Only events tagged `demo-user` go to the storefront's in-memory funnel readout (the crowd would drown the visitor).
+- **`rca.core.clock.within(clock, work, seconds)`** is a timeout that follows the injected clock (`asyncio.wait_for` counts real seconds,
+  which a fake-clock test would wait for).
+- **`price_history` is an hourly snapshot** (price index and promotion share by category, taken beside `availability_hourly`), because
+  the price tool of step 5 reads "the hourly average price index" and the shop publishes no such series by itself.
+- **`ev_errors` has no producer yet.** None of the 13 incidents makes the shop return server errors, so the column stays 0; the
+  recorder's `error()` is there for the day one does.
+- **A session that has been idle for 30 minutes is forgotten** (`telemetry.session_idle_minutes`), carts included. A storefront
+  visitor who comes back after that starts a new session.
+- **`rca kpi` offers seven series** (sessions, kpi, click_share, cart_per_click, timeout_rate, checkout_start_rate,
+  checkout_completion_rate). The detector's 14 monitors are step 4; they will be built on these.
+- **`RCA_SIMULATOR=0`** starts the shop with no shoppers (tests use it; so can anyone who wants to poke the shop by hand).
+

@@ -84,7 +84,7 @@ class TelemetryDb:
         covers its time: that is how the evidence-missing incident hides it."""
         moment = ts or self.clock.now()
         with self._lock:
-            if from_fault and self._quirk_covers(QUIRK_CHANGE_LOG_EMPTY, moment):
+            if from_fault and self.quirk_covers(QUIRK_CHANGE_LOG_EMPTY, moment):
                 return None
             count = self._db.execute("SELECT COUNT(*) FROM change_log").fetchone()[0]
             change_id = f"CHG-{count + 1:06d}"
@@ -133,7 +133,7 @@ class TelemetryDb:
             rows = self._db.execute('SELECT kind, start, "end" FROM data_quirks ORDER BY start').fetchall()
         return [r for r in rows if kind is None or r[0] == kind]
 
-    def _quirk_covers(self, kind: str, moment: datetime) -> bool:
+    def quirk_covers(self, kind: str, moment: datetime) -> bool:
         at = stamp(moment)
         return any(start <= at < end for _, start, end in self.quirks(kind))
 
@@ -169,3 +169,33 @@ class TelemetryDb:
         with self._lock:
             row = self._db.execute("SELECT value FROM meta WHERE key = ?", (key,)).fetchone()
         return row[0] if row else None
+
+    def add_logs(self, rows: list[tuple[str, str, str, str]]) -> None:
+        """Sampled log lines: (ts, level, service, message)."""
+        with self._lock:
+            self._db.executemany("INSERT INTO logs_sample VALUES (?,?,?,?)", rows)
+            self._db.commit()
+
+    def write_hourly(self, hour: str, stats: dict[str, dict[str, float]], with_availability: bool = True) -> None:
+        """The hourly snapshot of availability and prices. An inventory gap quirk is a missing row, not a wrong one."""
+        with self._lock:
+            if with_availability:
+                self._db.executemany(
+                    "INSERT OR REPLACE INTO availability_hourly VALUES (?,?,?,?)",
+                    [(hour, c, s["unavailable_share"], s["items_total"]) for c, s in stats.items()],
+                )
+            self._db.executemany(
+                "INSERT OR REPLACE INTO price_history VALUES (?,?,?,?)",
+                [(hour, c, s["price_index"], s["promo_share"]) for c, s in stats.items()],
+            )
+            self._db.execute("INSERT OR REPLACE INTO ingest_status VALUES ('last_snapshot_hour', ?)", (hour,))
+            self._db.commit()
+
+    def ingest_value(self, key: str) -> str | None:
+        with self._lock:
+            row = self._db.execute("SELECT value FROM ingest_status WHERE key = ?", (key,)).fetchone()
+        return row[0] if row else None
+
+    def load_aggregates(self, aggregates: Aggregates, since_minute: str) -> None:
+        with self._lock:
+            aggregates.load(self._db, since_minute)

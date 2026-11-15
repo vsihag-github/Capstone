@@ -145,6 +145,14 @@ class Behaviour(Frozen):
     delivery_fee_sensitivity: float
 
 
+class TelemetrySpec(Frozen):
+    flush_seconds: float
+    tracked_items: int
+    log_sample_every: int
+    log_errors_per_minute: int
+    session_idle_minutes: float
+
+
 class CategoryVocab(Frozen):
     types: list[str]
     brands: list[str]
@@ -160,6 +168,7 @@ class ShopSpec(Frozen):
     latency: LatencySpec
     catalog: CatalogSpec
     behaviour: Behaviour
+    telemetry: TelemetrySpec
     vocab: dict[str, CategoryVocab]
 
     # ---- segment conversion: edit the targets, the factors are derived ------------------------------------------------------
