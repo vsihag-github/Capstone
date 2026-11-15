@@ -89,6 +89,12 @@ def _build_catalog(args: argparse.Namespace) -> int:
     return 0
 
 
+def _inject(args: argparse.Namespace) -> int:
+    from rca import inject
+
+    return inject.run(args.incident, args.list, args.preview, args.reset, args.port)
+
+
 def _gen_edge_stubs(args: argparse.Namespace) -> int:
     from rca.edge_stubs import generate
 
@@ -116,6 +122,14 @@ def build_parser() -> argparse.ArgumentParser:
         parsers[name].add_argument("--models-dir", default="models", help="where the embedding model lives (default ./models)")
     parsers["build-catalog"].add_argument("--out", help="where to write the catalog (default <data dir>/catalog.db)")
     parsers["spec-check"].add_argument("--spec-dir", help="the specification folder (default ./spec, or RCA_SPEC_DIR)")
+    inject_parser = parsers["inject"]
+    inject_parser.add_argument("incident", nargs="?", help="an incident of the checklist, for example CL-01")
+    inject_parser.add_argument("--list", action="store_true", help="list the incidents")
+    inject_parser.add_argument(
+        "--preview", action="store_true", help="show what the incident would change, without changing anything"
+    )
+    inject_parser.add_argument("--reset", action="store_true", help="put the shop back to its baseline")
+    inject_parser.add_argument("--port", type=int, help="the shop's port (default RCA_WORLD_PORT)")
     parsers["gen-edge-stubs"].add_argument("--tests-dir", default="tests", help="the tests folder (default ./tests)")
 
     handlers = {
@@ -125,6 +139,7 @@ def build_parser() -> argparse.ArgumentParser:
         "gen-edge-stubs": _gen_edge_stubs,
         "spec-check": _spec_check,
         "build-catalog": _build_catalog,
+        "inject": _inject,
     }
     for name, step, _ in COMMANDS:
         parsers[name].set_defaults(run=handlers.get(name) or _not_built(name, step))

@@ -3,6 +3,7 @@
 Everything that cares about time takes a Clock, so tests can control it. This scans the source for the calls that would
 bypass it, and proves the scanner works by planting a violation.
 """
+
 import re
 from pathlib import Path
 

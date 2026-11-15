@@ -1,4 +1,5 @@
 """Tests for `rca setup-model`: the hash check, the manifest, and rejecting a corrupted file. No real download happens."""
+
 import hashlib
 import json
 

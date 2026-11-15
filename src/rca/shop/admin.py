@@ -95,7 +95,10 @@ class ResyncUndo(Approved):
 
 # ------------------------------------------------------------------------------------------------------------------- the guard
 def _world(request: Request) -> World:
-    return request.app.state.world
+    world = getattr(request.app.state, "world", None)
+    if world is None:
+        raise HTTPException(503, {"error": "the shop is not running: there is no catalog (run `rca build-catalog`)"})
+    return world
 
 
 def guarded(

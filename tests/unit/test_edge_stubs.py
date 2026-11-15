@@ -1,4 +1,5 @@
 """`rca gen-edge-stubs` writes failing stubs, and never overwrites a test that has been implemented."""
+
 import pytest
 
 from rca import edge_stubs

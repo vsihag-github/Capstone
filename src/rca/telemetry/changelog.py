@@ -53,7 +53,7 @@ class TelemetryDb:
 
     def __init__(self, path: Path, clock: Clock):
         path.parent.mkdir(parents=True, exist_ok=True)
-        self.clock = clock
+        self.path, self.clock = path, clock
         self._lock = threading.RLock()
         self._db = sqlite3.connect(path, check_same_thread=False)
         self._db.executescript(SCHEMA)

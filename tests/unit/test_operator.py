@@ -1,0 +1,179 @@
+"""The operator: list, preview, inject, schedule, recover and reset incidents (plan step 2, "done when")."""
+
+from datetime import timedelta
+
+import pytest
+
+from rca.core.spec import load_spec
+from rca.shop.operator import IncidentActive, UnknownIncident
+
+SPEC = load_spec()
+LABELS = [i.id for i in SPEC.checklist.incident]
+DELAYED = [i.id for i in SPEC.checklist.incident if any(f.start_offset_minutes > 0 for f in i.faults)]
+
+
+def test_the_checklist_is_listed_with_titles_and_demo_roles(operator):
+    rows = operator.incidents()
+    assert [r["id"] for r in rows] == LABELS and all(r["title"] for r in rows)
+    assert next(r for r in rows if r["id"] == "CL-01")["demo_role"] == "B"
+
+
+def test_an_unknown_incident_is_refused(operator):
+    with pytest.raises(UnknownIncident):
+        operator.inject("CL-99")
+    with pytest.raises(UnknownIncident):
+        operator.preview("CL-99")
+
+
+def test_a_preview_changes_nothing(world, operator, truth):
+    before, rows = world.snapshot(), (len(world.telemetry.changes()), len(world.telemetry.artifacts()), world.telemetry.quirks())
+    for label in LABELS:
+        operator.preview(label)
+    assert world.snapshot() == before and truth.markers() == []
+    assert rows == (len(world.telemetry.changes()), len(world.telemetry.artifacts()), world.telemetry.quirks())
+
+
+@pytest.mark.parametrize("label", LABELS)
+def test_the_preview_lists_what_the_injection_then_does(world, operator, truth, fake_clock, label):
+    plan = operator.preview(label)
+    incident = operator.incident(label)
+    operator.inject(label)
+    fake_clock.advance(3 * 3600)
+    operator.tick()  # everything scheduled has happened by now
+    assert len(truth.injections(truth.markers()[0]["id"])) == sum(1 for c in plan["changes"] if "recovers" not in c["what"])
+    assert len([q for q in world.telemetry.quirks()]) == len(plan["quirks"]) == len(incident.quirks)
+    assert len(world.telemetry.artifacts()) == len(plan["artifacts"])
+    decoy_rows = [c for c in world.telemetry.changes() if c.note in {d.text for d in incident.decoys}]
+    assert len(decoy_rows) == len(plan["decoys"])
+
+
+@pytest.mark.parametrize("label", LABELS)
+def test_every_incident_injects_and_a_reset_restores_the_baseline(world, operator, truth, label):
+    operator.inject(label)
+    assert world.snapshot() != world.baseline() or label == "CL-09"  # CL-09's fault is a device bug (also a state change)
+    assert truth.markers()[0]["label"] == label
+    operator.reset()
+    assert world.snapshot() == world.baseline()
+    assert all(m["end"] for m in truth.markers()) and truth.injections(open_only=True) == [] and truth.pending() == []
+
+
+def test_the_truth_records_the_incident_and_each_injection(world, operator, truth):
+    result = operator.inject("CL-01")
+    incident = truth.incident(result["truth_id"])
+    assert (incident["label"], incident["kind"], incident["causes"], incident["set_name"]) == (
+        "CL-01",
+        "single",
+        ["ranking"],
+        "live",
+    )
+    assert incident["magnitude"] == 0.50 and "RC-9001" in incident["fingerprint"]
+    (injection,) = truth.injections(result["truth_id"])
+    assert (
+        injection["cause"] == "ranking"
+        and injection["knob"] == "ranker_weights"
+        and injection["knobs"]["popularity_weight"] == 2.0
+    )
+    assert world.telemetry.change(injection["change_id"]).type == "ranker_config"
+
+
+def test_one_incident_at_a_time(operator):
+    operator.inject("CL-01")
+    with pytest.raises(IncidentActive):
+        operator.inject("CL-02")
+    operator.reset()
+    operator.inject("CL-02")
+
+
+def test_a_fault_with_a_later_start_waits_for_its_time(world, operator, truth, fake_clock):
+    label = DELAYED[0]
+    incident = operator.incident(label)
+    late = max(f.start_offset_minutes for f in incident.faults)
+    result = operator.inject(label)
+    started = len(truth.injections(result["truth_id"]))
+    assert result["scheduled"] >= 1 and started < len(incident.faults) + 1
+    fake_clock.advance((late - 1) * 60)
+    operator.tick()
+    assert len(truth.injections(result["truth_id"])) == started  # not yet
+    fake_clock.advance(2 * 60)
+    assert operator.tick() >= 1
+    assert len(truth.injections(result["truth_id"])) > started
+
+
+def test_a_transient_incident_recovers_by_itself_and_ends(world, operator, truth, fake_clock):
+    result = operator.inject("CL-10")
+    assert world.latency_factor("search") == 4.0 and operator.active()
+    fake_clock.advance(9 * 60)
+    operator.tick()
+    assert world.latency_factor("search") == 4.0
+    fake_clock.advance(2 * 60)
+    operator.tick()
+    assert world.latency_factor("search") == 1.0 and not operator.active()
+    assert truth.incident(result["truth_id"])["ended"] is not None and truth.injections(open_only=True) == []
+    assert world.telemetry.changes() == [] or all(c.type != "deploy" for c in world.telemetry.changes())  # no deploy entry for it
+
+
+def test_a_change_log_gap_hides_the_faults_own_entry_but_not_a_decoys(world, operator, fake_clock):
+    operator.inject("CL-09")
+    changes = world.telemetry.changes()
+    assert [c for c in changes if c.type == "app_release"] == []  # the gap covers the release
+    assert len(world.telemetry.quirks()) == 2
+
+
+def test_a_decoy_is_a_real_earlier_entry_in_the_change_log(world, operator, fake_clock):
+    operator.inject("CL-02")
+    decoy = next(c for c in world.telemetry.changes() if c.type == "ranker_config")
+    assert decoy.ts.startswith((fake_clock.now() - timedelta(minutes=90)).strftime("%Y-%m-%dT%H:%M"))
+    assert "freshness_weight 0.100 to 0.105" in decoy.note and world.settings_for("home")["freshness_weight"] == 0.105
+
+
+def test_artifacts_appear_when_they_exist_and_never_before(world, operator, truth, fake_clock):
+    result = operator.inject("CL-02")
+    now = fake_clock.now()
+    assert all(row[1] <= now.isoformat() for row in world.telemetry.artifacts())  # nothing from the future
+    published = len(world.telemetry.artifacts())
+    assert result["artifacts"] == len(truth.artifact_truth(result["truth_id"])) >= published
+    fake_clock.advance(2 * 3600)
+    operator.tick()
+    assert len(world.telemetry.artifacts()) == result["artifacts"]
+
+
+def test_the_truth_labels_every_artifact_with_its_group_role_and_cause(truth, operator):
+    result = operator.inject("CL-02")
+    labels = truth.artifact_truth(result["truth_id"])
+    assert labels and {row["role"] for row in labels} <= {"relevant", "misleading", "decoy", "outside"}
+    assert any(row["role"] == "relevant" and row["cause"] == "inventory" for row in labels)
+
+
+def test_the_same_incident_gives_the_same_artifacts(tmp_path, small_catalog_path, fake_clock):
+    from rca.shop.operator import Operator
+    from rca.shop.world import World
+    from rca.truth.store import TruthStore
+
+    texts = []
+    for run in ("a", "b"):
+        world = World(tmp_path / run, SPEC, fake_clock, small_catalog_path)
+        truth = TruthStore(tmp_path / run / "truth.db")
+        Operator(world, truth).inject("CL-02")
+        texts.append([(a[2], a[4]) for a in world.telemetry.artifacts()])
+        world.close(), truth.close()
+    assert texts[0] == texts[1] and texts[0]
+
+
+def test_a_failed_scheduled_action_is_marked_and_does_not_stop_the_rest(operator, truth, fake_clock, monkeypatch):
+    operator.inject("CL-10")
+    monkeypatch.setattr(operator, "_do", lambda item: (_ for _ in ()).throw(RuntimeError("boom")))
+    fake_clock.advance(15 * 60)
+    assert operator.tick() == 0 and truth.pending() == []
+
+
+def test_a_tick_with_nothing_due_does_nothing(operator):
+    assert operator.tick() == 0
+
+
+def test_a_reset_cancels_what_was_scheduled_and_marks_the_end(operator, truth, world, fake_clock):
+    label = DELAYED[0]
+    operator.inject(label)
+    summary = operator.reset()
+    assert summary["reset"] and summary["cancelled"] >= 1 and truth.pending() == []
+    fake_clock.advance(6 * 3600)
+    assert operator.tick() == 0 and world.snapshot() == world.baseline()

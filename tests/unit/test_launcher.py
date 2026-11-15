@@ -1,4 +1,5 @@
 """The launcher's supervision logic, tested with fake processes and a fake clock (no real programs start here)."""
+
 import socket
 import subprocess
 
@@ -82,8 +83,9 @@ async def test_a_port_that_is_taken_stops_the_launcher_before_anything_starts(fa
 
 async def test_a_program_that_dies_while_starting_is_reported(fake_clock):
     said = []
-    code = await launcher.run(Settings(world_port=0, investigator_port=0), fake_clock, said.append,
-                              lambda *_a, **_k: FakeProcess(exit_code=2))
+    code = await launcher.run(
+        Settings(world_port=0, investigator_port=0), fake_clock, said.append, lambda *_a, **_k: FakeProcess(exit_code=2)
+    )
     assert code == 1 and any("stopped while starting" in line and "exit code 2" in line for line in said)
 
 

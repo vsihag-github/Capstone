@@ -1,0 +1,54 @@
+"""The operator routes (/operator/...): list, preview and inject incidents, reset the shop (plan step 2).
+
+For the presenter and for the test harness. The shop binds to 127.0.0.1 only. The markers route shows when incidents began and
+ended, which is truth: it exists only in demo mode and answers 404 otherwise.
+"""
+
+from fastapi import APIRouter, HTTPException, Request
+
+from rca.core.config import get_settings
+from rca.shop.operator import IncidentActive, Operator, UnknownIncident
+
+router = APIRouter(prefix="/operator")
+
+
+def _operator(request: Request) -> Operator:
+    operator = getattr(request.app.state, "operator", None)
+    if operator is None:
+        raise HTTPException(503, {"error": "the shop is not running: there is no catalog (run `rca build-catalog`)"})
+    return operator
+
+
+@router.get("/incidents")
+def list_incidents(request: Request):
+    return _operator(request).incidents()
+
+
+@router.get("/incidents/{label}/preview")
+def preview(request: Request, label: str):
+    try:
+        return _operator(request).preview(label)
+    except UnknownIncident:
+        raise HTTPException(404, {"error": f"no incident {label!r} in the checklist"}) from None
+
+
+@router.post("/incidents/{label}/inject")
+def inject(request: Request, label: str):
+    try:
+        return _operator(request).inject(label)
+    except UnknownIncident:
+        raise HTTPException(404, {"error": f"no incident {label!r} in the checklist"}) from None
+    except IncidentActive as error:
+        raise HTTPException(409, {"error": str(error)}) from None
+
+
+@router.post("/reset")
+def reset(request: Request):
+    return _operator(request).reset()
+
+
+@router.get("/markers")
+def markers(request: Request):
+    if not get_settings().demo_mode:
+        raise HTTPException(404, {"error": "markers are available in demo mode only"})
+    return _operator(request).markers()

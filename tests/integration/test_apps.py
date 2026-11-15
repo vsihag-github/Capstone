@@ -1,4 +1,5 @@
 """Both programs answer /healthz, say which program they are, end with the footer, and never need a model key."""
+
 import pytest
 from fastapi.testclient import TestClient
 

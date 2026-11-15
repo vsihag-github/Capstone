@@ -1,4 +1,5 @@
 """The hello pages in a real browser: night theme, the footer, the banner, no outside requests, and no serious axe violations."""
+
 import pytest
 
 from rca.core.constants import FOOTER_TEXT
@@ -54,9 +55,11 @@ def test_the_investigator_shows_the_no_model_banner_and_it_is_accessible(app_ser
     run_axe(page)  # includes the banner's colour contrast
 
 
-def test_the_world_page_has_no_banner(app_server, page):
+def test_the_world_page_has_no_ai_model_banner(app_server, page):
+    """The "No AI explanation available" banner belongs to the investigator. (The world page may say the catalog is missing.)"""
     page.goto(app_server.world_url + "/")
-    assert page.locator("#banner").count() == 0
+    banner = page.locator("#banner")
+    assert banner.count() == 0 or "No AI explanation" not in banner.inner_text()
 
 
 def test_the_skip_link_is_the_first_thing_a_keyboard_reaches(app_server, page):

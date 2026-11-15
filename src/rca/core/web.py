@@ -6,7 +6,7 @@ scripts from one) are switched off.
 """
 
 from collections.abc import Callable
-from contextlib import asynccontextmanager
+from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -29,14 +29,26 @@ def make_templates(*extra_dirs: Path) -> Jinja2Templates:
     return templates
 
 
-def create_program_app(program: str, heading: str, blurb: str, banner: Callable[[], str | None] = lambda: None) -> FastAPI:
-    """An app with a home page that says which program it is, GET /healthz, and the static files. Steps add routes."""
+def create_program_app(
+    program: str,
+    heading: str,
+    blurb: str,
+    banner: Callable[[], str | None] = lambda: None,
+    run: Callable[[FastAPI], AbstractAsyncContextManager] | None = None,
+) -> FastAPI:
+    """An app with a home page that says which program it is, GET /healthz, and the static files. Steps add routes.
+
+    `run(app)` is an async context manager the program gives to open its databases and start its background tasks."""
     templates = make_templates()
 
     @asynccontextmanager
-    async def lifespan(_: FastAPI):
+    async def lifespan(app: FastAPI):
         setup_logging(get_settings().log_dir, program, secrets=lambda: [get_settings().llm_api_key])
-        yield
+        if run is None:
+            yield
+        else:
+            async with run(app):
+                yield
 
     app = FastAPI(title=f"rca {program}", lifespan=lifespan, docs_url=None, redoc_url=None)
     app.mount("/static", StaticFiles(directory=STATIC_DIR, check_dir=False), name="static")

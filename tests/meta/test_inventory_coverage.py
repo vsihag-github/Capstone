@@ -2,6 +2,7 @@
 
 A stub that fails on purpose counts as present: the point is that nothing owed can be forgotten or quietly disabled.
 """
+
 import ast
 import tomllib
 from pathlib import Path
@@ -37,8 +38,12 @@ def test_the_inventory_has_92_items_and_the_expected_count_matches():
 
 
 def test_every_item_has_both_tests_by_the_expected_name():
-    missing = [f"{path.parent.name}/{path.name}::{name}" for item in ITEMS for path, name in expected_files(item)
-               if name not in defined_tests(path)]
+    missing = [
+        f"{path.parent.name}/{path.name}::{name}"
+        for item in ITEMS
+        for path, name in expected_files(item)
+        if name not in defined_tests(path)
+    ]
     assert missing == [], f"{len(missing)} test(s) missing; run `rca gen-edge-stubs`: {missing[:5]}"
 
 

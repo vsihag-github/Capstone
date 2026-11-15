@@ -191,6 +191,15 @@ class ShopSpec(Frozen):
             for k, (click, cart) in raw.items()
         }
 
+    def campaign_mix(self, tail_share: float, android_share: float) -> dict[str, dict[str, float]]:
+        """The traffic mix during a campaign: tail queries and Android sessions at these shares, the rest of each mix shrinking in
+        proportion."""
+        mix = {name: dict(shares) for name, shares in self.mix.dimensions().items()}
+        for dimension, segment, new in (("query", "tail", tail_share), ("device", "android", android_share)):
+            rest = 1 - mix[dimension][segment]
+            mix[dimension] = {k: (new if k == segment else share * (1 - new) / rest) for k, share in mix[dimension].items()}
+        return mix
+
     def overall_kpi(self, mix: dict[str, dict[str, float]] | None = None) -> float:
         """Search-to-cart KPI for a traffic mix (the baseline mix if none is given); rates inside cells do not change."""
         weights, rates = self.cell_shares(mix), self.cell_rates()

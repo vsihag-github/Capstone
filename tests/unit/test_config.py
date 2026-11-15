@@ -1,4 +1,5 @@
 """Settings come from the environment only and never prompt (plan step 0, D12, D9 P1)."""
+
 import pytest
 
 from rca.core.config import ConfigError, Settings
@@ -28,10 +29,17 @@ def test_only_the_missing_variable_is_named():
 
 
 def test_every_setting_can_be_overridden():
-    s = Settings.from_env({
-        "LLM_MODEL": "m", "LLM_CA_CERT": "/c.crt", "RCA_DATA_DIR": "/tmp/x", "RCA_WORLD_PORT": "9001",
-        "RCA_INVESTIGATOR_PORT": "9002", "RCA_DISPLAY_TZ": "Asia/Kolkata", "RCA_DEMO_MODE": "1",
-    })
+    s = Settings.from_env(
+        {
+            "LLM_MODEL": "m",
+            "LLM_CA_CERT": "/c.crt",
+            "RCA_DATA_DIR": "/tmp/x",
+            "RCA_WORLD_PORT": "9001",
+            "RCA_INVESTIGATOR_PORT": "9002",
+            "RCA_DISPLAY_TZ": "Asia/Kolkata",
+            "RCA_DEMO_MODE": "1",
+        }
+    )
     assert (s.llm_model, s.llm_ca_cert, str(s.data_dir)) == ("m", "/c.crt", "/tmp/x")
     assert (s.world_port, s.investigator_port, s.display_tz, s.demo_mode) == (9001, 9002, "Asia/Kolkata", True)
     assert str(s.display_zone) == "Asia/Kolkata"
@@ -43,9 +51,14 @@ def test_the_key_never_appears_in_the_repr():
     assert "super-secret-key-123" not in repr(s) and "super-secret-key-123" not in str(s)
 
 
-@pytest.mark.parametrize("name,value", [
-    ("RCA_WORLD_PORT", "abc"), ("RCA_INVESTIGATOR_PORT", "70000"), ("RCA_DISPLAY_TZ", "Mars/Base"),
-])
+@pytest.mark.parametrize(
+    "name,value",
+    [
+        ("RCA_WORLD_PORT", "abc"),
+        ("RCA_INVESTIGATOR_PORT", "70000"),
+        ("RCA_DISPLAY_TZ", "Mars/Base"),
+    ],
+)
 def test_unusable_values_fail_loudly(name, value):
     with pytest.raises(ConfigError, match=name):
         Settings.from_env({name: value})

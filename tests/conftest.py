@@ -139,6 +139,22 @@ def world(tmp_path, small_catalog_path, fake_clock):
     shop.close()
 
 
+@pytest.fixture
+def truth(tmp_path):
+    from rca.truth.store import TruthStore
+
+    store = TruthStore(tmp_path / "truth.db")
+    yield store
+    store.close()
+
+
+@pytest.fixture
+def operator(world, truth):
+    from rca.shop.operator import Operator
+
+    return Operator(world, truth)
+
+
 # --------------------------------------------------------------------------- stand-in HTTP servers
 class ScriptedServer:
     """A tiny local HTTP server that records every request and answers from a script (then from a default)."""

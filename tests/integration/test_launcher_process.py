@@ -2,6 +2,7 @@
 
 These start actual processes, so they are the slowest tests in the project; POSIX signals are used to stop them.
 """
+
 import os
 import shutil
 import signal
@@ -62,8 +63,14 @@ def launcher(free_ports, tmp_path):
     ports = (free_ports(), free_ports())
     env = {k: v for k, v in os.environ.items() if k not in ("LLM_API_KEY", "LLM_BASE_URL")}
     env.update(RCA_WORLD_PORT=str(ports[0]), RCA_INVESTIGATOR_PORT=str(ports[1]))
-    process = subprocess.Popen([sys.executable, "-m", "rca.cli", "start", "--data-dir", str(tmp_path / "data")],
-                               env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    process = subprocess.Popen(
+        [sys.executable, "-m", "rca.cli", "start", "--data-dir", str(tmp_path / "data")],
+        env=env,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+    )
     yield process, ports, Output(process)
     if process.poll() is None:
         process.kill()

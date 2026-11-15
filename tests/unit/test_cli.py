@@ -1,14 +1,31 @@
 """`rca` lists every command in plan chapter 10, and a command that is not built yet says so and exits non-zero."""
+
 import pytest
 
 from rca import cli
 
 PLAN_COMMANDS = {
-    "setup-model", "start", "preflight", "spec-check", "build-catalog", "backfill", "calibrate", "tune-detector", "inject",
-    "build-corpus", "eval-generate", "eval-run", "eval-review-pack", "eval-judge-pack", "eval-judge-collect", "eval-report",
-    "record", "gen-edge-stubs", "test-report",
+    "setup-model",
+    "start",
+    "preflight",
+    "spec-check",
+    "build-catalog",
+    "backfill",
+    "calibrate",
+    "tune-detector",
+    "inject",
+    "build-corpus",
+    "eval-generate",
+    "eval-run",
+    "eval-review-pack",
+    "eval-judge-pack",
+    "eval-judge-collect",
+    "eval-report",
+    "record",
+    "gen-edge-stubs",
+    "test-report",
 }
-BUILT = {"setup-model", "start", "preflight", "gen-edge-stubs", "spec-check", "build-catalog"}
+BUILT = {"setup-model", "start", "preflight", "gen-edge-stubs", "spec-check", "build-catalog", "inject"}
 
 
 def test_the_command_list_is_exactly_the_plans():

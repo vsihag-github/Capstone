@@ -100,6 +100,7 @@ class Templates(Frozen):
 class ArtifactsSpec(Frozen):
     rates: ArtifactRates
     kinds: ArtifactKinds
+    sources: dict[str, str]
     leakage: Leakage
     timing: dict[str, list[int]]
     group: dict[str, ArtifactGroup]

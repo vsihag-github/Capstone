@@ -18,6 +18,12 @@ misleading_share = 0.25               # share of faults that also get one mislea
 [kinds]
 all = ["support_ticket", "gateway_log", "release_note", "ops_note"]
 
+[sources]                             # where each kind of artifact comes from, as the investigator sees it
+support_ticket = "support desk"
+gateway_log = "payment gateway"
+release_note = "release notes"
+ops_note = "operations log"
+
 [leakage]
 forbidden_words = ["ranking", "inventory", "traffic_mix", "price_promo", "latency", "delivery_fee", "payment_failure", "root cause", "truth", "injected", "fault"]
 forbidden_patterns = ["RC-\\d{4}", "CL-\\d{2}", "scenario card", "truth\\.db"]

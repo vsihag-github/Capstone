@@ -1,4 +1,5 @@
 """The shared names must match plan chapter 2 exactly (decision A1: 7 causes, 14 monitors, 13 tools, 6 actions)."""
+
 from rca.core import constants as c
 
 

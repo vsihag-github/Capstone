@@ -1,4 +1,5 @@
 """The numbers the plan states for the shop, pinned: segment factors, KPI, rhythm, latency, ranker history, fingerprints."""
+
 import pytest
 from pydantic import ValidationError
 
@@ -16,7 +17,12 @@ def test_segment_factors_are_the_plans_table(spec):
     assert {k: round(v, 3) for k, v in factors["query"].items()} == {"head": 1.223, "torso": 0.904, "tail": 0.585}
     assert {k: round(v, 3) for k, v in factors["device"].items()} == {"web": 1.184, "ios": 1.023, "android": 0.700}
     assert {k: round(v, 3) for k, v in factors["category"].items()} == {
-        "home": 1.041, "apparel": 0.932, "electronics": 0.986, "beauty": 1.096, "toys": 0.932}
+        "home": 1.041,
+        "apparel": 0.932,
+        "electronics": 0.986,
+        "beauty": 1.096,
+        "toys": 0.932,
+    }
 
 
 def test_each_dimensions_factors_average_to_one_over_its_traffic(spec):

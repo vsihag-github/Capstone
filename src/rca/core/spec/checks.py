@@ -105,11 +105,7 @@ def campaign(spec: Spec) -> list[str]:
     fault = next((f for i in spec.checklist.incident for f in i.faults if f.cause == "traffic_mix"), None)
     if fault is None:
         return ["no scripted incident has a traffic_mix fault"]
-    mix = {name: dict(shares) for name, shares in spec.shop.mix.dimensions().items()}
-    for dimension, segment, knob in (("query", "tail", "tail_share"), ("device", "android", "android_share")):
-        new, old = fault.knobs[knob], mix[dimension][segment]
-        rest = 1 - old
-        mix[dimension] = {name: (new if name == segment else share * (1 - new) / rest) for name, share in mix[dimension].items()}
+    mix = spec.shop.campaign_mix(fault.knobs["tail_share"], fault.knobs["android_share"])
     drop = 1 - spec.shop.overall_kpi(mix) / spec.shop.overall_kpi()
     return [] if 0.24 <= drop <= 0.30 else [f"the campaign lowers the KPI by {drop:.1%}, not about 27%"]
 

@@ -241,6 +241,8 @@ class World:
             "delivery": self.delivery_id,
             "payment": {"active": self.active_route, **dict(sorted(self.payment_failure.items()))},
             "promo_code_end": self.promo_code()["end"],
+            "promo_shares": [self.promo_code()["order_share"], self.promo_code()["leave_share"]],
+            "latency": {s: f for s, (_, f) in sorted(self.services.items())},
             "devices": {d: list(factors) for d, factors in sorted(self.device_factors.items())},
             "traffic_mix": self.traffic_mix,
         }
@@ -250,8 +252,18 @@ class World:
         return np.random.default_rng([self.spec.shop.catalog.seed, zlib.crc32(label.encode())])
 
     # ------------------------------------------------------------------------------------------------------------- the change log
-    def _publish(self, type_: str, target: str, before: str, after: str, author: str, note: str, from_fault: bool) -> str | None:
-        return self.telemetry.publish_change(type_, target, before, after, author, note, from_fault=from_fault)
+    def _publish(
+        self,
+        type_: str,
+        target: str,
+        before: str,
+        after: str,
+        author: str,
+        note: str,
+        from_fault: bool,
+        ts: datetime | None = None,
+    ) -> str | None:
+        return self.telemetry.publish_change(type_, target, before, after, author, note, ts=ts, from_fault=from_fault)
 
     # ------------------------------------------------------------------------------------------------------------- the ranker
     def ranker_version_of(self, categories: list[str] | None = None) -> str:
@@ -260,33 +272,39 @@ class World:
         return found.pop() if len(found) == 1 else "mixed"
 
     def ranker_new_version(
-        self, changes: dict[str, float], categories: list[str] | None, author: str, note: str, from_fault: bool = False
+        self,
+        changes: dict[str, float],
+        categories: list[str] | None,
+        author: str,
+        note: str,
+        from_fault: bool = False,
+        ts: datetime | None = None,
     ):
         """Make a new ranker version: the current settings plus `changes`, current for the categories.
 
-        Returns (version, change id)."""
+        `ts` backdates it (a harmless earlier change, as a decoy). Returns (version, change id)."""
         with self._lock:
             scope = categories or list(CATEGORIES)
             before = self.ranker_version_of(scope)
             settings = {**self.settings_for(scope[0]), **changes}
             number = 1 + max(int(v[1:]) for v in self.ranker_settings)
-            version = f"v{number}"
+            version, when = f"v{number}", ts or self.clock.now()
             self.db.execute(
                 "INSERT INTO ranker_versions VALUES (?,?,?,?,?,?)",
                 (
                     version,
-                    stamp(self.clock.now()),
+                    stamp(when),
                     json.dumps(settings),
                     json.dumps(categories) if categories else None,
                     author,
                     note,
                 ),
             )
-            self.telemetry.publish_config_version(version, "ranker", settings, author, note)
+            self.telemetry.publish_config_version(version, "ranker", settings, author, note, ts=when)
             self.db.executemany("UPDATE ranker_current SET version_id = ? WHERE category = ?", [(version, c) for c in scope])
             self.db.commit()
             self._load()
-            return version, self._publish("ranker_config", "ranker", before, version, author, note, from_fault)
+            return version, self._publish("ranker_config", "ranker", before, version, author, note, from_fault, ts=when)
 
     def ranker_activate(self, version: str, categories: list[str] | None, author: str, note: str):
         """Point the categories at an existing version (a rollback, or its re-apply). Returns the change id."""
@@ -547,6 +565,25 @@ class World:
             self._load()
             return self._publish("campaign", "marketing", "none", json.dumps(mix, sort_keys=True), author, note, from_fault)
 
+    def latency_degrade(self, service: str, factor: float) -> float:
+        """Make a service slower (or normal again) without a deploy, like a noisy neighbour. Returns the old factor."""
+        with self._lock:
+            old = self.latency_factor(service)
+            self.db.execute(
+                "UPDATE service_versions SET latency_factor = ? WHERE service = ? AND version = ?",
+                (factor, service, self.service_version(service)),
+            )
+            self.db.commit()
+            self._load()
+            return old
+
+    def promo_code_set_shares(self, code: str, order_share: float, leave_share: float) -> None:
+        with self._lock:
+            self.db.execute(
+                "UPDATE promo_codes SET order_share = ?, leave_share = ? WHERE code = ?", (order_share, leave_share, code)
+            )
+            self.db.commit()
+
     def device_factor_set(self, device: str, click_factor: float | None = None, cart_factor: float | None = None) -> None:
         with self._lock:
             click, cart = self.device_factors[device]
@@ -578,7 +615,14 @@ class World:
                 [(base["payment"][r], r) for r in (PRIMARY, BACKUP)],
             )
             self.db.execute("UPDATE payment_current SET active_route = ?", (base["payment"]["active"],))
-            self.db.execute('UPDATE promo_codes SET "end" = ? WHERE code = ?', (base["promo_code_end"], PROMO_CODE))
+            self.db.execute(
+                'UPDATE promo_codes SET "end" = ?, order_share = ?, leave_share = ? WHERE code = ?',
+                (base["promo_code_end"], *base["promo_shares"], PROMO_CODE),
+            )
+            self.db.executemany(
+                "UPDATE service_versions SET latency_factor = ? WHERE service = ? AND version = ?",
+                [(f, s, base["services"][s]) for s, f in base["latency"].items()],
+            )
             self.db.executemany(
                 "UPDATE device_factors SET click_factor = ?, cart_factor = ? WHERE device = ?",
                 [(c, k, d) for d, (c, k) in base["devices"].items()],

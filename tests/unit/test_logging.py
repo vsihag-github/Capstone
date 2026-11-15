@@ -1,4 +1,5 @@
 """The logging filter hides the key and bearer tokens. This is the start of edge case EC-G3 (plan step 0)."""
+
 import json
 import logging
 
