@@ -1,0 +1,20 @@
+{
+  "name": "rca-ui",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Build-time only: the CSS and vendored scripts for the console. Built files are committed; Node is not needed to run.",
+  "scripts": {
+    "build:css": "tailwindcss -i app.css -o ../src/rca/console/static/app.css --minify",
+    "build:vendor": "node copy-vendor.mjs"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "4.3.5",
+    "tailwindcss": "4.3.5",
+    "daisyui": "5.7.50",
+    "htmx.org": "2.0.11",
+    "htmx-ext-sse": "2.2.4",
+    "chart.js": "4.6.1",
+    "chartjs-plugin-annotation": "3.1.0",
+    "axe-core": "4.14.0"
+  }
+}

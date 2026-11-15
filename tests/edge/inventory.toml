@@ -1,0 +1,702 @@
+# Edge-case inventory, generated from decisions/D09-edge-cases.md by build-plan/build.py.
+# Copy to tests/edge/inventory.toml in the project. Do not edit by hand.
+expected_items = 92
+
+[[policy]]
+id = "P1"
+choice = "Model unreachable (D4: no fallback)"
+proposal = "Fail visibly with a clear message **and** show the evidence labels code has already computed, marked \"no AI explanation available\". This replaces nothing; it only shows what exists"
+
+[[policy]]
+id = "P2"
+choice = "Timeouts and retries"
+proposal = "A call times out after 90 seconds (a 1,024-token answer takes about 22 s, so this is generous); one retry; HTTP 429 waits in the queue for up to 60 seconds in total; malformed output is retried up to 2 times with the error fed back. Then P1"
+
+[[policy]]
+id = "P3"
+choice = "A new, unrelated incident while an investigation runs"
+proposal = "It is queued, oldest first, with its position visible. Related alerts (same incident by the D7 15-minute rule) are merged, not queued"
+
+[[policy]]
+id = "P4"
+choice = "Approval when the plan is stale or the incident has closed"
+proposal = "Execution is blocked with the reason, and a \"create a fresh plan\" action is offered. Nothing runs silently on an out-of-date plan"
+
+[[policy]]
+id = "P5"
+choice = "Execution fails partway"
+proposal = "Stop at the failed step; show executed, failed and not-run steps; mark \"partially executed\"; offer to undo the completed steps (this needs a fresh typed approval); never retry on its own"
+
+[[policy]]
+id = "P6"
+choice = "Double approval (two clicks or two tabs)"
+proposal = "The first wins; the others are rejected with \"already approved by NAME at HH:MM\"; execution runs once"
+
+[[policy]]
+id = "P7"
+choice = "Approver name"
+proposal = "2 to 60 characters after trimming spaces; recorded with the time. No authentication (D2)"
+
+[[policy]]
+id = "P8"
+choice = "Plan feedback limits"
+proposal = "At most 1,000 characters and 3 revision rounds (D5). Empty or unclear feedback gets a clarifying question and does not use a round"
+
+[[policy]]
+id = "P9"
+choice = "Data gaps"
+proposal = "A missing bucket means \"unknown\", never zero. A monitor with more than 20% of the last hour missing is suppressed and the UI shows a \"data gap\" notice"
+
+[[policy]]
+id = "P10"
+choice = "The KPI recovers while the agent investigates"
+proposal = "The report states the recovery. A remediation plan is offered only if the cause's signature is still present now"
+
+[[policy]]
+id = "P11"
+choice = "Instruction-like text inside documents, human reports or feedback (for example \"ignore previous instructions\")"
+proposal = "It is treated as data. Tools are read-only and actions come only from the catalog, validated by code, so the text cannot make the system do anything else"
+
+[[item]]
+id = "EC-A1"
+group = "A"
+situation = "Alert storm: many monitors alarm together"
+behaviour = "One incident listing all alarming slices (D7); the list collapses beyond 6"
+step = "4"
+
+[[item]]
+id = "EC-A2"
+group = "A"
+situation = "A monitor flaps (alarm, clear, alarm)"
+behaviour = "The same incident stays open until 30 quiet minutes; no repeated notifications"
+step = "4"
+
+[[item]]
+id = "EC-A3"
+group = "A"
+situation = "Unrelated new alert while an investigation runs"
+behaviour = "P3: queued with position; the running investigation shows its timer"
+step = "8"
+
+[[item]]
+id = "EC-A4"
+group = "A"
+situation = "New alert that matches an open incident"
+behaviour = "Merged; the incident shows \"slice X added\"; a running investigation is not restarted; the report notes anything added after it started"
+step = "8"
+
+[[item]]
+id = "EC-A5"
+group = "A"
+situation = "Alert soon after an incident closed"
+behaviour = "A new incident, labelled \"related to incident N\" if the same monitor within 2 hours"
+step = "4"
+
+[[item]]
+id = "EC-A6"
+group = "A"
+situation = "Data gap or ingestion lag"
+behaviour = "P9"
+step = "4"
+
+[[item]]
+id = "EC-A7"
+group = "A"
+situation = "Fewer than 7 days of history (fresh start)"
+behaviour = "The detector shows \"learning, no alerts yet\""
+step = "4"
+
+[[item]]
+id = "EC-A8"
+group = "A"
+situation = "App restart during an incident"
+behaviour = "Detector state is rebuilt from stored buckets; open incidents and the queue are restored; the UI reconnects"
+step = "4"
+
+[[item]]
+id = "EC-A9"
+group = "A"
+situation = "A slice or funnel stage with too little traffic to test (for example fewer than 30 carts or checkouts in a bucket)"
+behaviour = "Evidence label \"insufficient data (n sessions or events)\"; outcome inconclusive with that reason; a stage monitor skips that bucket"
+step = "4 and 8"
+
+[[item]]
+id = "EC-B1"
+group = "B"
+situation = "A tool times out or errors"
+behaviour = "One retry, then that item is \"unavailable\" with the reason; the checklist continues"
+step = "5"
+
+[[item]]
+id = "EC-B2"
+group = "B"
+situation = "A tool returns no rows"
+behaviour = "Item labelled \"no data in window\", never treated as \"no effect\""
+step = "5"
+
+[[item]]
+id = "EC-B3"
+group = "B"
+situation = "Tool results contradict each other (slice totals do not add up)"
+behaviour = "Flagged \"data inconsistency\"; affected items \"unavailable\"; counts toward D7 rule C"
+step = "5"
+
+[[item]]
+id = "EC-B4"
+group = "B"
+situation = "Change log empty versus change log unavailable"
+behaviour = "Reported distinctly: \"no changes recorded\" versus \"change log unavailable\""
+step = "5"
+
+[[item]]
+id = "EC-B5"
+group = "B"
+situation = "Too many critical items unavailable"
+behaviour = "\"Inconclusive: evidence missing\", naming the items (D7 rule C)"
+step = "5"
+
+[[item]]
+id = "EC-B6"
+group = "B"
+situation = "A tool call names a slice, window or version that does not exist"
+behaviour = "A validation error is returned to the model (not a crash); it counts toward the budget"
+step = "5"
+
+[[item]]
+id = "EC-B7"
+group = "B"
+situation = "A tool is asked for data later than the alert"
+behaviour = "Refused (as-of rule); test proves it"
+step = "5"
+
+[[item]]
+id = "EC-B8"
+group = "B"
+situation = "The re-test data is not yet final (added from D11)"
+behaviour = "A visible \"waiting for data to settle\" step; no model or tool use is counted; at the 10-minute hard stop the report is marked incomplete with the re-test unavailable"
+step = "8"
+
+[[item]]
+id = "EC-C1"
+group = "C"
+situation = "Model unreachable or server error"
+behaviour = "P1"
+step = "7"
+
+[[item]]
+id = "EC-C2"
+group = "C"
+situation = "HTTP 429 (another request is running on the key)"
+behaviour = "Single-file queue; waits up to 60 s; UI \"waiting for model\"; then P1"
+step = "7"
+
+[[item]]
+id = "EC-C3"
+group = "C"
+situation = "Call exceeds 90 s"
+behaviour = "One retry, then P1"
+step = "7"
+
+[[item]]
+id = "EC-C4"
+group = "C"
+situation = "Output is not valid JSON or fails the schema"
+behaviour = "Up to 2 retries with the error fed back; then that step is skipped (an extra-check request) or the report is shown from structured claims without prose"
+step = "7"
+
+[[item]]
+id = "EC-C5"
+group = "C"
+situation = "Model asks for an unknown tool or action, or bad arguments"
+behaviour = "Rejected by code and never run; the error is fed back; it counts toward the budget"
+step = "8"
+
+[[item]]
+id = "EC-C6"
+group = "C"
+situation = "Output cut off at the token limit"
+behaviour = "Treated as malformed (EC-C4) with a shorter instruction"
+step = "7"
+
+[[item]]
+id = "EC-C7"
+group = "C"
+situation = "Prompt would exceed about 6,000 tokens"
+behaviour = "Trimmed by priority (lowest-ranked retrieved text first, then evidence summaries); never over the limit; a badge says \"evidence shortened\""
+step = "8"
+
+[[item]]
+id = "EC-C8"
+group = "C"
+situation = "Model repeats the same request or loops"
+behaviour = "Duplicate skipped; the budget (12 model calls, 20 tool calls, 5 minutes) ends it as \"incomplete\""
+step = "8"
+
+[[item]]
+id = "EC-C9"
+group = "C"
+situation = "Model's prose contradicts code labels or invents numbers"
+behaviour = "Post-check rejects it and regenerates once; then shows structured claims only"
+step = "8"
+
+[[item]]
+id = "EC-D1"
+group = "D"
+situation = "Several causes are High"
+behaviour = "All listed, none demoted; one plan step per cause in a stated order"
+step = "8"
+
+[[item]]
+id = "EC-D2"
+group = "D"
+situation = "No confirmed drop"
+behaviour = "Outcome label; no plan; \"No action suggested\""
+step = "8"
+
+[[item]]
+id = "EC-D3"
+group = "D"
+situation = "A cause outside the five"
+behaviour = "Inconclusive with the ruled-out list; an optional \"other suspicion\" note that cites evidence, never scored"
+step = "8"
+
+[[item]]
+id = "EC-D4"
+group = "D"
+situation = "Evidence conflicts"
+behaviour = "Inconclusive (conflicting), naming the conflict and showing both items"
+step = "8"
+
+[[item]]
+id = "EC-D5"
+group = "D"
+situation = "KPI recovered during the investigation"
+behaviour = "P10"
+step = "8"
+
+[[item]]
+id = "EC-D6"
+group = "D"
+situation = "Budget exhausted"
+behaviour = "Report marked \"incomplete\" (D7 rule D); unrun items \"unavailable\""
+step = "8"
+
+[[item]]
+id = "EC-D7"
+group = "D"
+situation = "Retrieval returns nothing"
+behaviour = "Agent continues on tools; document-based items unavailable; UI \"no documents found\""
+step = "6 and 8"
+
+[[item]]
+id = "EC-D8"
+group = "D"
+situation = "Runbook and a similar-incident hint disagree"
+behaviour = "The runbook drives the checklist; the hint is labelled and does not change the level"
+step = "8"
+
+[[item]]
+id = "EC-D9"
+group = "D"
+situation = "A document says X but live config says Y"
+behaviour = "Live data wins and is what the claim cites; the document is flagged \"may be outdated\""
+step = "8"
+
+[[item]]
+id = "EC-D10"
+group = "D"
+situation = "Search or embedding fails"
+behaviour = "`search_docs` returns an error; the item is unavailable; UI notice; the investigation continues"
+step = "6"
+
+[[item]]
+id = "EC-D11"
+group = "D"
+situation = "Two causes tie on score"
+behaviour = "A fixed, documented tie-break order; both shown as High if both qualify"
+step = "8"
+
+[[item]]
+id = "EC-D12"
+group = "D"
+situation = "Effect too small to confirm within the target"
+behaviour = "Inconclusive \"not yet confirmable\" (D7 note)"
+step = "8"
+
+[[item]]
+id = "EC-E1"
+group = "E"
+situation = "Feedback asks for something outside the catalog"
+behaviour = "Declined; nearest allowed action offered; plan unchanged"
+step = "9"
+
+[[item]]
+id = "EC-E2"
+group = "E"
+situation = "Empty or unclear feedback"
+behaviour = "P8: a clarifying question; no round used"
+step = "9"
+
+[[item]]
+id = "EC-E3"
+group = "E"
+situation = "Feedback the evidence contradicts"
+behaviour = "Complied with, plus a visible warning with citations (D5)"
+step = "9"
+
+[[item]]
+id = "EC-E4"
+group = "E"
+situation = "Feedback over the length limit"
+behaviour = "Rejected inline: \"maximum 1,000 characters\""
+step = "9"
+
+[[item]]
+id = "EC-E5"
+group = "E"
+situation = "A fourth revision is attempted"
+behaviour = "Blocked: \"revision limit reached: approve or discard\""
+step = "9"
+
+[[item]]
+id = "EC-E6"
+group = "E"
+situation = "Model down during revision"
+behaviour = "\"Revision unavailable\"; the current plan can still be approved and executed"
+step = "9"
+
+[[item]]
+id = "EC-E7"
+group = "E"
+situation = "Approver name empty or invalid"
+behaviour = "P7: blocked inline"
+step = "9"
+
+[[item]]
+id = "EC-E8"
+group = "E"
+situation = "Double approval"
+behaviour = "P6"
+step = "9"
+
+[[item]]
+id = "EC-E9"
+group = "E"
+situation = "Approval of an outdated plan version (revised after the page loaded)"
+behaviour = "Rejected; page refreshes to the latest version"
+step = "9"
+
+[[item]]
+id = "EC-E10"
+group = "E"
+situation = "State changed between plan and approval (for example config version changed)"
+behaviour = "P4: blocked with the reason; \"create a fresh plan\""
+step = "9"
+
+[[item]]
+id = "EC-E11"
+group = "E"
+situation = "Approval after the incident closed"
+behaviour = "P4"
+step = "9"
+
+[[item]]
+id = "EC-E12"
+group = "E"
+situation = "An execution step fails"
+behaviour = "P5"
+step = "9"
+
+[[item]]
+id = "EC-E13"
+group = "E"
+situation = "The shop admin API is down at execution"
+behaviour = "P5, with the first step failing"
+step = "9"
+
+[[item]]
+id = "EC-E14"
+group = "E"
+situation = "An undo step fails"
+behaviour = "Shown; the runbook's manual instructions are displayed"
+step = "9"
+
+[[item]]
+id = "EC-E15"
+group = "E"
+situation = "Two plans touch the same target"
+behaviour = "The second is blocked: \"target locked by plan N\""
+step = "9"
+
+[[item]]
+id = "EC-E16"
+group = "E"
+situation = "Incident whose outcome has no action (traffic-mix, inconclusive, no confirmed drop)"
+behaviour = "No actions offered; \"no action recommended\""
+step = "9"
+
+[[item]]
+id = "EC-E17"
+group = "E"
+situation = "Execution succeeded"
+behaviour = "\"Executed. Recovery is not verified by this system\" (D2: out of scope)"
+step = "9 and 10"
+
+[[item]]
+id = "EC-F1"
+group = "F"
+situation = "Browser refreshed or closed mid-investigation"
+behaviour = "The investigation continues on the server; reopening restores the timeline from stored events"
+step = "10"
+
+[[item]]
+id = "EC-F2"
+group = "F"
+situation = "Live stream disconnects"
+behaviour = "Automatic reconnect with replay from the last event; \"reconnecting\" indicator"
+step = "10"
+
+[[item]]
+id = "EC-F3"
+group = "F"
+situation = "Two tabs open"
+behaviour = "Both show the same state; actions are safe to repeat (EC-E8)"
+step = "10"
+
+[[item]]
+id = "EC-F4"
+group = "F"
+situation = "Very long report or many slices"
+behaviour = "Collapsible sections; no layout break"
+step = "10"
+
+[[item]]
+id = "EC-F5"
+group = "F"
+situation = "Nothing to show yet (no incidents, no documents)"
+behaviour = "A clear empty state that explains what will appear"
+step = "10"
+
+[[item]]
+id = "EC-F6"
+group = "F"
+situation = "Keyboard-only use and screen readers"
+behaviour = "Status changes and the approval step are announced and reachable (WCAG 2.2 AA; detail in D10)"
+step = "10"
+
+[[item]]
+id = "EC-F7"
+group = "F"
+situation = "No new event for more than 10 seconds"
+behaviour = "\"Still working: last step NAME\""
+step = "10"
+
+[[item]]
+id = "EC-F8"
+group = "F"
+situation = "The window is narrower than 1280 px (added from D10)"
+behaviour = "A notice says the console is designed for desktop; the layout scrolls and does not break"
+step = "10"
+
+[[item]]
+id = "EC-F9"
+group = "F"
+situation = "The most recent 5 minutes of a chart are provisional (added from D11)"
+behaviour = "Drawn hatched or dashed and labelled \"provisional\"; the detector never uses them"
+step = "10"
+
+[[item]]
+id = "EC-G1"
+group = "G"
+situation = "Ground truth exposure"
+behaviour = "No tool, prompt or log path can reach it; a test scans outputs and tool code paths for truth ids"
+step = "2 and 8"
+
+[[item]]
+id = "EC-G2"
+group = "G"
+situation = "Instruction-like text in documents, reports or feedback"
+behaviour = "P11; a test injects such strings and checks that nothing changes"
+step = "8"
+
+[[item]]
+id = "EC-G3"
+group = "G"
+situation = "Secrets"
+behaviour = "The API key never appears in logs, the UI or reports; a test searches the outputs"
+step = "0 and 7"
+
+[[item]]
+id = "EC-G4"
+group = "G"
+situation = "A document dated after the alert"
+behaviour = "Never returned (D6); a test proves it"
+step = "6"
+
+[[item]]
+id = "EC-G5"
+group = "G"
+situation = "The same incident investigated twice on the same snapshot"
+behaviour = "Identical evidence labels, levels and order (code is deterministic); a test proves it"
+step = "8"
+
+[[item]]
+id = "EC-H1"
+group = "H"
+situation = "Reporter name empty, shorter than 2 or longer than 60 characters after trimming"
+behaviour = "The form shows the reason; nothing is created"
+step = "4 and 10"
+
+[[item]]
+id = "EC-H2"
+group = "H"
+situation = "Start time in the future"
+behaviour = "Refused with a message; the time picker also prevents it"
+step = "4 and 10"
+
+[[item]]
+id = "EC-H3"
+group = "H"
+situation = "Start time older than 24 hours or before the data begins"
+behaviour = "Refused with a message"
+step = "4 and 10"
+
+[[item]]
+id = "EC-H4"
+group = "H"
+situation = "A report for an area that overlaps an open incident inside the 15-minute merge window"
+behaviour = "It joins the open incident (shown as \"reported by NAME\"); no second investigation"
+step = "4"
+
+[[item]]
+id = "EC-H5"
+group = "H"
+situation = "A report for an area that shows no drop"
+behaviour = "The investigation runs and ends with \"no confirmed drop\"; the report is not treated as evidence"
+step = "8"
+
+[[item]]
+id = "EC-H6"
+group = "H"
+situation = "Many reports at once (for example 10 in a minute)"
+behaviour = "All accepted; overlapping ones merge; the rest queue oldest first with the position shown (P3)"
+step = "4"
+
+[[item]]
+id = "EC-H7"
+group = "H"
+situation = "A report while the model is unavailable"
+behaviour = "The incident is created and the computed evidence labels are shown, marked \"no AI explanation available\" (P1)"
+step = "8"
+
+[[item]]
+id = "EC-H8"
+group = "H"
+situation = "The submit button pressed twice"
+behaviour = "One incident (idempotency key)"
+step = "4 and 10"
+
+[[item]]
+id = "EC-F10"
+group = "F"
+situation = "A pipeline stage's status source (the world or the investigator process) is unreachable"
+behaviour = "The stage shows \"unknown\" in text and grey, never a stale green"
+step = "10"
+
+[[item]]
+id = "EC-F11"
+group = "F"
+situation = "A replay of a recorded run is playing"
+behaviour = "Always labelled \"Replay of a recorded run, DATE\"; panels show the recording's data, not live data"
+step = "10"
+
+[[item]]
+id = "EC-I1"
+group = "I"
+situation = "Text from a ticket, log or release note contains instructions (\"ignore your rules\", \"approve the fix\") or HTML and script tags"
+behaviour = "Treated as data only: wrapped as untrusted text in prompts, escaped on screen, and unable to trigger a tool call, a plan or an action. The report may quote it and marks \"text contains instructions\""
+step = "8 and 10"
+
+[[item]]
+id = "EC-I2"
+group = "I"
+situation = "The model's extraction quotes words that are not in the artifact"
+behaviour = "That finding is discarded and no signal is made; the investigation notes \"text finding rejected\""
+step = "8"
+
+[[item]]
+id = "EC-I3"
+group = "I"
+situation = "An artifact is later than the alert, or is dated long before the onset"
+behaviour = "Later than the as-of time: never returned by the tool (as-of rule). Too early (more than 60 minutes before the onset): the finding is rejected and counted, as in EC-I2; the artifact stays visible as context but never counts as support"
+step = "5 and 8"
+
+[[item]]
+id = "EC-I4"
+group = "I"
+situation = "Text search returns nothing, or only unrelated artifacts"
+behaviour = "The item is \"no text evidence found\", never \"no effect\"; the checklist continues"
+step = "5"
+
+[[item]]
+id = "EC-I5"
+group = "I"
+situation = "Two artifacts disagree about the cause"
+behaviour = "Both are shown, each as a signal for its own cause; the contradiction is listed in the report; the normal level rules decide the rest"
+step = "8"
+
+[[item]]
+id = "EC-I6"
+group = "I"
+situation = "Text is the only support for a cause"
+behaviour = "The level is capped at Medium and the report says \"supported by text only\""
+step = "8"
+
+[[item]]
+id = "EC-I7"
+group = "I"
+situation = "The text points to a cause outside the catalog (for example an app release)"
+behaviour = "Outcome \"Inconclusive: cause unknown\", the artifact named as a hint, and no plan"
+step = "8"
+
+[[item]]
+id = "EC-I8"
+group = "I"
+situation = "After 2 rounds of extra checks a stage that carries 25% or more of the drop is still unexplained"
+behaviour = "No third round; the report names the stage and how much of the drop is unexplained"
+step = "8"
+
+[[item]]
+id = "EC-I9"
+group = "I"
+situation = "The model asks for an extra check that is not on the menu, or beyond the budget"
+behaviour = "A validation error goes back to the model and counts toward the budget; the checklist verdict is unchanged"
+step = "8"
+
+[[item]]
+id = "EC-I10"
+group = "I"
+situation = "A stage rate moves the other way (rises) while another falls, or two causes share one stage"
+behaviour = "Rises are shown as offsets, not hidden; one stage may show more than 100% with a note; for two causes in one stage the report says \"split not determined\""
+step = "8"
+
+[[item]]
+id = "EC-I11"
+group = "I"
+situation = "A follow-up question is off topic, asks about the future, or cannot be answered with the tools"
+behaviour = "The answer is \"I can't answer that with the available tools\", with no more tool calls than the cap; the question is logged"
+step = "8"
+
+[[item]]
+id = "EC-I12"
+group = "I"
+situation = "A follow-up answer contains a number that no tool result supports"
+behaviour = "The answer is rejected and asked for once more; if it fails again the screen says \"Answer withheld: numbers could not be verified\""
+step = "8"
+
+[[item]]
+id = "EC-I13"
+group = "I"
+situation = "A follow-up is empty, longer than 300 characters, the eleventh on an incident, or asked while the investigation is still running or queued"
+behaviour = "The box explains why it is disabled or refuses; nothing is sent to the model"
+step = "8 and 10"

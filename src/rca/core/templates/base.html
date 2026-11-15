@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en" data-theme="night">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}RCA{% endblock %}</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body class="min-h-screen flex flex-col bg-base-100 text-base-content">
+  <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:p-2 focus:bg-base-300">Skip to content</a>
+  {% if banner %}
+  <div role="status" class="bg-warning text-warning-content" id="banner">
+    <div class="max-w-5xl w-full mx-auto px-6 py-3">{{ banner }}</div>
+  </div>
+  {% endif %}
+  <main id="main" class="flex-1 p-6 max-w-5xl w-full mx-auto">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="p-4 text-sm text-center border-t border-base-300 text-base-content/80">{{ footer_text }}</footer>
+</body>
+</html>

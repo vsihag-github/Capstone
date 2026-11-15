@@ -1,1 +1,252 @@
-"""Shared test fixtures. Later steps add to these."""
+"""Shared test fixtures (plan step 0). Later steps add to these: step 7 completes fake_llm, step 9 completes fake_admin."""
+import json
+import os
+import socket
+import threading
+import time
+from collections import Counter
+from datetime import UTC, datetime
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from rca.core.clock import FakeClock
+
+ROOT = Path(__file__).resolve().parents[1]
+AXE_JS = ROOT / "ui" / "node_modules" / "axe-core" / "axe.min.js"
+TEST_FOLDERS = ("unit", "integration", "edge", "browser", "meta")
+
+
+def free_port() -> int:
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        return sock.getsockname()[1]
+
+
+@pytest.fixture
+def free_ports():
+    """`free_ports()` returns a port nothing is listening on right now."""
+    return free_port
+
+
+# --------------------------------------------------------------------------- results file for the pipeline map (step 10)
+_counts: dict[str, Counter] = {folder: Counter() for folder in TEST_FOLDERS}
+
+
+def pytest_runtest_logreport(report):
+    parts = report.nodeid.split("/")
+    folder = parts[1] if len(parts) > 2 and parts[0] == "tests" else None
+    if folder not in _counts:
+        return
+    if report.when == "call":
+        _counts[folder]["passed" if report.passed else "failed"] += 1
+    elif report.when == "setup" and report.skipped:
+        _counts[folder]["skipped"] += 1
+    elif report.when in ("setup", "teardown") and report.failed:
+        _counts[folder]["failed"] += 1
+
+
+def pytest_sessionfinish(session):
+    data_dir = Path(os.environ.get("RCA_DATA_DIR") or ROOT / "data")
+    data_dir.mkdir(parents=True, exist_ok=True)
+    summary = {folder: {k: counter[k] for k in ("passed", "failed", "skipped")} for folder, counter in _counts.items()}
+    payload = {"generated_at": datetime.now(UTC).isoformat(timespec="seconds"), "by_folder": summary}
+    (data_dir / "test-results.json").write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+
+
+# --------------------------------------------------------------------------- simple fixtures
+@pytest.fixture
+def tmp_data_dir(tmp_path):
+    """A clean data folder."""
+    path = tmp_path / "data"
+    path.mkdir()
+    return path
+
+
+@pytest.fixture
+def fake_clock():
+    return FakeClock()
+
+
+@pytest.fixture(autouse=True)
+def _release_rca_log_files():
+    """Apps and tests may set up the `rca` logger; close its handlers so no test leaks an open file into the next."""
+    yield
+    import logging
+
+    logger = logging.getLogger("rca")
+    for handler in list(logger.handlers):
+        logger.removeHandler(handler)
+        handler.close()
+
+
+# --------------------------------------------------------------------------- stand-in HTTP servers
+class ScriptedServer:
+    """A tiny local HTTP server that records every request and answers from a script (then from a default)."""
+
+    def __init__(self, default_body: dict):
+        self.default_body = default_body
+        self.calls: list[dict] = []
+        self._script: list[tuple[int, dict]] = []
+        outer = self
+
+        class Handler(BaseHTTPRequestHandler):
+            def _serve(self):
+                length = int(self.headers.get("Content-Length") or 0)
+                raw = self.rfile.read(length).decode() if length else ""
+                try:
+                    body = json.loads(raw) if raw else None
+                except ValueError:
+                    body = raw
+                outer.calls.append({"method": self.command, "path": self.path, "headers": dict(self.headers), "body": body})
+                status, payload = outer._script.pop(0) if outer._script else (200, outer.default_body)
+                data = json.dumps(payload).encode()
+                self.send_response(status)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+
+            do_GET = do_POST = do_PUT = do_DELETE = _serve
+
+            def log_message(self, *args):
+                pass
+
+        self._server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self._thread = threading.Thread(target=self._server.serve_forever, daemon=True)
+        self._thread.start()
+
+    @property
+    def base_url(self) -> str:
+        return f"http://127.0.0.1:{self._server.server_address[1]}"
+
+    def script(self, *responses: tuple[int, dict]) -> None:
+        """Queue (status, body) answers, used in order before the default answer."""
+        self._script.extend(responses)
+
+    def fail_next(self, status: int = 500, body: dict | None = None, times: int = 1) -> None:
+        self.script(*[(status, body or {"error": "scripted failure"})] * times)
+
+    def close(self) -> None:
+        self._server.shutdown()
+        self._server.server_close()
+
+
+class FakeLLM(ScriptedServer):
+    """Imitates the model endpoint's /chat/completions. Step 7 adds the 429, timeout and bad-output behaviours."""
+
+    def __init__(self):
+        super().__init__(self.completion("{}"))
+
+    @staticmethod
+    def completion(content: str) -> dict:
+        return {"id": "fake", "choices": [{"index": 0, "message": {"role": "assistant", "content": content},
+                                           "finish_reason": "stop"}], "usage": {"prompt_tokens": 1, "completion_tokens": 1}}
+
+    def reply(self, content: str, status: int = 200) -> None:
+        self.script((status, self.completion(content)))
+
+
+@pytest.fixture
+def fake_llm():
+    server = FakeLLM()
+    yield server
+    server.close()
+
+
+@pytest.fixture
+def fake_admin():
+    """A stand-in for the shop's admin API that can fail on demand (`fake_admin.fail_next()`). Step 9 completes it."""
+    server = ScriptedServer({"ok": True})
+    yield server
+    server.close()
+
+
+# --------------------------------------------------------------------------- the two apps, in threads, for browser tests
+@pytest.fixture(scope="session")
+def app_server(tmp_path_factory):
+    import uvicorn
+
+    from rca.console.app import app as investigator_app
+    from rca.shop.app import app as world_app
+
+    patch = pytest.MonkeyPatch()
+    for name in ("LLM_API_KEY", "LLM_BASE_URL"):
+        patch.delenv(name, raising=False)  # the no-model banner is part of what browser tests look at
+    patch.setenv("RCA_DATA_DIR", str(tmp_path_factory.mktemp("app-data")))
+    servers = []
+    for app in (world_app, investigator_app):
+        server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=free_port(), log_level="warning"))
+        thread = threading.Thread(target=server.run, daemon=True)
+        thread.start()
+        servers.append((server, thread))
+    deadline = time.monotonic() + 15
+    while not all(server.started for server, _ in servers) and time.monotonic() < deadline:
+        time.sleep(0.05)
+    assert all(server.started for server, _ in servers), "the apps did not start"
+    ports = [server.config.port for server, _ in servers]
+    yield SimpleNamespace(world_url=f"http://127.0.0.1:{ports[0]}", investigator_url=f"http://127.0.0.1:{ports[1]}")
+    for server, thread in servers:
+        server.should_exit = True
+        thread.join(timeout=10)
+    patch.undo()
+
+
+# --------------------------------------------------------------------------- browser tests (Playwright) and axe
+def _cached_chromium() -> str | None:
+    """The plan's watch-out: a newer Playwright may want a browser build that is not installed; use one that is cached."""
+    override = os.environ.get("RCA_CHROMIUM")
+    if override:
+        return override
+    roots = [Path.home() / "Library" / "Caches" / "ms-playwright", Path.home() / ".cache" / "ms-playwright"]
+    for root in roots:
+        found = sorted(root.glob("chromium_headless_shell-*/*/chrome-headless-shell"))
+        if found:
+            return str(found[-1])
+    return None
+
+
+@pytest.fixture
+def browser():
+    """One browser per test, on purpose. Playwright's sync API keeps an event loop running in this thread while it is open,
+    and a session-wide browser made every async test that ran after the first browser test fail ("cannot be called from
+    a running event loop"). Closing it after each test keeps the tests independent of their order."""
+    from playwright.sync_api import Error, sync_playwright
+
+    with sync_playwright() as playwright:
+        try:
+            instance = playwright.chromium.launch()
+        except Error:
+            executable = _cached_chromium()
+            if not executable:
+                pytest.skip("no Chromium available: run `playwright install chromium` or set RCA_CHROMIUM")
+            instance = playwright.chromium.launch(executable_path=executable)
+        yield instance
+        instance.close()
+
+
+@pytest.fixture
+def page(browser):
+    context = browser.new_context(viewport={"width": 1280, "height": 900})
+    page = context.new_page()
+    yield page
+    context.close()
+
+
+@pytest.fixture
+def run_axe():
+    """`run_axe(page)` injects axe-core and fails on any serious or critical accessibility violation."""
+
+    def check(page, selector: str | None = None) -> list[dict]:
+        assert AXE_JS.exists(), "axe-core is missing: run `npm install` in ui/"
+        page.add_script_tag(path=str(AXE_JS))
+        options = {"runOnly": {"type": "tag", "values": ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]}}
+        results = page.evaluate("([ctx, opts]) => axe.run(ctx || document, opts)", [selector, options])
+        serious = [v for v in results["violations"] if v["impact"] in ("serious", "critical")]
+        assert not serious, "accessibility violations:\n" + "\n".join(
+            f"- {v['id']} ({v['impact']}): {v['help']} -> {[n['target'] for n in v['nodes']][:3]}" for v in serious)
+        return results["violations"]
+
+    return check

@@ -48,12 +48,14 @@ default = true
 testpaths = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
+# the edge and browser folders reuse file names (test_ec_a1.py in both), so import files by path
+addopts = "--import-mode=importlib"
 markers = [
     "owed: a generated edge-case stub that is not implemented yet (plan step 12). Run `pytest -m 'not owed'` for the rest.",
 ]
 
 [tool.ruff]
-line-length = 120
+line-length = 130
 target-version = "py312"
 src = ["src", "tests"]
 

@@ -1,0 +1,16 @@
+/* The console's styles (plan step 0, decision D10): Tailwind plus daisyUI, dark "night" theme by default.
+   Built into src/rca/console/static/app.css by `npm run build:css`. */
+@import "tailwindcss";
+
+/* Scan the templates and Python files for class names. */
+@source "../src/rca";
+
+@plugin "daisyui" {
+  themes: night --default;
+}
+
+@layer base {
+  html {
+    font-size: 16px; /* presentation mode raises this in step 10 */
+  }
+}

@@ -15,7 +15,7 @@ where the build stands. Update it at every milestone, in the same commit as the 
 
 | Step | What | Status |
 |---|---|---|
-| 0 | Project setup | **in progress** (see checklist below) |
+| 0 | Project setup | **done** (see checklist below) |
 | 1 | Shop specification | not started |
 | 2 | The shop | not started |
 | 3 | Shoppers, telemetry, history | not started |
@@ -38,12 +38,18 @@ where the build stands. Update it at every milestone, in the same commit as the 
 - [x] `core/constants.py` (7 causes, 14 monitors, 13 tools, 6 actions, limits, identifiers), `core/config.py`
 - [x] `core/clock.py` with `FakeClock`; meta test that nothing else reads the system clock
 - [x] `core/logging.py`; tests prove the key and a `Bearer` token are hidden (the start of EC-G3)
-- [ ] `rca --help` lists every command; stubs print "not built yet (step N)"
-- [ ] `rca start` brings up both programs; both `/healthz` answer; Ctrl-C stops both; no model variables means a banner, never a prompt
-- [ ] `rca setup-model` fetches the embedding model, verifies the hash, rejects a corrupted file
-- [ ] The CSS builds, built files committed, a hello page renders in the night theme with the footer
-- [ ] `tests/conftest.py` fixtures, `data/test-results.json` hook, `run_axe`, Playwright opens the hello page
-- [ ] Inventory copied to `tests/edge/inventory.toml`; `rca gen-edge-stubs` made 92 + 92 failing stubs; meta coverage test
+- [x] `rca --help` lists every command; stubs print "not built yet (step N)"
+- [x] `rca start` brings up both programs; both `/healthz` answer; Ctrl-C stops both; no model variables means a banner, never a prompt
+- [x] `rca setup-model` fetches the embedding model, verifies the hash, rejects a corrupted file (real download done; `MANIFEST.json` committed)
+- [x] The CSS builds, built files committed, a hello page renders in the night theme with the footer
+- [x] `tests/conftest.py` fixtures, `data/test-results.json` hook, `run_axe`, Playwright opens the hello page
+- [x] Inventory copied to `tests/edge/inventory.toml`; `rca gen-edge-stubs` made 92 + 92 failing stubs; meta coverage test
+
+## Test commands
+
+- `uv run pytest -m "not owed"`: everything built (102 tests at the end of step 0; all green).
+- `uv run pytest`: also the 184 edge-case stubs that fail on purpose (they shrink as step 12 and the earlier steps implement them).
+- `uv run ruff check src tests`: must be clean.
 
 ## Open decisions that affect later steps
 

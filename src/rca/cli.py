@@ -1,0 +1,101 @@
+"""The one command-line tool, `rca` (plan step 0). Each later step fills in its own commands.
+
+Until a step is built its commands print "not built yet (step N)" and exit with a non-zero code.
+"""
+import argparse
+import sys
+from dataclasses import replace
+from pathlib import Path
+
+from rca.core.config import get_settings
+
+# name, the step that builds it, what it is for
+COMMANDS = (
+    ("setup-model", "0", "fetch the embedding model once and check its hash"),
+    ("start", "0", "start the world and the investigator"),
+    ("preflight", "0", "check this machine is ready (grows in step 13)"),
+    ("spec-check", "1", "validate the shop specification"),
+    ("build-catalog", "1 to 3", "build the product catalog and relevance labels"),
+    ("backfill", "1 to 3", "generate the seven days of history"),
+    ("calibrate", "1 to 3", "calibrate the shop's baseline numbers"),
+    ("tune-detector", "4", "tune the detector on the history"),
+    ("inject", "2", "inject a fault into the running shop"),
+    ("build-corpus", "6", "build the retrieval corpus and index"),
+    ("eval-generate", "11", "generate the evaluation incident sets"),
+    ("eval-run", "11", "run the evaluation"),
+    ("eval-review-pack", "11", "write the human review pack"),
+    ("eval-judge-pack", "11", "write the offline-judge pack"),
+    ("eval-judge-collect", "11", "collect the offline-judge answers"),
+    ("eval-report", "11", "write the evaluation report"),
+    ("record", "10", "record a replay"),
+    ("gen-edge-stubs", "0", "write the failing edge-case test stubs"),
+    ("test-report", "12", "write the edge-case test report"),
+)
+
+
+def _start(args: argparse.Namespace) -> int:
+    from rca import launcher
+
+    settings = get_settings()
+    settings = replace(settings, data_dir=Path(args.data_dir) if args.data_dir else settings.data_dir,
+                       demo_mode=args.demo_mode or settings.demo_mode)
+    return launcher.start(settings)
+
+
+def _setup_model(args: argparse.Namespace) -> int:
+    from rca.setup_model import ModelSetupError, setup_model
+
+    try:
+        print(setup_model(Path(args.models_dir)))
+    except ModelSetupError as err:
+        print(f"setup-model failed: {err}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def _preflight(args: argparse.Namespace) -> int:
+    from rca import preflight
+
+    return preflight.report(preflight.run_checks(get_settings(), Path(args.models_dir)))
+
+
+def _gen_edge_stubs(args: argparse.Namespace) -> int:
+    from rca.edge_stubs import generate
+
+    result = generate(Path(args.tests_dir))
+    print(f"{result['items']} edge cases: wrote {result['written']} stub files, kept {result['kept']} already implemented.")
+    return 0
+
+
+def _not_built(name: str, step: str):
+    def handler(_: argparse.Namespace) -> int:
+        print(f"rca {name}: not built yet (step {step})", file=sys.stderr)
+        return 2
+
+    return handler
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="rca", description="Autonomous RCA: a synthetic shop and its investigator.")
+    sub = parser.add_subparsers(dest="command", metavar="<command>", required=True)
+    parsers = {name: sub.add_parser(name, help=f"{purpose} (step {step})") for name, step, purpose in COMMANDS}
+
+    parsers["start"].add_argument("--data-dir", help="where databases and logs go (default ./data)")
+    parsers["start"].add_argument("--demo-mode", action="store_true", help="investigations wait for the presenter to press Start")
+    for name in ("setup-model", "preflight"):
+        parsers[name].add_argument("--models-dir", default="models", help="where the embedding model lives (default ./models)")
+    parsers["gen-edge-stubs"].add_argument("--tests-dir", default="tests", help="the tests folder (default ./tests)")
+
+    handlers = {"start": _start, "setup-model": _setup_model, "preflight": _preflight, "gen-edge-stubs": _gen_edge_stubs}
+    for name, step, _ in COMMANDS:
+        parsers[name].set_defaults(run=handlers.get(name) or _not_built(name, step))
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    return args.run(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
