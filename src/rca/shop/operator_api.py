@@ -5,6 +5,7 @@ ended, which is truth: it exists only in demo mode and answers 404 otherwise.
 """
 
 from fastapi import APIRouter, HTTPException, Request
+from pydantic import BaseModel
 
 from rca.core.config import get_settings
 from rca.shop.operator import IncidentActive, Operator, UnknownIncident
@@ -24,7 +25,7 @@ def list_incidents(request: Request):
     return _operator(request).incidents()
 
 
-@router.get("/incidents/{label}/preview")
+@router.get("/preview/{label}")
 def preview(request: Request, label: str):
     try:
         return _operator(request).preview(label)
@@ -32,8 +33,13 @@ def preview(request: Request, label: str):
         raise HTTPException(404, {"error": f"no incident {label!r} in the checklist"}) from None
 
 
-@router.post("/incidents/{label}/inject")
-def inject(request: Request, label: str):
+class InjectRequest(BaseModel):
+    incident: str
+
+
+@router.post("/inject")
+def inject(request: Request, body: InjectRequest):
+    label = body.incident
     try:
         return _operator(request).inject(label)
     except UnknownIncident:

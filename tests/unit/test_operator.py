@@ -177,3 +177,44 @@ def test_a_reset_cancels_what_was_scheduled_and_marks_the_end(operator, truth, w
     assert summary["reset"] and summary["cancelled"] >= 1 and truth.pending() == []
     fake_clock.advance(6 * 3600)
     assert operator.tick() == 0 and world.snapshot() == world.baseline()
+
+
+# what a real team would have logged for each kind of fault (an empty set: nothing, as in a real shop)
+LOGGED_AS = {
+    "ranking": {"ranker_config"},
+    "inventory": {"feed_sync"},
+    "traffic_mix": {"campaign"},
+    "latency": {"deploy"},
+    "delivery_fee": {"shipping_policy"},
+    "payment_failure": set(),
+    "ios_cart_break": {"app_release"},
+    "android_cart_break": {"app_release"},
+    "web_click_break": {"app_release"},
+}
+
+
+def expected_entry_types(incident) -> set[str]:
+    types = set()
+    for fault in incident.faults:
+        if fault.cause == "price_promo":
+            types |= {"price_list"} if "price_multiplier" in fault.knobs else set()
+            types |= {"promotion"} if "promotion_coverage_multiplier" in fault.knobs else set()
+        elif fault.cause == "latency":
+            types |= LOGGED_AS["latency"] if fault.deployment else set()  # a slowdown with no deploy is silent
+        else:
+            types |= LOGGED_AS[fault.kind]
+    types |= {d.type for d in incident.decoys}
+    return types
+
+
+@pytest.mark.parametrize("label", LABELS)
+def test_every_incident_writes_the_change_log_rows_a_real_team_would(world, operator, fake_clock, label):
+    incident = operator.incident(label)
+    operator.inject(label)
+    fake_clock.advance(3 * 3600)
+    operator.tick()
+    written = {c.type for c in world.telemetry.changes()}
+    expected = expected_entry_types(incident)
+    if any(q.kind == "change_log_empty_window" for q in incident.quirks):
+        expected = {d.type for d in incident.decoys}  # the gap hides the fault's own entries on purpose
+    assert written == expected, f"{label}: wrote {sorted(written)}, expected {sorted(expected)}"

@@ -6,27 +6,53 @@ from pathlib import Path
 
 import pytest
 
+from boundary import violations
 from rca.core.spec import load_spec
 
 SRC = Path(__file__).resolve().parents[2] / "src" / "rca"
-# The only code that may touch the sealed truth: the store itself, the operator that writes it, the app that builds the operator
-# and (step 11) the scorer. The fault knobs deliberately do not: they only change the shop.
-ALLOWED = {"truth", "shop/operator.py", "shop/app.py", "harness/scoring.py"}
-IMPORTS_TRUTH = re.compile(r"^\s*(from rca\.truth|import rca\.truth|from rca import .*\btruth\b)", re.MULTILINE)
 SPEC = load_spec()
 LEAK = SPEC.artifacts.leakage
 CHANGE_NOTE_FORBIDDEN = re.compile(r"\b(fault|injected|truth|root cause)\b|TRUTH-|CL-\d{2}|RC-\d{4}", re.IGNORECASE)
 
 
-def test_only_the_allowed_modules_import_the_truth():
-    offenders = []
-    for path in SRC.rglob("*.py"):
-        relative = path.relative_to(SRC).as_posix()
-        if any(relative == a or relative.startswith(a + "/") for a in ALLOWED):
-            continue
-        if IMPORTS_TRUTH.search(path.read_text(encoding="utf-8")):
-            offenders.append(relative)
-    assert offenders == []
+def test_the_real_source_tree_respects_the_boundary():
+    assert violations(SRC) == []
+
+
+def make_tree(root: Path, files: dict[str, str]) -> Path:
+    for relative, text in files.items():
+        path = root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    return root
+
+
+@pytest.mark.parametrize(
+    "relative,text,expected",
+    [
+        ("agent/loop.py", "from rca.truth.store import TruthStore\n", "agent/loop.py: imports rca.truth"),
+        ("tools/funnel.py", "import rca.truth\n", "tools/funnel.py: imports rca.truth"),
+        ("detector/run.py", "from rca import truth\n", "detector/run.py: imports rca.truth"),
+        ("rag/search.py", "DB = 'data/truth.db'\n", "rag/search.py: mentions 'truth.db'"),
+        ("remediation/exec.py", "url = base + '/operator/reset'\n", "remediation/exec.py: mentions '/operator'"),
+        ("console/panel.py", "client.post('/operator/inject')\n", "console/panel.py: mentions '/operator'"),
+        ("shop/search.py", "from rca.truth.store import TruthStore\n", "shop/search.py: imports rca.truth"),
+    ],
+)
+def test_a_deliberate_breach_is_found(tmp_path, relative, text, expected):
+    assert violations(make_tree(tmp_path, {relative: text})) == [expected]
+
+
+def test_the_modules_that_may_use_the_truth_and_the_one_operator_client_are_not_flagged(tmp_path):
+    allowed = {
+        "truth/store.py": "import sqlite3  # truth.db\n",
+        "shop/operator.py": "from rca.truth.store import TruthStore\n",
+        "shop/app.py": "from rca.truth.store import TruthStore\n",
+        "harness/scoring.py": "from rca.truth.store import TruthStore\n",
+        "console/operator_client.py": "PATH = '/operator/inject'\n",
+        "inject.py": "URL = '/operator/reset'\n",
+    }
+    assert violations(make_tree(tmp_path, allowed)) == []
 
 
 @pytest.fixture

@@ -17,7 +17,7 @@ where the build stands. Update it at every milestone, in the same commit as the 
 |---|---|---|
 | 0 | Project setup | **done** (see checklist below) |
 | 1 | Shop specification | **done** (see checklist below) |
-| 2 | The shop | not started |
+| 2 | The shop | **done** (see checklist below) |
 | 3 | Shoppers, telemetry, history | not started |
 | 4 | Detector and incidents | not started |
 | 5 | Investigation tools (13) | not started |
@@ -55,10 +55,27 @@ where the build stands. Update it at every milestone, in the same commit as the 
 - [x] The thirteen scripted incidents are written; each names a valid cause, slice, decoy, knobs inside their ranges and a full scenario card
 - [x] About a fifth of the catalog is real: 17.8% of products and 19.2% of queries from ESCI and WANDS (`spec/seed/seed.json`, with `NOTICE.md`)
 
+## Step 2 checklist (plan chapter 12, "Done when")
+
+- [x] Ranking is deterministic (same inputs, same list); CL-01's weights lower quality by about 24% on the real catalog; a search costs about 0.03 ms
+- [x] An unavailable item is demoted and cannot be added to the cart (`add_to_cart`, the storefront button, `POST /shop/event` answers 409)
+- [x] Six admin fix routes and six `/reapply` routes: idempotent, `409` with both values when `expected_current` is stale, one change-log row each by `remediation:<approver>` (52 tests)
+- [x] `rca inject CL-01` (and each of the 13 incidents) changes the state, writes the change-log rows a real team would, writes the truth, and `rca inject --reset` restores the baseline
+- [x] Import boundary: a scanner (`tests/boundary.py`) finds nothing in the real tree and finds every one of seven deliberate breaches; EC-G1's step 2 half is implemented
+- [x] Storefront (`/store`): search, results with price, promotion and availability, product page, add to cart, `POST /shop/event`, live funnel with the latest bucket marked provisional; embeddable (no frame-blocking header)
+- [x] Browser checks: a whole shopping trip makes no request outside the machine; axe finds no serious WCAG 2.2 AA violation on the three pages; usable by keyboard
+- [x] A transient fault ends itself (the operator schedules the recovery in the truth store and a 1 s tick in the app runs it)
+- [x] The truth is a separate database (`truth.db`); nothing published (change log, artifacts, config versions) contains a truth id, a cause id or a forbidden word
+
+Where things are: the shop's state is `rca/shop/world.py` (every change goes through one method and writes a change-log row);
+the search service `shop/search.py`; the admin API `shop/admin.py`; the knobs `simulator/faults.py` (plan, then run); text artifacts
+`shop/artifacts.py`; the operator `shop/operator.py` with routes in `shop/operator_api.py`; the truth store `truth/store.py`; the
+published side `telemetry/changelog.py`; the storefront `shop/storefront.py`, `shop/events.py`, `shop/templates/`, `shop/static/`.
+
 ## Test commands
 
-- `uv run pytest -m "not owed"`: everything built (198 tests at the end of step 1; all green, about 35 seconds).
-- `uv run pytest`: also the 184 edge-case stubs that fail on purpose (they shrink as step 12 and the earlier steps implement them).
+- `uv run pytest -m "not owed"`: everything built (440 tests at the end of step 2; all green, about 100 seconds).
+- `uv run pytest`: also the 183 edge-case stubs that fail on purpose (they shrink as step 12 and the earlier steps implement them; EC-G1's edge test is done, its browser flavour waits for the console in step 8).
 - `uv run ruff check src tests`: must be clean.
 
 ## Open decisions that affect later steps
@@ -71,6 +88,16 @@ where the build stands. Update it at every milestone, in the same commit as the 
   and report the result in step 11. The owner can still narrow it to a hint or drop it later.
 
 ## Notes for whoever continues
+
+- **Step 3 must read these from the world:** `world.traffic_mix` (a campaign's mix, or `None`), `world.device_factors` (a click or cart
+  factor per device), `world.promo_code()` (expiry and shares), `world.payment_failure_probability()`, `world.delivery_fee(value)` and
+  `world.latency_factor("search")`. Shoppers should call `SearchService.search` and cancel it at `spec.shop.latency.timeout_ms`.
+  The storefront's `EventSink.record` is the call to connect to the telemetry writer. Artifacts published to `telemetry.db` carry
+  their own timestamps; readers must filter `ts <= now`. Routine tickets and release notes (background artifacts) are still to be
+  written in step 3 and must take their ids from `TruthStore.next_artifact_number()` so ids stay unique.
+- **Calibration owed to step 3:** the campaign gives a 25.9% KPI drop, not about 27% (see step 1's note in `docs/deviations.md`);
+  "tripling the delivery fee cuts checkout start by about 25%" and the promo-code leave share are stage rules for the shopper
+  simulator to implement and calibrate.
 
 - The plan's step 1 owns `spec/` (the single source of truth). Do not hard-code spec values in code.
 - Keep every file under 600 lines. Never call the system clock outside `core/clock.py` (a test enforces it).

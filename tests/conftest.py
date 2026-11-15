@@ -240,20 +240,12 @@ def fake_admin():
     server.close()
 
 
-# --------------------------------------------------------------------------- the two apps, in threads, for browser tests
-@pytest.fixture(scope="session")
-def app_server(tmp_path_factory):
+# --------------------------------------------------------------------------- the apps, in threads, for browser tests
+def _start_servers(apps):
     import uvicorn
 
-    from rca.console.app import app as investigator_app
-    from rca.shop.app import app as world_app
-
-    patch = pytest.MonkeyPatch()
-    for name in ("LLM_API_KEY", "LLM_BASE_URL"):
-        patch.delenv(name, raising=False)  # the no-model banner is part of what browser tests look at
-    patch.setenv("RCA_DATA_DIR", str(tmp_path_factory.mktemp("app-data")))
     servers = []
-    for app in (world_app, investigator_app):
+    for app in apps:
         server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=free_port(), log_level="warning"))
         thread = threading.Thread(target=server.run, daemon=True)
         thread.start()
@@ -262,12 +254,70 @@ def app_server(tmp_path_factory):
     while not all(server.started for server, _ in servers) and time.monotonic() < deadline:
         time.sleep(0.05)
     assert all(server.started for server, _ in servers), "the apps did not start"
-    ports = [server.config.port for server, _ in servers]
-    yield SimpleNamespace(world_url=f"http://127.0.0.1:{ports[0]}", investigator_url=f"http://127.0.0.1:{ports[1]}")
+    return servers
+
+
+def _stop_servers(servers):
     for server, thread in servers:
         server.should_exit = True
         thread.join(timeout=10)
+
+
+@pytest.fixture(scope="session")
+def app_server(tmp_path_factory):
+    from rca.console.app import app as investigator_app
+    from rca.shop.app import app as world_app
+
+    patch = pytest.MonkeyPatch()
+    for name in ("LLM_API_KEY", "LLM_BASE_URL"):
+        patch.delenv(name, raising=False)  # the no-model banner is part of what browser tests look at
+    patch.setenv("RCA_DATA_DIR", str(tmp_path_factory.mktemp("app-data")))
+    servers = _start_servers([world_app, investigator_app])
+    ports = [server.config.port for server, _ in servers]
+    yield SimpleNamespace(world_url=f"http://127.0.0.1:{ports[0]}", investigator_url=f"http://127.0.0.1:{ports[1]}")
+    _stop_servers(servers)
     patch.undo()
+
+
+@pytest.fixture(scope="session")
+def shop_server(tmp_path_factory, small_catalog_path):
+    """The world app alone, running on a catalog (the small one), so the storefront has a shop behind it."""
+    import shutil
+
+    from rca.shop.app import app as world_app
+
+    data = tmp_path_factory.mktemp("shop-data")
+    shutil.copy(small_catalog_path, data / "catalog.db")
+    patch = pytest.MonkeyPatch()
+    patch.setenv("RCA_DATA_DIR", str(data))
+    patch.delenv("RCA_DEMO_MODE", raising=False)
+    servers = _start_servers([world_app])
+    yield SimpleNamespace(url=f"http://127.0.0.1:{servers[0][0].config.port}", state=world_app.state)
+    _stop_servers(servers)
+    patch.undo()
+
+
+@pytest.fixture
+def data_dir(tmp_path, monkeypatch):
+    """An empty data folder the settings point at."""
+    monkeypatch.setenv("RCA_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.delenv("RCA_DEMO_MODE", raising=False)
+    return tmp_path / "data"
+
+
+@pytest.fixture
+def shop(data_dir, small_catalog_path):
+    """The world app, started in-process (lifespan included) on a data folder that has the small catalog."""
+    import shutil
+
+    from fastapi.testclient import TestClient
+
+    from rca.shop.app import app
+
+    data_dir.mkdir(parents=True)
+    shutil.copy(small_catalog_path, data_dir / "catalog.db")
+    with TestClient(app) as client:
+        yield client
 
 
 # --------------------------------------------------------------------------- browser tests (Playwright) and axe

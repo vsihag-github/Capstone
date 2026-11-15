@@ -60,3 +60,37 @@ Every time the build departs from the plan, add a dated entry with the reason.
   come from the type and attribute rule.
 - **About 122 text templates** (the plan says about 120), in five voices, in groups: relevant per cause, misleading, outside-catalog,
   decoy, routine, and four planted-instruction ones for the injection tests (exempt from the leakage rule by design).
+
+## Step 2 (the shop)
+
+- **Where the world's state lives.** `rca/shop/world.py` (one class, `World`) holds every table of `world.db` and every way it changes;
+  `rca/shop/schema.py` is the schema. The plan lists tables; this is the structure that serves them. Two extra tables: `resync_log`
+  (what an inventory re-sync brought back, so `POST /admin/inventory/reapply` can undo it) and `device_factors`/`traffic_state`/
+  `promo_codes` (A1's checkout state plus the knobs the shopper simulator reads).
+- **The sealed truth is imported by two modules, not three.** The plan lets `rca.simulator.faults`, `rca.shop.operator` and
+  `rca.harness.scoring` import `rca.truth`. The knobs (`faults.py`) only change the shop and return what they did; the operator records
+  that in the truth. So the allowed importers are the store itself, `shop/operator.py`, `shop/app.py` (which builds the operator) and,
+  later, `harness/scoring.py`. This is stricter than the plan. The boundary scanner also fails on a mention of `truth.db` or a call
+  to `/operator` inside the investigator's packages (the console's one operator client, `console/operator_client.py`, is exempt).
+- **Operator routes follow the plan's shapes** (`GET /operator/preview/{incident}`, `POST /operator/inject` with `{"incident": ...}`),
+  plus `GET /operator/incidents`, `POST /operator/reset` and `GET /operator/markers` (404 unless demo mode, since it shows the truth).
+  `inject` refuses with `409` while an incident is still in progress: one incident at a time, reset first.
+- **Knob names.** The plan's `cart_break` is `device_break` (it breaks the cart or the click step); `price_push` and `promotions_end` are
+  separate functions, as are `promo_code_expiry`, `delivery_policy`, `payment_failure` and `latency_degrade` (a slowdown with no
+  deploy, which the transient incident uses). `recover` works only for `latency_degrade`; the other faults end by an admin fix.
+- **Change types.** Step 2 replaced `release` with `app_release` and `admin_action` in `spec/changes.toml`. A promo code simply
+  reaching its end date, and a payment provider failing, write **no** change-log entry (a real shop would not). A "change log is
+  empty" quirk hides a fault's own entries but never a decoy's or an admin fix's.
+- **A decoy ranker change is real.** The "freshness_weight 0.100 to 0.105" decoy creates a real (harmless) ranker version, backdated, so
+  `config_diff` has a genuine pair to compare.
+- **The admin API keeps only successes under an idempotency key.** A plan refused as outdated (`409`) can be retried with the same
+  key once the state matches; a key reused for a different request is refused (`422`). Promo codes are restored by
+  `POST /admin/prices/restore` with `promo_code` and `promo_code_end` (null removes the end date), so the undo can put the old end back.
+- **Artifacts reach the investigator at their own time.** Those dated after the injection are held in the truth store's schedule and
+  published when due, so the published table never holds a row from the future. Their group, role and cause go to the truth only.
+- **The storefront records a search on the server** (when it renders results); clicks and carts come through `POST /shop/event`,
+  as the plan says. Events go to memory until step 3. The world's home page shows a "no catalog yet" banner when the catalog is
+  missing; the Step 0 browser test now says the world page has no *AI-model* banner (its original meaning).
+- **`pythonpath = ["tests"]`** in `pyproject.toml` lets tests share `tests/boundary.py` (the import mode is `importlib`).
+- **`ranker_new_version` and `_publish` take an optional timestamp**, only so a decoy can be backdated honestly.
+

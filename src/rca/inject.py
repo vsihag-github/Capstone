@@ -14,10 +14,13 @@ import urllib.request
 from rca.core.config import get_settings
 
 
-def call(method: str, path: str, port: int | None = None) -> tuple[int, dict | list]:
+def call(method: str, path: str, port: int | None = None, body: dict | None = None) -> tuple[int, dict | list]:
     """One request to the operator API: (status, decoded body). A connection problem raises ConnectionError with advice."""
     port = port or get_settings().world_port
-    request = urllib.request.Request(f"http://127.0.0.1:{port}{path}", method=method, data=b"" if method == "POST" else None)
+    data = json.dumps(body or {}).encode() if method == "POST" else None
+    request = urllib.request.Request(
+        f"http://127.0.0.1:{port}{path}", method=method, data=data, headers={"Content-Type": "application/json"}
+    )
     try:
         with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310  a fixed http URL on localhost
             return response.status, json.load(response)
@@ -58,9 +61,9 @@ def run(incident: str | None, list_only: bool, preview: bool, reset: bool, port:
         elif reset:
             status, body = call("POST", "/operator/reset", port)
         elif incident and preview:
-            status, body = call("GET", f"/operator/incidents/{incident}/preview", port)
+            status, body = call("GET", f"/operator/preview/{incident}", port)
         elif incident:
-            status, body = call("POST", f"/operator/incidents/{incident}/inject", port)
+            status, body = call("POST", "/operator/inject", port, {"incident": incident})
         else:
             print("rca inject: give an incident (for example CL-01), or --list, or --reset", file=sys.stderr)
             return 2

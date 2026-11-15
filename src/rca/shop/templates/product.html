@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ product.title }}{% endblock %}
+{% block content %}
+<p class="mb-4"><a class="link" href="/store">Back to the shop</a></p>
+<h1 class="text-3xl font-bold mb-2">{{ product.title }}</h1>
+<p class="mb-2">Category: {{ product.category }}</p>
+<p class="mb-2 text-xl">
+  ${{ "%.2f"|format(product.price) }}
+  {% if product.on_promotion %}<s class="text-base ml-2">${{ "%.2f"|format(product.list_price) }}</s> <span class="badge badge-outline">On promotion</span>{% endif %}
+</p>
+<p class="mb-4" id="availability">{{ "In stock" if product.available else "Out of stock" }}</p>
+<button id="add-to-cart" type="button" class="btn btn-primary" data-product-id="{{ product.id }}"
+        data-query-id="{{ query_id if query_id is not none else '' }}" data-position="{{ position if position is not none else '' }}"
+        {% if not product.available %}disabled{% endif %}>Add to cart</button>
+<p id="cart-status" role="status" class="mt-4"></p>
+<p class="mt-2 text-sm">Delivery: free for carts of ${{ "%.2f"|format(policy.threshold) }} or more, otherwise ${{ "%.2f"|format(policy.fee) }}.</p>
+<script src="/store-static/store.js" defer></script>
+{% endblock %}

@@ -47,6 +47,7 @@ default = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["tests"]  # so tests can share helpers such as tests/boundary.py
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 # the edge and browser folders reuse file names (test_ec_a1.py in both), so import files by path

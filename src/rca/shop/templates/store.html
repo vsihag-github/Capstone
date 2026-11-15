@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Shop{% endblock %}
+{% block content %}
+<h1 class="text-3xl font-bold mb-4">Shop</h1>
+<form method="get" action="/store" role="search" class="flex gap-2 mb-4">
+  <label for="q" class="sr-only">Search the shop</label>
+  <input id="q" name="q" type="search" value="{{ q }}" autocomplete="off" required class="input input-bordered flex-1">
+  <button type="submit" class="btn btn-primary">Search</button>
+</form>
+{% if message %}<p role="alert" class="alert alert-warning mb-4">{{ message }}</p>{% endif %}
+{% if hits is not none %}
+<p class="mb-2">{{ hits|length }} results for “{{ q }}”</p>
+<ol class="space-y-2 mb-6" aria-label="Search results">
+  {% for hit in hits %}
+  <li class="card bg-base-200 p-4 flex-row flex-wrap items-center gap-3 justify-between">
+    <a class="link font-semibold" href="/store/product/{{ hit.product_id }}?query_id={{ query_id }}&position={{ hit.position }}"
+       data-event="click" data-product-id="{{ hit.product_id }}" data-query-id="{{ query_id }}" data-position="{{ hit.position }}">{{ hit.title }}</a>
+    <span class="flex items-center gap-2">
+      <span>${{ "%.2f"|format(hit.price) }}</span>
+      {% if hit.on_promotion %}<span class="badge badge-outline">On promotion</span>{% endif %}
+      <span class="badge badge-outline">{{ "In stock" if hit.available else "Out of stock" }}</span>
+    </span>
+  </li>
+  {% endfor %}
+</ol>
+{% elif suggestions %}
+<p class="mb-2">Popular searches</p>
+<ul class="flex flex-wrap gap-2 mb-6">
+  {% for text in suggestions %}<li><a class="btn btn-sm btn-outline" href="/store?q={{ text|urlencode }}">{{ text }}</a></li>{% endfor %}
+</ul>
+{% endif %}
+<section aria-labelledby="funnel-heading" class="border border-base-300 rounded p-4" data-funnel>
+  <h2 id="funnel-heading" class="font-semibold mb-2">Live funnel</h2>
+  <dl class="grid grid-cols-5 gap-2 text-center" aria-live="polite">
+    <div><dt class="text-sm">Sessions</dt><dd data-field="sessions">0</dd></div>
+    <div><dt class="text-sm">Searches</dt><dd data-field="searches">0</dd></div>
+    <div><dt class="text-sm">Clicks</dt><dd data-field="clicks">0</dd></div>
+    <div><dt class="text-sm">Carts</dt><dd data-field="carts">0</dd></div>
+    <div><dt class="text-sm">KPI</dt><dd data-field="kpi">n/a</dd></div>
+  </dl>
+  <p class="text-sm mt-2" data-field="note">Loading the latest numbers…</p>
+</section>
+<script src="/store-static/store.js" defer></script>
+{% endblock %}

@@ -22,7 +22,9 @@ def fake_call(monkeypatch):
     calls = []
 
     def respond(status, body):
-        monkeypatch.setattr(inject, "call", lambda method, path, port=None: (calls.append((method, path)), (status, body))[1])
+        monkeypatch.setattr(
+            inject, "call", lambda method, path, port=None, sent=None: (calls.append((method, path, sent)), (status, body))[1]
+        )
         return calls
 
     return respond
@@ -39,9 +41,9 @@ def test_an_incident_is_injected_with_a_post_and_previewed_with_a_get(fake_call,
         200,
         {"id": "CL-01", "title": "t", "changes": [{"when_minutes": 0, "what": "x"}], "decoys": [], "quirks": [], "artifacts": []},
     )
-    assert main(["inject", "CL-01", "--preview"]) == 0 and calls[-1] == ("GET", "/operator/incidents/CL-01/preview")
-    assert main(["inject", "CL-01"]) == 0 and calls[-1] == ("POST", "/operator/incidents/CL-01/inject")
-    assert main(["inject", "--reset"]) == 0 and calls[-1] == ("POST", "/operator/reset")
+    assert main(["inject", "CL-01", "--preview"]) == 0 and calls[-1] == ("GET", "/operator/preview/CL-01", None)
+    assert main(["inject", "CL-01"]) == 0 and calls[-1] == ("POST", "/operator/inject", {"incident": "CL-01"})
+    assert main(["inject", "--reset"]) == 0 and calls[-1] == ("POST", "/operator/reset", None)
 
 
 def test_a_refusal_is_reported_with_the_reason(fake_call, capsys):

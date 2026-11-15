@@ -6,14 +6,17 @@ It starts even with no catalog: the home page then says what to run, and the adm
 import asyncio
 import logging
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 
 from rca.core.clock import RealClock
 from rca.core.config import get_settings
 from rca.core.spec import load_spec
 from rca.core.web import create_program_app
-from rca.shop import admin, operator_api
+from rca.shop import admin, operator_api, storefront
+from rca.shop.events import EventSink
 from rca.shop.operator import Operator
 from rca.shop.world import World
 from rca.truth.store import TruthStore
@@ -34,7 +37,7 @@ async def _tick_forever(operator: Operator, clock) -> None:
 @asynccontextmanager
 async def run(app: FastAPI):
     settings, clock = get_settings(), RealClock()
-    app.state.world = app.state.operator = None
+    app.state.world = app.state.operator = app.state.storefront = None
     catalog = settings.data_dir / "catalog.db"
     if not catalog.exists():
         log.warning("no catalog at %s: run `rca build-catalog`", catalog)
@@ -43,6 +46,7 @@ async def run(app: FastAPI):
     world = World(settings.data_dir, load_spec(), clock, catalog)
     truth = TruthStore(settings.data_dir / "truth.db")
     app.state.world, app.state.operator = world, Operator(world, truth)
+    app.state.storefront = storefront.Storefront(world, EventSink(clock, world.spec.shop.time.bucket_minutes))
     ticker = asyncio.create_task(_tick_forever(app.state.operator, clock))
     try:
         yield
@@ -67,3 +71,5 @@ app = create_program_app(
 )
 app.include_router(admin.router)
 app.include_router(operator_api.router)
+app.include_router(storefront.router)
+app.mount("/store-static", StaticFiles(directory=Path(__file__).parent / "static"), name="store-static")
