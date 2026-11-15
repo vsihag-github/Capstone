@@ -32,6 +32,9 @@ export LLM_MODEL=Qwen/Qwen3-8B        # default
 export LLM_CA_CERT=/path/to/ca.crt    # only if the endpoint uses a custom certificate
 ```
 
+The browser tests use the axe accessibility checker from `ui/node_modules`, so run `cd ui && npm install` once before
+`pytest` (Node is not needed to run the apps, only to rebuild the styles and to run those tests).
+
 ## Rebuilding the styles (only if you change the UI)
 
 Node is needed only to rebuild the CSS; the built files are committed.
