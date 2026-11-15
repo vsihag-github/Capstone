@@ -131,7 +131,9 @@ Built in milestones; each is committed. Update this list as each one lands.
     `xfail` until this is decided.
   - **Owed to step 4:** CL-10's duration (10 minutes) is kept; the plan says to choose it so the transient alert fires and recovers
     before the re-test settles, and that timing comes from step 4's detector.
-  - Not yet exercised end to end: `rca calibrate --resolve` (re-derives the three sensitivities from their anchors; slow).
+  - `rca calibrate --resolve` re-derives the three sensitivities from their anchor incidents without being told them (101 seconds):
+    patience 395 (committed 400), relevance exponent 3.84 (4.0), delivery fee sensitivity 1.55 (1.65), each within the solver's
+    tolerance, so the committed calibration is reproducible. It was checked once by hand and is not part of the test suite (too slow).
 - [ ] Docs: deviations, the parity result, and the calibration table.
 
 ## Test commands
