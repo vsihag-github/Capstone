@@ -1,0 +1,61 @@
+[project]
+name = "rca-shop-investigator"
+version = "0.1.0"
+description = "A synthetic e-commerce shop and an autonomous root-cause investigator (capstone)."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi",
+    "uvicorn",
+    "pydantic",
+    "jinja2",
+    "httpx",
+    "numpy",
+    "sse-starlette",
+    "onnxruntime",
+    "tokenizers",
+    "python-multipart",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "pytest-asyncio",
+    "playwright",
+    "ruff",
+]
+
+[project.scripts]
+rca = "rca.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/rca"]
+
+# The internal package registry (plan chapter 2). Setting it here means a plain `uv sync` works from a clean checkout.
+[tool.uv]
+allow-insecure-host = ["pypi.ci.artifacts.walmart.com"]
+
+[[tool.uv.index]]
+name = "walmart"
+url = "https://pypi.ci.artifacts.walmart.com/artifactory/api/pypi/external-pypi/simple"
+default = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = [
+    "owed: a generated edge-case stub that is not implemented yet (plan step 12). Run `pytest -m 'not owed'` for the rest.",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]

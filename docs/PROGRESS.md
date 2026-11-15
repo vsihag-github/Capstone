@@ -1,0 +1,59 @@
+# Build progress (read this first when resuming)
+
+The plan is `~/IdeaProjects/rca-capstone-plan/build-plan/build-plan.html` (source: `build-plan/src/*.md`). Decisions are in
+`~/IdeaProjects/rca-capstone-plan/decisions/` (A1 is the latest amendment and wins over older decisions). This file says
+where the build stands. Update it at every milestone, in the same commit as the work.
+
+## How to resume
+
+1. `git log --oneline | head` and `git status` to see the last milestone.
+2. `uv sync` then `uv run pytest -m "not owed"` (everything built must be green) and `uv run ruff check src tests`.
+3. Find the first unchecked item below and carry on. Record any departure from the plan in `docs/deviations.md`.
+4. Commit at each milestone with a message that names the step.
+
+## Step status
+
+| Step | What | Status |
+|---|---|---|
+| 0 | Project setup | **in progress** (see checklist below) |
+| 1 | Shop specification | not started |
+| 2 | The shop | not started |
+| 3 | Shoppers, telemetry, history | not started |
+| 4 | Detector and incidents | not started |
+| 5 | Investigation tools (13) | not started |
+| 6 | Corpus and retrieval | not started |
+| 7 | Model gateway | not started |
+| 8 | The investigator | not started |
+| 9 | Remediation | not started |
+| 10 | The console | not started |
+| 11 | Evaluation harness | not started |
+| 12 | Proof of the 92 edge cases | not started |
+| 13 | Demo readiness | not started |
+
+## Step 0 checklist (plan chapter 10, "Done when")
+
+- [x] Repository, `.gitignore`, `README.md`, `docs/deviations.md`
+- [x] `uv sync` works from a clean checkout using the internal index (registry set in `pyproject.toml`)
+- [x] Folder layout, one package per area
+- [x] `core/constants.py` (7 causes, 14 monitors, 13 tools, 6 actions, limits, identifiers), `core/config.py`
+- [x] `core/clock.py` with `FakeClock`; meta test that nothing else reads the system clock
+- [x] `core/logging.py`; tests prove the key and a `Bearer` token are hidden (the start of EC-G3)
+- [ ] `rca --help` lists every command; stubs print "not built yet (step N)"
+- [ ] `rca start` brings up both programs; both `/healthz` answer; Ctrl-C stops both; no model variables means a banner, never a prompt
+- [ ] `rca setup-model` fetches the embedding model, verifies the hash, rejects a corrupted file
+- [ ] The CSS builds, built files committed, a hello page renders in the night theme with the footer
+- [ ] `tests/conftest.py` fixtures, `data/test-results.json` hook, `run_axe`, Playwright opens the hello page
+- [ ] Inventory copied to `tests/edge/inventory.toml`; `rca gen-edge-stubs` made 92 + 92 failing stubs; meta coverage test
+
+## Open decisions that affect later steps
+
+- **Text use case (UC2).** The 2026-11-14 test showed Qwen finds the right cause in text but flags decoys. The owner has not
+  chosen between safeguards plus a re-test, a hint-only text use case, or dropping it (see the plan repo's
+  `feedback/2026-11-13-mentor-review.md`). Steps 0 to 4 do not depend on it; steps 5 (the `search_evidence_text` tool) and 8
+  (the extract step) do. **Ask before building those parts.**
+
+## Notes for whoever continues
+
+- The plan's step 1 owns `spec/` (the single source of truth). Do not hard-code spec values in code.
+- Keep every file under 600 lines. Never call the system clock outside `core/clock.py` (a test enforces it).
+- Library versions are whatever `uv.lock` holds (the latest patch releases on 2026-11-15; see `docs/deviations.md`).
