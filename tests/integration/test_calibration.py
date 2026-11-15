@@ -61,7 +61,7 @@ def test_the_healthy_shop_hits_the_specified_rates_over_a_simulated_day(real_cat
 
 
 # ----------------------------------------------------------------------------------------------------------------- targets
-@pytest.mark.parametrize("label", [label for label in INCIDENTS if label != "CL-09"])
+@pytest.mark.parametrize("label", list(INCIDENTS))
 def test_each_incident_lands_within_three_points_of_its_target(measured, label):
     row = calibrate.incident_row(INCIDENTS[label], measured[label])
     assert row.ok, f"{label}: the target is {row.target} and the measure came to {row.measured} (basis {row.basis})"
@@ -70,15 +70,6 @@ def test_each_incident_lands_within_three_points_of_its_target(measured, label):
 def test_the_two_headline_incidents_reach_about_half(measured):
     assert measured["CL-01"].kpi_drop == pytest.approx(0.50, abs=0.03)
     assert measured["CL-05"].kpi_drop == pytest.approx(0.50, abs=0.03)
-
-
-@pytest.mark.xfail(
-    strict=True,
-    reason="OPEN DECISION (docs/PROGRESS.md): CL-09 targets a 30% KPI drop overall from two categories (35% of sessions),"
-    " which needs about 99% of their items unavailable. Change the target, the slice or the knob, then remove this mark.",
-)
-def test_cl09_lands_within_three_points_of_its_target(measured):
-    assert calibrate.incident_row(INCIDENTS["CL-09"], measured["CL-09"]).ok
 
 
 # --------------------------------------------------------------------------------------------------------------- footprints
@@ -188,11 +179,10 @@ def command_run(tmp_path_factory, real_catalog_path):
     return folder, code, lines
 
 
-def test_the_command_reports_every_miss_and_says_so_in_its_exit_code(command_run):
+def test_the_command_succeeds_when_every_target_is_met(command_run):
     _, code, lines = command_run
     text = "\n".join(lines)
-    assert code == 1 and "missed: CL-09" in text  # only CL-09 misses, and the command does not hide it
-    assert text.count(" MISS ") == 1
+    assert code == 0 and " MISS " not in text  # every target is met, so the command succeeds
 
 
 def test_the_command_writes_a_calibration_the_loader_accepts_and_a_report(command_run):

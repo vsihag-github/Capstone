@@ -19,7 +19,7 @@ Tuned numbers: checkout_start_scale = 1.0564, relevance_exponent = 4, patience_s
 | CL-06 | overall | 35% | 35.2% | ok | click_share +31%  cart_per_click +6%  checkout_start -1%  checkout_completion -0% |
 | CL-07 | overall | 35% | 34.3% | ok | click_share +25%  cart_per_click +12%  checkout_start -3%  checkout_completion +0% |
 | CL-08 | overall | 25% | 25.3% | ok | click_share +0%  cart_per_click +25%  checkout_start -1%  checkout_completion +0% |
-| CL-09 | overall | 30% | 2.8% | **miss** | click_share +1%  cart_per_click +2%  checkout_start -0%  checkout_completion +1% |
+| CL-09 | overall | 30% | 28.2% | ok | click_share +5%  cart_per_click +24%  checkout_start -3%  checkout_completion +1% |
 | CL-10 | overall | 30% | 30.3% | ok | click_share +24%  cart_per_click +9%  checkout_start -11%  checkout_completion -2% |
 | CL-11 | overall | 12% | 12.0% | ok | click_share +11%  cart_per_click +1%  checkout_start -2%  checkout_completion +1% |
 | CL-12 | stage | completion 25% | completion 24.9% | ok | click_share +0%  cart_per_click +0%  checkout_start +0%  checkout_completion +25% |

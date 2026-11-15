@@ -104,7 +104,7 @@ def test_the_demo_incident_faults_are_inside_the_ranker_ranges(spec):
 def test_fingerprints_differ_between_incidents_and_read_the_slice(spec):
     prints = {i.id: i.fingerprint() for i in spec.checklist.incident}
     assert len(set(prints.values())) == 13
-    assert prints["CL-09"] == (("inventory",), "category=apparel+toys", "RC-9009")
+    assert prints["CL-09"] == (("inventory",), "category=apparel+home+toys", "RC-9009")
     assert prints["CL-06"][0] == ("inventory", "ranking") and prints["CL-06"][1] == "all|category=home"
 
 

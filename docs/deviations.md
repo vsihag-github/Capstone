@@ -169,8 +169,9 @@ Every time the build departs from the plan, add a dated entry with the reason.
   The generator's effect range is 10-40%, so the knob must reach about 0.9. The cause's "reachable" text says 10 to 40% now.
 - **CL-13 gained a `delivery_fee` of 8.** The causes file already says scripted delivery incidents use a threshold of 100-150 *and* a
   fee of 8-12; raising only the threshold gave a start drop of 3% at the calibrated sensitivity.
-- **CL-09 is not calibrated, on purpose.** See `docs/PROGRESS.md`: its target needs about 99% of two categories unavailable. The test is
-  a strict `xfail`, so the gap stays visible, and `rca calibrate` exits non-zero until it is resolved.
+- **CL-09's slice is wider than the card said: apparel, toys and home (was apparel and toys).** A 30% overall drop from 35% of the
+  sessions needed 99% of their items unavailable, which no feed failure does. With 65% of sessions it needs 91%; we use 0.90, which
+  gives 28.2% (the knob's range tops out at 0.90). Chosen by the owner.
 - **`simulate_range` takes the world and an operator rather than a list of faults.** The plan's signature is
   `simulate_range(start, end, faults, seed, sink)`; here the faults are injected through the real `Operator` (so a calibrated incident
   is exactly what a demo causes, including scheduled starts and recoveries) while a fake clock walks forward, and every distinct state

@@ -229,12 +229,12 @@ scoring_label = "Inconclusive: cause unknown"
 [[incident]]
 id = "CL-09"
 kind = "no_knowable_cause"
-title = "Feed failure in apparel and toys with the evidence missing"
+title = "Feed failure in apparel, toys and home with the evidence missing"
 size = "large"
 change_id = "RC-9009"
 target_kpi_drop = 0.30
 text_trail = "none"
-faults = [ { cause = "inventory", knobs = { unavailable_share = 0.45 }, slice = { categories = ["apparel", "toys"] }, start_offset_minutes = 0, until_fixed = true } ]
+faults = [ { cause = "inventory", knobs = { unavailable_share = 0.9 }, slice = { categories = ["apparel", "toys", "home"] }, start_offset_minutes = 0, until_fixed = true } ]
 decoys = []
 quirks = [ { kind = "inventory_snapshot_gap", start_offset_minutes = -30, duration_minutes = 240 }, { kind = "change_log_empty_window", start_offset_minutes = -360, duration_minutes = 400 } ]
 [incident.truth]
@@ -242,9 +242,9 @@ causes = ["inventory"]
 outcome = "Inconclusive: evidence missing or conflicting"
 pass_rule = "label"
 [incident.card]
-root_cause = "A feed failure marked 45% of apparel and toys items unavailable"
+root_cause = "A feed failure marked 90% of apparel, toys and home items unavailable"
 why_it_happened = "The same supplier outage as CL-02, but the monitoring that records it was also down"
-how_it_shows = "Add-to-cart per click falls in apparel and toys (about 30% overall); inventory snapshots have a gap for those hours; the change log is empty"
+how_it_shows = "Add-to-cart per click falls in apparel, toys and home (about 30% overall); inventory snapshots have a gap for those hours; the change log is empty"
 evidence_available = "funnel_compare and segment_breakdown only; inventory_stats and change_log cannot confirm the cause"
 ruled_out = "ranking, latency and traffic_mix (their signals do not fit); inventory cannot be judged without its critical signal"
 corrective_action = "None until the missing evidence is restored: the report names the missing items and asks for them"
