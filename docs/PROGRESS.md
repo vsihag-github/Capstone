@@ -19,7 +19,7 @@ where the build stands. Update it at every milestone, in the same commit as the 
 | 1 | Shop specification | **done** (see checklist below) |
 | 2 | The shop | **done** (see checklist below) |
 | 3 | Shoppers, telemetry, history | **in progress** (see the step 3 checklist below) |
-| 4 | Detector and incidents | not started |
+| 4 | Detector and incidents | **in progress** (see the step 4 checklist below) |
 | 5 | Investigation tools (13) | not started |
 | 6 | Corpus and retrieval | not started |
 | 7 | Model gateway | not started |
@@ -135,6 +135,28 @@ Built in milestones; each is committed. Update this list as each one lands.
     patience 395 (committed 400), relevance exponent 3.84 (4.0), delivery fee sensitivity 1.55 (1.65), each within the solver's
     tolerance, so the committed calibration is reproducible. It was checked once by hand and is not part of the test suite (too slow).
 - [ ] Docs: deviations, the parity result, and the calibration table.
+
+## Step 4 checklist (plan chapter 14, "Done when")
+
+Built in milestones; each is committed. Step 3 is complete (17 of 17 calibration checks, `rca calibrate` exits 0).
+
+- [x] **D1, the detector engine** (`src/rca/detector/`: `cusum.py`, `monitors.py`, `data.py`, `baseline.py`, `engine.py`; tests
+  `test_cusum.py`, `test_detector_engine.py`, helper `tests/telemetry_fixture.py`): the 14 monitors (names from `rca.core.constants`);
+  CUSUM with hand-checked sums; the 7-day same-hour baseline leaving out missing buckets and known incident windows; final buckets
+  only (a KPI bucket final five minutes after it closes, a stage bucket at its end); missing means unknown and never zero; more than 20%
+  of the last hour missing suppresses the monitor (an alarm raised while suppressed is held back, not lost); under 7 days of history
+  every monitor says "learning"; fewer than 30 in the denominator says "insufficient data (n sessions|events)"; a restarted engine
+  replays 48 hours and reaches the same alarms as one that watched all along. Until `rca tune-detector` writes k and h, the engine
+  uses the design formulas (k from a 20% drop, h from 12 weeks between false alarms by the Siegmund approximation).
+- [ ] **D2, `rca tune-detector`**: 12 fault-free simulated weeks, delay table for 10/20/30/50% drops, writes k and h for all 14
+  monitors to `spec/thresholds.toml` and the results to `data/reports/detector-tuning.json`.
+- [ ] **D3, the incident store** (`investigator.db`: `incidents`, `incident_alarms`, `events`): grouping rules, closing, "related
+  to", restart recovery, the detector loop.
+- [ ] **D4, the report form (server side) and the API routes**: EC-H1 to H8 and the screen-facing endpoints.
+- [ ] **D5, timing and CL-10**: the trigger-bucket timing test, CL-10's dip tuned so the alert comes after it ends, and an end-to-end
+  run against a live shop.
+- [ ] Edge cases: EC-A1, A2, A5, A6, A7, A8, A9 and EC-H1, H2, H3, H4, H6, H8 are step 4's; EC-A3, A4, H5 and H7 are marked step 8 in
+  the inventory (they involve a running investigation), so only their grouping side is built here and the stubs stay owed.
 
 ## Test commands
 
