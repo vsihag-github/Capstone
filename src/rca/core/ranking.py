@@ -45,9 +45,10 @@ class Catalog:
 
     def __init__(self, path: Path):
         with sqlite3.connect(f"file:{path}?mode=ro", uri=True) as db:
-            self.query_ids, self.query_category, self.query_text, self.query_type = zip(
-                *db.execute("SELECT id, category, text, type FROM queries ORDER BY id"), strict=True
+            self.query_ids, self.query_category, self.query_text, self.query_type, volume = zip(
+                *db.execute("SELECT id, category, text, type, volume FROM queries ORDER BY id"), strict=True
             )
+            self.query_volume = np.array(volume, dtype=np.float64)  # relative: how often a query is searched among its type
             self.query_row = {q: i for i, q in enumerate(self.query_ids)}
             products = db.execute(
                 "SELECT id, category, title, popularity, freshness, price, discount, in_stock FROM products ORDER BY id"

@@ -133,6 +133,16 @@ class Behaviour(Frozen):
     patience_free_ms: float
     patience_scale_ms: float
     position_bias_exponent: float
+    relevance_cap: float
+    extra_search_probability: float
+    max_searches: int
+    think_sigma: float
+    think_search_to_click_s: float
+    think_click_to_cart_s: float
+    think_between_searches_s: float
+    think_cart_to_checkout_s: float
+    think_checkout_to_payment_s: float
+    delivery_fee_sensitivity: float
 
 
 class CategoryVocab(Frozen):
