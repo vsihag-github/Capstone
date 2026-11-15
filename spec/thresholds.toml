@@ -1,0 +1,137 @@
+# Starting values for the evidence rules (plan step 1; appendix C). Each says what it controls. Step 11 tunes them on the TUNING
+# set and freezes them (a hash) before the held-out set is touched. The checklist set and the held-out set never tune anything.
+# Fixed limits from plan chapter 2 (text windows, text-only cap, follow-up limits, call budgets) are in rca.core.constants.LIMITS
+# and are not repeated here, except where spec-check compares a copy to LIMITS so the two cannot drift.
+
+[alignment]                           # "time-aligned": a change or event that began within this window around the estimated onset
+before_minutes = 60                   # hourly series use the hour containing the onset and the one before it
+after_minutes = 10
+contradict_lookback_hours = 6         # "no such change" is only a contradiction if none is logged from this far back to 10 minutes after
+
+[levels]                              # how supports and contradicts become High, Medium or Low (all code, no model)
+weight_aligned = 2                    # a time-aligned signal weighs 2 ...
+weight_other = 1                      # ... any other signal 1 (neutral and unavailable weigh 0)
+high_min_supports = 2                 # High needs at least 2 supports, at least 1 of them time-aligned, no contradicts, critical signals present
+high_min_aligned_supports = 1
+
+[tie_break]                           # fixed order when level and score tie: specific causes before the residual traffic_mix
+order = ["ranking", "price_promo", "inventory", "latency", "delivery_fee", "payment_failure", "traffic_mix"]
+
+[insufficient_data]
+min_sessions = 200                    # fewer sessions than this in the window gives status insufficient_data
+
+[gap_rules]                           # data gaps (a bucket with too little data is "missing", never zero)
+min_minutes_present = 4               # a 5-minute bucket is missing with fewer than 4 minutes present
+suppress_share = 0.20                 # a monitor missing more than this share of the last hour is suppressed (equals LIMITS)
+
+[retest]                              # the re-test of a drop after the alert (decision D9, P10)
+confirm_z = 2.326
+min_drop = 0.05
+recovered_z = 1.0
+second_bucket_min_z = 1.0             # wait for a second bucket if z is at least this ...
+second_bucket_min_drop_fraction = 0.5 # ... and the drop is at least this fraction of the size seen at the alert
+
+[extra_checks]                        # the residual loop (use case UC1)
+max_rounds = 2
+items_per_round = 3
+
+[stages]
+unexplained_min_share = 0.25          # a stage carrying at least this share of the total drop and no explaining cause is "unexplained"
+min_monitor_count = 30                # A1: a stage monitor bucket needs at least this many carts (or checkouts)
+
+[detector]                            # step 4 writes the per-monitor k and h here with `rca tune-detector`
+target_detect_relative_drop = 0.20    # k comes from a 20% drop that should be caught
+weeks_between_false_alarms = 12       # h comes from 12 weeks between false alarms for each monitor
+fault_free_weeks = 12                 # length of the fault-free run used to tune
+false_alarm_budget_min = 6            # across the 14 monitors, in 12 weeks
+false_alarm_budget_max = 20
+stage_monitor_relative_threshold = 0.10
+
+[text]                                # equals LIMITS (text_window_minutes, text_aligned_minutes, text_only_cap); spec-check compares
+window_minutes = 60
+aligned_minutes = 30
+text_only_cap = "Medium"
+
+# ---- one table per signal: the numeric tests. `drop` and `rise` are relative changes (0.10 = 10%). -----------------------------
+[signals."ranking.change_in_log"]
+change_types = ["ranker_config"]
+[signals."ranking.click_share_drop"]
+supports_min_drop = 0.10              # click share down at least this much ...
+p_value_max = 0.01                    # ... with p below this ...
+cart_within = 0.08                    # ... while add-to-cart per click stays within this
+contradicts_max_drop = 0.05
+[signals."ranking.replay_quality_drop"]
+supports_min_drop = 0.10
+contradicts_max_change = 0.03
+[signals."ranking.config_diff_material"]
+supports_min_change = 0.25            # at least one setting changed by this much (relative)
+contradicts_max_change = 0.0          # no setting changed
+[signals."inventory.unavailable_rise"]
+supports_min_rise_points = 0.05
+supports_min_ratio = 2.0              # at least this many times the baseline share
+contradicts_max_rise_points = 0.01
+[signals."inventory.top_items_unavailable"]
+top_n = 100
+supports_min_share = 0.15
+contradicts_max_share = 0.08
+[signals."inventory.feed_failure_logged"]
+change_types = ["feed_sync"]
+status = "failed"
+[signals."inventory.cart_per_click_drop"]
+supports_min_drop = 0.10
+contradicts_max_drop = 0.03
+[signals."mix.mix_effect_share"]
+supports_min_mix_share = 0.60
+supports_max_rate_share = 0.40
+contradicts_max_mix_share = 0.25
+[signals."mix.segment_rates_flat"]
+segment_min_traffic_share = 0.15      # only segments carrying at least this much traffic are tested
+supports_max_fall = 0.08
+contradicts_min_fall = 0.15
+p_value_max = 0.01
+[signals."mix.campaign_in_log"]
+change_types = ["campaign"]
+[signals."price.change_in_data"]
+supports_min_price_rise = 0.08
+supports_min_coverage_drop = 0.50
+contradicts_max_price_change = 0.02
+contradicts_max_coverage_change = 0.10
+[signals."price.cart_per_click_drop"]
+supports_min_drop = 0.10
+click_within = 0.08
+contradicts_max_drop = 0.03
+[signals."price.change_in_log"]
+change_types = ["price_list", "promotion"]
+[signals."latency.percentiles_rise"]
+supports_min_p95_ratio = 1.5
+supports_min_timeout_ratio = 3.0
+supports_min_timeout_rate = 0.005
+contradicts_max_p95_ratio = 1.15
+contradicts_max_timeout_ratio = 1.5
+[signals."latency.drop_is_broad"]
+supports_max_segment_share = 0.50
+contradicts_min_segment_share = 0.70
+[signals."latency.deploy_in_log"]
+change_types = ["deploy"]
+service = "search"
+[signals."delivery_fee.stage_signature"]
+supports_min_drop = 0.10
+p_value_max = 0.01
+other_stages_within = 0.08
+contradicts_max_drop = 0.05
+[signals."delivery_fee.policy_change_in_log"]
+change_types = ["shipping_policy"]
+[signals."delivery_fee.fee_material"]
+supports_min_raise = 0.25
+supports_min_carts_charged_rise = 0.20
+[signals."payment_failure.stage_signature"]
+supports_min_drop = 0.10
+p_value_max = 0.01
+start_within = 0.08
+contradicts_max_drop = 0.05
+[signals."payment_failure.route_failure_rate"]
+supports_min_ratio = 2.0
+contradicts_max_deviation = 0.20
+[signals."price_promo.promo_code_errors"]
+supports_min_ratio = 3.0
+contradicts_max_deviation = 0.20

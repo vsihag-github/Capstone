@@ -1,0 +1,49 @@
+# How the tuning set (about 40) and the held-out set (50) are generated in bulk (plan step 1, decision D8, amendment A1).
+# Both use fixed seeds and never overlap each other, the checklist set, or the corpus (the id ranges below keep them apart).
+# Every incident gets a unique fingerprint: its cause set, slice and change id.
+
+[ids]                                 # change-id ranges; the corpus uses RC-1000 to RC-1599 (spec/documents.toml)
+checklist = [9001, 9099]
+tuning = [9100, 9199]
+heldout = [9200, 9299]
+live = [9500, 9999]
+
+[common]
+effect_size_min = 0.10                # spread effect sizes from 10% to 40% ...
+effect_size_max = 0.40
+traffic_mix_max = 0.27                # ... except traffic mix, which cannot go above this with the segment factors
+vary = ["slice", "start_time_of_day", "decoys"]
+decoy_probability = 0.5               # share of incidents that get a close decoy
+decoy_min_minutes_before = 90         # a close decoy must sit outside the alignment window
+no_change_margin_minutes = 75         # no background change within this long of a fault onset
+same_stage_pairs_max = 2              # multi-cause pairs that share a home stage (the split is then "not determined"): hard cases, kept few
+must_include_pairs = ["ranking+inventory", "latency+price_promo", "delivery_fee+price_promo", "payment_failure+delivery_fee"]
+
+# Families (A1): S single fault (including its transient and missing-evidence variants), C compound, T text-decisive, O outside the catalog.
+[families]
+S = "A single fault whose decisive evidence is numbers (includes the transient and the missing-evidence variants)"
+C = "Compound: two causes at once"
+T = "Text-decisive: the artifact is the decisive clue; the numbers alone cannot name the cause"
+O = "Outside the catalog: no cause in the catalog explains it"
+
+[tuning]
+seed = 1101
+size = 40
+single_per_cause = 4                  # 7 causes x 4 = 28
+multi = 6
+text_decisive_in_single = 4           # how many of the 28 single-cause incidents have a text artifact as the decisive clue
+[tuning.no_knowable_cause]            # 6 in all (A1: re-spread over seven causes)
+outside_catalog = 2
+transient_dip = 2
+evidence_missing_or_conflicting = 2
+
+[heldout]
+seed = 2202
+size = 50
+single_per_cause = 4                  # 7 causes x 4 = 28
+multi = 10
+text_decisive_min = 8                 # A1: at least 8 of the 50 have a text artifact as the decisive clue
+[heldout.no_knowable_cause]           # 12 in all
+outside_catalog = 4
+transient_dip = 3
+evidence_missing_or_conflicting = 5

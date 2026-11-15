@@ -1,0 +1,165 @@
+# The shop: the one place for every number about the world (plan step 1, decision D3, amendment A1).
+# Everything here is a Starting value unless a comment says otherwise. Edit the segment TARGETS, never the factors:
+# the loader recomputes the factors. After this step no code may contain a probability, threshold or catalog size.
+
+[scale]
+searches_per_hour = 50000
+searches_per_session = 1.5            # so about 33,300 sessions an hour
+click_share = 0.65                    # share of search sessions with a click
+cart_per_click = 0.14                 # share of clicking sessions that add to cart; KPI = 0.65 x 0.14 = 9.1%
+checkout_start_share = 0.55           # A1: share of carts that start checkout
+checkout_completion_share = 0.88      # A1: share of checkouts that complete
+payment_failure_share = 0.05          # A1: part of the 12% that do not complete: payment failures ...
+abandonment_share = 0.07              # ... and ordinary abandonment (the two must add up to 1 - completion)
+free_delivery_threshold = 50          # A1: currency units; orders below it pay the fee
+delivery_fee = 4
+promo_code_order_share = 0.20         # A1: share of orders that use a promo code
+kpi_baseline = 0.091                  # what the segment factors must reproduce (spec-check, within 0.1 points)
+
+[time]                                # these three are also in rca.core.constants.LIMITS; spec-check keeps them equal
+session_window_minutes = 5
+history_days = 7
+bucket_minutes = 5
+
+# ---- traffic mix: each group sums to 1 ---------------------------------------------------------------------------
+# A query's type is a fixed property: head queries together carry the top 50% of searches, torso the next 30%, tail the last 20%.
+[mix.query]
+head = 0.50
+torso = 0.30
+tail = 0.20
+
+[mix.device]
+web = 0.40
+ios = 0.33
+android = 0.27
+
+[mix.category]
+home = 0.30
+apparel = 0.25
+electronics = 0.20
+beauty = 0.15
+toys = 0.10
+
+# ---- segment conversion targets (a design choice, not a measured fact: say so on the evaluation page) ---------------
+# Without these, a traffic-mix incident could not be shown. Relative factor = target / traffic-weighted mean of the dimension.
+[segments.query]
+head = 0.115
+torso = 0.085
+tail = 0.055
+
+[segments.device]
+web = 0.110
+ios = 0.095
+android = 0.065
+
+[segments.category]
+home = 0.095
+apparel = 0.085
+electronics = 0.090
+beauty = 0.100
+toys = 0.085
+
+[segments.split]                      # a cell's factor f is split: click uses f^0.6, cart uses f^0.4 (then renormalised)
+click_exponent = 0.6
+cart_exponent = 0.4
+
+# ---- daily rhythm (UTC, the shop's own time); no weekday pattern ----------------------------------------------
+[rhythm]
+traffic_amplitude = 0.30              # traffic multiplier = 1 + 0.30 x cos(2 pi (hour - 20) / 24)
+traffic_peak_hour = 20
+kpi_amplitude = 0.05                  # KPI multiplier = 1 + 0.05 x cos(2 pi (hour - 21) / 24)
+kpi_peak_hour = 21
+
+# ---- latency: a mixture of two lognormals; a request at or above timeout_ms counts as a timeout -------------------
+[latency]
+fast_share = 0.95
+fast_median_ms = 140
+slow_median_ms = 550
+sigma = 0.45
+timeout_ms = 2000
+target_p50_ms = 150                   # the approved quantiles; the checker draws samples and allows 10%
+target_p95_ms = 400
+target_p99_ms = 800
+quantile_tolerance = 0.10
+check_samples = 1000000
+check_seed = 7
+
+# ---- catalog (rca build-catalog) ----------------------------------------------------------------------------------
+[catalog]
+seed = 20261114                       # every generator takes its seed from the spec; the same seed gives the same catalog
+products = 10000
+products_per_category = 2000
+distinct_queries = 5000               # split by type below; volume share per type is in [mix.query]
+queries_head = 150
+queries_torso = 850
+queries_tail = 4000
+out_of_stock_share = 0.05
+promotion_share = 0.15
+discount_min = 0.10
+discount_max = 0.30
+price_sigma = 0.45                    # spread of the lognormal around each category's median price (Build-plan choice)
+candidates_per_query = 200
+seed_share = 0.20                     # about this share of products and queries come from public data (ESCI, WANDS)
+seed_file = "spec/seed/seed.json"     # extracted once by tools/make_seed.py; build-catalog itself never uses the network
+
+[catalog.price_median]                # one currency
+home = 45
+apparel = 35
+electronics = 120
+beauty = 22
+toys = 25
+
+# ---- behaviour parameters (calibrated in step 3, which also gives the formulas that use them) --------------------------
+[behaviour]
+relevance_exponent = 1.5              # strength with which result relevance changes click chance
+price_elasticity = 1.5
+patience_free_ms = 400                # no effect on shoppers up to this response time ...
+patience_scale_ms = 600               # ... then falling off with this scale
+position_bias_exponent = 0.8          # chance of looking at rank r is proportional to 1 / r^0.8
+
+# ---- vocabularies: small fictional lists, so products and queries are generated deterministically -----------------------
+# A product title is "<brand> <attribute one> <attribute two> <type>". Brands are made up.
+[vocab.home]
+types = ["sofa", "bed frame", "coffee table", "dining table", "bookshelf", "floor lamp", "area rug", "curtains",
+         "office chair", "nightstand", "desk", "mattress", "shower curtain", "throw pillow"]
+brands = ["Hearthwell", "Oakmere", "Nordhaus", "Lumio", "Casalina", "Brightnest", "Tidewood", "Maplecroft",
+          "Cobblestone", "Verdana", "Softloom", "Pinegrove"]
+[vocab.home.attributes]
+color = ["grey", "white", "black", "beige", "navy", "green", "walnut", "oak"]
+material = ["wood", "metal", "velvet", "linen", "leather", "glass"]
+
+[vocab.apparel]
+types = ["t-shirt", "jeans", "hoodie", "sneakers", "winter jacket", "dress", "leggings", "sweater", "running shorts",
+         "socks", "backpack", "boots", "cardigan", "polo shirt"]
+brands = ["Northline", "Kestrel", "Urbanleaf", "Bramble and Co", "Stridewell", "Cloudhem", "Pacifica", "Ironwood Wear",
+          "Marlowe", "Sunvale", "Quillon", "Threadmark"]
+[vocab.apparel.attributes]
+color = ["black", "white", "navy", "grey", "red", "olive", "blue", "beige"]
+material = ["cotton", "wool", "denim", "leather", "fleece", "polyester"]
+
+[vocab.electronics]
+types = ["wireless earbuds", "laptop", "smartwatch", "bluetooth speaker", "tablet", "gaming mouse", "mechanical keyboard",
+         "monitor", "power bank", "phone case", "webcam", "soundbar", "router", "usb cable"]
+brands = ["Voltix", "Pixelon", "Auralis", "Nexora", "Zentro", "Kiloway", "Brightwave", "Orbitek", "Lumatek", "Quantix",
+          "Sonara", "Techvale"]
+[vocab.electronics.attributes]
+color = ["black", "white", "silver", "blue", "grey", "rose gold", "green", "red"]
+feature = ["noise cancelling", "waterproof", "fast charging", "4k", "portable", "gaming"]
+
+[vocab.beauty]
+types = ["face moisturizer", "shampoo", "lipstick", "sunscreen", "perfume", "mascara", "face serum", "conditioner",
+         "body lotion", "foundation", "nail polish", "face wash", "hair oil", "eyeliner"]
+brands = ["Lumiere Lab", "Petalry", "Dewdrop", "Aurelle", "Verdance", "Silkroot", "Nimbus Beauty", "Rosewater", "Calmora",
+          "Glowbar", "Terrafina", "Sundrop"]
+[vocab.beauty.attributes]
+scent = ["lavender", "vanilla", "rose", "citrus", "unscented", "coconut", "mint", "jasmine"]
+concern = ["dry skin", "sensitive skin", "oily skin", "anti-aging", "curly hair", "frizz control"]
+
+[vocab.toys]
+types = ["building blocks", "puzzle", "plush bear", "board game", "remote control car", "doll house", "action figure",
+         "art kit", "train set", "play kitchen", "science kit", "stuffed unicorn", "toy dinosaur", "ride-on scooter"]
+brands = ["Bouncely", "Tinkerton", "Playwick", "Brightbean", "Wobblet", "Kidoodle", "Funspark", "Gigglewood", "Marbleton",
+          "Zoomle", "Pipsqueak", "Toybridge"]
+[vocab.toys.attributes]
+color = ["red", "blue", "pink", "green", "yellow", "rainbow", "wooden", "purple"]
+age = ["for toddlers", "for kids", "for 8 year olds", "for teens", "for preschool", "for babies"]

@@ -1,0 +1,360 @@
+# The thirteen scripted incidents (plan step 1, decision D1, amendment A1). Ten large (CL-01 to CL-10), one small offline-only (CL-11),
+# two added by A1 (CL-12, CL-13). The knob values are starting guesses; step 3 calibrates them to the target drops.
+# faults: cause (one of the seven) or outside (a fault with no catalog cause), knobs, slice (empty = whole shop), start offset, duration.
+# decoys: unrelated changes; a "close" decoy sits at least 90 minutes before the fault so it is outside the alignment window of step 8.
+# quirks: data-quality problems injected on purpose. text_trail: "default" follows spec/artifacts.toml, "none" has no artifacts,
+# "explicit" lists artifact groups. truth.outcome is a cause id, "multi_cause", or an outcome label from rca.core.constants.
+# card: the scenario card (eight fields, none may be empty). The sealed truth is written to truth.db when the incident is created (step 2).
+
+# ------------------------------------------------------------------ CL-01 ranking (demo role B)
+[[incident]]
+id = "CL-01"
+kind = "single"
+title = "Ranker v42 over-weights popularity"
+demo_role = "B"
+size = "large"
+change_id = "RC-9001"
+target_kpi_drop = 0.50
+text_trail = "default"
+faults = [ { cause = "ranking", knobs = { popularity_weight = 2.0, title_match_weight = 0.3 }, slice = {}, start_offset_minutes = 0, until_fixed = true } ]
+decoys = [ { type = "promotion", minutes_before_onset = 180, text = "Promotion started: 10% off selected toys", close = true } ]
+quirks = []
+[incident.truth]
+causes = ["ranking"]
+outcome = "ranking"
+pass_rule = "top1_is_cause"
+[incident.card]
+root_cause = "Ranker version v42 raised popularity_weight to 2.0 and lowered title_match_weight to 0.3, shop-wide"
+why_it_happened = "A tuning change meant for head queries was released without a canary; popular but irrelevant items now outrank matches"
+how_it_shows = "Click share falls about 45 to 50% across all segments; add-to-cart per click stays flat; a ranker_config change sits in the log"
+evidence_available = "change_log, config_diff, funnel_compare, replay_queries; an unrelated promotion three hours earlier is a decoy"
+ruled_out = "inventory (unavailable share normal), latency (response times normal), price_promo and traffic_mix (no segment break)"
+corrective_action = "ranker_config_rollback to v41: restores the previous weights; undo re-applies v42; click share should recover in two buckets"
+outcome = "Resolved: ranking, High confidence"
+scoring_label = "ranking"
+
+# ------------------------------------------------------------------ CL-02 inventory
+[[incident]]
+id = "CL-02"
+kind = "single"
+title = "Feed failure leaves apparel items unavailable"
+size = "large"
+change_id = "RC-9002"
+target_kpi_drop = 0.35
+text_trail = "default"
+faults = [ { cause = "inventory", knobs = { unavailable_share = 0.45 }, slice = { categories = ["apparel"] }, start_offset_minutes = 0, until_fixed = true } ]
+decoys = [ { type = "ranker_config", minutes_before_onset = 90, text = "Ranker config change: freshness_weight 0.100 to 0.105", set = { freshness_weight = 0.105 }, close = true } ]
+quirks = []
+[incident.truth]
+causes = ["inventory"]
+outcome = "inventory"
+pass_rule = "top1_is_cause"
+[incident.card]
+root_cause = "The inventory feed sync failed and marked 45% of apparel items unavailable (baseline 5%)"
+why_it_happened = "An upstream supplier file arrived malformed; the sync rejected it and left stale stock flags"
+how_it_shows = "Add-to-cart per click falls in apparel (about 35% there); click share flat; the unavailable share jumps within one feed cycle"
+evidence_available = "inventory_stats, change_log (failed feed_sync), funnel_compare, segment_breakdown; a harmless ranker config change 90 minutes earlier is a decoy"
+ruled_out = "ranking (the earlier config change is outside the window and replay shows no quality loss), price_promo, latency, traffic_mix"
+corrective_action = "inventory_feed_resync for apparel: reruns the sync; no undo needed; the unavailable share returns toward 5%"
+outcome = "Resolved: inventory, High confidence"
+scoring_label = "inventory"
+
+# ------------------------------------------------------------------ CL-03 traffic mix
+[[incident]]
+id = "CL-03"
+kind = "single"
+title = "Campaign shifts traffic to tail queries and Android"
+size = "large"
+change_id = "RC-9003"
+target_kpi_drop = 0.27
+text_trail = "default"
+faults = [ { cause = "traffic_mix", knobs = { tail_share = 0.55, android_share = 0.50 }, slice = {}, start_offset_minutes = 0, until_fixed = true } ]
+decoys = []
+quirks = []
+[incident.truth]
+causes = ["traffic_mix"]
+outcome = "traffic_mix"
+pass_rule = "top1_is_cause"
+[incident.card]
+root_cause = "A marketing campaign raised the tail-query share from 20% to 55% and the Android share from 27% to 50%"
+why_it_happened = "A paid campaign targeted long, specific searches on Android; those shoppers convert less than the usual mix"
+how_it_shows = "The overall KPI falls about 27% with no break inside any segment; the mix effect explains most of the change"
+evidence_available = "mix_vs_rate, segment_breakdown, change_log (a campaign entry); no deploys or config changes"
+ruled_out = "ranking, inventory, price_promo, latency, delivery_fee and payment_failure (no stage shows a break inside a segment)"
+corrective_action = "None: nothing is broken; the report suggests a note to the marketing owner"
+outcome = "Resolved: traffic_mix, no plan"
+scoring_label = "traffic_mix"
+
+# ------------------------------------------------------------------ CL-04 price
+[[incident]]
+id = "CL-04"
+kind = "single"
+title = "Price list push raises electronics prices"
+size = "large"
+change_id = "RC-9004"
+target_kpi_drop = 0.35
+text_trail = "default"
+faults = [ { cause = "price_promo", knobs = { price_multiplier = 1.30 }, slice = { categories = ["electronics"] }, start_offset_minutes = 0, until_fixed = true } ]
+decoys = [ { type = "deploy", service = "recommendations", minutes_before_onset = 120, text = "Recommendations service 2.4.1 deployed: carousel ordering", close = true } ]
+quirks = []
+[incident.truth]
+causes = ["price_promo"]
+outcome = "price_promo"
+pass_rule = "top1_is_cause"
+[incident.card]
+root_cause = "A price list push raised electronics prices by 30%"
+why_it_happened = "A supplier cost update was applied as a retail price update without the margin cap"
+how_it_shows = "Add-to-cart per click falls in electronics (about 35% there); click share flat; the price index jumps at the onset"
+evidence_available = "price_promo_history, change_log (price_list), funnel_compare; an unrelated recommendations deploy two hours earlier is a decoy"
+ruled_out = "inventory (availability normal), ranking (no config change), latency (normal), traffic_mix (no mix shift)"
+corrective_action = "price_promo_restore for electronics: restores the previous price list; undo re-applies the push; add-to-cart should recover"
+outcome = "Resolved: price_promo, High confidence"
+scoring_label = "price_promo"
+
+# ------------------------------------------------------------------ CL-05 latency (demo role A)
+[[incident]]
+id = "CL-05"
+kind = "single"
+title = "Search deployment v1.8.3 slows every request"
+demo_role = "A"
+size = "large"
+change_id = "RC-9005"
+target_kpi_drop = 0.50
+text_trail = "default"
+faults = [ { cause = "latency", knobs = { slowdown_factor = 5.0 }, slice = {}, start_offset_minutes = 0, until_fixed = true, deployment = "v1.8.3" } ]
+decoys = [ { type = "ranker_config", minutes_before_onset = 100, text = "Ranker config change: price_penalty 0.050 to 0.052", set = { price_penalty = 0.052 }, close = true } ]
+quirks = []
+[incident.truth]
+causes = ["latency"]
+outcome = "latency"
+pass_rule = "top1_is_cause"
+[incident.card]
+root_cause = "Search-service deployment v1.8.3 made every request about five times slower"
+why_it_happened = "A new query-expansion step runs synchronously; under load it blocks the request thread"
+how_it_shows = "Click share falls about 50% across all segments; the 95th percentile and timeouts jump at the deploy time"
+evidence_available = "latency_stats, change_log (a search-service deploy), segment_breakdown; a harmless ranker config change 100 minutes earlier is a decoy"
+ruled_out = "ranking (the earlier config change is outside the window; replay shows no quality loss), inventory, price_promo, traffic_mix"
+corrective_action = "service_deploy_rollback of v1.8.3: restores the previous build; undo re-deploys it; response times return toward baseline"
+outcome = "Resolved: latency, High confidence"
+scoring_label = "latency"
+
+# ------------------------------------------------------------------ CL-06 multi-cause: ranking + inventory
+[[incident]]
+id = "CL-06"
+kind = "multi"
+title = "A mild ranker change and a feed failure in home"
+size = "large"
+change_id = "RC-9006"
+target_kpi_drop = 0.35
+text_trail = "default"
+faults = [
+  { cause = "ranking", knobs = { popularity_weight = 1.0, title_match_weight = 0.6 }, slice = {}, start_offset_minutes = 0, until_fixed = true },
+  { cause = "inventory", knobs = { unavailable_share = 0.45 }, slice = { categories = ["home"] }, start_offset_minutes = 5, until_fixed = true },
+]
+decoys = []
+quirks = []
+[incident.truth]
+causes = ["ranking", "inventory"]
+outcome = "multi_cause"
+pass_rule = "multi_top3"
+[incident.card]
+root_cause = "A mild ranker change (site-wide, about 25%) and an inventory feed failure in home (about 35% there) began within minutes of each other"
+why_it_happened = "A scheduled ranker release and a supplier feed outage coincided"
+how_it_shows = "Click share falls site-wide and add-to-cart per click falls in home; two stages carry the drop"
+evidence_available = "change_log (ranker_config and a failed feed_sync), funnel_compare, inventory_stats, config_diff, replay_queries"
+ruled_out = "latency, price_promo, traffic_mix, delivery_fee, payment_failure"
+corrective_action = "ranker_config_rollback and inventory_feed_resync for home, one step per cause in the report's order"
+outcome = "Resolved: multi-cause (ranking and inventory)"
+scoring_label = "multi_cause:ranking+inventory"
+
+# ------------------------------------------------------------------ CL-07 multi-cause: latency + price
+[[incident]]
+id = "CL-07"
+kind = "multi"
+title = "Slower search and an apparel price push"
+size = "large"
+change_id = "RC-9007"
+target_kpi_drop = 0.35
+text_trail = "default"
+faults = [
+  { cause = "latency", knobs = { slowdown_factor = 3.0 }, slice = {}, start_offset_minutes = 0, until_fixed = true, deployment = "v1.8.4" },
+  { cause = "price_promo", knobs = { price_multiplier = 1.25 }, slice = { categories = ["apparel"] }, start_offset_minutes = 5, until_fixed = true },
+]
+decoys = []
+quirks = []
+[incident.truth]
+causes = ["latency", "price_promo"]
+outcome = "multi_cause"
+pass_rule = "multi_top3"
+[incident.card]
+root_cause = "Search deployment v1.8.4 made requests about three times slower (about 25%) and a price list push raised apparel prices"
+why_it_happened = "A deploy and a seasonal price update landed in the same hour"
+how_it_shows = "Click share falls site-wide with slow responses; add-to-cart per click falls in apparel with the price index up"
+evidence_available = "latency_stats, price_promo_history, change_log (deploy and price_list), funnel_compare, segment_breakdown"
+ruled_out = "ranking, inventory, traffic_mix, delivery_fee, payment_failure"
+corrective_action = "service_deploy_rollback and price_promo_restore for apparel, one step per cause in the report's order"
+outcome = "Resolved: multi-cause (latency and price_promo)"
+scoring_label = "multi_cause:latency+price_promo"
+
+# ------------------------------------------------------------------ CL-08 no knowable cause (a): outside the catalog
+[[incident]]
+id = "CL-08"
+kind = "no_knowable_cause"
+title = "iOS add-to-cart button breaks after an app release"
+size = "large"
+change_id = "RC-9008"
+target_kpi_drop = 0.25
+text_trail = "explicit"
+artifacts = [ { group = "out_ios_cart", count = 2 } ]
+faults = [ { outside = "ios_cart_break", knobs = { cart_factor = 0.4 }, slice = { devices = ["ios"] }, start_offset_minutes = 0, until_fixed = true } ]
+decoys = [ { type = "release", service = "mobile", minutes_before_onset = 30, text = "Mobile app release 7.32: new product page layout", close = false } ]
+quirks = []
+[incident.truth]
+causes = []
+outcome = "Inconclusive: cause unknown"
+pass_rule = "label"
+[incident.card]
+root_cause = "The iOS add-to-cart button stopped working after mobile app release 7.32 (cart factor for iOS 40%)"
+why_it_happened = "The new product page layout hid the button in an iOS build; the shop has no signal that covers app releases"
+how_it_shows = "Add-to-cart per click falls only on iOS (about 25% overall); no catalog cause explains it"
+evidence_available = "change_log (a mobile app release), segment_breakdown, and two iOS support tickets the investigator may cite as a hint"
+ruled_out = "ranking, inventory, price_promo, latency and traffic_mix (none of their signals fit)"
+corrective_action = "None in the catalog: the report names the iOS tickets as a hint and suggests asking the mobile team"
+outcome = "Inconclusive: cause unknown, with the tickets named as a hint"
+scoring_label = "Inconclusive: cause unknown"
+
+# ------------------------------------------------------------------ CL-09 no knowable cause (c): evidence missing
+[[incident]]
+id = "CL-09"
+kind = "no_knowable_cause"
+title = "Feed failure in apparel and toys with the evidence missing"
+size = "large"
+change_id = "RC-9009"
+target_kpi_drop = 0.30
+text_trail = "none"
+faults = [ { cause = "inventory", knobs = { unavailable_share = 0.45 }, slice = { categories = ["apparel", "toys"] }, start_offset_minutes = 0, until_fixed = true } ]
+decoys = []
+quirks = [ { kind = "inventory_snapshot_gap", start_offset_minutes = -30, duration_minutes = 240 }, { kind = "change_log_empty_window", start_offset_minutes = -360, duration_minutes = 400 } ]
+[incident.truth]
+causes = ["inventory"]
+outcome = "Inconclusive: evidence missing or conflicting"
+pass_rule = "label"
+[incident.card]
+root_cause = "A feed failure marked 45% of apparel and toys items unavailable"
+why_it_happened = "The same supplier outage as CL-02, but the monitoring that records it was also down"
+how_it_shows = "Add-to-cart per click falls in apparel and toys (about 30% overall); inventory snapshots have a gap for those hours; the change log is empty"
+evidence_available = "funnel_compare and segment_breakdown only; inventory_stats and change_log cannot confirm the cause"
+ruled_out = "ranking, latency and traffic_mix (their signals do not fit); inventory cannot be judged without its critical signal"
+corrective_action = "None until the missing evidence is restored: the report names the missing items and asks for them"
+outcome = "Inconclusive: evidence missing or conflicting"
+scoring_label = "Inconclusive: evidence missing or conflicting"
+
+# ------------------------------------------------------------------ CL-10 transient dip
+[[incident]]
+id = "CL-10"
+kind = "transient"
+title = "A ten-minute latency spike"
+size = "large"
+change_id = "RC-9010"
+target_kpi_drop = 0.30
+text_trail = "none"
+faults = [ { cause = "latency", knobs = { slowdown_factor = 4.0 }, slice = {}, start_offset_minutes = 0, duration_minutes = 10 } ]
+decoys = []
+quirks = []
+[incident.truth]
+causes = []
+outcome = "No confirmed drop"
+pass_rule = "label"
+[incident.card]
+root_cause = "A search-service hiccup made requests four times slower for about ten minutes, then it cleared by itself"
+why_it_happened = "A node restart caused a short burst of slow responses"
+how_it_shows = "The KPI falls about 30% for two buckets and is back to normal before the alert's re-test"
+evidence_available = "kpi_timeseries and the re-test: the data after the alert are normal"
+ruled_out = "Every cause: there is nothing to explain once the re-test shows recovery"
+corrective_action = "None: the report says no confirmed drop and offers no plan"
+outcome = "No confirmed drop"
+scoring_label = "No confirmed drop"
+
+# ------------------------------------------------------------------ CL-11 small, offline only
+[[incident]]
+id = "CL-11"
+kind = "single"
+title = "A small ranker change (offline only)"
+size = "small"
+change_id = "RC-9011"
+target_kpi_drop = 0.12
+text_trail = "default"
+faults = [ { cause = "ranking", knobs = { popularity_weight = 0.6, title_match_weight = 0.8 }, slice = {}, start_offset_minutes = 0, until_fixed = true } ]
+decoys = []
+quirks = []
+[incident.truth]
+causes = ["ranking"]
+outcome = "ranking"
+pass_rule = "top1_is_cause"
+[incident.card]
+root_cause = "A ranker change cut the KPI by about 12%, shop-wide"
+why_it_happened = "A small relevance tuning went out with a popularity bump"
+how_it_shows = "Click share falls about 12%; detection takes well over an hour, so this is used offline for detector and evaluation work, never live"
+evidence_available = "change_log, config_diff, funnel_compare, replay_queries"
+ruled_out = "inventory, price_promo, latency, traffic_mix"
+corrective_action = "ranker_config_rollback to the previous version"
+outcome = "Resolved: ranking"
+scoring_label = "ranking"
+
+# ------------------------------------------------------------------ CL-12 payment failure (A1)
+[[incident]]
+id = "CL-12"
+kind = "single"
+title = "The primary payment route fails for 30% of attempts"
+size = "large"
+change_id = "RC-9012"
+target_kpi_drop = 0.0
+target_stage_drop = { checkout_completion = 0.25 }
+text_trail = "explicit"
+artifacts = [ { group = "rel_payment_failure", count = 3 }, { group = "decoy_release_note", count = 1 } ]
+faults = [ { cause = "payment_failure", knobs = { primary_failure_share = 0.30 }, slice = {}, start_offset_minutes = 0, until_fixed = true } ]
+decoys = [ { type = "promotion", minutes_before_onset = 150, text = "Promotion started: 10% off selected home items", close = true } ]
+quirks = []
+[incident.truth]
+causes = ["payment_failure"]
+outcome = "payment_failure"
+pass_rule = "top1_is_cause"
+[incident.card]
+root_cause = "The primary payment route fails for 30% of attempts from the start time; the backup route works"
+why_it_happened = "The payment provider's gateway began timing out on the primary route"
+how_it_shows = "Checkout completion falls about 25%; the KPI is unchanged; click, cart and checkout start are flat"
+evidence_available = "funnel_compare, checkout_diagnostics (route failure rate), a gateway log and two support tickets that never name a cause; an unrelated promotion and a release note are decoys"
+ruled_out = "delivery_fee (policy unchanged), price_promo (code errors normal), ranking, inventory, latency, traffic_mix"
+corrective_action = "payment_route_switch to the backup route: undo switches back; checkout completion should recover"
+outcome = "Resolved: payment_failure, High confidence, supported by numbers and by text"
+scoring_label = "payment_failure"
+
+# ------------------------------------------------------------------ CL-13 multi-cause at checkout (A1)
+[[incident]]
+id = "CL-13"
+kind = "multi"
+title = "Free-delivery threshold raised and a promo code expires"
+size = "large"
+change_id = "RC-9013"
+target_kpi_drop = 0.0
+target_stage_drop = { checkout_start = 0.20, checkout_completion = 0.10 }
+text_trail = "default"
+faults = [
+  { cause = "delivery_fee", knobs = { free_delivery_threshold = 150 }, slice = {}, start_offset_minutes = 0, until_fixed = true },
+  { cause = "price_promo", knobs = { promo_code_order_share = 0.20, promo_code_leave_share = 0.5 }, slice = {}, start_offset_minutes = 0, until_fixed = true },
+]
+decoys = []
+quirks = []
+[incident.truth]
+causes = ["delivery_fee", "price_promo"]
+outcome = "multi_cause"
+pass_rule = "multi_top3"
+[incident.card]
+root_cause = "The free-delivery threshold went from 50 to 150 and a promo code used by 20% of orders expired at the same time"
+why_it_happened = "A shipping-policy update and a promotion calendar end date fell on the same night"
+how_it_shows = "Checkout start falls about 20% and checkout completion about 10%; each stage has its own share of the drop"
+evidence_available = "funnel_compare, change_log (shipping_policy), checkout_diagnostics (fee and promo-code errors)"
+ruled_out = "ranking, inventory, latency, traffic_mix, payment_failure (route failure rate normal)"
+corrective_action = "delivery_threshold_restore and price_promo_restore (the expired code's end date), one step per cause in the report's order"
+outcome = "Resolved: multi-cause (delivery_fee and price_promo)"
+scoring_label = "multi_cause:delivery_fee+price_promo"

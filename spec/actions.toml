@@ -1,0 +1,69 @@
+# The six remediation actions (plan chapter 2, amendment A1). These exist on the demo shop only. spec-check confirms each row agrees with
+# rca.core.constants.ACTIONS (id, cause, undo, risk). traffic_mix, "Inconclusive" and "No confirmed drop" produce no plan.
+# `params` are the arguments the admin API takes (step 2 builds the API, step 9 calls it).
+
+[action.ranker_config_rollback]
+cause = "ranking"
+what = "Roll the ranker config back to the previous version"
+undo = "Re-apply the current version"
+risk = "Medium"
+expected_effect = "Click share returns toward its baseline within two buckets once the previous ranker is live"
+[action.ranker_config_rollback.params.to_version]
+type = "string"
+note = "the ranker version to restore, normally the one before the regression"
+
+[action.service_deploy_rollback]
+cause = "latency"
+what = "Roll back the most recent search-service deployment"
+undo = "Re-deploy it"
+risk = "Medium"
+expected_effect = "Response times return toward baseline and click share recovers within two buckets"
+[action.service_deploy_rollback.params.deployment]
+type = "string"
+note = "the identifier of the deployment to roll back"
+
+[action.price_promo_restore]
+cause = "price_promo"
+what = "Restore the previous price list or promotion schedule, including the end date of an expired promo code"
+undo = "Re-apply the change"
+risk = "Medium to high"
+expected_effect = "Add-to-cart per click and checkout completion return toward baseline in the affected categories"
+[action.price_promo_restore.params.change_id]
+type = "string"
+note = "the price, promotion or promo-code change to revert"
+[action.price_promo_restore.params.categories]
+type = "list"
+note = "the categories affected, or empty for the whole shop"
+
+[action.inventory_feed_resync]
+cause = "inventory"
+what = "Re-run the inventory feed sync for the affected categories"
+undo = "Not needed"
+risk = "Low"
+expected_effect = "The unavailable share returns toward 5% and add-to-cart per click recovers"
+[action.inventory_feed_resync.params.categories]
+type = "list"
+note = "the categories whose feed to re-run"
+
+[action.delivery_threshold_restore]
+cause = "delivery_fee"
+what = "Set the free-delivery threshold and fee back to the previous policy"
+undo = "Re-apply the current policy"
+risk = "Medium"
+expected_effect = "Checkout start rate returns toward its baseline"
+[action.delivery_threshold_restore.params.threshold]
+type = "number"
+note = "the free-delivery threshold to restore"
+[action.delivery_threshold_restore.params.fee]
+type = "number"
+note = "the delivery fee to restore"
+
+[action.payment_route_switch]
+cause = "payment_failure"
+what = "Send payment traffic to the backup route"
+undo = "Switch back to the primary route"
+risk = "Medium to high"
+expected_effect = "Checkout completion returns toward its baseline"
+[action.payment_route_switch.params.route]
+type = "string"
+note = "the route to send traffic to: the backup route"

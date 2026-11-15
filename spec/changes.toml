@@ -1,0 +1,184 @@
+# Background changes that fill the 7 days of history (plan step 1). Faults add their own entries on top.
+# Not repeated here (one writer): the ranker versions v32 to v41 (spec/ranker.toml, shown in the log as ranker_config) and every close
+# decoy of a scripted incident (spec/incidents/checklist.toml, at least 90 minutes before the fault so it falls outside the alignment
+# window). at_hours is hours from the start of the history (168 hours); the text is what the change log shows (at most 160 characters).
+# None of these may change anything the investigator measures: promotions touch only a tiny share of items, deploys change nothing.
+
+[types]                               # the only change types a log may hold; thresholds.toml change_types must come from here
+all = ["ranker_config", "promotion", "deploy", "feed_sync", "campaign", "price_list", "shipping_policy", "release"]
+
+[feed_runs]                           # the half-hourly inventory feed runs: a rule, not 336 entries; every one succeeds in the background
+every_minutes = 30
+offset_minutes = 7
+text = "Inventory feed sync completed"
+
+[ongoing]                             # after the history, the live shop keeps producing routine changes at about these rates
+promotions_per_day = 3
+harmless_deploys_per_day = 0.8
+no_change_margin_minutes = 75         # never within this long before or after a fault onset, so no routine change can look like a cause
+
+# ---- about 20 promotion starts and ends (10 promotions; each touches 1% to 3% of the category's items) -------------------------
+[[changes]]
+at_hours = 3
+type = "promotion"
+category = "toys"
+items_share = 0.02
+text = "Promotion started: 10% off selected toys"
+[[changes]]
+at_hours = 27
+type = "promotion"
+category = "toys"
+items_share = 0.02
+text = "Promotion ended: 10% off selected toys"
+[[changes]]
+at_hours = 11
+type = "promotion"
+category = "home"
+items_share = 0.03
+text = "Promotion started: 15% off selected rugs and lamps"
+[[changes]]
+at_hours = 59
+type = "promotion"
+category = "home"
+items_share = 0.03
+text = "Promotion ended: 15% off selected rugs and lamps"
+[[changes]]
+at_hours = 19
+type = "promotion"
+category = "beauty"
+items_share = 0.02
+text = "Promotion started: two-for-one on selected skincare"
+[[changes]]
+at_hours = 43
+type = "promotion"
+category = "beauty"
+items_share = 0.02
+text = "Promotion ended: two-for-one on selected skincare"
+[[changes]]
+at_hours = 35
+type = "promotion"
+category = "apparel"
+items_share = 0.03
+text = "Promotion started: 20% off selected winter wear"
+[[changes]]
+at_hours = 83
+type = "promotion"
+category = "apparel"
+items_share = 0.03
+text = "Promotion ended: 20% off selected winter wear"
+[[changes]]
+at_hours = 51
+type = "promotion"
+category = "electronics"
+items_share = 0.01
+text = "Promotion started: 10% off selected accessories"
+[[changes]]
+at_hours = 75
+type = "promotion"
+category = "electronics"
+items_share = 0.01
+text = "Promotion ended: 10% off selected accessories"
+[[changes]]
+at_hours = 67
+type = "promotion"
+category = "home"
+items_share = 0.02
+text = "Promotion started: 10% off selected bedding"
+[[changes]]
+at_hours = 107
+type = "promotion"
+category = "home"
+items_share = 0.02
+text = "Promotion ended: 10% off selected bedding"
+[[changes]]
+at_hours = 91
+type = "promotion"
+category = "toys"
+items_share = 0.03
+text = "Promotion started: 15% off selected board games"
+[[changes]]
+at_hours = 131
+type = "promotion"
+category = "toys"
+items_share = 0.03
+text = "Promotion ended: 15% off selected board games"
+[[changes]]
+at_hours = 99
+type = "promotion"
+category = "beauty"
+items_share = 0.02
+text = "Promotion started: 10% off selected hair care"
+[[changes]]
+at_hours = 139
+type = "promotion"
+category = "beauty"
+items_share = 0.02
+text = "Promotion ended: 10% off selected hair care"
+[[changes]]
+at_hours = 115
+type = "promotion"
+category = "apparel"
+items_share = 0.02
+text = "Promotion started: 15% off selected sneakers"
+[[changes]]
+at_hours = 155
+type = "promotion"
+category = "apparel"
+items_share = 0.02
+text = "Promotion ended: 15% off selected sneakers"
+[[changes]]
+at_hours = 123
+type = "promotion"
+category = "electronics"
+items_share = 0.02
+text = "Promotion started: 10% off selected audio"
+[[changes]]
+at_hours = 163
+type = "promotion"
+category = "electronics"
+items_share = 0.02
+text = "Promotion ended: 10% off selected audio"
+
+# ---- about 6 deploys of the search service and other services that change nothing ----------------------------------------------
+[[changes]]
+at_hours = 14
+type = "deploy"
+service = "search"
+text = "Search service 1.7.1 deployed: logging and dependency updates"
+[[changes]]
+at_hours = 47
+type = "deploy"
+service = "recommendations"
+text = "Recommendations service 2.3.0 deployed: new carousel layout"
+[[changes]]
+at_hours = 72
+type = "deploy"
+service = "catalog"
+text = "Catalog service 5.2.4 deployed: image resize fix"
+[[changes]]
+at_hours = 101
+type = "deploy"
+service = "search"
+text = "Search service 1.7.2 deployed: refactor of query parsing, no behaviour change"
+[[changes]]
+at_hours = 126
+type = "deploy"
+service = "checkout"
+text = "Checkout service 3.8.1 deployed: address form copy changes"
+[[changes]]
+at_hours = 148
+type = "deploy"
+service = "images"
+text = "Image service 1.4.0 deployed: new CDN routing"
+
+# ---- harmless releases (these keep release entries plausible; they never explain a drop) -------------------------------------------
+[[changes]]
+at_hours = 38
+type = "release"
+service = "web"
+text = "Web release 2026.44: footer links and accessibility fixes"
+[[changes]]
+at_hours = 120
+type = "release"
+service = "mobile"
+text = "Mobile app release 7.31: crash fixes on older devices"

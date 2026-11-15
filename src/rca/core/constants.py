@@ -22,6 +22,9 @@ MONITORS: Final = (
     + STAGE_MONITORS
 )
 
+# --------------------------------------------------------------------------- funnel stages (A1: four, in funnel order)
+STAGES: Final = ("click", "add_to_cart", "checkout_start", "checkout_completion")
+
 # --------------------------------------------------------------------------- evidence, confidence, outcomes
 EVIDENCE_LABELS: Final = ("supports", "contradicts", "neutral", "unavailable")
 UNAVAILABLE_REASONS: Final = (

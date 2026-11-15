@@ -8,7 +8,7 @@ PLAN_COMMANDS = {
     "build-corpus", "eval-generate", "eval-run", "eval-review-pack", "eval-judge-pack", "eval-judge-collect", "eval-report",
     "record", "gen-edge-stubs", "test-report",
 }
-BUILT_IN_STEP_0 = {"setup-model", "start", "preflight", "gen-edge-stubs"}
+BUILT = {"setup-model", "start", "preflight", "gen-edge-stubs", "spec-check"}
 
 
 def test_the_command_list_is_exactly_the_plans():
@@ -23,7 +23,7 @@ def test_help_lists_every_command(capsys):
     assert all(name in out for name in PLAN_COMMANDS)
 
 
-@pytest.mark.parametrize("name,step", [(n, s) for n, s, _ in cli.COMMANDS if n not in BUILT_IN_STEP_0])
+@pytest.mark.parametrize("name,step", [(n, s) for n, s, _ in cli.COMMANDS if n not in BUILT])
 def test_unbuilt_commands_say_so_and_exit_nonzero(name, step, capsys):
     assert cli.main([name]) != 0
     assert f"not built yet (step {step})" in capsys.readouterr().err

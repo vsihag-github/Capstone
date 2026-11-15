@@ -59,6 +59,12 @@ def _preflight(args: argparse.Namespace) -> int:
     return preflight.report(preflight.run_checks(get_settings(), Path(args.models_dir)))
 
 
+def _spec_check(args: argparse.Namespace) -> int:
+    from rca import spec_check
+
+    return spec_check.run(Path(args.spec_dir) if args.spec_dir else None)
+
+
 def _gen_edge_stubs(args: argparse.Namespace) -> int:
     from rca.edge_stubs import generate
 
@@ -84,9 +90,11 @@ def build_parser() -> argparse.ArgumentParser:
     parsers["start"].add_argument("--demo-mode", action="store_true", help="investigations wait for the presenter to press Start")
     for name in ("setup-model", "preflight"):
         parsers[name].add_argument("--models-dir", default="models", help="where the embedding model lives (default ./models)")
+    parsers["spec-check"].add_argument("--spec-dir", help="the specification folder (default ./spec, or RCA_SPEC_DIR)")
     parsers["gen-edge-stubs"].add_argument("--tests-dir", default="tests", help="the tests folder (default ./tests)")
 
-    handlers = {"start": _start, "setup-model": _setup_model, "preflight": _preflight, "gen-edge-stubs": _gen_edge_stubs}
+    handlers = {"start": _start, "setup-model": _setup_model, "preflight": _preflight, "gen-edge-stubs": _gen_edge_stubs,
+                "spec-check": _spec_check}
     for name, step, _ in COMMANDS:
         parsers[name].set_defaults(run=handlers.get(name) or _not_built(name, step))
     return parser

@@ -1,0 +1,69 @@
+# The 13 tools (plan step 1, step 5, amendment A1). The arguments are defined once in code (step 5, Pydantic models); the schema shown
+# to the model and the request validator (step 8) are both generated from those models, and spec-check confirms this file and the models agree.
+# `fields` are the values a claim template may quote (a signal's claim may use only fields of its own tool): the contract step 5 must meet.
+# `feeds` lists the signals the tool produces (spec-check compares it with causes.toml).
+
+[tool.kpi_timeseries]
+purpose = "The KPI and the funnel stage rates over time for one slice, final and provisional buckets marked"
+feeds = []
+fields = []
+
+[tool.funnel_compare]
+purpose = "Click share, add-to-cart per click, checkout start rate and checkout completion rate, now against baseline, with a two-proportion test"
+feeds = ["ranking.click_share_drop", "inventory.cart_per_click_drop", "price.cart_per_click_drop", "delivery_fee.stage_signature", "payment_failure.stage_signature"]
+fields = ["click_share_change_pct", "cart_per_click_change_pct", "checkout_start_change_pct", "checkout_completion_change_pct", "p_value"]
+
+[tool.segment_breakdown]
+purpose = "One stage rate broken down by query type, category and device: which segments fell, by how much, and who explains the shortfall"
+feeds = ["mix.segment_rates_flat", "latency.drop_is_broad"]
+fields = ["max_segment_fall_pct", "max_segment_share_pct", "p_value"]
+
+[tool.mix_vs_rate]
+purpose = "Splits the KPI change into a mix effect (who is shopping) and a rate effect (how each segment converts)"
+feeds = ["mix.mix_effect_share"]
+fields = ["mix_share_pct", "rate_share_pct"]
+
+[tool.change_log]
+purpose = "The published changes in a window, newest last, with the log's own status reported separately from 'nothing changed'"
+feeds = ["ranking.change_in_log", "inventory.feed_failure_logged", "mix.campaign_in_log", "price.change_in_log", "latency.deploy_in_log", "delivery_fee.policy_change_in_log"]
+fields = ["change_minutes_before_onset"]
+
+[tool.config_diff]
+purpose = "The ranker settings of two versions side by side, with the relative change of each setting"
+feeds = ["ranking.config_diff_material"]
+fields = ["max_setting_change_pct", "n_settings_changed"]
+
+[tool.price_promo_history]
+purpose = "Price index and promotion coverage over time for the affected categories"
+feeds = ["price.change_in_data"]
+fields = ["price_index_change_pct", "promo_coverage_change_pct"]
+
+[tool.inventory_stats]
+purpose = "The unavailable share by category over time, and how many of the usual top clicked items are unavailable"
+feeds = ["inventory.unavailable_rise", "inventory.top_items_unavailable"]
+fields = ["unavailable_base_pct", "unavailable_now_pct", "unavailable_rise_points", "top_unavailable_pct"]
+
+[tool.latency_stats]
+purpose = "Response time percentiles and the timeout rate over time against baseline"
+feeds = ["latency.percentiles_rise"]
+fields = ["p95_ratio", "timeout_ratio"]
+
+[tool.replay_queries]
+purpose = "Re-ranks the top queries with the previous and the current ranker settings under the same availability and compares result quality"
+feeds = ["ranking.replay_quality_drop"]
+fields = ["n_queries", "quality_change_pct"]
+
+[tool.search_docs]
+purpose = "Searches the reference documents and past incident records (hybrid keyword and meaning search); never gives evidence about the present"
+feeds = []
+fields = []
+
+[tool.checkout_diagnostics]
+purpose = "A1: the delivery policy and fee, the share of carts charged a fee, payment route failure rates, and promo-code error rates"
+feeds = ["delivery_fee.fee_material", "payment_failure.route_failure_rate", "price_promo.promo_code_errors"]
+fields = ["threshold_now", "threshold_base", "fee_now", "fee_base", "carts_charged_change_pct", "route_failure_pct", "route_failure_ratio", "promo_error_ratio", "code_end_minutes_before_onset"]
+
+[tool.search_evidence_text]
+purpose = "A1: hybrid search over the text artifacts (support tickets, gateway logs, release notes, operations notes) dated before the as-of time"
+feeds = ["text.ranking", "text.inventory", "text.traffic_mix", "text.price_promo", "text.latency", "text.delivery_fee", "text.payment_failure"]
+fields = ["artifact_kind", "minutes_before_onset", "quote"]

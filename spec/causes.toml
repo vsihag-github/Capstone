@@ -1,0 +1,395 @@
+# The seven causes (plan step 1, decision D7, amendment A1). The ORDER in which a cause's signals are checked is not here: it lives
+# in each runbook's front matter (step 6). This file defines the signals. The numeric tests for each signal are in thresholds.toml.
+# A claim template is the sentence the report uses; {names} must be fields that the signal's tool provides (tools.toml).
+# A signal that "never contradicts" has no `contradicts_claim`.
+
+# ---- faults that are NOT one of the seven (used for "no knowable cause", kind a: outside the catalog) ---------------------
+[outside.ios_cart_break]
+mechanism = "An app release breaks the add-to-cart button on iOS"
+stage = "add_to_cart"
+device = "ios"
+[outside.ios_cart_break.knobs.cart_factor]
+min = 0.2
+max = 0.8
+note = "multiplies the cart step for the affected device"
+[outside.android_cart_break]
+mechanism = "An app release breaks the add-to-cart button on Android"
+stage = "add_to_cart"
+device = "android"
+[outside.android_cart_break.knobs.cart_factor]
+min = 0.2
+max = 0.8
+note = "multiplies the cart step for the affected device"
+[outside.web_click_break]
+mechanism = "A front-end bug hides result links in one browser family on web"
+stage = "click"
+device = "web"
+[outside.web_click_break.knobs.click_factor]
+min = 0.3
+max = 0.8
+note = "multiplies the click step for the affected device"
+
+# ======================================================== ranking ==========================================================
+[cause.ranking]
+mechanism = "A ranker version changes the weights, so results are ordered worse for shoppers"
+home_stages = ["click"]
+reachable_kpi_drop = "10 to 60%"
+runbook = "rb-ranking"
+action = "ranker_config_rollback"
+still_active = "The current ranker version still differs from the previous one by a material change (config_diff), and replaying queries still shows the quality drop"
+[cause.ranking.knobs.ranker_setting]
+ranges_from = "ranker"
+note = "any setting in spec/ranker.toml, inside its allowed range; the whole shop or only some categories"
+
+[[cause.ranking.signals]]
+id = "ranking.change_in_log"
+tool = "change_log"
+supports = "A ranker_config change in the alignment window"
+contradicts = "No such change from 6 hours before onset to 10 minutes after, and the log is available"
+critical = true
+aligned = true
+supports_claim = "A ranker configuration change is logged {change_minutes_before_onset} minutes before the drop began."
+contradicts_claim = "No ranker configuration change is logged from 6 hours before the drop to 10 minutes after."
+[[cause.ranking.signals]]
+id = "ranking.click_share_drop"
+tool = "funnel_compare"
+supports = "Click share down at least 10% (p below 0.01) and add-to-cart per click within 8%"
+contradicts = "Click share down less than 5%"
+critical = false
+aligned = false
+supports_claim = "Click share fell {click_share_change_pct}% (p {p_value}) while add-to-cart per click moved only {cart_per_click_change_pct}%."
+contradicts_claim = "Click share fell only {click_share_change_pct}%, too little to point at ranking."
+[[cause.ranking.signals]]
+id = "ranking.replay_quality_drop"
+tool = "replay_queries"
+supports = "Average quality down at least 10% on the new settings"
+contradicts = "Quality changed by less than 3%"
+critical = false
+aligned = false
+supports_claim = "Replaying the top {n_queries} queries on the new ranker settings lowers average result quality by {quality_change_pct}%."
+contradicts_claim = "Replaying the top {n_queries} queries changes result quality by only {quality_change_pct}%."
+[[cause.ranking.signals]]
+id = "ranking.config_diff_material"
+tool = "config_diff"
+supports = "At least one setting changed by 25% or more"
+contradicts = "No setting changed"
+critical = false
+aligned = false
+supports_claim = "The ranker settings changed materially: the largest change is {max_setting_change_pct}% across {n_settings_changed} settings."
+contradicts_claim = "No ranker setting changed between the two versions."
+[[cause.ranking.signals]]
+id = "text.ranking"
+tool = "search_evidence_text"
+supports = "A valid text finding for this cause"
+critical = false
+aligned = true
+supports_claim = "A {artifact_kind} dated {minutes_before_onset} minutes before the drop says: \"{quote}\""
+
+# ======================================================== inventory ========================================================
+[cause.inventory]
+mechanism = "A feed failure marks more items unavailable in some categories, so shoppers cannot add what they find"
+home_stages = ["add_to_cart"]
+reachable_kpi_drop = "10 to 50% in the affected categories"
+runbook = "rb-inventory"
+action = "inventory_feed_resync"
+still_active = "The unavailable share in the affected categories is still at least 5 points above its baseline"
+[cause.inventory.knobs.unavailable_share]
+min = 0.05
+max = 0.60
+note = "share of items unavailable in the affected categories; baseline 0.05"
+
+[[cause.inventory.signals]]
+id = "inventory.unavailable_rise"
+tool = "inventory_stats"
+supports = "Unavailable share in the affected categories up at least 5 points and at least 2 times baseline, rise started in the window"
+contradicts = "Up less than 1 point"
+critical = true
+aligned = true
+supports_claim = "The share of unavailable items in the affected categories rose from {unavailable_base_pct}% to {unavailable_now_pct}%, starting inside the alignment window."
+contradicts_claim = "The unavailable share rose by only {unavailable_rise_points} points."
+[[cause.inventory.signals]]
+id = "inventory.top_items_unavailable"
+tool = "inventory_stats"
+supports = "At least 15% of the baseline top-100 clicked items unavailable"
+contradicts = "8% or fewer"
+critical = false
+aligned = false
+supports_claim = "{top_unavailable_pct}% of the usual top-100 clicked items are unavailable."
+contradicts_claim = "Only {top_unavailable_pct}% of the usual top-100 clicked items are unavailable."
+[[cause.inventory.signals]]
+id = "inventory.feed_failure_logged"
+tool = "change_log"
+supports = "A failed feed_sync in the window"
+critical = false
+aligned = true
+supports_claim = "A failed inventory feed sync is logged {change_minutes_before_onset} minutes before the drop began."
+[[cause.inventory.signals]]
+id = "inventory.cart_per_click_drop"
+tool = "funnel_compare"
+supports = "Add-to-cart per click down at least 10%"
+contradicts = "Down less than 3%"
+critical = false
+aligned = false
+supports_claim = "Add-to-cart per click fell {cart_per_click_change_pct}%."
+contradicts_claim = "Add-to-cart per click fell only {cart_per_click_change_pct}%."
+[[cause.inventory.signals]]
+id = "text.inventory"
+tool = "search_evidence_text"
+supports = "A valid text finding for this cause"
+critical = false
+aligned = true
+supports_claim = "A {artifact_kind} dated {minutes_before_onset} minutes before the drop says: \"{quote}\""
+
+# ======================================================== traffic_mix ======================================================
+[cause.traffic_mix]
+mechanism = "A campaign changes who is shopping (more tail queries and Android sessions) while each segment converts as before"
+home_stages = []
+reachable_kpi_drop = "Up to about 27% overall, with no break inside the shop"
+runbook = "rb-traffic-mix"
+no_action_reason = "Nothing in the shop is broken, so there is nothing to roll back; the report suggests a note instead"
+still_active = "The traffic mix is still shifted from baseline (mix_vs_rate shows a mix share of at least 60%)"
+[cause.traffic_mix.knobs.tail_share]
+min = 0.20
+max = 0.70
+note = "share of searches that are tail queries; baseline 0.20"
+[cause.traffic_mix.knobs.android_share]
+min = 0.27
+max = 0.60
+note = "share of sessions on Android; baseline 0.27"
+
+[[cause.traffic_mix.signals]]
+id = "mix.mix_effect_share"
+tool = "mix_vs_rate"
+supports = "Mix share at least 60% and the rate effect at most 40% of the total change"
+contradicts = "Mix share 25% or less"
+critical = true
+aligned = false
+supports_claim = "{mix_share_pct}% of the change comes from a shift in the traffic mix and {rate_share_pct}% from conversion changes inside segments."
+contradicts_claim = "Only {mix_share_pct}% of the change comes from the traffic mix."
+[[cause.traffic_mix.signals]]
+id = "mix.segment_rates_flat"
+tool = "segment_breakdown"
+supports = "Every segment with at least 15% of traffic is down less than 8%"
+contradicts = "A segment with at least 15% of traffic is down 15% or more (p below 0.01)"
+critical = false
+aligned = false
+supports_claim = "Every large segment's conversion is down less than 8% (the largest fall is {max_segment_fall_pct}%)."
+contradicts_claim = "A large segment's conversion fell {max_segment_fall_pct}% (p {p_value})."
+[[cause.traffic_mix.signals]]
+id = "mix.campaign_in_log"
+tool = "change_log"
+supports = "A campaign entry in the window"
+critical = false
+aligned = true
+supports_claim = "A marketing campaign is logged {change_minutes_before_onset} minutes before the drop began."
+[[cause.traffic_mix.signals]]
+id = "text.traffic_mix"
+tool = "search_evidence_text"
+supports = "A valid text finding for this cause"
+critical = false
+aligned = true
+supports_claim = "A {artifact_kind} dated {minutes_before_onset} minutes before the drop says: \"{quote}\""
+
+# ======================================================== price_promo ======================================================
+[cause.price_promo]
+mechanism = "A price list push raises prices, a promotion ends, or a promo code reaches its end date and fails at checkout"
+home_stages = ["add_to_cart", "checkout_completion"]
+reachable_kpi_drop = "10 to 40% in the affected categories (promo-code expiry shows in checkout completion)"
+runbook = "rb-price-promo"
+action = "price_promo_restore"
+still_active = "The price index or promotion coverage is still off its baseline, or the promo-code error rate is still at least 3 times baseline"
+[cause.price_promo.knobs.price_multiplier]
+min = 1.0
+max = 1.6
+note = "multiplies prices in the affected categories; baseline 1.0"
+[cause.price_promo.knobs.promotion_coverage_multiplier]
+min = 0.0
+max = 1.0
+note = "multiplies the share of items on promotion; baseline 1.0"
+[cause.price_promo.knobs.promo_code_order_share]
+min = 0.0
+max = 0.40
+note = "A1: share of orders using the expiring code; baseline 0.20"
+[cause.price_promo.knobs.promo_code_leave_share]
+min = 0.3
+max = 0.7
+note = "A1: share of shoppers who leave when the expired code errors; about 0.5"
+
+[[cause.price_promo.signals]]
+id = "price.change_in_data"
+tool = "price_promo_history"
+supports = "Price index up at least 8%, or promotion coverage down at least 50%, started in the window"
+contradicts = "Index change under 2% and coverage change under 10%"
+critical = true
+aligned = true
+supports_claim = "The price index rose {price_index_change_pct}% or promotion coverage fell {promo_coverage_change_pct}%, starting in the alignment window."
+contradicts_claim = "The price index moved {price_index_change_pct}% and promotion coverage {promo_coverage_change_pct}%."
+[[cause.price_promo.signals]]
+id = "price.cart_per_click_drop"
+tool = "funnel_compare"
+supports = "Add-to-cart per click down at least 10% and click share within 8%"
+contradicts = "Add-to-cart per click down less than 3%"
+critical = false
+aligned = false
+supports_claim = "Add-to-cart per click fell {cart_per_click_change_pct}% while click share stayed within {click_share_change_pct}%."
+contradicts_claim = "Add-to-cart per click fell only {cart_per_click_change_pct}%."
+[[cause.price_promo.signals]]
+id = "price.change_in_log"
+tool = "change_log"
+supports = "A price_list or promotion change in the window"
+critical = false
+aligned = true
+supports_claim = "A price list or promotion change is logged {change_minutes_before_onset} minutes before the drop began."
+[[cause.price_promo.signals]]
+id = "price_promo.promo_code_errors"
+tool = "checkout_diagnostics"
+supports = "Promo-code error rate at least 3 times baseline, with a code end date in the alignment window"
+contradicts = "Error rate within 20% of baseline"
+critical = false
+aligned = true
+supports_claim = "The promo-code error rate is {promo_error_ratio} times its baseline, and a code ended {code_end_minutes_before_onset} minutes before the drop."
+contradicts_claim = "The promo-code error rate is within 20% of its baseline ({promo_error_ratio} times)."
+[[cause.price_promo.signals]]
+id = "text.price_promo"
+tool = "search_evidence_text"
+supports = "A valid text finding for this cause"
+critical = false
+aligned = true
+supports_claim = "A {artifact_kind} dated {minutes_before_onset} minutes before the drop says: \"{quote}\""
+
+# ======================================================== latency ==========================================================
+[cause.latency]
+mechanism = "A search-service deployment makes every request slower, so impatient shoppers leave before results appear"
+home_stages = ["click"]
+reachable_kpi_drop = "10 to 55%"
+runbook = "rb-latency"
+action = "service_deploy_rollback"
+still_active = "The 95th percentile response time is still at least 1.5 times its baseline, or timeouts are still at least 3 times baseline"
+[cause.latency.knobs.slowdown_factor]
+min = 1.0
+max = 8.0
+note = "multiplies every request time; 2 to 6 for deployments, up to 8 for short transients; baseline 1.0"
+
+[[cause.latency.signals]]
+id = "latency.percentiles_rise"
+tool = "latency_stats"
+supports = "p95 at least 1.5 times baseline, or timeout rate at least 3 times baseline and at least 0.5%"
+contradicts = "p95 at most 1.15 times and timeouts at most 1.5 times"
+critical = true
+aligned = true
+supports_claim = "The 95th percentile response time is {p95_ratio} times its baseline and the timeout rate is {timeout_ratio} times its baseline."
+contradicts_claim = "Response times are normal: the 95th percentile is {p95_ratio} times its baseline."
+[[cause.latency.signals]]
+id = "latency.drop_is_broad"
+tool = "segment_breakdown"
+supports = "No single segment explains more than 50% of the shortfall"
+contradicts = "One segment explains 70% or more"
+critical = false
+aligned = false
+supports_claim = "No single segment explains more than half of the shortfall (the largest explains {max_segment_share_pct}%)."
+contradicts_claim = "One segment explains {max_segment_share_pct}% of the shortfall."
+[[cause.latency.signals]]
+id = "latency.deploy_in_log"
+tool = "change_log"
+supports = "A search-service deploy in the window"
+critical = false
+aligned = true
+supports_claim = "A search-service deployment is logged {change_minutes_before_onset} minutes before the drop began."
+[[cause.latency.signals]]
+id = "text.latency"
+tool = "search_evidence_text"
+supports = "A valid text finding for this cause"
+critical = false
+aligned = true
+supports_claim = "A {artifact_kind} dated {minutes_before_onset} minutes before the drop says: \"{quote}\""
+
+# ======================================================== delivery_fee (A1) ================================================
+[cause.delivery_fee]
+mechanism = "A shipping-policy change raises the free-delivery threshold or the fee, so fewer carts start checkout"
+home_stages = ["checkout_start"]
+reachable_kpi_drop = "Checkout start down 10 to 40%; the KPI itself does not move"
+runbook = "rb-delivery-fee"
+action = "delivery_threshold_restore"
+still_active = "The free-delivery threshold or the fee is still at least 25% above the previous policy"
+[cause.delivery_fee.knobs.free_delivery_threshold]
+min = 50
+max = 200
+note = "currency units; baseline 50; 100 to 150 for the scripted incidents"
+[cause.delivery_fee.knobs.delivery_fee]
+min = 4
+max = 15
+note = "currency units; baseline 4; 8 to 12 for the scripted incidents"
+
+[[cause.delivery_fee.signals]]
+id = "delivery_fee.stage_signature"
+tool = "funnel_compare"
+supports = "Checkout start rate down at least 10% (p below 0.01), and click share and add-to-cart per click each within 8%"
+contradicts = "Checkout start rate down less than 5%"
+critical = true
+aligned = false
+supports_claim = "Checkout start rate fell {checkout_start_change_pct}% (p {p_value}) while click share and add-to-cart per click each stayed within 8%."
+contradicts_claim = "Checkout start rate fell only {checkout_start_change_pct}%."
+[[cause.delivery_fee.signals]]
+id = "delivery_fee.policy_change_in_log"
+tool = "change_log"
+supports = "A shipping_policy change in the alignment window"
+contradicts = "No such change from 6 hours before onset to 10 minutes after, and the log is available"
+critical = true
+aligned = true
+supports_claim = "A shipping policy change is logged {change_minutes_before_onset} minutes before the drop began."
+contradicts_claim = "No shipping policy change is logged from 6 hours before the drop to 10 minutes after."
+[[cause.delivery_fee.signals]]
+id = "delivery_fee.fee_material"
+tool = "checkout_diagnostics"
+supports = "The threshold or the fee raised by 25% or more, or the share of carts charged a fee up by 20% or more"
+contradicts = "Neither changed"
+critical = false
+aligned = false
+supports_claim = "The free-delivery threshold is now {threshold_now} (was {threshold_base}) and the fee {fee_now} (was {fee_base}); the share of carts charged a fee rose {carts_charged_change_pct}%."
+contradicts_claim = "The free-delivery threshold and the fee are unchanged."
+[[cause.delivery_fee.signals]]
+id = "text.delivery_fee"
+tool = "search_evidence_text"
+supports = "A valid text finding for this cause"
+critical = false
+aligned = true
+supports_claim = "A {artifact_kind} dated {minutes_before_onset} minutes before the drop says: \"{quote}\""
+
+# ======================================================== payment_failure (A1) =============================================
+[cause.payment_failure]
+mechanism = "The primary payment route fails for a share of attempts from a start time; the backup route still works"
+home_stages = ["checkout_completion"]
+reachable_kpi_drop = "Checkout completion down 10 to 60%; the KPI itself does not move"
+runbook = "rb-payment-failure"
+action = "payment_route_switch"
+still_active = "The primary route's failure rate is still at least 2 times its baseline"
+[cause.payment_failure.knobs.primary_failure_share]
+min = 0.0
+max = 0.80
+note = "share of payment attempts that fail on the primary route; baseline 0.05; 0.15 to 0.60 reachable"
+
+[[cause.payment_failure.signals]]
+id = "payment_failure.stage_signature"
+tool = "funnel_compare"
+supports = "Checkout completion rate down at least 10% (p below 0.01), and checkout start rate within 8%"
+contradicts = "Checkout completion down less than 5%"
+critical = true
+aligned = false
+supports_claim = "Checkout completion fell {checkout_completion_change_pct}% (p {p_value}) while checkout start stayed within 8%."
+contradicts_claim = "Checkout completion fell only {checkout_completion_change_pct}%."
+[[cause.payment_failure.signals]]
+id = "payment_failure.route_failure_rate"
+tool = "checkout_diagnostics"
+supports = "Primary-route failure rate at least 2 times baseline, starting in the alignment window"
+contradicts = "Failure rate within 20% of baseline"
+critical = true
+aligned = true
+supports_claim = "The primary payment route fails {route_failure_pct}% of attempts, {route_failure_ratio} times its baseline, starting inside the alignment window."
+contradicts_claim = "The primary payment route's failure rate is within 20% of its baseline ({route_failure_pct}%)."
+[[cause.payment_failure.signals]]
+id = "text.payment_failure"
+tool = "search_evidence_text"
+supports = "A valid text finding for this cause"
+critical = false
+aligned = true
+supports_claim = "A {artifact_kind} dated {minutes_before_onset} minutes before the drop says: \"{quote}\""

@@ -1,0 +1,137 @@
+# The 23 reference documents and the corpus settings (plan step 1, decision D6, amendment A1). Step 6 writes the documents and records.
+# The count (23 reference documents, 450 scripted and 50 hand-written records, 523 in all) is part of the approved plan: do not let it drift.
+
+[corpus]
+date_start = "2025-01-01"
+date_end = "2026-09-30"
+scoring_not_before = "2026-10-01"     # scoring incidents and the demo are dated on or after this day, so no record can postdate an alert
+scripted_records = 450
+hand_written_records = 50
+magnitude_min = 0.10
+magnitude_max = 0.50
+traffic_mix_magnitude_max = 0.27
+
+[corpus.mix]                          # the mix of the 450 scripted records (Build-plan choice); step 6 uses it
+single_cause_per_cause = 40           # 7 x 40 = 280
+multi_cause = 60                      # A1: includes checkout pairs, such as a delivery-fee change with an expired promo code
+inconclusive = 60                     # a cause outside the catalog, or evidence missing or conflicting
+transient_dip = 30                    # "no confirmed drop"
+false_lead = 20                       # a harmless change was suspected first and the real cause was found elsewhere
+
+[corpus.change_ids]                   # keeps scoring incidents out of the corpus
+scripted = [1000, 1499]
+hand_written = [1500, 1599]
+shop_faults = [9000, 9999]
+
+[retrieval]
+weak_hit_at_5 = 0.70                  # if the hybrid's hit at 5 on the hand-written records is below this, try the larger embedding model
+
+[counts]                              # the document counts that spec-check enforces (A1: 9 runbooks, 7 architecture notes, 7 references)
+runbooks = 9
+architecture = 7
+configuration = 7
+
+# ---- runbooks: one per cause, plus the multi-cause and inconclusive ones ------------------------------------------------------------
+[[document]]
+id = "rb-ranking"
+kind = "runbook"
+title = "Runbook: ranking regression"
+cause = "ranking"
+[[document]]
+id = "rb-inventory"
+kind = "runbook"
+title = "Runbook: inventory feed failure"
+cause = "inventory"
+[[document]]
+id = "rb-traffic-mix"
+kind = "runbook"
+title = "Runbook: traffic mix shift"
+cause = "traffic_mix"
+[[document]]
+id = "rb-price-promo"
+kind = "runbook"
+title = "Runbook: price, promotion or promo-code change"
+cause = "price_promo"
+[[document]]
+id = "rb-latency"
+kind = "runbook"
+title = "Runbook: search latency"
+cause = "latency"
+[[document]]
+id = "rb-delivery-fee"
+kind = "runbook"
+title = "Runbook: delivery threshold or fee change"
+cause = "delivery_fee"
+[[document]]
+id = "rb-payment-failure"
+kind = "runbook"
+title = "Runbook: payment route failure"
+cause = "payment_failure"
+[[document]]
+id = "rb-multi-cause"
+kind = "runbook"
+title = "Runbook: more than one cause at once"
+[[document]]
+id = "rb-inconclusive"
+kind = "runbook"
+title = "Runbook: when the cause cannot be named"
+
+# ---- architecture notes ---------------------------------------------------------------------------------------------------------
+[[document]]
+id = "arch-search-flow"
+kind = "architecture"
+title = "Architecture: the search flow from query to results"
+[[document]]
+id = "arch-ranker"
+kind = "architecture"
+title = "Architecture: the ranker and its settings"
+[[document]]
+id = "arch-pricing-promotions"
+kind = "architecture"
+title = "Architecture: pricing, promotions and promo codes"
+[[document]]
+id = "arch-inventory-feed"
+kind = "architecture"
+title = "Architecture: the inventory feed and availability flags"
+[[document]]
+id = "arch-deploy-pipeline"
+kind = "architecture"
+title = "Architecture: the deployment pipeline and rollbacks"
+[[document]]
+id = "arch-kpi-and-alerts"
+kind = "architecture"
+title = "Architecture: the KPI, the funnel stages and the alerts"
+[[document]]
+id = "arch-checkout-and-payment"
+kind = "architecture"
+title = "Architecture: checkout, delivery policy and payment routes"
+
+# ---- configuration references ---------------------------------------------------------------------------------------------------
+[[document]]
+id = "cfg-ranker"
+kind = "configuration"
+title = "Configuration: ranker settings and allowed ranges"
+[[document]]
+id = "cfg-promotions"
+kind = "configuration"
+title = "Configuration: promotion rules and promo-code end dates"
+[[document]]
+id = "cfg-feed-schedule"
+kind = "configuration"
+title = "Configuration: the inventory feed schedule"
+[[document]]
+id = "cfg-timeouts-limits"
+kind = "configuration"
+title = "Configuration: timeouts and limits"
+[[document]]
+id = "cfg-detector"
+kind = "configuration"
+title = "Configuration: KPI monitors and detector settings"
+[[document]]
+id = "cfg-delivery-policy"
+kind = "configuration"
+title = "Configuration: free-delivery threshold and fee"
+[[document]]
+id = "cfg-payment-routes"
+kind = "configuration"
+title = "Configuration: payment routes and failover"
