@@ -14,6 +14,7 @@ response time is not added to the timeline (about 0.15 s in a 300 s window).
 A fixed seed gives the same tables: each hour's draws come from a stream made from the seed and the hour.
 """
 
+import json
 from collections.abc import Callable, Collection
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -71,6 +72,26 @@ def segment_from_world(world: World, start: datetime, end: datetime, tables: bh.
         promo_leave_share=code["leave_share"],
         promo_ended=world.promo_code_expired(),
         stats=world.category_stats(),
+    )
+
+
+def state_fingerprint(world: World) -> tuple:
+    """Everything `segment_from_world` reads, in a comparable form: two moments with the same fingerprint are the same segment.
+    Keep this beside `segment_from_world`, so adding a field to one is a prompt to add it to the other."""
+    code = world.promo_code()
+    return (
+        tuple(tuple(sorted(world.settings_for(category).items())) for category in CATEGORIES),
+        world.unavailable.tobytes(),
+        tuple(sorted(world.price_multiplier.items())),
+        world.promo_discount.tobytes(),
+        json.dumps(world.traffic_mix, sort_keys=True),
+        tuple(sorted((device, tuple(factors)) for device, factors in world.device_factors.items())),
+        world.latency_factor("search"),
+        world.delivery_threshold,
+        world.delivery_fee_amount,
+        world.payment_failure_probability(),
+        tuple(sorted(code.items(), key=lambda item: item[0])),
+        world.promo_code_expired(),
     )
 
 

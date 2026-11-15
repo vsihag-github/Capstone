@@ -105,6 +105,19 @@ Built in milestones; each is committed. Update this list as each one lands.
     1.3 standard errors. Watch-item: live sat slightly below backfill on KPI in two independent runs (each within noise).
 - [ ] **M4, calibration** (`rca calibrate`): baseline targets within tolerance; CL-01 and CL-05 near 50%; footprints asserted;
   CL-10 duration; delivery-fee and promo-code effects; writes `spec/calibration.toml`.
+  - [x] Groundwork: `src/rca/simulator/timeline.py` (`simulate_range`, `state_timeline`): an incident is injected through the real
+    `Operator` while a fake clock walks forward; each distinct shop state becomes a `Segment`; `state_fingerprint` (beside
+    `segment_from_world`) detects change. Tested in `tests/unit/test_timeline.py` (8 tests). One incident with its no-fault control
+    (same seed, so most noise cancels) takes about 0.6 s.
+  - [ ] First measurements at the **starting** knob values (3 simulated hours, fault at hour 1, about 190,000 sessions, positive =
+    fell): CL-01 KPI -25.4% (click -23.0%, cart per click -3.2%; target 50%); CL-02 apparel KPI -8.2% *in the slice* (cart per click
+    -6.9%; target 35% there); CL-05 KPI -40.4% (click -35.7%, cart per click -7.4%; target 50%). The footprints have the right shape
+    and are too weak: calibration must raise the sensitivities (`relevance_exponent`, `patience_scale_ms`, `price_elasticity`,
+    `delivery_fee_sensitivity`) or the knob values, and CL-02/CL-09 need a decision (see below).
+  - [ ] **Decision needed: what `target_kpi_drop` means.** The cards mix two readings: CL-02 and CL-04 say "about 35% *there*" (in the
+    slice), while CL-03, CL-08 (25%) and CL-09 (30%) say "overall". The plan's rule says "the affected slice". CL-09 at 30% overall
+    with apparel and toys (35% of sessions) would need about 86% in the slice, which needs nearly every item of both categories
+    unavailable. The ranker's out-of-stock demotion also makes an inventory fault weak (45% unavailable gave only -8% in apparel).
 - [ ] Docs: deviations, the parity result, and the calibration table.
 
 ## Test commands
