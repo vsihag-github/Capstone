@@ -11,22 +11,6 @@ from rca.core.spec import load_spec
 from rca.shop import catalog
 from rca.shop.catalog import build_catalog, catalog_digest
 
-SMALL = {
-    "products": 1500,
-    "products_per_category": 300,
-    "distinct_queries": 500,
-    "queries_head": 15,
-    "queries_torso": 85,
-    "queries_tail": 400,
-    "candidates_per_query": 50,
-}
-
-
-def small_spec(**changes):
-    spec = load_spec()
-    shop_catalog = spec.shop.catalog.model_copy(update={**SMALL, **changes})
-    return spec.model_copy(update={"shop": spec.shop.model_copy(update={"catalog": shop_catalog})})
-
 
 def rows(path, sql, *args):
     with sqlite3.connect(path) as db:
@@ -128,31 +112,31 @@ def test_the_digest_notices_a_changed_row(full, tmp_path):
     assert catalog_digest(copy) != catalog_digest(a)
 
 
-def test_a_different_seed_gives_a_different_catalog(tmp_path):
+def test_a_different_seed_gives_a_different_catalog(tmp_path, make_small_spec):
     one, two = tmp_path / "one.db", tmp_path / "two.db"
-    build_catalog(small_spec(seed=1), one)
-    build_catalog(small_spec(seed=2), two)
+    build_catalog(make_small_spec(seed=1), one)
+    build_catalog(make_small_spec(seed=2), two)
     assert catalog_digest(one) != catalog_digest(two)
 
 
-def test_the_same_small_build_twice_is_identical(tmp_path):
+def test_the_same_small_build_twice_is_identical(tmp_path, make_small_spec):
     one, two = tmp_path / "one.db", tmp_path / "two.db"
-    build_catalog(small_spec(), one)
-    build_catalog(small_spec(), two)
+    build_catalog(make_small_spec(), one)
+    build_catalog(make_small_spec(), two)
     assert catalog_digest(one) == catalog_digest(two)
 
 
-def test_without_the_seed_file_everything_is_generated_and_the_meta_says_so(tmp_path, monkeypatch):
+def test_without_the_seed_file_everything_is_generated_and_the_meta_says_so(tmp_path, monkeypatch, make_small_spec):
     monkeypatch.setattr(catalog, "REPO_ROOT", tmp_path)  # no spec/seed/seed.json under it
-    meta = build_catalog(small_spec(), tmp_path / "plain.db")
+    meta = build_catalog(make_small_spec(), tmp_path / "plain.db")
     assert meta["seed_file_used"] == "no" and meta["seeded_products"] == 0 and meta["seeded_queries"] == 0
     assert rows(tmp_path / "plain.db", "SELECT COUNT(*) FROM products WHERE seeded = 1")[0][0] == 0
     assert rows(tmp_path / "plain.db", "SELECT COUNT(*) FROM products")[0][0] == 1500
 
 
-def test_the_build_leaves_no_half_written_file_behind(tmp_path):
+def test_the_build_leaves_no_half_written_file_behind(tmp_path, make_small_spec):
     target = tmp_path / "nested" / "catalog.db"
-    build_catalog(small_spec(), target)
+    build_catalog(make_small_spec(), target)
     assert target.exists() and not list(target.parent.glob("*.tmp"))
 
 

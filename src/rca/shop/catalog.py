@@ -30,7 +30,8 @@ SCHEMA = """
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE products (
   id INTEGER PRIMARY KEY, category TEXT NOT NULL, type TEXT, attributes TEXT NOT NULL, title TEXT NOT NULL,
-  popularity REAL NOT NULL, price REAL NOT NULL, discount REAL NOT NULL, in_stock INTEGER NOT NULL, seeded INTEGER NOT NULL
+  popularity REAL NOT NULL, freshness REAL NOT NULL, price REAL NOT NULL, discount REAL NOT NULL, in_stock INTEGER NOT NULL,
+  seeded INTEGER NOT NULL
 );
 CREATE TABLE queries (
   id INTEGER PRIMARY KEY, text TEXT NOT NULL UNIQUE, type TEXT NOT NULL, category TEXT NOT NULL, product_type TEXT,
@@ -38,7 +39,7 @@ CREATE TABLE queries (
 );
 CREATE TABLE candidates (
   query_id INTEGER NOT NULL, rank INTEGER NOT NULL, product_id INTEGER NOT NULL, lexical_score INTEGER NOT NULL,
-  label INTEGER NOT NULL, PRIMARY KEY (query_id, rank)
+  title_match REAL NOT NULL, attr_match REAL NOT NULL, label INTEGER NOT NULL, PRIMARY KEY (query_id, rank)
 );
 """
 
@@ -53,7 +54,7 @@ class Item:
     attributes: dict[str, str]  # brand and attribute values by kind
     seeded: bool = False
     id: int = 0
-    extras: dict = field(default_factory=dict)  # product: popularity, price, discount, in_stock; query: type, volume
+    extras: dict = field(default_factory=dict)  # product: popularity, freshness, price, discount, in_stock; query: type, volume
 
 
 def tokens(text: str) -> list[str]:
@@ -130,6 +131,7 @@ def build_products(spec: Spec, seed: dict | None, rng) -> tuple[list[Item], dict
         entries = [entries[i] for i in rng.permutation(len(entries))]  # mix the real and the generated ones
         n = len(entries)
         popularity = rng.lognormal(0.0, POPULARITY_SIGMA, n)
+        freshness = rng.random(n)  # 1 is brand new, 0 is old
         price = np.maximum(1.0, np.round(cat.price_median[category] * rng.lognormal(0.0, cat.price_sigma, n), 2))
         promoted = rng.random(n) < cat.promotion_share
         discount = np.where(promoted, np.round(rng.uniform(cat.discount_min, cat.discount_max, n), 2), 0.0)
@@ -138,6 +140,7 @@ def build_products(spec: Spec, seed: dict | None, rng) -> tuple[list[Item], dict
             item.id = len(products) + 1
             item.extras = {
                 "popularity": float(popularity[j]),
+                "freshness": float(freshness[j]),
                 "price": float(price[j]),
                 "discount": float(discount[j]),
                 "in_stock": int(in_stock[j]),
@@ -207,6 +210,17 @@ def build_queries(
     return queries, labels
 
 
+def attribute_match(query: Item, product_item: Item, title_match: float) -> float:
+    """0 to 1: how many of the things the query asks for (the type and each named attribute) the product has.
+
+    A real query whose type we cannot tell falls back to the title match."""
+    if query.kind is None:
+        return title_match
+    hits = int(product_item.kind == query.kind)
+    hits += sum(1 for k, v in query.attributes.items() if product_item.attributes.get(k) == v)
+    return hits / (1 + len(query.attributes))
+
+
 # -------------------------------------------------------------------------------------------------------------- candidates
 def build_candidates(spec: Spec, products: list[Item], queries: list[Item], real_labels: dict) -> list[tuple]:
     """For each query the top candidates by simple lexical match (words of the query found in the title), with their labels."""
@@ -240,9 +254,22 @@ def build_candidates(spec: Spec, products: list[Item], queries: list[Item], real
         ranked = sorted(kept + [x for x in ranked if x[0] not in forced[q.id]][: max(0, limit - len(kept))], key=order)
         have = {product_id for product_id, _ in ranked}
         ranked += [(product_id, 0) for product_id in popular[q.category] if product_id not in have][: max(0, limit - len(ranked))]
+        words = max(1, len(set(tokens(q.text))))
         for rank, (product_id, score) in enumerate(ranked[:limit], start=1):
+            candidate = by_id[product_id]
+            title_match = score / words
             label = real_labels.get((q.id, product_id))
-            rows.append((q.id, rank, product_id, score, relevance_label(q, by_id[product_id]) if label is None else label))
+            rows.append(
+                (
+                    q.id,
+                    rank,
+                    product_id,
+                    score,
+                    round(title_match, 4),
+                    round(attribute_match(q, candidate, title_match), 4),
+                    relevance_label(q, candidate) if label is None else label,
+                )
+            )
     return rows
 
 
@@ -285,7 +312,7 @@ def build_catalog(spec: Spec, out_path: Path) -> dict:
         db.executescript(SCHEMA)
         db.executemany("INSERT INTO meta VALUES (?, ?)", [(k, str(v)) for k, v in meta.items()])
         db.executemany(
-            "INSERT INTO products VALUES (?,?,?,?,?,?,?,?,?,?)",
+            "INSERT INTO products VALUES (?,?,?,?,?,?,?,?,?,?,?)",
             [
                 (
                     p.id,
@@ -294,6 +321,7 @@ def build_catalog(spec: Spec, out_path: Path) -> dict:
                     json.dumps(p.attributes, sort_keys=True),
                     p.text,
                     p.extras["popularity"],
+                    p.extras["freshness"],
                     p.extras["price"],
                     p.extras["discount"],
                     p.extras["in_stock"],
@@ -318,7 +346,7 @@ def build_catalog(spec: Spec, out_path: Path) -> dict:
                 for q in queries
             ],
         )
-        db.executemany("INSERT INTO candidates VALUES (?,?,?,?,?)", candidates)
+        db.executemany("INSERT INTO candidates VALUES (?,?,?,?,?,?,?)", candidates)
     db.close()
     os.replace(tmp, out_path)
     return meta

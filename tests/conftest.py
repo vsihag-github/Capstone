@@ -82,6 +82,46 @@ def _release_rca_log_files():
         handler.close()
 
 
+# --------------------------------------------------------------------------- catalogs (built once per test session)
+SMALL_CATALOG = {
+    "products": 1500, "products_per_category": 300, "distinct_queries": 500, "queries_head": 15, "queries_torso": 85,
+    "queries_tail": 400, "candidates_per_query": 50,
+}
+
+
+def small_spec(**changes):
+    """The real spec with a much smaller catalog, so a build takes about a second."""
+    from rca.core.spec import load_spec
+
+    spec = load_spec()
+    shop_catalog = spec.shop.catalog.model_copy(update={**SMALL_CATALOG, **changes})
+    return spec.model_copy(update={"shop": spec.shop.model_copy(update={"catalog": shop_catalog})})
+
+
+@pytest.fixture
+def make_small_spec():
+    return small_spec
+
+
+@pytest.fixture(scope="session")
+def small_catalog_path(tmp_path_factory):
+    from rca.shop.catalog import build_catalog
+
+    path = tmp_path_factory.mktemp("small-catalog") / "catalog.db"
+    build_catalog(small_spec(), path)
+    return path
+
+
+@pytest.fixture(scope="session")
+def real_catalog_path(tmp_path_factory):
+    from rca.core.spec import load_spec
+    from rca.shop.catalog import build_catalog
+
+    path = tmp_path_factory.mktemp("real-catalog") / "catalog.db"
+    build_catalog(load_spec(), path)
+    return path
+
+
 # --------------------------------------------------------------------------- stand-in HTTP servers
 class ScriptedServer:
     """A tiny local HTTP server that records every request and answers from a script (then from a default)."""
