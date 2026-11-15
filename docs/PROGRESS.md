@@ -53,10 +53,12 @@ where the build stands. Update it at every milestone, in the same commit as the 
 
 ## Open decisions that affect later steps
 
-- **Text use case (UC2).** The 2026-11-14 test showed Qwen finds the right cause in text but flags decoys. The owner has not
-  chosen between safeguards plus a re-test, a hint-only text use case, or dropping it (see the plan repo's
-  `feedback/2026-11-13-mentor-review.md`). Steps 0 to 4 do not depend on it; steps 5 (the `search_evidence_text` tool) and 8
-  (the extract step) do. **Ask before building those parts.**
+- **Text use case (UC2): decided 2026-11-15, build it.** The owner said "build the text use case, we can make changes later".
+  The 2026-11-14 test showed Qwen finds the right cause in text but flags decoys, so it is built **with the safeguards that test
+  pointed to**: (1) a text finding counts only if its cause's home stage is one that code saw fall (stage gate), (2) a finding must
+  appear in two calls with the snippet order reversed (two-call agreement), (3) text alone caps a cause at Medium, and (4) a
+  `traffic_mix` finding needs the mix-versus-rate signal to support it (it has no home stage). Re-test on fresh cases in step 8
+  and report the result in step 11. The owner can still narrow it to a hint or drop it later.
 
 ## Notes for whoever continues
 
