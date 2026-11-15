@@ -62,6 +62,27 @@ class World:
         self.db.close()
         self.telemetry.close()
 
+    @property
+    def lock(self) -> threading.RLock:
+        """Hold this to check a state and change it as one step (the admin API does, for idempotency and `expected_current`)."""
+        return self._lock
+
+    # ------------------------------------------------------------------------------------------------------ idempotency
+    def idempotency_get(self, key: str) -> tuple[str, int, dict] | None:
+        """(request hash, status code, response) stored for this key, if any."""
+        row = self.db.execute("SELECT request_hash, response FROM idempotency WHERE key = ?", (key,)).fetchone()
+        if row is None:
+            return None
+        stored = json.loads(row[1])
+        return row[0], stored["status_code"], stored["body"]
+
+    def idempotency_put(self, key: str, request_hash: str, status_code: int, body: dict) -> None:
+        self.db.execute(
+            "INSERT INTO idempotency VALUES (?,?,?,?)",
+            (key, request_hash, json.dumps({"status_code": status_code, "body": body}), stamp(self.clock.now())),
+        )
+        self.db.commit()
+
     # ---------------------------------------------------------------------------------------------------- creating the baseline
     def _meta(self, key: str) -> str | None:
         row = self.db.execute("SELECT value FROM world_meta WHERE key = ?", (key,)).fetchone()
@@ -309,17 +330,38 @@ class World:
         with self._lock:
             before = f"{float(np.mean([self.unavailable_share(c) for c in categories])):.2%}"
             warehouse = dict(self.db.execute("SELECT product_id, available FROM warehouse_truth"))
+            rows = self._category_rows(categories)
+            flipped = [
+                int(self.catalog.product_ids[r])
+                for r in rows
+                if self.unavailable[r] and warehouse[int(self.catalog.product_ids[r])]
+            ]
             self.db.executemany(
                 "UPDATE availability SET available = ? WHERE product_id = ?",
-                [
-                    (warehouse[int(self.catalog.product_ids[r])], int(self.catalog.product_ids[r]))
-                    for r in self._category_rows(categories)
-                ],
+                [(warehouse[int(self.catalog.product_ids[r])], int(self.catalog.product_ids[r])) for r in rows],
             )
             self.db.commit()
             self._load()
             after = f"{float(np.mean([self.unavailable_share(c) for c in categories])):.2%}"
-            return self._publish("feed_sync", "inventory-feed", before, f"ok ({after} unavailable)", author, note, False)
+            change_id = self._publish("feed_sync", "inventory-feed", before, f"ok ({after} unavailable)", author, note, False)
+            self.db.execute("INSERT OR REPLACE INTO resync_log VALUES (?, ?)", (change_id, json.dumps(flipped)))
+            self.db.commit()
+            return change_id
+
+    def feed_reapply(self, resync_change_id: str, author: str, note: str):
+        """Undo a resync: mark unavailable again the items it brought back. Returns the change id."""
+        with self._lock:
+            row = self.db.execute("SELECT product_ids FROM resync_log WHERE change_id = ?", (resync_change_id,)).fetchone()
+            if row is None:
+                raise WorldError(f"no inventory resync with change id {resync_change_id!r}")
+            rows = np.array([self.catalog.product_row[p] for p in json.loads(row[0])], dtype=int)
+            before = f"{float(self.unavailable.mean()):.2%}"
+            self._write_availability(rows, False)
+            self.db.commit()
+            self._load()
+            return self._publish(
+                "feed_sync", "inventory-feed", before, f"re-applied ({len(rows)} items unavailable again)", author, note, False
+            )
 
     # -------------------------------------------------------------------------------------------------------------- services
     def deploy(self, service: str, version: str, latency_factor: float, author: str, note: str, from_fault: bool = False):
