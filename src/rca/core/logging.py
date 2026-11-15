@@ -2,6 +2,7 @@
 
 This is the base of edge case EC-G3: a secret must never reach a log, however it got into the message.
 """
+
 import json
 import logging
 import re

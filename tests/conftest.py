@@ -1,4 +1,5 @@
 """Shared test fixtures (plan step 0). Later steps add to these: step 7 completes fake_llm, step 9 completes fake_admin."""
+
 import json
 import os
 import socket
@@ -84,8 +85,13 @@ def _release_rca_log_files():
 
 # --------------------------------------------------------------------------- catalogs (built once per test session)
 SMALL_CATALOG = {
-    "products": 1500, "products_per_category": 300, "distinct_queries": 500, "queries_head": 15, "queries_torso": 85,
-    "queries_tail": 400, "candidates_per_query": 50,
+    "products": 1500,
+    "products_per_category": 300,
+    "distinct_queries": 500,
+    "queries_head": 15,
+    "queries_torso": 85,
+    "queries_tail": 400,
+    "candidates_per_query": 50,
 }
 
 
@@ -120,6 +126,17 @@ def real_catalog_path(tmp_path_factory):
     path = tmp_path_factory.mktemp("real-catalog") / "catalog.db"
     build_catalog(load_spec(), path)
     return path
+
+
+@pytest.fixture
+def world(tmp_path, small_catalog_path, fake_clock):
+    """A fresh shop on the small catalog, with a fake clock."""
+    from rca.core.spec import load_spec
+    from rca.shop.world import World
+
+    shop = World(tmp_path / "data", load_spec(), fake_clock, small_catalog_path)
+    yield shop
+    shop.close()
 
 
 # --------------------------------------------------------------------------- stand-in HTTP servers
@@ -182,8 +199,11 @@ class FakeLLM(ScriptedServer):
 
     @staticmethod
     def completion(content: str) -> dict:
-        return {"id": "fake", "choices": [{"index": 0, "message": {"role": "assistant", "content": content},
-                                           "finish_reason": "stop"}], "usage": {"prompt_tokens": 1, "completion_tokens": 1}}
+        return {
+            "id": "fake",
+            "choices": [{"index": 0, "message": {"role": "assistant", "content": content}, "finish_reason": "stop"}],
+            "usage": {"prompt_tokens": 1, "completion_tokens": 1},
+        }
 
     def reply(self, content: str, status: int = 200) -> None:
         self.script((status, self.completion(content)))
@@ -286,7 +306,8 @@ def run_axe():
         results = page.evaluate("([ctx, opts]) => axe.run(ctx || document, opts)", [selector, options])
         serious = [v for v in results["violations"] if v["impact"] in ("serious", "critical")]
         assert not serious, "accessibility violations:\n" + "\n".join(
-            f"- {v['id']} ({v['impact']}): {v['help']} -> {[n['target'] for n in v['nodes']][:3]}" for v in serious)
+            f"- {v['id']} ({v['impact']}): {v['help']} -> {[n['target'] for n in v['nodes']][:3]}" for v in serious
+        )
         return results["violations"]
 
     return check

@@ -2,6 +2,7 @@
 
 If a model variable is missing the app still starts and runs in the "no AI explanation available" state (D9 P1).
 """
+
 import os
 from collections.abc import Mapping
 from dataclasses import dataclass, field

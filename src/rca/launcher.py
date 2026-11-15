@@ -3,6 +3,7 @@
 Waits until both answer GET /healthz, prints the two addresses, passes Ctrl-C to both, and if either dies stops the other
 and exits with an error. A missing model variable is named once and never prompts (decision D9 P1).
 """
+
 import asyncio
 import os
 import socket
@@ -109,8 +110,10 @@ async def run(
     clock = clock or RealClock()
     busy = [f"port {getattr(settings, field)} ({name})" for name, _, field in PROGRAMS if port_in_use(getattr(settings, field))]
     if busy:
-        out(f"Cannot start: already in use: {', '.join(busy)}. "
-            "Stop the other program or set RCA_WORLD_PORT / RCA_INVESTIGATOR_PORT.")
+        out(
+            f"Cannot start: already in use: {', '.join(busy)}. "
+            "Stop the other program or set RCA_WORLD_PORT / RCA_INVESTIGATOR_PORT."
+        )
         return 1
 
     env = {**os.environ, "RCA_DATA_DIR": str(settings.data_dir), "RCA_DEMO_MODE": "1" if settings.demo_mode else "0"}
@@ -129,8 +132,10 @@ async def run(
         if settings.demo_mode:
             out("Demo mode: investigations wait for the presenter to press Start.")
         if not settings.llm_configured:
-            out("No model variables: " + " and ".join(settings.missing_llm_variables()) + " not set. "
-                "Running without AI explanations (the evidence labels still work).")
+            out(
+                "No model variables: " + " and ".join(settings.missing_llm_variables()) + " not set. "
+                "Running without AI explanations (the evidence labels still work)."
+            )
         died = await supervise(programs, clock)
         out(f"The {died.name} program stopped unexpectedly (exit code {died.process.poll()}); stopping the other.")
         return 1

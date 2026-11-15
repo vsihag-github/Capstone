@@ -4,6 +4,7 @@ Both programs bind to 127.0.0.1 only (the launcher sees to that). Templates auto
 feedback is shown as text, never as markup. No CDN is used at run time, so the built-in API docs pages (which load
 scripts from one) are switched off.
 """
+
 from collections.abc import Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -28,9 +29,7 @@ def make_templates(*extra_dirs: Path) -> Jinja2Templates:
     return templates
 
 
-def create_program_app(
-    program: str, heading: str, blurb: str, banner: Callable[[], str | None] = lambda: None
-) -> FastAPI:
+def create_program_app(program: str, heading: str, blurb: str, banner: Callable[[], str | None] = lambda: None) -> FastAPI:
     """An app with a home page that says which program it is, GET /healthz, and the static files. Steps add routes."""
     templates = make_templates()
 

@@ -1,4 +1,5 @@
 """Names and limits that code must share (plan chapter 2, decision A1). Import from here; never retype them."""
+
 from dataclasses import dataclass
 from typing import Final
 
@@ -28,7 +29,11 @@ STAGES: Final = ("click", "add_to_cart", "checkout_start", "checkout_completion"
 # --------------------------------------------------------------------------- evidence, confidence, outcomes
 EVIDENCE_LABELS: Final = ("supports", "contradicts", "neutral", "unavailable")
 UNAVAILABLE_REASONS: Final = (
-    "no_data_in_window", "insufficient_data", "data_inconsistency", "tool_error", "not_run",
+    "no_data_in_window",
+    "insufficient_data",
+    "data_inconsistency",
+    "tool_error",
+    "not_run",
     "skipped_by_routing",  # A1: unnecessary, not missing; outcome rule C does not count it
 )
 CONFIDENCE_LEVELS: Final = ("High", "Medium", "Low")
@@ -39,16 +44,29 @@ OUTCOME_EVIDENCE_MISSING: Final = "Inconclusive: evidence missing or conflicting
 OUTCOME_NOT_YET_CONFIRMABLE: Final = "Inconclusive: not yet confirmable"
 OUTCOME_MULTI_CAUSE: Final = "Multi-cause"
 OUTCOME_LABELS: Final = (
-    OUTCOME_NO_CONFIRMED_DROP, OUTCOME_CAUSE_UNKNOWN, OUTCOME_EVIDENCE_MISSING, OUTCOME_NOT_YET_CONFIRMABLE,
+    OUTCOME_NO_CONFIRMED_DROP,
+    OUTCOME_CAUSE_UNKNOWN,
+    OUTCOME_EVIDENCE_MISSING,
+    OUTCOME_NOT_YET_CONFIRMABLE,
     OUTCOME_MULTI_CAUSE,
 )  # a single-cause outcome is the cause id itself
 INCOMPLETE_FLAG: Final = "incomplete"  # a separate flag that can sit on any outcome
 
 # --------------------------------------------------------------------------- tools (13, all read-only)
 TOOLS: Final = (
-    "kpi_timeseries", "funnel_compare", "segment_breakdown", "mix_vs_rate", "change_log", "config_diff",
-    "price_promo_history", "inventory_stats", "latency_stats", "replay_queries", "search_docs",
-    "checkout_diagnostics", "search_evidence_text",
+    "kpi_timeseries",
+    "funnel_compare",
+    "segment_breakdown",
+    "mix_vs_rate",
+    "change_log",
+    "config_diff",
+    "price_promo_history",
+    "inventory_stats",
+    "latency_stats",
+    "replay_queries",
+    "search_docs",
+    "checkout_diagnostics",
+    "search_evidence_text",
 )
 
 
@@ -63,19 +81,40 @@ class ActionSpec:
 
 
 ACTIONS: Final = (
-    ActionSpec("ranker_config_rollback", "Roll the ranker config back to the previous version", "ranking",
-               "Re-apply the current version", "Medium"),
-    ActionSpec("service_deploy_rollback", "Roll back the most recent search-service deployment", "latency",
-               "Re-deploy it", "Medium"),
-    ActionSpec("price_promo_restore",
-               "Restore the previous price list or promotion schedule, including the end date of an expired promo code",
-               "price_promo", "Re-apply the change", "Medium to high"),
-    ActionSpec("inventory_feed_resync", "Re-run the inventory feed sync for the affected categories", "inventory",
-               "Not needed", "Low"),
-    ActionSpec("delivery_threshold_restore", "Set the free-delivery threshold and fee back to the previous policy",
-               "delivery_fee", "Re-apply the current policy", "Medium"),
-    ActionSpec("payment_route_switch", "Send payment traffic to the backup route", "payment_failure",
-               "Switch back to the primary route", "Medium to high"),
+    ActionSpec(
+        "ranker_config_rollback",
+        "Roll the ranker config back to the previous version",
+        "ranking",
+        "Re-apply the current version",
+        "Medium",
+    ),
+    ActionSpec(
+        "service_deploy_rollback", "Roll back the most recent search-service deployment", "latency", "Re-deploy it", "Medium"
+    ),
+    ActionSpec(
+        "price_promo_restore",
+        "Restore the previous price list or promotion schedule, including the end date of an expired promo code",
+        "price_promo",
+        "Re-apply the change",
+        "Medium to high",
+    ),
+    ActionSpec(
+        "inventory_feed_resync", "Re-run the inventory feed sync for the affected categories", "inventory", "Not needed", "Low"
+    ),
+    ActionSpec(
+        "delivery_threshold_restore",
+        "Set the free-delivery threshold and fee back to the previous policy",
+        "delivery_fee",
+        "Re-apply the current policy",
+        "Medium",
+    ),
+    ActionSpec(
+        "payment_route_switch",
+        "Send payment traffic to the backup route",
+        "payment_failure",
+        "Switch back to the primary route",
+        "Medium to high",
+    ),
 )
 ACTION_IDS: Final = tuple(a.id for a in ACTIONS)
 ACTION_FOR_CAUSE: Final = {a.cause: a.id for a in ACTIONS}  # traffic_mix has none: it produces no plan
@@ -95,16 +134,16 @@ class Limits:
     bucket_minutes: int = 5
     session_window_minutes: int = 5
     history_days: int = 7
-    data_gap_suppress_share: float = 0.20          # a monitor missing more of the last hour than this is suppressed
+    data_gap_suppress_share: float = 0.20  # a monitor missing more of the last hour than this is suppressed
     report_form_hours: int = 24
     # incidents
     merge_window_minutes: int = 15
     close_after_quiet_minutes: int = 30
     related_within_hours: int = 2
     # one investigation
-    llm_calls: int = 12                            # retries count
+    llm_calls: int = 12  # retries count
     tool_calls: int = 20
-    work_budget_seconds: int = 300                 # the "waiting for data to settle" step is not counted
+    work_budget_seconds: int = 300  # the "waiting for data to settle" step is not counted
     hard_stop_seconds: int = 600
     # one model call
     model_timeout_seconds: int = 90
@@ -126,7 +165,7 @@ class Limits:
     followup_tool_calls: int = 4
     followup_output_tokens: int = 700
     # text evidence (A1)
-    text_window_minutes: int = 60                  # the artifact is dated within this long before onset
+    text_window_minutes: int = 60  # the artifact is dated within this long before onset
     text_aligned_minutes: int = 30
     text_only_cap: str = "Medium"
 
@@ -137,8 +176,9 @@ LIMITS: Final = Limits()
 @dataclass(frozen=True)
 class ModelFacts:
     """Measured facts about the provided endpoint (decision D4, Appendix B)."""
-    context_tokens: int = 8192                     # prompt plus output together
-    max_output_tokens: int = 1024                  # the endpoint rejects more
+
+    context_tokens: int = 8192  # prompt plus output together
+    max_output_tokens: int = 1024  # the endpoint rejects more
     planned_output_tokens: int = 700
     max_prompt_tokens: int = 6000
     requests_per_minute: int = 60

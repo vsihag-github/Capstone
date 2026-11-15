@@ -1,4 +1,5 @@
 """`rca preflight`: is this machine ready? Step 0 checks the basics; step 13 adds the model endpoint and the demo checks."""
+
 import os
 import sys
 from dataclasses import dataclass
@@ -31,8 +32,14 @@ def run_checks(settings: Settings, models_dir: Path) -> list[Check]:
     ok, detail = verify_model_files(models_dir / MODEL_DIR_NAME)
     checks.append(Check("embedding model", ok, detail if ok else f"{detail}; run `rca setup-model`"))
     missing = settings.missing_llm_variables()
-    checks.append(Check("language model", not missing, "configured" if not missing else f"{' and '.join(missing)} not set "
-                        "(the app still runs, without AI explanations)", required=False))
+    checks.append(
+        Check(
+            "language model",
+            not missing,
+            "configured" if not missing else f"{' and '.join(missing)} not set (the app still runs, without AI explanations)",
+            required=False,
+        )
+    )
     return checks
 
 

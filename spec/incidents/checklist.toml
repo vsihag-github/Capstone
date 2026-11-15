@@ -207,7 +207,7 @@ target_kpi_drop = 0.25
 text_trail = "explicit"
 artifacts = [ { group = "out_ios_cart", count = 2 } ]
 faults = [ { outside = "ios_cart_break", knobs = { cart_factor = 0.4 }, slice = { devices = ["ios"] }, start_offset_minutes = 0, until_fixed = true } ]
-decoys = [ { type = "release", service = "mobile", minutes_before_onset = 30, text = "Mobile app release 7.32: new product page layout", close = false } ]
+decoys = [ { type = "app_release", service = "mobile", minutes_before_onset = 30, text = "Mobile app release 7.32: new product page layout", close = false } ]
 quirks = []
 [incident.truth]
 causes = []

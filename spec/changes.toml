@@ -5,7 +5,7 @@
 # None of these may change anything the investigator measures: promotions touch only a tiny share of items, deploys change nothing.
 
 [types]                               # the only change types a log may hold; thresholds.toml change_types must come from here
-all = ["ranker_config", "promotion", "deploy", "feed_sync", "campaign", "price_list", "shipping_policy", "release"]
+all = ["ranker_config", "promotion", "deploy", "feed_sync", "campaign", "price_list", "shipping_policy", "app_release", "admin_action"]
 
 [feed_runs]                           # the half-hourly inventory feed runs: a rule, not 336 entries; every one succeeds in the background
 every_minutes = 30
@@ -171,14 +171,14 @@ type = "deploy"
 service = "images"
 text = "Image service 1.4.0 deployed: new CDN routing"
 
-# ---- harmless releases (these keep release entries plausible; they never explain a drop) -------------------------------------------
+# ---- harmless app releases (these keep release entries plausible; they never explain a drop) -------------------------------------------
 [[changes]]
 at_hours = 38
-type = "release"
+type = "app_release"
 service = "web"
 text = "Web release 2026.44: footer links and accessibility fixes"
 [[changes]]
 at_hours = 120
-type = "release"
+type = "app_release"
 service = "mobile"
 text = "Mobile app release 7.31: crash fixes on older devices"

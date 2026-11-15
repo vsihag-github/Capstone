@@ -3,6 +3,7 @@
 `FakeClock` moves only when a test advances it, so tests never wait and never depend on the real time.
 A meta test scans the source and fails if anything else calls the system clock.
 """
+
 import asyncio
 from abc import ABC, abstractmethod
 from datetime import UTC, datetime, timedelta

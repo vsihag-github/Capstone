@@ -22,6 +22,7 @@ class Scale(Frozen):
     free_delivery_threshold: float
     delivery_fee: float
     promo_code_order_share: float
+    promo_code_leave_share: float
     kpi_baseline: float
 
     @property
@@ -85,9 +86,13 @@ class LatencySpec(Frozen):
     check_samples: int
     check_seed: int
 
-    def sample(self, n: int, seed: int | None = None, slowdown: float = 1.0) -> np.ndarray:
-        """Request times in ms: a mixture of two lognormals; a fault multiplies every time by `slowdown`."""
-        rng = np.random.default_rng(self.check_seed if seed is None else seed)
+    def sample(
+        self, n: int, seed: int | None = None, slowdown: float = 1.0, rng: np.random.Generator | None = None
+    ) -> np.ndarray:
+        """Request times in ms: a mixture of two lognormals; a fault multiplies every time by `slowdown`.
+
+        Pass `rng` to draw from a running stream (as the shop does); otherwise a fresh one is made from `seed`."""
+        rng = rng or np.random.default_rng(self.check_seed if seed is None else seed)
         slow = rng.random(n) >= self.fast_share
         median = np.where(slow, self.slow_median_ms, self.fast_median_ms)
         return slowdown * median * np.exp(rng.normal(0.0, self.sigma, n))

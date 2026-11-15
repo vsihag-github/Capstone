@@ -4,6 +4,7 @@ BAAI/bge-small-en-v1.5 (MIT), pinned to one revision. `model.onnx` has a known S
 deleted and the command fails loudly. The tokenizer's hash is not known in advance: the first run records it in
 `MANIFEST.json`, which is committed, so every later run checks it too.
 """
+
 import hashlib
 import json
 from pathlib import Path

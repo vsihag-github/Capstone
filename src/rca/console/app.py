@@ -2,6 +2,7 @@
 
 Step 0 gives it a home page, /healthz, and the "no AI explanation available" banner (decision D9 P1). Later steps add the rest.
 """
+
 from rca.core.config import get_settings
 from rca.core.web import create_program_app
 

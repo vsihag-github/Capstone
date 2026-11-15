@@ -50,7 +50,7 @@ class Catalog:
             )
             self.query_row = {q: i for i, q in enumerate(self.query_ids)}
             products = db.execute(
-                "SELECT id, category, title, popularity, freshness, price, discount FROM products ORDER BY id"
+                "SELECT id, category, title, popularity, freshness, price, discount, in_stock FROM products ORDER BY id"
             ).fetchall()
             self.product_ids = np.array([p[0] for p in products], dtype=np.int64)
             self.product_row = {int(p): i for i, p in enumerate(self.product_ids)}
@@ -58,6 +58,7 @@ class Catalog:
             self.product_title = [p[2] for p in products]
             self.base_price = np.array([p[5] for p in products])
             self.discount = np.array([p[6] for p in products])
+            self.in_stock = np.array([bool(p[7]) for p in products])  # the baseline stock flag
             n_queries = len(self.query_ids)
             per_query = db.execute("SELECT COUNT(*) FROM candidates WHERE query_id = ?", (self.query_ids[0],)).fetchone()[0]
             rows = db.execute(
