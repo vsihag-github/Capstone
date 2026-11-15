@@ -93,4 +93,7 @@ Every time the build departs from the plan, add a dated entry with the reason.
   missing; the Step 0 browser test now says the world page has no *AI-model* banner (its original meaning).
 - **`pythonpath = ["tests"]`** in `pyproject.toml` lets tests share `tests/boundary.py` (the import mode is `importlib`).
 - **`ranker_new_version` and `_publish` take an optional timestamp**, only so a decoy can be backdated honestly.
+- **A fix to the step 0 launcher, found while running the step 2 demo.** `rca start` handled only Ctrl-C. A `kill` (SIGTERM) ended it at
+  once and left both programs running (four such orphans had piled up from earlier test runs). It now turns SIGTERM into the same
+  clean stop as Ctrl-C, a test proves it, and the launcher test fixture asks the launcher to stop (SIGTERM) instead of SIGKILL.
 

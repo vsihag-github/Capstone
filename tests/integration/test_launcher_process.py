@@ -73,7 +73,11 @@ def launcher(free_ports, tmp_path):
     )
     yield process, ports, Output(process)
     if process.poll() is None:
-        process.kill()
+        process.terminate()  # a SIGKILL would leave the two programs running, with no one to stop them
+        try:
+            process.wait(timeout=15)
+        except subprocess.TimeoutExpired:
+            process.kill()
     process.wait()
 
 
@@ -89,6 +93,16 @@ def test_both_programs_start_and_ctrl_c_stops_both(launcher):
     assert wait_for(lambda: not listening(world) and not listening(investigator), seconds=10), "a program kept running"
     assert f"127.0.0.1:{world}" in text
     assert text.count("LLM_API_KEY and LLM_BASE_URL not set") == 1  # named once, and it carried on
+
+
+def test_a_kill_signal_stops_both_programs_too(launcher):
+    """`kill <pid>` (SIGTERM) must not leave the programs running: this once orphaned them after a failed run."""
+    process, (world, investigator), output = launcher
+    assert wait_for(lambda: "Both programs are running" in output.text), "the programs did not come up:\n" + output.text
+    process.send_signal(signal.SIGTERM)
+    text = output.finished(process)
+    assert process.returncode == 0 and "Stopped both programs" in text
+    assert wait_for(lambda: not listening(world) and not listening(investigator), seconds=10), "a program kept running"
 
 
 @pytest.mark.skipif(shutil.which("lsof") is None, reason="needs lsof to find a program's process")

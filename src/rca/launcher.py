@@ -6,6 +6,7 @@ and exits with an error. A missing model variable is named once and never prompt
 
 import asyncio
 import os
+import signal
 import socket
 import subprocess
 import sys
@@ -143,9 +144,19 @@ async def run(
         stop_all(programs)
 
 
+def _stop_like_ctrl_c(signum, frame) -> None:
+    raise KeyboardInterrupt
+
+
 def start(settings: Settings) -> int:
+    """Run both programs until Ctrl-C or a `kill` (SIGTERM): either way both are stopped.
+
+    A SIGTERM would otherwise end this process at once and leave the two programs running with no one to stop them."""
+    previous = signal.signal(signal.SIGTERM, _stop_like_ctrl_c)
     try:
         return asyncio.run(run(settings))
     except KeyboardInterrupt:
         emit("Stopped both programs.")
         return 0
+    finally:
+        signal.signal(signal.SIGTERM, previous)

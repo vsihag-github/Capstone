@@ -74,7 +74,7 @@ published side `telemetry/changelog.py`; the storefront `shop/storefront.py`, `s
 
 ## Test commands
 
-- `uv run pytest -m "not owed"`: everything built (440 tests at the end of step 2; all green, about 100 seconds).
+- `uv run pytest -m "not owed"`: everything built (441 tests at the end of step 2; all green, about 100 seconds).
 - `uv run pytest`: also the 183 edge-case stubs that fail on purpose (they shrink as step 12 and the earlier steps implement them; EC-G1's edge test is done, its browser flavour waits for the console in step 8).
 - `uv run ruff check src tests`: must be clean.
 
