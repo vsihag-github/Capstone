@@ -19,13 +19,10 @@ import numpy as np
 from rca.core.clock import Clock
 from rca.shop.world import World
 from rca.simulator import behaviour as bh
+from rca.simulator.behaviour import hour_of_day
 
 log = logging.getLogger("rca.simulator.live")
 PAUSE_POLL_SECONDS = 0.5
-
-
-def hour_of_day(moment: datetime) -> float:
-    return moment.hour + moment.minute / 60 + moment.second / 3600
 
 
 class LiveSimulator:

@@ -10,7 +10,9 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from rca.telemetry.schema import CELL_KEYS, MINUTE_FIELDS
+import numpy as np
+
+from rca.telemetry.schema import CELL_KEYS, LATENCY_EDGES, MINUTE_FIELDS, TIMEOUT_BIN
 
 MINUTE_FORMAT = "%Y-%m-%dT%H:%M"
 
@@ -104,3 +106,26 @@ def snapshot(source: Path | str, destination: Path | str, as_of: datetime) -> No
     finally:
         src.close()
         dst.close()
+
+
+def histogram_quantiles(counts: list[int], quantiles: list[float], timeout_ms: float) -> list[float | None]:
+    """Response-time quantiles (ms) from the 24 bins and the timeout bin, by interpolating inside the bin (in log time, as the
+    bins are log-spaced). A quantile that falls among the timeouts is the timeout itself; no searches at all gives None."""
+    bins = np.zeros(TIMEOUT_BIN + 1)
+    bins[: len(counts)] = counts
+    total = bins.sum()
+    if not total:
+        return [None] * len(quantiles)
+    ends = np.cumsum(bins)
+    out = []
+    for q in quantiles:
+        target = q * total
+        index = int(np.searchsorted(ends, target, side="left"))
+        if index >= TIMEOUT_BIN:
+            out.append(timeout_ms)
+            continue
+        before = ends[index - 1] if index else 0.0
+        inside = (target - before) / bins[index] if bins[index] else 0.0
+        low, high = np.log(LATENCY_EDGES[index]), np.log(LATENCY_EDGES[index + 1])
+        out.append(float(np.exp(low + inside * (high - low))))
+    return out

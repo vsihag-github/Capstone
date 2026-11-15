@@ -89,7 +89,20 @@ Built in milestones; each is committed. Update this list as each one lands.
   snapshots; `logs_sample`; the storefront now goes through the same operations. Measured: with no tuning the live path gave a
   click share of 64.7%, cart per click 14.0% and KPI 9.07% over 20,800 sessions (targets 65%, 14%, 9.1%); a real `rca start` used
   about 8% CPU. The checkout start rate came out 3 points low (51.8% against 55%): that is M4's `checkout_start_scale`.
-- [ ] **M3, the backfill** (`rca backfill`, `simulate_range`): vectorised, seeded, 7 days; parity test against the live path.
+- [x] **M3, the backfill** (`rca backfill`; `src/rca/backfill.py`, `src/rca/simulator/backfill.py`, `history.py`; tests
+  `test_backfill_engine.py`, `test_backfill_cli.py`, `test_backfill_parity.py`): the same behaviour functions, vectorised one clock
+  hour at a time; a fixed seed gives identical tables. The week's change log (promotions, deploys, releases, 336 feed runs, the ranker
+  versions inside the history) is written with it. `rca start --backfill-if-needed` exists, and the world warns on start if the
+  history is short. **Seven days (5.6 million sessions) take 14 seconds** and a 56 MB file (the plan allowed 30 minutes and
+  hundreds of MB).
+  - Seven-day baseline: click share 64.88% (target 65 +/- 0.5), cart per click 14.12% (14 +/- 0.5), KPI 9.164% (9.1 +/- 0.2),
+    843 timeouts in 5.6 million searches, checkout start 52.5% (M4 tunes it to 55%), completion 88.0%.
+  - Parity (15 tests, the same 2 hours both ways): per-slice rates within 3.5 standard errors, mix within 2 points, p50/p95/p99
+    within 10%.
+  - Power check by mutation: a backfill with carts 6% or 15% too likely, or clicks 8% too likely, fails the parity tests. A bias
+    below about 5% does not (the live side has only about 10,000 sessions), which is why M4 also calibrates the backfill's baseline
+    at 5.6 million sessions. A one-off larger check (33,000 live sessions against 333,000 backfilled) put every comparison within
+    1.3 standard errors. Watch-item: live sat slightly below backfill on KPI in two independent runs (each within noise).
 - [ ] **M4, calibration** (`rca calibrate`): baseline targets within tolerance; CL-01 and CL-05 near 50%; footprints asserted;
   CL-10 duration; delivery-fee and promo-code effects; writes `spec/calibration.toml`.
 - [ ] Docs: deviations, the parity result, and the calibration table.

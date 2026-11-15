@@ -12,6 +12,7 @@ import httpx
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
+from rca.backfill import history_days
 from rca.core.clock import RealClock
 from rca.core.config import get_settings
 from rca.core.spec import load_spec
@@ -63,6 +64,13 @@ async def run(app: FastAPI):
         yield
         return
     world = World(settings.data_dir, load_spec(), clock, catalog)
+    held, needed = history_days(settings.data_dir), world.spec.shop.time.history_days
+    if held < needed - 1 / 24:  # the detector needs a week of normal days to learn from
+        log.warning(
+            "telemetry.db holds %.1f of %d days of history: run `rca backfill` (or `rca start --backfill-if-needed`)",
+            held,
+            needed,
+        )
     truth = TruthStore(settings.data_dir / "truth.db")
     app.state.world, app.state.operator = world, Operator(world, truth)
     baseline = behaviour.build_baseline(world.spec, world.catalog)

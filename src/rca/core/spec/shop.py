@@ -1,6 +1,5 @@
 """spec/shop.toml: scale, funnel, traffic mix, segment factors, daily rhythm, latency, catalog and behaviour (plan step 1)."""
 
-import math
 from itertools import product
 
 import numpy as np
@@ -66,11 +65,12 @@ class Rhythm(Frozen):
     kpi_amplitude: float
     kpi_peak_hour: float
 
-    def traffic_multiplier(self, hour: float) -> float:
-        return 1 + self.traffic_amplitude * math.cos(2 * math.pi * (hour - self.traffic_peak_hour) / 24)
+    def traffic_multiplier(self, hour):
+        """A number of hours since midnight (or an array of them) gives the traffic multiplier for it."""
+        return 1 + self.traffic_amplitude * np.cos(2 * np.pi * (np.asarray(hour) - self.traffic_peak_hour) / 24)
 
-    def kpi_multiplier(self, hour: float) -> float:
-        return 1 + self.kpi_amplitude * math.cos(2 * math.pi * (hour - self.kpi_peak_hour) / 24)
+    def kpi_multiplier(self, hour):
+        return 1 + self.kpi_amplitude * np.cos(2 * np.pi * (np.asarray(hour) - self.kpi_peak_hour) / 24)
 
 
 class LatencySpec(Frozen):
@@ -151,6 +151,7 @@ class TelemetrySpec(Frozen):
     log_sample_every: int
     log_errors_per_minute: int
     session_idle_minutes: float
+    history_seed: int
 
 
 class CategoryVocab(Frozen):

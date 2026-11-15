@@ -128,3 +128,24 @@ Every time the build departs from the plan, add a dated entry with the reason.
   checkout_completion_rate). The detector's 14 monitors are step 4; they will be built on these.
 - **`RCA_SIMULATOR=0`** starts the shop with no shoppers (tests use it; so can anyone who wants to poke the shop by hand).
 
+- **The backfill is vectorised one clock hour at a time, with its own random streams.** The plan names `simulate_range` and a seeded
+  vectorised run; the engine (`rca/simulator/backfill.py`) takes `Segment`s (stretches in which the shop does not change) and draws
+  each hour from a stream made from the seed and the hour. So the same seed gives identical tables, and splitting a run at an hour
+  boundary changes nothing (both are tested). It cannot reproduce the live path draw for draw (different streams), which is why
+  parity is statistical.
+- **The backfill leaves out the search's own response time on the timeline** (about 0.15 s in a 300 s session window). Everything
+  else a live shopper does, including the spill of later steps into later minutes, is the same.
+- **Parity uses 3.5 standard errors, not 3.** Two rates over eleven slices at 3 would fail by chance about one run in sixteen. The
+  backfill side runs ten times the crowd so only the live run's chance is left to allow for. Event ratios (searches, clicks and carts
+  per session) use the Poisson error of the live count rather than a fixed 5%: a fixed 5% was tighter than the noise of the ~900
+  carts of a short run and failed by chance in a run that a larger check showed unbiased.
+- **The history ends at the start of the current minute and starts at the world's `history_start`** (so the ranker versions that were
+  placed relative to it line up). `rca backfill` refuses a folder that already has history, and a shop that is off its baseline.
+- **The change log of the history holds only routine changes** (`rca/simulator/history.py`): they change nothing the investigator
+  measures, so the metrics need no state for them. Authors are a small table in that module.
+- **`spec/shop.toml` gained `telemetry.history_seed`**, and `Rhythm.traffic_multiplier` and `kpi_multiplier` now accept arrays (the
+  same formula serves the live path and the backfill). `histogram_quantiles` (log-interpolated inside a bin) joined the reader; the
+  parity test uses it and the latency tool of step 5 will.
+- **An unavailable item is a weaker fault than its share suggests**, because the ranker demotes out-of-stock items and substitutes fill
+  the top ten (with 40% of all items out, cart per click fell about 9%). This is realistic and it is what the inventory incident's
+  knob has to overcome: M4 sets `unavailable_share` from measured effects, not the starting guess.

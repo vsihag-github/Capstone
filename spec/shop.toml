@@ -136,6 +136,7 @@ tracked_items = 500                   # item_hour keeps rows for the items most 
 log_sample_every = 200                # logs_sample keeps one request in this many ...
 log_errors_per_minute = 20            # ... and every error, up to this many a minute
 session_idle_minutes = 30             # a session nobody has touched for this long is forgotten (carts included)
+history_seed = 20261115               # `rca backfill` draws every shopper from streams made from this: the same seed gives the same history
 
 # ---- vocabularies: small fictional lists, so products and queries are generated deterministically -----------------------
 # A product title is "<brand> <attribute one> <attribute two> <type>". Brands are made up.

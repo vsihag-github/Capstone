@@ -4,46 +4,22 @@ Everything runs on a fake clock against the shop in-process, so a simulated hour
 (a day of KPI, the parity with the backfill) are checked elsewhere; here: the behaviour of the crowd and its switches.
 """
 
-import asyncio
-from types import SimpleNamespace
-
 import httpx
 import pytest
-from fastapi import FastAPI
 
+from harness import build_crowd, run_for, stop_crowd
 from rca.core.spec import load_spec
-from rca.shop import shopper_api
-from rca.shop.events import EventSink
-from rca.shop.recorder import Recorder
-from rca.shop.shopping import Shopping
 from rca.shop.world import PROMO_CODE
-from rca.simulator import behaviour
-from rca.simulator.live import LiveSimulator, hour_of_day
+from rca.simulator.live import hour_of_day
 
 SCALE = 0.1  # a tenth of the crowd
 
 
 @pytest.fixture
 async def crowd(world, fake_clock):
-    spec = load_spec()
-    baseline = behaviour.build_baseline(spec, world.catalog)
-    recorder = Recorder(world, behaviour.tracked_items(spec, world.catalog, baseline))
-    shopping = Shopping(world, EventSink(fake_clock, 5), recorder)
-    app = FastAPI()
-    app.include_router(shopper_api.router)
-    app.state.storefront = SimpleNamespace(shopping=shopping)
-    client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://shop", timeout=3)
-    simulator = LiveSimulator(world, baseline, client, fake_clock, world.rng("test-crowd"), rate_scale=SCALE)
-    runner = asyncio.ensure_future(simulator.run())
-    yield SimpleNamespace(sim=simulator, recorder=recorder, clock=fake_clock, world=world, shopping=shopping)
-    runner.cancel()
-    await simulator.stop()
-    await client.aclose()
-
-
-async def run_for(crowd, minutes):
-    for _ in range(minutes):
-        await crowd.clock.advance_settled(60, settle_turns=30)
+    running = await build_crowd(world, fake_clock, SCALE)
+    yield running
+    await stop_crowd(running)
 
 
 def total(crowd, field):

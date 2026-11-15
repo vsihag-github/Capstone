@@ -94,6 +94,22 @@ def solve_per_search(target_share, pmf: np.ndarray):
     return (low + high) / 2
 
 
+def hour_of_day(moment) -> float:
+    """Hours since midnight UTC, with the minutes and seconds as a fraction (what the daily rhythm is a function of)."""
+    return moment.hour + moment.minute / 60 + moment.second / 3600
+
+
+def click_chance(base, relevance, patience_value, patience_mean):
+    """A cell's per-search click chance (`base`: a number or an array over sessions) after relevance and patience, at most 1."""
+    return np.minimum(base * relevance * patience_value / patience_mean, 1.0)
+
+
+def cart_chance(base, item_factor, kpi_multiplier, cart_mult_mean):
+    """The chance a clicked item goes in the cart: the cell's `base` x (available x price factor) x the KPI rhythm, divided by the
+    cell's baseline mean of that product so promotions do not bias the baseline; at most 1."""
+    return np.minimum(base * item_factor * kpi_multiplier / cart_mult_mean, 1.0)
+
+
 def abandonment_probability(spec: Spec) -> float:
     """The share of checkouts abandoned before paying, so that with the baseline payment route the completion share is the target:
     completion = (1 - abandonment) x (1 - payment failure)."""
@@ -163,10 +179,10 @@ class Baseline:
     pmf: np.ndarray
 
     def click_chance(self, cell: Cell, relevance, patience_value):
-        return np.minimum(self.click_base[cell] * relevance * patience_value / self.patience_mean, 1.0)
+        return click_chance(self.click_base[cell], relevance, patience_value, self.patience_mean)
 
     def cart_chance(self, cell: Cell, cart_mult_value, kpi_multiplier=1.0):
-        return np.minimum(self.cart_base[cell] * cart_mult_value * kpi_multiplier / self.cart_mult_mean[cell[0], cell[1]], 1.0)
+        return cart_chance(self.cart_base[cell], cart_mult_value, kpi_multiplier, self.cart_mult_mean[cell[0], cell[1]])
 
 
 def baseline_world(spec: Spec, catalog: Catalog):

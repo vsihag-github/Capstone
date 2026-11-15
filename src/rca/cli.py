@@ -17,7 +17,7 @@ COMMANDS = (
     ("preflight", "0", "check this machine is ready (grows in step 13)"),
     ("spec-check", "1", "validate the shop specification"),
     ("build-catalog", "1 to 3", "build the product catalog and relevance labels"),
-    ("backfill", "1 to 3", "generate the seven days of history"),
+    ("backfill", "3", "generate the seven days of history"),
     ("calibrate", "1 to 3", "calibrate the shop's baseline numbers"),
     ("kpi", "3", "print the last final buckets of the KPI and its stage rates"),
     ("tune-detector", "4", "tune the detector on the history"),
@@ -44,6 +44,11 @@ def _start(args: argparse.Namespace) -> int:
         data_dir=Path(args.data_dir) if args.data_dir else settings.data_dir,
         demo_mode=args.demo_mode or settings.demo_mode,
     )
+    if args.backfill_if_needed and (settings.data_dir / "catalog.db").exists():
+        from rca import backfill
+
+        if backfill.run_if_needed(settings.data_dir):
+            return 1
     return launcher.start(settings)
 
 
@@ -96,6 +101,13 @@ def _inject(args: argparse.Namespace) -> int:
     return inject.run(args.incident, args.list, args.preview, args.reset, args.port)
 
 
+def _backfill(args: argparse.Namespace) -> int:
+    from rca import backfill
+
+    data_dir = Path(args.data_dir) if args.data_dir else get_settings().data_dir
+    return backfill.run(data_dir, args.days, args.seed, args.scale)
+
+
 def _kpi(args: argparse.Namespace) -> int:
     from rca import kpi
 
@@ -137,6 +149,17 @@ def build_parser() -> argparse.ArgumentParser:
     )
     inject_parser.add_argument("--reset", action="store_true", help="put the shop back to its baseline")
     inject_parser.add_argument("--port", type=int, help="the shop's port (default RCA_WORLD_PORT)")
+    parsers["start"].add_argument(
+        "--backfill-if-needed", action="store_true", help="make the seven days of history first, if there are none"
+    )
+    parsers["backfill"].add_argument(
+        "--days", type=float, help="how many days to simulate (default: the specification's history days)"
+    )
+    parsers["backfill"].add_argument("--seed", type=int, help="the random seed (default: the specification's history seed)")
+    parsers["backfill"].add_argument(
+        "--scale", type=float, default=1.0, help="a fraction of the crowd, for quick tries (default 1)"
+    )
+    parsers["backfill"].add_argument("--data-dir", help="where the shop's files are (default ./data)")
     parsers["kpi"].add_argument("--monitor", default="all", help="a series (kpi, click_share, ...) or all (default)")
     parsers["kpi"].add_argument("--last", type=int, default=12, help="how many final buckets to print (default 12)")
     parsers["kpi"].add_argument("--data-dir", help="where telemetry.db is (default ./data)")
@@ -151,6 +174,7 @@ def build_parser() -> argparse.ArgumentParser:
         "spec-check": _spec_check,
         "build-catalog": _build_catalog,
         "inject": _inject,
+        "backfill": _backfill,
         "kpi": _kpi,
     }
     for name, step, _ in COMMANDS:
