@@ -18,7 +18,7 @@ where the build stands. Update it at every milestone, in the same commit as the 
 | 0 | Project setup | **done** (see checklist below) |
 | 1 | Shop specification | **done** (see checklist below) |
 | 2 | The shop | **done** (see checklist below) |
-| 3 | Shoppers, telemetry, history | not started |
+| 3 | Shoppers, telemetry, history | **in progress** (see the step 3 checklist below) |
 | 4 | Detector and incidents | not started |
 | 5 | Investigation tools (13) | not started |
 | 6 | Corpus and retrieval | not started |
@@ -71,6 +71,25 @@ Where things are: the shop's state is `rca/shop/world.py` (every change goes thr
 the search service `shop/search.py`; the admin API `shop/admin.py`; the knobs `simulator/faults.py` (plan, then run); text artifacts
 `shop/artifacts.py`; the operator `shop/operator.py` with routes in `shop/operator_api.py`; the truth store `truth/store.py`; the
 published side `telemetry/changelog.py`; the storefront `shop/storefront.py`, `shop/events.py`, `shop/templates/`, `shop/static/`.
+
+## Step 3 checklist (plan chapter 13, "Done when")
+
+Built in milestones; each is committed. Update this list as each one lands.
+
+- [x] **M1a, the behaviour model** (`src/rca/simulator/behaviour.py`, `tests/unit/test_behaviour.py`): plain functions for scalars or
+  numpy arrays; per-cell chances solved so the baseline reproduces `ShopSpec.cell_rates` exactly; `StateTables` (what every query
+  shows in a given state) for the backfill; spec gained the think times, search-count and cap parameters; `spec/calibration.toml` is
+  optional (defaults until `rca calibrate` writes it).
+- [x] **M1b, the telemetry store** (`src/rca/telemetry/schema.py`, `aggregates.py`, `reader.py`, `src/rca/kpi.py`): `minute_agg`,
+  `lat_hist`, `item_hour`, `availability_hourly`, `price_history`, `logs_sample`, `ingest_status`, `meta`; WAL; `is_final`;
+  read-only reader tested from a second process while the world writes; `snapshot`; `rca kpi --monitor all --last 12`.
+- [ ] **M2, the live simulator**: the shop's `/shop/search`, `/shop/click`, `/shop/cart` (+ checkout and payment) record events into
+  `Aggregates`; sessions as tasks over local HTTP; `POST /operator/simulator/pause`; hourly availability and price snapshots;
+  `logs_sample`.
+- [ ] **M3, the backfill** (`rca backfill`, `simulate_range`): vectorised, seeded, 7 days; parity test against the live path.
+- [ ] **M4, calibration** (`rca calibrate`): baseline targets within tolerance; CL-01 and CL-05 near 50%; footprints asserted;
+  CL-10 duration; delivery-fee and promo-code effects; writes `spec/calibration.toml`.
+- [ ] Docs: deviations, the parity result, and the calibration table.
 
 ## Test commands
 

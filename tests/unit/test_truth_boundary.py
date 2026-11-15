@@ -68,7 +68,18 @@ def after_every_incident(world, operator):
 
 def test_published_tables_are_only_the_published_ones(after_every_incident, world):
     names = {r[0] for r in sqlite3.connect(world.telemetry.path).execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
-    assert names == {"change_log", "config_versions", "data_quirks", "text_artifacts"}
+    published = {"change_log", "config_versions", "data_quirks", "text_artifacts"}  # step 2
+    metrics = {  # step 3: counts and samples of what shoppers did, never anything about why
+        "minute_agg",
+        "lat_hist",
+        "item_hour",
+        "availability_hourly",
+        "price_history",
+        "logs_sample",
+        "ingest_status",
+        "meta",
+    }
+    assert names == published | metrics
     assert not names & {"incidents", "injections", "scheduled", "artifact_truth"}
 
 

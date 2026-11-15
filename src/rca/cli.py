@@ -19,6 +19,7 @@ COMMANDS = (
     ("build-catalog", "1 to 3", "build the product catalog and relevance labels"),
     ("backfill", "1 to 3", "generate the seven days of history"),
     ("calibrate", "1 to 3", "calibrate the shop's baseline numbers"),
+    ("kpi", "3", "print the last final buckets of the KPI and its stage rates"),
     ("tune-detector", "4", "tune the detector on the history"),
     ("inject", "2", "inject a fault into the running shop"),
     ("build-corpus", "6", "build the retrieval corpus and index"),
@@ -95,6 +96,12 @@ def _inject(args: argparse.Namespace) -> int:
     return inject.run(args.incident, args.list, args.preview, args.reset, args.port)
 
 
+def _kpi(args: argparse.Namespace) -> int:
+    from rca import kpi
+
+    return kpi.run(args.monitor, args.last, Path(args.data_dir) if args.data_dir else get_settings().data_dir, args.as_of)
+
+
 def _gen_edge_stubs(args: argparse.Namespace) -> int:
     from rca.edge_stubs import generate
 
@@ -130,6 +137,10 @@ def build_parser() -> argparse.ArgumentParser:
     )
     inject_parser.add_argument("--reset", action="store_true", help="put the shop back to its baseline")
     inject_parser.add_argument("--port", type=int, help="the shop's port (default RCA_WORLD_PORT)")
+    parsers["kpi"].add_argument("--monitor", default="all", help="a series (kpi, click_share, ...) or all (default)")
+    parsers["kpi"].add_argument("--last", type=int, default=12, help="how many final buckets to print (default 12)")
+    parsers["kpi"].add_argument("--data-dir", help="where telemetry.db is (default ./data)")
+    parsers["kpi"].add_argument("--as-of", help="read as of this UTC time, for example 2026-11-15T12:00 (default now)")
     parsers["gen-edge-stubs"].add_argument("--tests-dir", default="tests", help="the tests folder (default ./tests)")
 
     handlers = {
@@ -140,6 +151,7 @@ def build_parser() -> argparse.ArgumentParser:
         "spec-check": _spec_check,
         "build-catalog": _build_catalog,
         "inject": _inject,
+        "kpi": _kpi,
     }
     for name, step, _ in COMMANDS:
         parsers[name].set_defaults(run=handlers.get(name) or _not_built(name, step))

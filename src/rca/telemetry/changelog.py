@@ -13,6 +13,8 @@ from datetime import datetime
 from pathlib import Path
 
 from rca.core.clock import Clock
+from rca.telemetry.aggregates import Aggregates
+from rca.telemetry.schema import METRICS_SCHEMA
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS change_log (
@@ -56,7 +58,9 @@ class TelemetryDb:
         self.path, self.clock = path, clock
         self._lock = threading.RLock()
         self._db = sqlite3.connect(path, check_same_thread=False)
-        self._db.executescript(SCHEMA)
+        self._db.execute("PRAGMA journal_mode=WAL")  # a reader in another process never blocks the writer
+        self._db.execute("PRAGMA synchronous=NORMAL")
+        self._db.executescript(SCHEMA + METRICS_SCHEMA)
         self._db.commit()
 
     def close(self) -> None:
@@ -144,3 +148,24 @@ class TelemetryDb:
     def artifacts(self) -> list[tuple]:
         with self._lock:
             return self._db.execute("SELECT * FROM text_artifacts ORDER BY ts, id").fetchall()
+
+    # ---- the metric tables ---------------------------------------------------------------------------------------------------
+    def flush_aggregates(self, aggregates: Aggregates, flushed_at: datetime | None = None) -> int:
+        """Write the counts held in memory and note when. Returns the number of rows written."""
+        with self._lock:
+            written = aggregates.flush(self._db)
+            self._db.execute(
+                "INSERT OR REPLACE INTO ingest_status VALUES ('last_flush', ?)", (stamp(flushed_at or self.clock.now()),)
+            )
+            self._db.commit()
+        return written
+
+    def set_meta(self, key: str, value: str) -> None:
+        with self._lock:
+            self._db.execute("INSERT OR REPLACE INTO meta VALUES (?, ?)", (key, value))
+            self._db.commit()
+
+    def meta(self, key: str) -> str | None:
+        with self._lock:
+            row = self._db.execute("SELECT value FROM meta WHERE key = ?", (key,)).fetchone()
+        return row[0] if row else None
