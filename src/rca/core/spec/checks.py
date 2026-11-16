@@ -192,6 +192,13 @@ def ranker(spec: Spec) -> list[str]:
 def vocabulary(spec: Spec) -> list[str]:
     out = _same(spec.causes.cause, CAUSES, "causes") + _same(spec.tools.tool, TOOLS, "tools")
     out += _same(spec.actions.action, [a.id for a in ACTIONS], "actions")
+    # Argument models are defined once, in the tool registry; the spec must not advertise an uncallable tool.
+    from rca.tools import REGISTRY  # imported here so loading the spec itself stays independent of the tool layer
+
+    out += _same(REGISTRY, TOOLS, "tool argument models")
+    for name, registered in REGISTRY.items():
+        if name in spec.tools.tool and set(registered.provides) != set(spec.tools.tool[name].fields):
+            out.append(f"tool {name}: argument model's provided fields disagree with spec/tools.toml")
     for action in ACTIONS:
         row = spec.actions.action.get(action.id)
         if row and (row.cause, row.what, row.undo, row.risk) != (action.cause, action.what, action.undo, action.risk):

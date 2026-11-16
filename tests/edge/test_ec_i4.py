@@ -1,10 +1,13 @@
-# GENERATED STUB: replace this whole file when the edge case is implemented
-# EC-I4 (group I, built in step 5): Text search returns nothing, or only unrelated artifacts
-# Required behaviour: The item is "no text evidence found", never "no effect"; the checklist continues
-import pytest
+"""EC-I4: irrelevant or absent text cannot be reported as no effect."""
 
-pytestmark = pytest.mark.owed
+from rca.tools import call_tool
+from tools_case import setup, window
+from tools_fixture import FAULT_START
 
 
-def test_ec_i4():
-    pytest.fail("EC-I4 is not implemented yet (plan step 5)")
+def test_ec_i4(tmp_path):
+    ctx = setup(tmp_path, [("noise", FAULT_START.isoformat(), "support_ticket", "support", "shipping colour puzzle")])
+    result = call_tool("search_evidence_text", {**window(), "query": "payment gateway timeout"}, ctx)
+    assert result.status == "no_data" and result.unavailable_reason == "no_data_in_window"
+    assert "no text evidence found" in result.reason
+    ctx.telemetry.close()

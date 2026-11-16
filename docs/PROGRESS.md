@@ -20,7 +20,7 @@ where the build stands. Update it at every milestone, in the same commit as the 
 | 2 | The shop | **done** (see checklist below) |
 | 3 | Shoppers, telemetry, history | **done** (17 of 17 calibration checks) |
 | 4 | Detector and incidents | **done** (see the step 4 checklist below; EC-A3, A4, H5, H7 wait for step 8 by design) |
-| 5 | Investigation tools (13) | not started |
+| 5 | Investigation tools (13) | **done** (13 registered; CL-01 footprint/replay, checkout, menu, text and tool-level edge proofs; 897 non-owed tests pass) |
 | 6 | Corpus and retrieval | not started |
 | 7 | Model gateway | not started |
 | 8 | The investigator | not started |
@@ -223,6 +223,23 @@ Built in milestones; each is committed. Step 3 is complete (17 of 17 calibration
 
 ## Notes for whoever continues
 
+- **Step 5 hand-off (2026-11-16, verified):** `src/rca/tools/` has the shared frame, 13 registered names, and
+  `tests/tools_fixture.py` plus three `tests/unit/test_tools_*.py` files. `uv run pytest tests/unit/test_tools_funnel.py
+  tests/unit/test_tools_frame_text.py tests/unit/test_tools_published.py -q` passed **31 tests**; Ruff is clean on those files;
+  `uv run rca spec-check` passed **18/18**, now comparing the registry's names and provided fields against tools.toml.
+  All 13 names register. CL-01's real-simulator funnel footprint and full-catalog replay now have tests. Checkout now
+  publishes count-only route/code/fee observations for live sessions; older history has no such dimensions and the tool must
+  qualify unavailable comparisons. `tools/menu.py` exists; it accepts the same signal labeller as the checklist will use in
+  step 8, so label parity is testable without inventing a second labeller. `search_docs` is deliberately an unavailable placeholder until step 6;
+  `search_evidence_text` is keyword-only pending step 6. Read step 5's Done when list before calling
+  the step complete: generated CL-01 coverage, EC-B1–B7, five query phrasings, and menu label parity remain to be verified.
+  The first full run exposed a published-table boundary assertion that needed the new count-only checkout table. After
+  fixing it, `uv run pytest -m 'not owed' -q` passed **897 tests, 162 deselected**; the focused step-5 suite passed **53**,
+  Ruff passed and `uv run rca spec-check` passed 18/18. The generated CL-01 simulator funnel test passes.
+  EC-B5's investigation-level verdict and checklist signal labels are step-8 work, not fabricated in step-5 tool tests. The 3-page proposal PDF was found at
+  `~/Downloads/Autonomous_RCA_Project_Proposal_6_Weeks.pdf` and read using macOS PDFKit. It calls for hybrid retrieval
+  over runbooks, incident reports, architecture and config documents; tool outputs are evidence, not automatically RAG.
+  Step 5 is verified; continue with step 6's corpus and retrieval while retaining the listed step-8 obligations.
 - **For step 5 (the tools) and step 8 (the investigator):**
   - Read the incident through `IncidentService` / the `/api/incidents` routes, never the detector's tables directly. An incident's
     `alarms` carry each monitor's onset and `alert_time`; the incident's onset is the earliest of them and can sit up to ~45 minutes

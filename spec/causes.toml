@@ -57,7 +57,7 @@ supports = "Click share down at least 10% (p below 0.01) and add-to-cart per cli
 contradicts = "Click share down less than 5%"
 critical = false
 aligned = false
-supports_claim = "Click share fell {click_share_change_pct}% (p {p_value}) while add-to-cart per click moved only {cart_per_click_change_pct}%."
+supports_claim = "Click share fell {click_share_change_pct}% (p {click_share_p_value}) while add-to-cart per click moved only {cart_per_click_change_pct}%."
 contradicts_claim = "Click share fell only {click_share_change_pct}%, too little to point at ranking."
 [[cause.ranking.signals]]
 id = "ranking.replay_quality_drop"
@@ -174,7 +174,7 @@ contradicts = "A segment with at least 15% of traffic is down 15% or more (p bel
 critical = false
 aligned = false
 supports_claim = "Every large segment's conversion is down less than 8% (the largest fall is {max_segment_fall_pct}%)."
-contradicts_claim = "A large segment's conversion fell {max_segment_fall_pct}% (p {p_value})."
+contradicts_claim = "A large segment's conversion fell {max_segment_fall_pct}% (p {max_segment_fall_p_value})."
 [[cause.traffic_mix.signals]]
 id = "mix.campaign_in_log"
 tool = "change_log"
@@ -327,7 +327,7 @@ supports = "Checkout start rate down at least 10% (p below 0.01), and click shar
 contradicts = "Checkout start rate down less than 5%"
 critical = true
 aligned = false
-supports_claim = "Checkout start rate fell {checkout_start_change_pct}% (p {p_value}) while click share and add-to-cart per click each stayed within 8%."
+supports_claim = "Checkout start rate fell {checkout_start_change_pct}% (p {checkout_start_p_value}) while click share and add-to-cart per click each stayed within 8%."
 contradicts_claim = "Checkout start rate fell only {checkout_start_change_pct}%."
 [[cause.delivery_fee.signals]]
 id = "delivery_fee.policy_change_in_log"
@@ -341,11 +341,11 @@ contradicts_claim = "No shipping policy change is logged from 6 hours before the
 [[cause.delivery_fee.signals]]
 id = "delivery_fee.fee_material"
 tool = "checkout_diagnostics"
-supports = "The threshold or the fee raised by 25% or more, or the share of carts charged a fee up by 20% or more"
+supports = "The threshold or the fee raised by 25% or more"
 contradicts = "Neither changed"
 critical = false
 aligned = false
-supports_claim = "The free-delivery threshold is now {threshold_now} (was {threshold_base}) and the fee {fee_now} (was {fee_base}); the share of carts charged a fee rose {carts_charged_change_pct}%."
+supports_claim = "The free-delivery threshold is now {threshold_now} (was {threshold_base}) and the fee {fee_now} (was {fee_base})."
 contradicts_claim = "The free-delivery threshold and the fee are unchanged."
 [[cause.delivery_fee.signals]]
 id = "text.delivery_fee"
@@ -375,7 +375,7 @@ supports = "Checkout completion rate down at least 10% (p below 0.01), and check
 contradicts = "Checkout completion down less than 5%"
 critical = true
 aligned = false
-supports_claim = "Checkout completion fell {checkout_completion_change_pct}% (p {p_value}) while checkout start stayed within 8%."
+supports_claim = "Checkout completion fell {checkout_completion_change_pct}% (p {checkout_completion_p_value}) while checkout start stayed within 8%."
 contradicts_claim = "Checkout completion fell only {checkout_completion_change_pct}%."
 [[cause.payment_failure.signals]]
 id = "payment_failure.route_failure_rate"

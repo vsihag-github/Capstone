@@ -72,6 +72,14 @@ class Detector(Frozen):
         return monitors
 
 
+class ToolRules(Frozen):
+    window_max_hours: int
+    mix_near_zero_change: float
+    top_item_unavailable_share: float
+    text_min_term_share: float
+    replay_queries: int
+
+
 class TextRules(Frozen):
     window_minutes: int
     aligned_minutes: int
@@ -88,5 +96,6 @@ class Thresholds(Frozen):
     extra_checks: ExtraChecks
     stages: Stages
     detector: Detector
+    tools: ToolRules
     text: TextRules
     signals: dict[str, dict[str, Any]]  # each signal has its own numbers (see the file); the signal's code reads them by name

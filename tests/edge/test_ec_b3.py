@@ -1,10 +1,21 @@
-# GENERATED STUB: replace this whole file when the edge case is implemented
-# EC-B3 (group B, built in step 5): Tool results contradict each other (slice totals do not add up)
-# Required behaviour: Flagged "data inconsistency"; affected items "unavailable"; counts toward D7 rule C
-import pytest
+"""EC-B3: impossible funnel counts make the affected evidence unavailable, not a zero-effect claim."""
 
-pytestmark = pytest.mark.owed
+import sqlite3
+
+from rca.tools import call_tool
+from tools_case import setup, window
+from tools_fixture import FAULT_START
 
 
-def test_ec_b3():
-    pytest.fail("EC-B3 is not implemented yet (plan step 5)")
+def test_ec_b3(tmp_path):
+    ctx = setup(tmp_path)
+    minute = FAULT_START.strftime("%Y-%m-%dT%H:%M")
+    with sqlite3.connect(tmp_path / "telemetry.db") as writer:
+        writer.execute(
+            "INSERT INTO minute_agg (minute,qtype,category,device,sess_started,sess_click,sess_atc) VALUES (?,?,?,?,?,?,?)",
+            (minute, "head", "apparel", "web", 100, 150, 20),
+        )
+    evidence = call_tool("kpi_timeseries", {**window(), "slice": "category:apparel"}, ctx)
+    assert evidence.status == "inconsistent" and evidence.unavailable_reason == "data_inconsistency"
+    assert "sess_click" in evidence.reason
+    ctx.telemetry.close()

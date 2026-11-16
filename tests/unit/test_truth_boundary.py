@@ -75,6 +75,7 @@ def test_published_tables_are_only_the_published_ones(after_every_incident, worl
         "item_hour",
         "availability_hourly",
         "price_history",
+        "checkout_observations",  # step 5: count-only checkout dimensions, never session ids or payment details
         "logs_sample",
         "ingest_status",
         "meta",

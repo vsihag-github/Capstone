@@ -66,6 +66,11 @@ CREATE TABLE IF NOT EXISTS availability_hourly (
 CREATE TABLE IF NOT EXISTS price_history (
   hour TEXT NOT NULL, category TEXT NOT NULL, price_index REAL NOT NULL, promo_share REAL NOT NULL, PRIMARY KEY (hour, category)
 ) WITHOUT ROWID;
+-- Count-only checkout observations. Backfilled history has no such dimensions; readers must check coverage.
+CREATE TABLE IF NOT EXISTS checkout_observations (
+  minute TEXT NOT NULL, metric TEXT NOT NULL, dimension TEXT NOT NULL, n INTEGER NOT NULL,
+  PRIMARY KEY (minute, metric, dimension)
+) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS logs_sample (ts TEXT NOT NULL, level TEXT NOT NULL, service TEXT NOT NULL, message TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS logs_sample_ts ON logs_sample (ts);
 CREATE TABLE IF NOT EXISTS ingest_status (key TEXT PRIMARY KEY, value TEXT NOT NULL);

@@ -1,12 +1,22 @@
-# GENERATED STUB: replace this whole file when the edge case is implemented
-# EC-I3 (group I, built in step 5 and 8): An artifact is later than the alert, or is dated long before the onset
-# Required behaviour: Later than the as-of time: never returned by the tool (as-of rule). Too early (more than
-#   60 minutes before the onset): the finding is rejected and counted, as in EC-I2; the artifact stays visible
-#   as context but never counts as support
-import pytest
+"""EC-I3 step-5 portion: future text is never returned; old text stays context only."""
 
-pytestmark = pytest.mark.owed
+from datetime import timedelta
+
+from rca.tools import call_tool
+from tools_case import setup, window
+from tools_fixture import AS_OF, FAULT_START
 
 
-def test_ec_i3():
-    pytest.fail("EC-I3 is not implemented yet (plan step 5 and 8)")
+def test_ec_i3(tmp_path):
+    rows = [
+        ("old", (FAULT_START - timedelta(hours=2)).isoformat(), "support_ticket", "support", "payment gateway timeout old"),
+        ("recent", (FAULT_START - timedelta(minutes=4)).isoformat(), "support_ticket", "support", "payment gateway timeout now"),
+        ("future", (AS_OF + timedelta(minutes=1)).isoformat(), "support_ticket", "support", "payment gateway timeout future"),
+    ]
+    ctx = setup(tmp_path, rows)
+    args = {**window(9, 16), "query": "payment gateway timeout"}
+    result = call_tool("search_evidence_text", args, ctx)
+    by_id = {entry["id"]: entry for entry in result.data["snippets"]}
+    assert set(by_id) == {"old", "recent"}
+    assert not by_id["old"]["support_eligible"] and by_id["recent"]["support_eligible"]
+    ctx.telemetry.close()

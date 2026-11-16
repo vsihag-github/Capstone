@@ -150,6 +150,9 @@ class Limits:
     model_retries: int = 1
     model_429_wait_seconds: int = 60
     bad_output_retries: int = 2
+    # one tool call (step 5)
+    tool_timeout_seconds: int = 10  # SQLite is fast, so a timeout means something is wrong
+    tool_retries: int = 1
     # retrieval
     retrieval_max_tokens: int = 2000
     retrieval_expanded: int = 3
@@ -171,6 +174,26 @@ class Limits:
 
 
 LIMITS: Final = Limits()
+
+
+@dataclass(frozen=True)
+class ToolLimits:
+    """What plan chapter 15 fixes about the size of a tool's answer."""
+
+    summary_chars: int = 200
+    significant_digits: int = 4
+    change_note_chars: int = 160
+    text_snippets: int = 5
+    text_snippet_chars: int = 300
+    text_query_chars: int = 120
+    error_lines: int = 5
+    log_line_chars: int = 200
+    replay_side_by_side: int = 3
+    replay_good_label: int = 2  # a result with this relevance label or more is "good"
+    docs_expanded: int = 3
+
+
+TOOL_LIMITS: Final = ToolLimits()
 
 
 @dataclass(frozen=True)

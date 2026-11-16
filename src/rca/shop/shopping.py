@@ -89,6 +89,7 @@ class Shopping:
         if not cart["items"]:
             raise NothingToBuy
         self.recorder.checkout_start(session_id)
+        self.recorder.cart_fee(session_id, cart["delivery_fee"] > 0)
         return Checkout(cart["value"], cart["delivery_fee"])
 
     def apply_promo_code(self, session_id: str, code: str) -> None:
@@ -96,9 +97,10 @@ class Shopping:
         try:
             expired = self.world.promo_code_expired(code)
         except WorldError:  # an unknown code
-            expired = True
+            self.recorder.promo_code_error(session_id, code, expired=False)
+            raise PromoCodeError(code) from None
         if expired:
-            self.recorder.promo_code_error(session_id)
+            self.recorder.promo_code_error(session_id, code, expired=True)
             raise PromoCodeError(code)
 
     def pay(self, session_id: str) -> bool:
@@ -106,8 +108,13 @@ class Shopping:
         if not self.carts.get(session_id):
             raise NothingToBuy
         with self._lock:
+            route = self.world.active_route
             paid = self._payment_rng.random() >= self.world.payment_failure_probability()
-        (self.recorder.order if paid else self.recorder.payment_failure)(session_id)
+        self.recorder.payment_attempt(session_id, route)
+        if paid:
+            self.recorder.order(session_id)
+        else:
+            self.recorder.payment_failure(session_id, route)
         if paid:
             self.carts.pop(session_id, None)  # the order is placed: the cart is empty again
         return paid

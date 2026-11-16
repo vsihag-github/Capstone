@@ -170,6 +170,16 @@ class TelemetryDb:
             row = self._db.execute("SELECT value FROM meta WHERE key = ?", (key,)).fetchone()
         return row[0] if row else None
 
+    def add_checkout_observations(self, rows: list[tuple[str, str, str, int]]) -> None:
+        """Publish count-only event dimensions; no session ids, cart contents or payment details leave the shop."""
+        with self._lock:
+            self._db.executemany(
+                "INSERT INTO checkout_observations VALUES (?,?,?,?) "
+                "ON CONFLICT (minute, metric, dimension) DO UPDATE SET n = n + excluded.n",
+                rows,
+            )
+            self._db.commit()
+
     def add_logs(self, rows: list[tuple[str, str, str, str]]) -> None:
         """Sampled log lines: (ts, level, service, message)."""
         with self._lock:

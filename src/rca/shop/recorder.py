@@ -10,6 +10,7 @@ session numbers be final W minutes after it closes.
 """
 
 import threading
+from collections import Counter
 from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -49,6 +50,7 @@ class Recorder:
         self._requests = 0
         self._errors_in_minute: tuple[str, int] = ("", 0)
         self._logs: list[tuple[str, str, str, str]] = []
+        self._checkout: Counter[tuple[str, str, str]] = Counter()
         world.telemetry.load_aggregates(
             self.aggregates, minute_key(self.clock.now() - self.keep)
         )  # a restart carries on counting
@@ -91,15 +93,35 @@ class Recorder:
     def checkout_start(self, session_id: str, now: datetime | None = None) -> None:
         self._event(session_id, "ev_checkout_starts", now)
 
-    def promo_code_error(self, session_id: str, now: datetime | None = None) -> None:
-        self._event(session_id, "ev_promo_code_errors", now)
+    def promo_code_error(self, session_id: str, code: str | None = None, expired: bool = False,
+                         now: datetime | None = None) -> None:
+        moment = now or self.clock.now()
+        self._event(session_id, "ev_promo_code_errors", moment)
+        if code is not None:
+            self._observe(session_id, "promo_error", code, moment)
+            if expired:
+                self._observe(session_id, "promo_expired", code, moment)
+
+    def cart_fee(self, session_id: str, charged: bool, now: datetime | None = None) -> None:
+        self._observe(session_id, "cart_fee", "charged" if charged else "free", now or self.clock.now())
 
     def order(self, session_id: str, now: datetime | None = None) -> None:
         self._event(session_id, "ev_orders", now)
 
-    def payment_failure(self, session_id: str, now: datetime | None = None) -> None:
-        self._event(session_id, "ev_payment_failures", now)
-        self._log(now or self.clock.now(), "ERROR", "payment", "payment failed", error=True)
+    def payment_failure(self, session_id: str, route: str | None = None, now: datetime | None = None) -> None:
+        moment = now or self.clock.now()
+        self._event(session_id, "ev_payment_failures", moment)
+        if route is not None:
+            self._observe(session_id, "payment_failure", route, moment)
+        self._log(moment, "ERROR", "payment", "payment failed", error=True)
+
+    def payment_attempt(self, session_id: str, route: str, now: datetime | None = None) -> None:
+        self._observe(session_id, "payment_attempt", route, now or self.clock.now())
+
+    def _observe(self, session_id: str, metric: str, dimension: str, now: datetime) -> None:
+        with self._lock:
+            if self._session(session_id, now) is not None:
+                self._checkout[minute_key(now), metric, dimension] += 1
 
     def error(self, session_id: str, message: str, now: datetime | None = None) -> None:
         """A request the shop could not serve (a server error): counted, and always logged up to the per-minute cap."""
@@ -112,6 +134,11 @@ class Recorder:
         now = now or self.clock.now()
         with self._lock:
             self.world.telemetry.flush_aggregates(self.aggregates, now)
+            if self._checkout:
+                self.world.telemetry.add_checkout_observations(
+                    [(minute, metric, dimension, n) for (minute, metric, dimension), n in self._checkout.items()]
+                )
+                self._checkout.clear()
             if self._logs:
                 self.world.telemetry.add_logs(self._logs)
                 self._logs.clear()

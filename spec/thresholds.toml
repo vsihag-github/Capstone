@@ -47,6 +47,13 @@ false_alarm_budget_min = 6            # across the 14 monitors, in 12 weeks
 false_alarm_budget_max = 20
 stage_monitor_relative_threshold = 0.10
 
+[tools]                               # how the investigation tools read the data (step 5); none of these decides a label
+window_max_hours = 48                 # a longer window is refused: the answer would be slow to compute and too large to read
+mix_near_zero_change = 0.01           # mix_vs_rate gives no split when the KPI moved less than this share of its baseline
+top_item_unavailable_share = 0.5      # a usual top item is unavailable when at least this share of its impressions were
+text_min_term_share = 0.5             # a text hit must hold at least this share of the query's content words
+replay_queries = 20                   # how many of the top queries replay_queries re-ranks by default
+
 [text]                                # equals LIMITS (text_window_minutes, text_aligned_minutes, text_only_cap); spec-check compares
 window_minutes = 60
 aligned_minutes = 30
@@ -123,7 +130,6 @@ contradicts_max_drop = 0.05
 change_types = ["shipping_policy"]
 [signals."delivery_fee.fee_material"]
 supports_min_raise = 0.25
-supports_min_carts_charged_rise = 0.20
 [signals."payment_failure.stage_signature"]
 supports_min_drop = 0.10
 p_value_max = 0.01

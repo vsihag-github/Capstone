@@ -1,5 +1,19 @@
 Every time the build departs from the plan, add a dated entry with the reason.
 
+## 2026-11-16, step 5 (in progress)
+
+- **Timed-out tool calls use isolated read-only SQLite connections per attempt.** Python cannot terminate arbitrary work in a
+  thread. The caller interrupts the timed-out query, returns control within the budget, and retries on a separate read-only
+  connection; the original worker closes its own handle when it stops. This satisfies the plan's retry rule without concurrent
+  attempts racing on the same connection.
+- **Checkout adds count-only dimensional observations to the published telemetry** for payment routes, promo-code errors and
+  checkout-start fee flags. No session IDs, cart contents or card data are published. Backfilled history predates these fields,
+  so route-specific rates and promo-code conclusions require observed coverage and a comparable baseline; otherwise the tool
+  explicitly reports only pooled rates and marks dimensions unavailable. The fee share is *checkout starts with an observed fee*,
+  not all carts, and expiry is shown only when published in the change log. Never claim full-cart or historical route coverage.
+- **Text evidence is keyword-only until step 6.** The step-5 plan explicitly allows this: the embedding model belongs to the
+  corpus/retrieval step. Returned data declares its mode; no semantic-retrieval claim is made before the hybrid path exists.
+
 ## 2026-11-15, step 0
 
 - **`.gitignore` keeps `models/**` out of git but lets `MANIFEST.json` through.** The plan lists `models/` as ignored and also says to commit the manifest that lives inside it; git cannot re-include a file under an ignored folder, so the pattern is `models/**`, `!models/**/`, `!models/**/MANIFEST.json`.
