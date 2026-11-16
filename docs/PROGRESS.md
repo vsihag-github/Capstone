@@ -234,13 +234,12 @@ Built in milestones; each is committed. Step 3 is complete (17 of 17 calibration
   45-record packet; the packet is not a completed human review.
 - 50 scripted leave-one-out cases (seed 42; corpus version `edfe41c0…`): keyword hit@3 **0.68**, hit@5 **0.74**; vector **0.70/0.72**;
   hybrid **0.72/0.74**. Handwritten hit rates are **unavailable**, NOT zero or imputed: zero independent cases exist.
-  See ignored `data/reports/retrieval-eval.json` (rebuild with `uv run python -m rca.rag.evaluate`). The scripted
+  See `data/reports/retrieval-eval.json` (rebuild with `uv run python -m rca.rag.evaluate`). The scripted
   hit@5 of 0.74 does **not** demonstrate hybrid improvement over keyword or generalization to unseen writing.
 - Verification: `uv run pytest -m 'not owed' -q` passed **977 tests, 162 deselected**; Ruff and
   `uv run rca spec-check` (18/18) pass. The 50 named retrieval cases use a small synthetic fixture and do not
   replace a real hand-written-case hit-rate evaluation. The corpus is a pilot until 50 independent records arrive,
-  23 references plus ~45 records receive a
-  recorded team review, and full acceptance is verified. Past incidents remain hints, not live evidence.
+  all 23 references plus ~45 records receive a recorded team review, and full acceptance is verified. Past incidents remain hints, not live evidence.
 
 ## Notes for whoever continues
 
