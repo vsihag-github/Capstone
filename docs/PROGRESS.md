@@ -18,8 +18,8 @@ where the build stands. Update it at every milestone, in the same commit as the 
 | 0 | Project setup | **done** (see checklist below) |
 | 1 | Shop specification | **done** (see checklist below) |
 | 2 | The shop | **done** (see checklist below) |
-| 3 | Shoppers, telemetry, history | **in progress** (see the step 3 checklist below) |
-| 4 | Detector and incidents | **in progress** (see the step 4 checklist below) |
+| 3 | Shoppers, telemetry, history | **done** (17 of 17 calibration checks) |
+| 4 | Detector and incidents | **done** (see the step 4 checklist below; EC-A3, A4, H5, H7 wait for step 8 by design) |
 | 5 | Investigation tools (13) | not started |
 | 6 | Corpus and retrieval | not started |
 | 7 | Model gateway | not started |
@@ -197,13 +197,18 @@ Built in milestones; each is committed. Step 3 is complete (17 of 17 calibration
     in the dip, so the re-test would confirm it); begun mid-bucket a five-minute dip is missed half the time; aligned, it is caught 17
     of 20 at 3.5x (30%) and 20 of 20 at 4.0x (36%), and the bucket after the trigger is clean noise either way (mean -0.04, sd 0.95).
     `rca calibrate --check`: 17 of 17 on target.
-  - Still to do for D5: the run against the live shop programs in real time (see below).
+  - **Live run** (the real programs on the real clock, `rca start`, then `rca inject CL-05` at 06:46:19 UTC): incident #1 appeared at
+    06:55:00 UTC, 9 minutes after the injection and the moment the first affected bucket became final. Estimated onset 06:45, slices
+    all + device:web + query:head merged into one incident (one `incident_opened`, two `slice_added`), and a human report for toys
+    sent a minute later joined it (event 4) instead of opening a second. All 14 monitors were `ok` before the injection, and the
+    programs stopped cleanly on Ctrl-C. (Reproduce: `/tmp/live_run.sh` is throwaway; the steps are backfill 8 days, start, inject.)
 - [x] Edge cases: EC-A1, A2, A5, A6, A7, A8, A9 and EC-H1, H2, H3, H4, H6, H8 are step 4's and their server-side tests pass (their browser twins stay owed for step 10); EC-A3, A4, H5 and H7 are marked step 8 in
   the inventory (they involve a running investigation), so only their grouping side is built here and the stubs stay owed.
 
 ## Test commands
 
-- `uv run pytest -m "not owed"`: everything built (441 tests at the end of step 2; all green, about 100 seconds).
+- `uv run pytest -m "not owed"`: everything built (844 tests at the end of step 4; all green, about 10 minutes, most of it the
+  real-simulator and calibration tests; `tests/unit` alone takes about a minute).
 - `uv run pytest`: also the 183 edge-case stubs that fail on purpose (they shrink as step 12 and the earlier steps implement them; EC-G1's edge test is done, its browser flavour waits for the console in step 8).
 - `uv run ruff check src tests`: must be clean.
 
@@ -218,15 +223,20 @@ Built in milestones; each is committed. Step 3 is complete (17 of 17 calibration
 
 ## Notes for whoever continues
 
-- **Step 3 must read these from the world:** `world.traffic_mix` (a campaign's mix, or `None`), `world.device_factors` (a click or cart
-  factor per device), `world.promo_code()` (expiry and shares), `world.payment_failure_probability()`, `world.delivery_fee(value)` and
-  `world.latency_factor("search")`. Shoppers should call `SearchService.search` and cancel it at `spec.shop.latency.timeout_ms`.
-  The storefront's `EventSink.record` is the call to connect to the telemetry writer. Artifacts published to `telemetry.db` carry
-  their own timestamps; readers must filter `ts <= now`. Routine tickets and release notes (background artifacts) are still to be
-  written in step 3 and must take their ids from `TruthStore.next_artifact_number()` so ids stay unique.
-- **Calibration owed to step 3:** the campaign gives a 25.9% KPI drop, not about 27% (see step 1's note in `docs/deviations.md`);
-  "tripling the delivery fee cuts checkout start by about 25%" and the promo-code leave share are stage rules for the shopper
-  simulator to implement and calibrate.
+- **For step 5 (the tools) and step 8 (the investigator):**
+  - Read the incident through `IncidentService` / the `/api/incidents` routes, never the detector's tables directly. An incident's
+    `alarms` carry each monitor's onset and `alert_time`; the incident's onset is the earliest of them and can sit up to ~45 minutes
+    early when a noisy small slice alarms first, so treat it as a hint, not a measurement (see `docs/deviations.md`).
+  - Finality: only `reader.final_at`, `is_final`, `last_final_end` and `settling_minutes` decide what is final. Do not recompute it.
+  - Alert bucket k is final at T_alert; the re-test reads bucket k+1, final five minutes later (`LIMITS.bucket_minutes`).
+  - A small slice can legitimately never alarm. The human report is how those become incidents, and `source` says which it was.
+  - The monitors endpoint reports `learning`, `unknown (insufficient data)` and `suppressed (data gap)` with their reasons; step 8's
+    evidence labels (Low/Insufficient) should read these, not re-derive them.
+  - EC-A3, A4, H5 and H7 involve a running investigation; their stubs stay owed until step 8.
+- **Where the time goes in tests:** the real-history and live-fault tests build a 12-day history and run the real simulator (about 25
+  seconds of setup each, shared per session); keep new tests off them unless they need the real thing.
+- **Throwaway helpers are not committed** (`/tmp/...`). The live end-to-end run is: `rca backfill --days 8`, `rca start`, wait two
+  minutes, `rca inject CL-05`, poll `GET /api/incidents`.
 
 - The plan's step 1 owns `spec/` (the single source of truth). Do not hard-code spec values in code.
 - Keep every file under 600 lines. Never call the system clock outside `core/clock.py` (a test enforces it).
