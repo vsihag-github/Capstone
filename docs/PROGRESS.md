@@ -22,7 +22,7 @@ where the build stands. Update it at every milestone, in the same commit as the 
 | 4 | Detector and incidents | **done** (see the step 4 checklist below; EC-A3, A4, H5, H7 wait for step 8 by design) |
 | 5 | Investigation tools (13) | **done** (13 registered; CL-01 footprint/replay, checkout, menu, text and tool-level edge proofs; 897 non-owed tests pass) |
 | 6 | Corpus and retrieval | **in progress** (473 synthetic documents and local hybrid index pilot built; 50 team records and human review outstanding) |
-| 7 | Model gateway | not started |
+| 7 | Model gateway | **in progress** (offline HTTP client, FIFO queue, bounded retries, JSON, streaming, call budget/log and stand-in tests; real model and lifecycle integration pending) |
 | 8 | The investigator | not started |
 | 9 | Remediation | not started |
 | 10 | The console | not started |
@@ -240,6 +240,20 @@ Built in milestones; each is committed. Step 3 is complete (17 of 17 calibration
   `uv run rca spec-check` (18/18) pass. The 50 named retrieval cases use a small synthetic fixture and do not
   replace a real hand-written-case hit-rate evaluation. The corpus is a pilot until 50 independent records arrive,
   all 23 references plus ~45 records receive a recorded team review, and full acceptance is verified. Past incidents remain hints, not live evidence.
+
+## Step 7 offline gateway (2026-11-16; live model NOT verified)
+
+- `src/rca/llm/{client,gateway,prompt}.py` implements the single OpenAI-compatible HTTP door, FIFO model queue,
+  bounded 429/timeout/network retries, purpose-specific token limits, deterministic seeds, JSON-schema validation,
+  safe error reasons, health cache, streamed completion, prompt fitting and a 12-attempt budget. `CallLog` writes
+  metadata only to `llm_calls` in the investigator SQLite database; `tests/doubles/fake_llm.py` is the stand-in.
+- Verification: 14 focused gateway tests, the clock meta-test, Ruff and `rca spec-check` (18/18) pass.
+  The full non-owed suite reached **990 passed, 162 deselected, 1 failure**: the existing launcher process-kill
+  integration test timed out, then passed in isolation (all 3 launcher tests). Do not call the full suite green yet.
+- No live endpoint credentials were configured or used during this build. Streaming callback currently publishes
+  the validated/stripped final text after the stream ends, not incremental quarter-second chunks: follow up before
+  declaring live streaming acceptance. Step 8 must wire lifecycle/events and the PID marker; step 11 handles eval exclusion.
+  See `docs/llm/README.md`. The missing 50 human-authored records and review keep step 6 in pilot state.
 
 ## Notes for whoever continues
 
