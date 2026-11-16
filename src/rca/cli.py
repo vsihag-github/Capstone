@@ -126,6 +126,42 @@ def _kpi(args: argparse.Namespace) -> int:
     return kpi.run(args.monitor, args.last, Path(args.data_dir) if args.data_dir else get_settings().data_dir, args.as_of)
 
 
+def _build_corpus(args: argparse.Namespace) -> int:
+    """Validate the dated corpus before touching an existing index; never download a model at build time."""
+    from rca.core.spec import load_spec
+    from rca.corpus.check import check
+
+    corpus_dir = Path(args.corpus_dir)
+    spec = load_spec()
+    if args.review_pack:
+        from rca.corpus.review import write_review_pack
+
+        output = write_review_pack(corpus_dir, spec, Path(args.review_pack))
+        print(f"wrote review pack {output} (not a completed review)")
+        return 0
+    errors = check(corpus_dir, spec, require_handwritten=not args.allow_incomplete)
+    if errors:
+        for error in errors[:30]:
+            print(f"build-corpus: {error}", file=sys.stderr)
+        print(f"build-corpus: {len(errors)} validation problem(s)", file=sys.stderr)
+        return 1
+    if args.allow_incomplete:
+        print("WARNING: pilot-only corpus; team-authored records and human review are still missing", file=sys.stderr)
+    if args.check:
+        print(f"corpus checks passed ({corpus_dir})")
+        return 0
+    from rca.rag.index import build_index
+
+    output = Path(args.out) if args.out else get_settings().data_dir / "corpus.db"
+    try:
+        version = build_index(corpus_dir, output)
+    except (OSError, ValueError, RuntimeError) as err:
+        print(f"build-corpus: {err}", file=sys.stderr)
+        return 1
+    print(f"wrote {output} (corpus version {version})")
+    return 0
+
+
 def _gen_edge_stubs(args: argparse.Namespace) -> int:
     from rca.edge_stubs import generate
 
@@ -187,6 +223,13 @@ def build_parser() -> argparse.ArgumentParser:
     parsers["kpi"].add_argument("--data-dir", help="where telemetry.db is (default ./data)")
     parsers["kpi"].add_argument("--as-of", help="read as of this UTC time, for example 2026-11-15T12:00 (default now)")
     parsers["gen-edge-stubs"].add_argument("--tests-dir", default="tests", help="the tests folder (default ./tests)")
+    parsers["build-corpus"].add_argument("--corpus-dir", default="corpus", help="dated Markdown corpus (default ./corpus)")
+    parsers["build-corpus"].add_argument("--out", help="output index (default <data dir>/corpus.db)")
+    parsers["build-corpus"].add_argument("--review-pack", help="write reproducible review packet (does not count as review)")
+    parsers["build-corpus"].add_argument("--check", action="store_true", help="validate without writing an index")
+    parsers["build-corpus"].add_argument(
+        "--allow-incomplete", action="store_true", help="pilot only: permit missing team-authored records; not step-6 acceptance"
+    )
 
     handlers = {
         "start": _start,
@@ -200,6 +243,7 @@ def build_parser() -> argparse.ArgumentParser:
         "calibrate": _calibrate,
         "tune-detector": _tune_detector,
         "kpi": _kpi,
+        "build-corpus": _build_corpus,
     }
     for name, step, _ in COMMANDS:
         parsers[name].set_defaults(run=handlers.get(name) or _not_built(name, step))

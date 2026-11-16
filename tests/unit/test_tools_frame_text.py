@@ -69,9 +69,9 @@ def test_non_finite_values_are_inconsistent_without_crashing(ctx):
     assert result.status == "inconsistent" and result.numbers == {"good": 7.0}
 
 
-def test_search_docs_reports_unavailable_until_step_six(ctx):
+def test_search_docs_reports_unavailable_without_index(ctx):
     result = call_tool("search_docs", {"query": "ranker runbook"}, ctx)
-    assert result.status == "error" and result.reason == "retrieval not built"
+    assert result.status == "error" and "corpus index is missing" in result.reason
 
 
 def test_text_search_is_dated_bounded_and_untrusted(ctx):

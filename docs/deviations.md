@@ -1,6 +1,18 @@
 Every time the build departs from the plan, add a dated entry with the reason.
 
-## 2026-11-16, step 5 (in progress)
+## 2026-11-16, step 6 (pilot; not complete)
+
+- **The team-authored cohort and review are not automated.** The plan requires 50 genuinely hand-written past cases,
+  review of all 23 reference docs and at least 45 scripted records. None has arrived or been reviewed. Default
+  `rca build-corpus --check` refuses to pass without them; `--allow-incomplete` exists only to build and test a
+  clearly labelled pilot. Missing handwritten hit rates are reported as unavailable, never silently substituted.
+- **The 450 scripted records are deterministic synthetic drafts rather than 23 separate assistant writing batches.**
+  Scenario-card data and the strict schema/duplicate checks guard consistency, but the common generator can still bias
+  retrieval; no human style or realism review is claimed. The pilot's hybrid hit@5 on scripted cases (0.74) equals the
+  keyword baseline; the hand-written cohort is the meaningful generalization test. Do not present these pilot scores as
+  proof of an agentic RAG gain.
+
+## 2026-11-16, step 5 (verified)
 
 - **Timed-out tool calls use isolated read-only SQLite connections per attempt.** Python cannot terminate arbitrary work in a
   thread. The caller interrupts the timed-out query, returns control within the budget, and retries on a separate read-only

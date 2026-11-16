@@ -38,6 +38,7 @@ BUILT = {
     "backfill",
     "calibrate",
     "tune-detector",
+    "build-corpus",  # validates the pilot; the full gate still rejects missing team records
 }
 
 

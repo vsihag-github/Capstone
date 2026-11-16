@@ -1,4 +1,4 @@
-"""Reference-doc placeholder and keyword-only published text search until step 6 supplies hybrid retrieval."""
+"""Dated hybrid corpus retrieval and separate keyword search over published, untrusted text artifacts."""
 
 import re
 import sqlite3
@@ -27,8 +27,31 @@ class DocsArgs(ToolArgs):
 
 @tool("search_docs", DocsArgs)
 def search_docs(ctx: ToolContext, args: DocsArgs) -> Result:
-    """Step 6 replaces this with bounded, dated hybrid corpus retrieval."""
-    return Result.without(Status.ERROR, "retrieval not built")
+    """Only pre-incident corpus documents; historical records are hints, not evidence for this incident."""
+    if ctx.corpus_path is None:
+        return Result.without(Status.ERROR, "retrieval unavailable: corpus index is missing")
+    from rca.rag.search import search_docs as retrieve
+
+    cutoff = min(time for time in (ctx.incident.onset, ctx.incident.started, ctx.as_of) if time is not None)
+    found = retrieve(
+        query=args.query,
+        as_of=cutoff,
+        db_path=ctx.corpus_path,
+        document_type=args.document_type,
+        cause=args.cause,
+        slice=args.slice,
+        fetch_id=args.fetch_id,
+    )
+    status = Status(found["status"])
+    if status is not Status.OK:
+        return Result.without(status, found["message"], data={"version": found["version"], "documents": []})
+    documents = found["results"]
+    return Result(
+        status,
+        "",
+        f"Found {len(documents)} dated reference document(s); past incidents are hints, not current evidence",
+        data={"version": found["version"], "documents": documents},
+    )
 
 
 class TextArgs(WindowArgs):
