@@ -70,6 +70,9 @@ def launcher(free_ports, tmp_path):
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         text=True,
+        # A job started with `&` in a script has SIGINT ignored, and a child inherits that: Python then never installs its
+        # Ctrl-C handler and the launcher cannot be stopped that way. The test is about Ctrl-C, so it asks for the default.
+        preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL),
     )
     yield process, ports, Output(process)
     if process.poll() is None:

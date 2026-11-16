@@ -1,6 +1,7 @@
 """The detector engine (plan step 4, sections 1, 2 and 6): every monitor's newly final buckets, in time order, through its CUSUM.
 
-It reads only final buckets (`reader.is_final` is the one definition of final), takes the time from the clock it is given,
+It reads only final buckets (`reader.settling_minutes` is the one definition of final, and every timing here comes from it),
+takes the time from the clock it is given,
 and holds no incident logic: it says which monitors alarmed or cleared and when. The same final data always gives the same
 alarms. After a restart a new engine replays the last 48 hours of buckets and reaches the same state; the incident store
 ignores alarms it has already recorded (unique on monitor and bucket), so nothing is repeated.
@@ -70,8 +71,9 @@ class Detector:
         tables: dict[tuple[datetime, datetime], Table] = {}  # monitors that need the same buckets share one read
         for monitor in self.monitors:
             state = self.states[monitor.name]
-            lag = LIMITS.session_window_minutes if monitor.session_attributed else 0
-            last_end = reader.floor_to(reader.naive_utc(now) - timedelta(minutes=lag), LIMITS.bucket_minutes)
+            last_end = reader.last_final_end(
+                now, LIMITS.bucket_minutes, LIMITS.session_window_minutes, monitor.session_attributed
+            )
             if state.next_bucket is None:
                 state.next_bucket = last_end - timedelta(hours=REPLAY_HOURS)
             if state.next_bucket >= last_end:
@@ -87,13 +89,15 @@ class Detector:
 
     def _bucket(self, monitor: Monitor, state: MonitorState, start: datetime, n: int, x: int, missing: bool) -> list[Detection]:
         end = start + timedelta(minutes=LIMITS.bucket_minutes)
-        alert_time = end + timedelta(minutes=LIMITS.session_window_minutes if monitor.session_attributed else 0)
+        alert_time = reader.final_at(end, LIMITS.session_window_minutes, monitor.session_attributed)
         state.recent_missing.append(missing)
+        suppressed = sum(state.recent_missing) / state.recent_missing.maxlen > self.thresholds.gap_rules.suppress_share
         if self._first_minute is None or start - self._first_minute < timedelta(days=LIMITS.history_days):
             state.status, state.detail = LEARNING, "learning, no alerts yet"
             return []
-        if missing:  # unknown, never zero: the sum is not touched
-            self._settle(state, UNKNOWN, "missing data")
+        # A missing bucket is unknown, never zero: the sum is not touched. Once a fifth of the hour is gone, suppressed.
+        if missing:
+            self._settle(state, SUPPRESSED if suppressed else UNKNOWN, "missing data")
             return []
         if n < self.thresholds.stages.min_monitor_count:
             self._settle(state, UNKNOWN, f"insufficient data ({n} {'sessions' if monitor.session_attributed else 'events'})")
@@ -102,10 +106,9 @@ class Detector:
         if rate is None:
             self._settle(state, UNKNOWN, "no baseline")
             return []
-        k, h = self.parameters(monitor, rate)
-        step = update(state.cusum, shortfall_z(n, x, rate.p0, rate.n_base), k, h, start)
+        k, h, scale = self.parameters(monitor, rate)
+        step = update(state.cusum, shortfall_z(n, x, rate.p0, rate.n_base) / scale, k, h, start)
         state.last_bucket, state.detail = start, ""
-        suppressed = sum(state.recent_missing) / state.recent_missing.maxlen > self.thresholds.gap_rules.suppress_share
         if (
             step.alarm and suppressed
         ):  # a gap means the monitor is not trusted: no alarm now; it can still alarm when the gap closes
@@ -123,15 +126,18 @@ class Detector:
         state.status, state.detail = status, detail
 
     # ------------------------------------------------------------------------------------------------------ k and h
-    def parameters(self, monitor: Monitor, rate: Rate) -> tuple[float, float]:
-        """(k, h) of a monitor: as `rca tune-detector` wrote them, or, before it has run, from the design formulas."""
+    def parameters(self, monitor: Monitor, rate: Rate) -> tuple[float, float, float]:
+        """(k, h, scale) of a monitor: as `rca tune-detector` wrote them, or, before it has run, from the design formulas.
+
+        The score is divided by `scale`, its measured spread with no fault: 1 for a plain binomial rate, more for a stage rate
+        whose events are counted where they happen and so wobble from bucket to bucket."""
         chosen = self.thresholds.detector.monitors.get(monitor.name)
         if chosen:
-            return chosen["k"], chosen["h"]
+            return chosen["k"], chosen["h"], chosen.get("scale", 1.0)
         typical = rate.n_base / (LIMITS.history_days * 60 / LIMITS.bucket_minutes)  # an hour of the baseline is 7 x 12 buckets
         k = allowance(monitor.target_drop, typical, rate.p0)
         weeks = self.thresholds.detector.weeks_between_false_alarms
-        return k, solve_h(k, weeks * 7 * 24 * 60 / LIMITS.bucket_minutes)
+        return k, solve_h(k, weeks * 7 * 24 * 60 / LIMITS.bucket_minutes), 1.0
 
     # -------------------------------------------------------------------------------------------------------- the screen
     def view(self) -> dict[str, MonitorState]:

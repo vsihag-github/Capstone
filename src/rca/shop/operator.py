@@ -67,7 +67,7 @@ class Operator:
         """Exactly what injecting this incident would change, without changing anything."""
         incident, now = self.incident(label), self.clock.now()
         changes = [
-            {"when_minutes": step.when_minutes, "what": step.describe}
+            {"when_minutes": step.when_minutes - fault.start_offset_minutes + self._starts_in(fault, now), "what": step.describe}
             for fault in incident.faults
             for step in self._steps(fault, label)
         ]
@@ -75,7 +75,7 @@ class Operator:
             if fault.duration_minutes:
                 changes.append(
                     {
-                        "when_minutes": fault.start_offset_minutes + fault.duration_minutes,
+                        "when_minutes": self._starts_in(fault, now) + fault.duration_minutes,
                         "what": f"{fault.kind} recovers by itself",
                     }
                 )
@@ -95,6 +95,18 @@ class Operator:
                 for a in plan_artifacts(self.world, incident, now, self._artifact_rng(label))
             ],
         }
+
+    def _starts_in(self, fault: Fault, now: datetime) -> float:
+        """Minutes from `now` until a fault begins: its offset, plus the wait for the next bucket boundary if it starts on one.
+
+        A dip that begins on the boundary fills the first bucket and ends with it, so the alert (a bucket is final five
+        minutes after it closes) comes after the dip is over and the next bucket is clean. Begun mid-bucket, it would spoil
+        two."""
+        if not fault.align_to_bucket:
+            return fault.start_offset_minutes
+        size = self.world.spec.shop.time.bucket_minutes
+        into = (now.minute % size) * 60 + now.second + now.microsecond / 1e6
+        return fault.start_offset_minutes + (0.0 if into == 0 else (size * 60 - into) / 60)
 
     def _steps(self, fault: Fault, label: str) -> list[Step]:
         return plan_fault(self.world, fault, label)
@@ -123,14 +135,12 @@ class Operator:
             for decoy in incident.decoys:
                 self._decoy(decoy)
             for fault in incident.faults:
-                if fault.start_offset_minutes <= 0:
+                wait = self._starts_in(fault, now)
+                if wait <= 0:
                     self._run_fault(truth_id, fault, label)
                 else:
                     self.truth.schedule(
-                        truth_id,
-                        now + timedelta(minutes=fault.start_offset_minutes),
-                        "fault",
-                        {"fault": fault.model_dump(), "label": label},
+                        truth_id, now + timedelta(minutes=wait), "fault", {"fault": fault.model_dump(), "label": label}
                     )
             planned = self._publish_artifacts(truth_id, label, incident, now)
         return {"truth_id": truth_id, "label": label, "artifacts": planned, "scheduled": len(self.truth.pending(truth_id))}

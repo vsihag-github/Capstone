@@ -2,7 +2,7 @@
 
 SQLite does the bucketing and the summing, so a week of baseline is a few thousand rows rather than half a million.
 Finality is not
-decided here: callers use `rca.telemetry.reader.is_final`, the one function everything shares.
+decided here: callers use `rca.telemetry.reader` (`settling_minutes`, `final_at`, `is_final`), the one place everything shares.
 """
 
 import sqlite3
@@ -61,7 +61,9 @@ def read_table(
     cell_index: dict[Cell, int],
     bucket_minutes: int = LIMITS.bucket_minutes,
 ) -> Table:
-    """Whole buckets from `start` (on a bucket boundary) up to `end`."""
+    """Whole buckets from `start` up to `end`. Both must sit on bucket boundaries: a bucket is a fixed slot of the clock."""
+    if start.minute % bucket_minutes or start.second or end.minute % bucket_minutes or end.second:
+        raise ValueError(f"buckets start on multiples of {bucket_minutes} minutes, not at {start} to {end}")
     first = epoch_minutes(start) // bucket_minutes
     size = (epoch_minutes(end) - epoch_minutes(start)) // bucket_minutes
     counts = np.zeros((size, len(cell_index), len(MINUTE_FIELDS)), dtype=np.int64)

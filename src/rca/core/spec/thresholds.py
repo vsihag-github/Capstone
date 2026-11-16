@@ -2,6 +2,9 @@
 
 from typing import Any
 
+from pydantic import field_validator
+
+from rca.core.constants import MONITORS
 from rca.core.spec.base import Frozen
 
 
@@ -56,7 +59,17 @@ class Detector(Frozen):
     false_alarm_budget_min: int
     false_alarm_budget_max: int
     stage_monitor_relative_threshold: float
-    monitors: dict[str, dict[str, float]] = {}  # step 4 writes the per-monitor k and h here
+    monitors: dict[str, dict[str, float]] = {}  # `rca tune-detector` writes the k and h of each monitor here
+
+    @field_validator("monitors")
+    @classmethod
+    def _each_monitor_has_a_positive_k_and_h(cls, monitors: dict[str, dict[str, float]]) -> dict[str, dict[str, float]]:
+        for name, chosen in monitors.items():
+            if name not in MONITORS:
+                raise ValueError(f"{name!r} is not one of the {len(MONITORS)} monitors")
+            if not {"k", "h"} <= set(chosen) <= {"k", "h", "scale"} or min(chosen.values()) <= 0:
+                raise ValueError(f"monitor {name!r} needs a positive k and h, and may have a positive scale, and nothing else")
+        return monitors
 
 
 class TextRules(Frozen):

@@ -1,7 +1,9 @@
 """Reading telemetry.db (plan step 3): read-only, and every question about "is this number final yet" answered in one place.
 
 A session-attributed count of a bucket is final when `now >= bucket end + W`, an event-attributed one when the bucket closes.
-Nothing is stored for this: it is worked out from the time at read, by `is_final`, which every reader uses.
+Nothing is stored for this: it is worked out from the time at read. `settling_minutes` is the one definition, and `final_at`,
+`is_final`, `last_final_end` and `last_final_buckets` all come from it; the detector and the tools use these and no arithmetic
+of their own, so a change here changes every reader at once.
 """
 
 import sqlite3
@@ -17,9 +19,12 @@ from rca.telemetry.schema import CELL_KEYS, LATENCY_EDGES, MINUTE_FIELDS, TIMEOU
 MINUTE_FORMAT = "%Y-%m-%dT%H:%M"
 
 
-def open_read_only(path: Path | str) -> sqlite3.Connection:
-    """A second, read-only connection: with WAL it never blocks the writer and never sees half a flush."""
-    return sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+def open_read_only(path: Path | str, any_thread: bool = False) -> sqlite3.Connection:
+    """A second, read-only connection: with WAL it never blocks the writer and never sees half a flush.
+
+    `any_thread` lets a connection be used from a thread other than the one that opened it. That is safe here (SQLite serialises
+    the calls and nothing is written), and it is what a web program needs, where a route may run on the loop or in a pool."""
+    return sqlite3.connect(f"file:{path}?mode=ro", uri=True, check_same_thread=not any_thread)
 
 
 def naive_utc(moment: datetime) -> datetime:
@@ -27,9 +32,25 @@ def naive_utc(moment: datetime) -> datetime:
     return moment.astimezone(UTC).replace(tzinfo=None) if moment.tzinfo else moment
 
 
+def settling_minutes(window_minutes: float, session_attributed: bool = True) -> float:
+    """How long after a bucket closes its numbers keep changing: sessions are still finishing for W minutes (an event count is
+    done when its bucket closes). The one definition of "final"."""
+    return window_minutes if session_attributed else 0.0
+
+
+def final_at(bucket_end: datetime, window_minutes: float, session_attributed: bool = True) -> datetime:
+    """The moment a bucket's numbers stop changing: for the trigger bucket of an alert, the alert time."""
+    return naive_utc(bucket_end) + timedelta(minutes=settling_minutes(window_minutes, session_attributed))
+
+
 def is_final(bucket_end: datetime, now: datetime, window_minutes: float, session_attributed: bool = True) -> bool:
-    """Whether a bucket's numbers can still change: sessions are still finishing for W minutes after the bucket closes."""
-    return naive_utc(now) >= naive_utc(bucket_end) + timedelta(minutes=window_minutes if session_attributed else 0)
+    """Whether a bucket's numbers can no longer change."""
+    return naive_utc(now) >= final_at(bucket_end, window_minutes, session_attributed)
+
+
+def last_final_end(now: datetime, bucket_minutes: int, window_minutes: float, session_attributed: bool = True) -> datetime:
+    """The end of the newest bucket that is final at `now`."""
+    return floor_to(naive_utc(now) - timedelta(minutes=settling_minutes(window_minutes, session_attributed)), bucket_minutes)
 
 
 def _ratio(top: str, bottom: str) -> Callable[[dict[str, int]], float | None]:
@@ -92,7 +113,7 @@ def last_final_buckets(
     db: sqlite3.Connection, now: datetime, count: int, bucket_minutes: int, window_minutes: float
 ) -> list[Bucket]:
     """The last `count` buckets whose session-attributed numbers are final at `now`."""
-    last_end = floor_to(naive_utc(now) - timedelta(minutes=window_minutes), bucket_minutes)
+    last_end = last_final_end(now, bucket_minutes, window_minutes)
     return buckets(db, last_end - timedelta(minutes=bucket_minutes * count), last_end, bucket_minutes)
 
 

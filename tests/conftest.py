@@ -128,6 +128,43 @@ def real_catalog_path(tmp_path_factory):
     return path
 
 
+@pytest.fixture(scope="session")
+def synthetic_history(tmp_path_factory):
+    """Eight fault-free days of synthetic telemetry (binomial counts from the specification's own rates), from 2026-01-01: the
+    fast stand-in for a real history. Never written to; tests copy it. (If a change to the generator ever makes it raise a stray
+    alarm, change the seed here: the detector is tuned to about one false alarm a week across all fourteen monitors.)"""
+    from rca.core.spec import load_spec
+    from telemetry_fixture import make_history
+
+    return make_history(tmp_path_factory.mktemp("synthetic") / "history.db", load_spec(), days=8, seed=11)
+
+
+@pytest.fixture(autouse=True)
+def _no_incident_service_left_in_the_app():
+    """A test that installs an incident service in the investigator app must not leave it for the next one."""
+    yield
+    import sys
+
+    module = sys.modules.get("rca.console.app")
+    if module is not None:
+        module.app.state.incidents = None
+
+
+@pytest.fixture(scope="session")
+def real_history_folder(tmp_path_factory, real_catalog_path):
+    """A data folder with twelve fault-free days of real simulated telemetry, ending at the fake clock's start (2026-01-01 00:00).
+
+    Made once for the whole session (about half a minute) and never written to afterwards: tests read it, or copy from it."""
+    import shutil
+
+    from rca import backfill
+
+    folder = tmp_path_factory.mktemp("real-history")
+    shutil.copy(real_catalog_path, folder / "catalog.db")
+    assert backfill.run(folder, days=12, clock=FakeClock(), out=lambda *_: None) == 0
+    return folder
+
+
 @pytest.fixture
 def world(tmp_path, small_catalog_path, fake_clock):
     """A fresh shop on the small catalog, with a fake clock."""

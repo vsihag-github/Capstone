@@ -148,14 +148,57 @@ Built in milestones; each is committed. Step 3 is complete (17 of 17 calibration
   every monitor says "learning"; fewer than 30 in the denominator says "insufficient data (n sessions|events)"; a restarted engine
   replays 48 hours and reaches the same alarms as one that watched all along. Until `rca tune-detector` writes k and h, the engine
   uses the design formulas (k from a 20% drop, h from 12 weeks between false alarms by the Siegmund approximation).
-- [ ] **D2, `rca tune-detector`**: 12 fault-free simulated weeks, delay table for 10/20/30/50% drops, writes k and h for all 14
-  monitors to `spec/thresholds.toml` and the results to `data/reports/detector-tuning.json`.
-- [ ] **D3, the incident store** (`investigator.db`: `incidents`, `incident_alarms`, `events`): grouping rules, closing, "related
-  to", restart recovery, the detector loop.
-- [ ] **D4, the report form (server side) and the API routes**: EC-H1 to H8 and the screen-facing endpoints.
-- [ ] **D5, timing and CL-10**: the trigger-bucket timing test, CL-10's dip tuned so the alert comes after it ends, and an end-to-end
-  run against a live shop.
-- [ ] Edge cases: EC-A1, A2, A5, A6, A7, A8, A9 and EC-H1, H2, H3, H4, H6, H8 are step 4's; EC-A3, A4, H5 and H7 are marked step 8 in
+- [x] **D2, `rca tune-detector`** (`src/rca/detector/model.py`, `tune.py`, `report.py`, `src/rca/tune_detector.py`; tests
+  `test_detector_model.py`, `test_tune_detector.py`, `tests/integration/test_detector_real_history.py`; results in
+  `docs/detector-tuning.md`, the thresholds in `spec/thresholds.toml` under a generated block, the JSON in `data/reports/`): a model of
+  the shop's counts (cell shares and rates, daily rhythm, the 7-day same-hour baseline estimated from the same data, and the timing of
+  events) vectorised over lanes; k from the drop to catch, h solved per monitor from 24 independent 12-week fault-free paths, a fresh
+  set of 24 paths to verify, and a delay table from step drops on top of each path's own baseline. The vectorised CUSUM is tested to
+  give exactly the alarms of the live scalar one.
+  - **False alarms with no fault: median 15, mean 15.2, range 7 to 24 in 12 weeks** across the 14 monitors (budget 6 to 20, met;
+    88% of single 12-week runs are inside it, the rest by chance). The count is the median of 24 runs, not one draw: one run's count is
+    Poisson, so a single draw of 23 says nothing about the tuning.
+  - **Delays match decision D7** once the five-minute finality wait is added. Median minutes for 20 / 30 / 50% drops: whole shop 15 / 12
+    / 10 (D7: 15 / 10 / 10), web 25 / 16 / 12 (25 / 15 / 12), home 31 / 20 / 14 (30 / 20 / 15), apparel 41 / 24 / 16 (35 / 25 / 15), toys
+    79 / 45 / 27 (75 / 45 / 25). A whole-shop 50% drop alerts in 10 minutes, as the demo needs.
+  - **A fault confined to one slice is found by that slice's monitor** while the whole shop barely moves: apparel at 50% alerts in 16
+    minutes on its own monitor (the whole shop needs 34); toys at 50% in 27 minutes, found essentially every time by the toys monitor
+    and only 26% of the time by the whole shop.
+  - **A real-history check changed the design.** The first tuning used a plain binomial model and looked fine. Run on 14 days of
+    real simulated, fault-free history, the checkout *stage* monitors raised dozens of false alarms (the KPI monitors were fine). The
+    measured spread of the score was 1.00 for every KPI monitor but **1.17 for checkout start and 2.08 for completion**, with strong
+    negative autocorrelation (-0.40). Cause: a stage count is counted in the bucket where the event happens, an order follows its
+    checkout by about a minute, so about a quarter of each bucket's orders come from checkouts of the bucket before. The model now
+    carries that timing (lags from the specification's think times, stages chained as thinnings of each other) and agrees with the
+    simulator on the spread (1.173 against 1.169, 2.082 against 2.080), the autocorrelation and the correlation between stages. Each
+    monitor's score is divided by its measured `scale` (1.00 for the KPI monitors); k and h are tuned on the standardised score. On
+    the real history the tuned detector then gave 3 alarms in 14 days (the model expects 2.3) and no stage alarm.
+  - Stage detection is slower than the binomial back-of-envelope in the amendment promised: completion takes 25 / 11 / 8 / 6 minutes
+    for 10 / 20 / 30 / 50% drops (it claimed 14 / 7 / 5 / 4); start takes 33 / 14 / 10 / 7. A 25% payment fault (CL-12) is still found
+    in about nine minutes.
+  - The engine handles a day of real history in 1.2 seconds, so a 48-hour restart replay costs about 2.5 seconds.
+- [x] **D3, the incident store and the detector loop** (`src/rca/detector/store.py`, `incidents.py`, `loop.py`, `service.py`; tests
+  `test_incidents.py`, `test_detector_loop.py`): `investigator.db` with `incidents`, `incident_alarms` (unique on monitor and bucket),
+  `reports` and an append-only `events` log (triggers refuse to change or delete it). Grouping in the plan's order: the same monitor on
+  an open incident is added quietly; an alarm or report within 15 minutes of an open incident's last activity merges ("slice X
+  added"); otherwise a new incident, "related to N" if that monitor was in one closed within 2 hours; an incident closes after 30
+  quiet minutes. Alarms already stored are recognised on a restart, so a replay repeats nothing. Grouping decisions take SQLite's
+  write lock first, so threads or processes cannot both find "no incident" (the test fails 3 of 3 without it).
+- [x] **D4, the report form and the API** (`reports.py`, `console/incident_api.py`, `console/app.py`): `POST /api/reports`,
+  `GET /api/incidents`, `/api/incidents/{id}`, `/api/events?after=`, `/api/monitors`. The form returns every problem at once (422,
+  nothing created), a repeated key returns the same incident (200 instead of 201). 39 form-rule tests, 21 API tests.
+- [x] **D5, timing and CL-10**: the timing test (the trigger bucket alerts the second it becomes final, bucket k+1 five minutes later;
+  and changing `reader.settling_minutes` moves the detector with it), end-to-end runs on the **real simulator** with faults injected
+  through the real operator (`tests/live_fault.py`, `test_detector_live_faults.py`): CL-05 (about 50% of the whole shop) alerts in
+  about 10 minutes; CL-02 (apparel only) is found by the apparel monitor with the other categories quiet; CL-10 alerts after the dip
+  at every phase of the 5-minute grid.
+  - **CL-10 changed** (details in `docs/deviations.md`): five minutes, begins on a bucket boundary, slowdown 4.0 (target 36%).
+    Measured over 20 seeds each on the real simulator: a ten-minute dip never works (the first bucket alerts and the second is still
+    in the dip, so the re-test would confirm it); begun mid-bucket a five-minute dip is missed half the time; aligned, it is caught 17
+    of 20 at 3.5x (30%) and 20 of 20 at 4.0x (36%), and the bucket after the trigger is clean noise either way (mean -0.04, sd 0.95).
+    `rca calibrate --check`: 17 of 17 on target.
+  - Still to do for D5: the run against the live shop programs in real time (see below).
+- [x] Edge cases: EC-A1, A2, A5, A6, A7, A8, A9 and EC-H1, H2, H3, H4, H6, H8 are step 4's and their server-side tests pass (their browser twins stay owed for step 10); EC-A3, A4, H5 and H7 are marked step 8 in
   the inventory (they involve a running investigation), so only their grouping side is built here and the stubs stay owed.
 
 ## Test commands

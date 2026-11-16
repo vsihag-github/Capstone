@@ -280,3 +280,13 @@ def test_rca_kpi_can_show_one_series(week, telemetry, capsys):
 def test_rca_kpi_explains_a_missing_file_and_an_unknown_series(tmp_path, telemetry, capsys):
     assert kpi.run("all", 12, tmp_path / "nowhere", None) == 1 and "no " in capsys.readouterr().err
     assert kpi.run("profit", 12, telemetry.path.parent, None) == 1 and "unknown series" in capsys.readouterr().err
+
+
+def test_final_at_is_the_moment_is_final_turns_true_and_last_final_end_is_the_newest_bucket_that_is():
+    end = datetime(2026, 1, 8, 12, 5)
+    assert reader.final_at(end, W) == end + timedelta(minutes=W) and reader.final_at(end, W, session_attributed=False) == end
+    assert reader.settling_minutes(W) == W and reader.settling_minutes(W, session_attributed=False) == 0
+    for seconds in (0, 1, 299, 300, 301, 599, 600, 1234):
+        now = datetime(2026, 1, 8, 12, 0) + timedelta(seconds=seconds)
+        newest = reader.last_final_end(now, 5, W)
+        assert reader.is_final(newest, now, W) and not reader.is_final(newest + timedelta(minutes=5), now, W)

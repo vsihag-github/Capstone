@@ -28,11 +28,10 @@ def now(hour: int, minute: int = 0) -> datetime:
     return at(hour, minute).replace(tzinfo=UTC)
 
 
-@pytest.fixture(scope="module")
-def clean(tmp_path_factory):
-    """Eight fault-free days. (If a future change to the generator ever makes this raise a stray alarm, change the seed: the
-    detector is tuned to about one false alarm a week across all fourteen monitors, so a given day has a small chance of one.)"""
-    return make_history(tmp_path_factory.mktemp("detector") / "clean.db", SPEC, days=8, seed=11)
+@pytest.fixture
+def clean(synthetic_history):
+    """Eight fault-free days (see conftest)."""
+    return synthetic_history
 
 
 def engine(path, excluded=lambda start, end: False) -> Detector:
@@ -213,3 +212,42 @@ def test_buckets_inside_a_known_incident_window_are_left_out_of_the_baseline(tmp
     truth = SPEC.shop.scale.click_share * SPEC.shop.scale.cart_per_click
     assert careful.p0 == pytest.approx(truth, abs=0.002)
     assert contaminated.p0 < truth - 0.004  # one day in seven at half the KPI drags the baseline down by 7%
+
+
+# ------------------------------------------------------------------------------------------------------- k, h and scale
+def test_the_engine_uses_each_monitors_own_tuned_k_h_and_scale(clean):
+    detector = engine(clean)
+    rate = detector.baselines.rates_at(DAY8 + timedelta(hours=10))
+    chosen = SPEC.thresholds.detector.monitors
+    for monitor in MONITORS:
+        k, h, scale = detector.parameters(monitor, rate[monitor.name])
+        assert (k, h, scale) == (chosen[monitor.name]["k"], chosen[monitor.name]["h"], chosen[monitor.name]["scale"]), (
+            monitor.name
+        )
+    assert chosen["stage:checkout_completion"]["scale"] > 1.5 > chosen["all"]["scale"]
+
+
+def test_before_the_tuner_has_run_the_engine_falls_back_to_the_design_formulas_with_a_scale_of_one(clean):
+    untuned = SPEC.thresholds.model_copy(update={"detector": SPEC.thresholds.detector.model_copy(update={"monitors": {}})})
+    detector = Detector(open_read_only(clean), untuned, MONITORS, SPEC.shop.cells())
+    monitor = MONITORS[0]
+    k, h, scale = detector.parameters(monitor, detector.baselines.rates_at(DAY8 + timedelta(hours=10))[monitor.name])
+    assert scale == 1.0 and k == pytest.approx(1.7, abs=0.1) and 2.0 < h < 3.0  # the whole shop: k about 1.7, h about 2.4
+
+
+def test_a_larger_scale_makes_a_monitor_slower_to_alarm_on_the_same_shortfall(clean, tmp_path):
+    """The same data, the same monitor, the same k and h: dividing its score by a larger scale delays or prevents the alarm."""
+    path = copy_of(clean, tmp_path / "faulted.db")
+    replace_from(path, SPEC, DAY8, 1440, seed=12, fault=Fault(start=FAULT_AT, completion=0.9))  # a 10% drop in completion
+
+    def alert_after(scale):
+        chosen = {**SPEC.thresholds.detector.monitors}
+        chosen["stage:checkout_completion"] = {**chosen["stage:checkout_completion"], "scale": scale}
+        thresholds = SPEC.thresholds.model_copy(
+            update={"detector": SPEC.thresholds.detector.model_copy(update={"monitors": chosen})}
+        )
+        found = alarmed(Detector(open_read_only(path), thresholds, MONITORS, SPEC.shop.cells()).process(END))
+        return found.get("stage:checkout_completion")
+
+    plain, wide = alert_after(1.0), alert_after(4.0)
+    assert plain is not None and (wide is None or wide.alert_time > plain.alert_time)

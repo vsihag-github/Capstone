@@ -37,6 +37,7 @@ BUILT = {
     "kpi",
     "backfill",
     "calibrate",
+    "tune-detector",
 }
 
 

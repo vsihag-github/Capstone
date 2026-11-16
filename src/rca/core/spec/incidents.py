@@ -64,6 +64,9 @@ class Fault(Frozen):
     until_fixed: bool = False
     duration_minutes: float | None = None
     deployment: str | None = None
+    align_to_bucket: bool = (
+        False  # begin at the next bucket boundary of the shop clock (now, if it is on one), then wait the offset
+    )
 
     @model_validator(mode="after")
     def _exactly_one_of_each(self):

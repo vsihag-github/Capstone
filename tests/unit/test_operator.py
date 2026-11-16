@@ -107,8 +107,9 @@ def test_a_fault_with_a_later_start_waits_for_its_time(world, operator, truth, f
 
 def test_a_transient_incident_recovers_by_itself_and_ends(world, operator, truth, fake_clock):
     result = operator.inject("CL-10")
+    lasts = operator.incident("CL-10").faults[0].duration_minutes
     assert world.latency_factor("search") == knob("CL-10", "slowdown_factor") and operator.active()
-    fake_clock.advance(9 * 60)
+    fake_clock.advance((lasts - 1) * 60)
     operator.tick()
     assert world.latency_factor("search") == knob("CL-10", "slowdown_factor")
     fake_clock.advance(2 * 60)
@@ -224,3 +225,47 @@ def test_every_incident_writes_the_change_log_rows_a_real_team_would(world, oper
     if any(q.kind == "change_log_empty_window" for q in incident.quirks):
         expected = {d.type for d in incident.decoys}  # the gap hides the fault's own entries on purpose
     assert written == expected, f"{label}: wrote {sorted(written)}, expected {sorted(expected)}"
+
+
+# ------------------------------------------------------------------------------------------ beginning on a bucket boundary
+def test_only_cl10_begins_on_a_bucket_boundary():
+    assert [i.id for i in SPEC.checklist.incident if any(f.align_to_bucket for f in i.faults)] == ["CL-10"]
+
+
+def test_a_fault_that_begins_on_a_boundary_starts_at_once_when_the_clock_is_already_on_one(world, operator, fake_clock):
+    operator.inject("CL-10")  # the fake clock begins on the hour, which is on a boundary
+    assert world.latency_factor("search") == knob("CL-10", "slowdown_factor")
+
+
+def test_otherwise_it_waits_for_the_next_boundary_and_counts_its_length_from_the_real_start(world, operator, truth, fake_clock):
+    lasts = operator.incident("CL-10").faults[0].duration_minutes
+    fake_clock.advance(2 * 60 + 20)  # 00:02:20: the next boundary is 00:05:00, two minutes forty seconds away
+    result = operator.inject("CL-10")
+    assert world.latency_factor("search") == 1.0 and result["scheduled"] >= 1 and operator.active()
+    fake_clock.advance(2 * 60 + 39)  # 00:04:59
+    operator.tick()
+    assert world.latency_factor("search") == 1.0
+    fake_clock.advance(1)  # 00:05:00
+    operator.tick()
+    assert world.latency_factor("search") == knob("CL-10", "slowdown_factor")
+    fake_clock.advance(lasts * 60 - 1)  # one second before it is over, counted from 00:05:00 and not from the press at 00:02:20
+    operator.tick()
+    assert world.latency_factor("search") == knob("CL-10", "slowdown_factor")
+    fake_clock.advance(1)
+    operator.tick()
+    assert world.latency_factor("search") == 1.0 and not operator.active()
+
+
+def test_the_preview_shows_the_same_wait_and_the_same_end(operator, fake_clock):
+    lasts = operator.incident("CL-10").faults[0].duration_minutes
+    fake_clock.advance(2 * 60)  # three minutes to the boundary
+    changes = operator.preview("CL-10")["changes"]
+    assert [c["when_minutes"] for c in changes] == [pytest.approx(3.0), pytest.approx(3.0 + lasts)]
+    fake_clock.advance(60)
+    assert [c["when_minutes"] for c in operator.preview("CL-10")["changes"]][0] == pytest.approx(2.0)  # and it follows the clock
+
+
+def test_a_fault_that_does_not_ask_for_a_boundary_ignores_where_the_clock_is(world, operator, fake_clock):
+    fake_clock.advance(2 * 60 + 20)
+    operator.inject("CL-05")
+    assert world.latency_factor("search") == knob("CL-05", "slowdown_factor")  # at once, mid-bucket

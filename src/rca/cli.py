@@ -107,6 +107,12 @@ def _calibrate(args: argparse.Namespace) -> int:
     return calibrate.main(args.catalog, write=not args.check, resolve=args.resolve)
 
 
+def _tune_detector(args: argparse.Namespace) -> int:
+    from rca import tune_detector
+
+    return tune_detector.run(args.weeks, args.replicates, args.runs, args.seed, write=not args.check)
+
+
 def _backfill(args: argparse.Namespace) -> int:
     from rca import backfill
 
@@ -169,6 +175,13 @@ def build_parser() -> argparse.ArgumentParser:
     parsers["calibrate"].add_argument("--catalog", help="the catalog to calibrate on (default: catalog.db in the data folder)")
     parsers["calibrate"].add_argument("--check", action="store_true", help="only check that every target is met; write nothing")
     parsers["calibrate"].add_argument("--resolve", action="store_true", help="also re-derive the sensitivities (several minutes)")
+    parsers["tune-detector"].add_argument("--weeks", type=int, default=12, help="weeks of fault-free simulation (default 12)")
+    parsers["tune-detector"].add_argument("--replicates", type=int, default=24, help="independent fault-free paths (default 24)")
+    parsers["tune-detector"].add_argument(
+        "--runs", type=int, default=300, help="fault onsets per cell of the delay table (default 300)"
+    )
+    parsers["tune-detector"].add_argument("--seed", type=int, default=7, help="the random seed (default 7)")
+    parsers["tune-detector"].add_argument("--check", action="store_true", help="tune and report, but write nothing")
     parsers["kpi"].add_argument("--monitor", default="all", help="a series (kpi, click_share, ...) or all (default)")
     parsers["kpi"].add_argument("--last", type=int, default=12, help="how many final buckets to print (default 12)")
     parsers["kpi"].add_argument("--data-dir", help="where telemetry.db is (default ./data)")
@@ -185,6 +198,7 @@ def build_parser() -> argparse.ArgumentParser:
         "inject": _inject,
         "backfill": _backfill,
         "calibrate": _calibrate,
+        "tune-detector": _tune_detector,
         "kpi": _kpi,
     }
     for name, step, _ in COMMANDS:

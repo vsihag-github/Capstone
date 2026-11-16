@@ -180,3 +180,35 @@ Every time the build departs from the plan, add a dated entry with the reason.
   test allows only a few modules to touch `rca.truth`; this keeps calibration outside that list.
 - **The calibration tests assert against the spec as it is, not against copies of its numbers.** Tests that used to quote a knob value
   (`popularity_weight == 2.0`) now read it from the spec, so the next calibration cannot break them.
+- **Each monitor's score is divided by a measured `scale` (step 4).** The plan's z uses the binomial variance. That is exact for the
+  twelve KPI monitors (scale 1.00) and wrong for the two stage monitors, whose counts are of events counted where they happen (scale
+  1.17 and 2.08; see `docs/PROGRESS.md`). The plan's own amendment said to measure before relying on the back-of-envelope; the
+  measurement found it optimistic. `scale` is written next to k and h by `rca tune-detector`; where it is missing the engine uses 1.
+- **The tuner's model carries event timing, which the plan's tuning description does not mention.** "Draw counts for each cell and
+  bucket straight from binomials" is right for the KPI monitors and not for the stages. The lags come from the specification's think
+  times, not from a fit, and the model is checked against the simulator in `test_detector_real_history.py`.
+- **The twelve-week false-alarm count is the median of 24 independent runs** (with the mean and the range), not the count of one run:
+  a single run is Poisson and varies by chance from 7 to 24 at the same thresholds.
+- **`read_table` refuses a start or end that is not on a bucket boundary.** The backfill's history begins at an arbitrary minute; the
+  engine always aligns its reads, and the guard makes any other caller say so instead of putting counts in the wrong bucket.
+- **A fourth table, `reports` (step 4).** The plan puts the idempotency key on `incidents`, but a report that joins an existing
+  incident (EC-H4) still needs its key remembered or pressing the button twice would open a second incident (EC-H8).
+- **A slice inside an open incident's area joins it, however late it alarms (an amendment to grouping rule 2).** Small slices need
+  more evidence: in a shop-wide fall toys alarms 20 minutes after the rest at 50%, 40 at 30%. Under the plain 15-minute rule that is a
+  second incident for the same fault. Non-nested slices (toys after a web-only incident) still follow the 15-minute rule.
+  Observation for step 8: the incident's onset is the earliest of its alarms' onsets (as the plan says), and a noisy small slice can
+  put it 45 minutes early; the investigator should not trust it to the minute.
+- **CL-10 is five minutes, starts on a bucket boundary, slowdown 4.0, target 36% (plan: ten minutes, 30%).** The plan says to
+  calibrate its start and length by simulation; this is what the simulation says (evidence in `docs/PROGRESS.md`, D5). It needed a
+  new optional fault field, `align_to_bucket`: the operator waits for the next 5-minute boundary of the shop clock before starting
+  the fault, so a presenter pressing the button at any moment gets the same dip. The 36% target is the one change to a number the
+  plan fixed; at 3.5x it would be 30% but the spike goes undetected 3 times in 20. Reverting is one line in `checklist.toml`.
+- **Finality has one definition, `reader.settling_minutes`.** D1's engine worked it out with its own arithmetic (three copies of one
+  formula, and docstrings claiming otherwise); the engine, `is_final`, `last_final_buckets` and the KPI tool now all derive from it.
+- **A monitor is announced as suppressed when a long gap begins, not when data returns** (P9: more than 20% of the last hour missing).
+- **`open_read_only(any_thread=True)` for the investigator's telemetry connection:** read-only, so safe, and a route written as a plain
+  `def` would otherwise crash on it.
+- **Tests:** the launcher test starts its child with SIGINT at its default, because a job started with `&` has SIGINT ignored and
+  Ctrl-C then cannot stop the launcher (it failed once in a full run started that way; reproduced 100%, now fixed in both modes). The
+  8-day synthetic history and the 12-day real history are session fixtures shared by every test that needs them.
+

@@ -255,12 +255,17 @@ scoring_label = "Inconclusive: evidence missing or conflicting"
 [[incident]]
 id = "CL-10"
 kind = "transient"
-title = "A ten-minute latency spike"
+title = "A five-minute latency spike"
 size = "large"
 change_id = "RC-9010"
-target_kpi_drop = 0.30
+target_kpi_drop = 0.36
 text_trail = "none"
-faults = [ { cause = "latency", knobs = { slowdown_factor = 3.5 }, slice = {}, start_offset_minutes = 0, duration_minutes = 10 } ]
+# Five minutes, beginning on a bucket boundary: one whole bucket, and nothing in the next. Measured on the real simulator (step 4,
+# 20 seeds each): a ten-minute dip never works, because the first bucket already alerts and the second is still inside the dip,
+# so the re-test confirms it; a five-minute dip begun mid-bucket is split between two buckets and is missed half the time; and
+# begun on the boundary it is caught 17 times in 20 at 3.5x (a 30% drop) and 20 in 20 at 4.0x (36%), with the next bucket clean
+# either way. So 4.0x: the weakest spike that is reliably caught, which is why the target is 36% and not the plan's 30%.
+faults = [ { cause = "latency", knobs = { slowdown_factor = 4.0 }, slice = {}, start_offset_minutes = 0, duration_minutes = 5, align_to_bucket = true } ]
 decoys = []
 quirks = []
 [incident.truth]
@@ -268,9 +273,9 @@ causes = []
 outcome = "No confirmed drop"
 pass_rule = "label"
 [incident.card]
-root_cause = "A search-service hiccup made requests three and a half times slower for about ten minutes, then it cleared by itself"
+root_cause = "A search-service hiccup made requests four times slower for about five minutes, then it cleared by itself"
 why_it_happened = "A node restart caused a short burst of slow responses"
-how_it_shows = "The KPI falls about 30% for two buckets and is back to normal before the alert's re-test"
+how_it_shows = "The KPI falls about 36% for one bucket and is back to normal before the alert's re-test"
 evidence_available = "kpi_timeseries and the re-test: the data after the alert are normal"
 ruled_out = "Every cause: there is nothing to explain once the re-test shows recovery"
 corrective_action = "None: the report says no confirmed drop and offers no plan"

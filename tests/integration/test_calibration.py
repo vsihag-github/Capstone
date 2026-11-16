@@ -134,7 +134,7 @@ def test_a_traffic_campaign_changes_who_arrives_not_how_each_kind_of_shopper_beh
 
 
 def test_a_transient_fault_is_gone_when_it_recovers(lab, control, measured):
-    assert measured["CL-10"].kpi_drop == pytest.approx(0.30, abs=0.03)  # while it lasts (the window is its ten minutes)
+    assert measured["CL-10"].kpi_drop == pytest.approx(0.36, abs=0.03)  # while it lasts (the window is the spike itself)
     after = drop_where(lab, control, "CL-10", lambda cell: True, "kpi", from_minutes=20, to_minutes=60)
     assert abs(after) <= 0.02  # from twenty minutes on, back to normal
 
