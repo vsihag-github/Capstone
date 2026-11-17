@@ -1,0 +1,139 @@
+"""Durable investigation checkpoints and append-only event/evidence records."""
+
+import json
+import sqlite3
+from pathlib import Path
+
+from rca.core.clock import Clock, RealClock
+from rca.tools import Evidence
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS investigations (
+ id TEXT PRIMARY KEY, incident_id TEXT NOT NULL, state TEXT NOT NULL,
+ started_at TEXT NOT NULL, clock_mode TEXT NOT NULL, model_calls INTEGER NOT NULL DEFAULT 0,
+ tool_calls INTEGER NOT NULL DEFAULT 0, work_seconds REAL NOT NULL DEFAULT 0,
+ wait_seconds REAL NOT NULL DEFAULT 0, corpus_version TEXT, thresholds_hash TEXT,
+ checkpoint TEXT NOT NULL DEFAULT '{}', outcome TEXT, report TEXT);
+CREATE TABLE IF NOT EXISTS events (
+ seq INTEGER PRIMARY KEY, time TEXT NOT NULL, scope TEXT NOT NULL,
+ scope_id TEXT NOT NULL, type TEXT NOT NULL, payload TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS evidence (
+ id TEXT PRIMARY KEY, investigation_id TEXT NOT NULL REFERENCES investigations(id),
+ sequence INTEGER NOT NULL, record TEXT NOT NULL, label TEXT,
+ UNIQUE(investigation_id, sequence));
+CREATE INDEX IF NOT EXISTS investigations_incident ON investigations(incident_id);
+CREATE INDEX IF NOT EXISTS events_scope ON events(scope, scope_id, seq);
+"""
+
+
+class InvestigationStore:
+    def __init__(self, path: Path, clock: Clock | None = None):
+        self.path = Path(path)
+        self.clock = clock or RealClock()
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with sqlite3.connect(self.path) as db:
+            db.executescript(SCHEMA)
+
+    def _open(self):
+        db = sqlite3.connect(self.path)
+        db.row_factory = sqlite3.Row
+        return db
+
+    def _event(self, db, scope: str, scope_id: str, kind: str, payload: dict):
+        db.execute(
+            "INSERT INTO events(time,scope,scope_id,type,payload) VALUES (?,?,?,?,?)",
+            (self.clock.now().isoformat(), scope, scope_id, kind, json.dumps(payload, sort_keys=True)),
+        )
+
+    def start(
+        self,
+        investigation_id: str,
+        incident_id: str,
+        *,
+        clock_mode: str = "real",
+        corpus_version: str | None = None,
+        thresholds_hash: str | None = None,
+    ) -> bool:
+        """Only one active investigation per incident. Retries never overwrite a checkpoint."""
+        with self._open() as db:
+            active = db.execute(
+                "SELECT id FROM investigations WHERE incident_id=? AND state IN ('queued','running')", (incident_id,)
+            ).fetchone()
+            if active:
+                return False
+            db.execute(
+                "INSERT INTO investigations(id,incident_id,state,started_at,clock_mode,corpus_version,thresholds_hash) "
+                "VALUES (?,?,?,?,?,?,?)",
+                (
+                    investigation_id,
+                    incident_id,
+                    "queued",
+                    self.clock.now().isoformat(),
+                    clock_mode,
+                    corpus_version,
+                    thresholds_hash,
+                ),
+            )
+            self._event(db, "investigation", investigation_id, "investigation_started", {"incident_id": incident_id})
+        return True
+
+    def event(self, investigation_id: str, kind: str, payload: dict):
+        with self._open() as db:
+            self._event(db, "investigation", investigation_id, kind, payload)
+
+    def checkpoint(self, investigation_id: str, step: str, evidence_ids: list[str], *, tool_calls: int = 0):
+        with self._open() as db:
+            row = db.execute("SELECT checkpoint FROM investigations WHERE id=?", (investigation_id,)).fetchone()
+            if row is None:
+                raise ValueError("unknown investigation")
+            state = json.loads(row[0])
+            if step in state.get("steps", []):
+                return
+            state.setdefault("steps", []).append(step)
+            state.setdefault("evidence_ids", []).extend(evidence_ids)
+            db.execute(
+                "UPDATE investigations SET checkpoint=?,state='running',tool_calls=tool_calls+? WHERE id=?",
+                (json.dumps(state, sort_keys=True), tool_calls, investigation_id),
+            )
+            self._event(db, "investigation", investigation_id, "step_finished", {"step": step})
+
+    def add_evidence(self, investigation_id: str, record: Evidence, label: str | None = None) -> str:
+        with self._open() as db:
+            row = db.execute(
+                "SELECT COALESCE(max(sequence),0)+1 FROM evidence WHERE investigation_id=?", (investigation_id,)
+            ).fetchone()
+            number = row[0]
+            evidence_id = f"{investigation_id}:E{number}"
+            db.execute(
+                "INSERT INTO evidence VALUES (?,?,?,?,?)",
+                (evidence_id, investigation_id, number, record.model_dump_json(), label),
+            )
+            self._event(
+                db,
+                "investigation",
+                investigation_id,
+                "tool_result",
+                {"evidence_id": evidence_id, "tool": record.tool, "status": record.status.value},
+            )
+        return evidence_id
+
+    def interrupt_running(self) -> list[str]:
+        """Crash recovery preserves checkpoints; caller resumes from the first missing step."""
+        with self._open() as db:
+            rows = db.execute("SELECT id FROM investigations WHERE state='running' ORDER BY started_at,id").fetchall()
+            for row in rows:
+                db.execute("UPDATE investigations SET state='interrupted' WHERE id=?", (row[0],))
+                self._event(db, "investigation", row[0], "investigation_interrupted", {})
+        return [row[0] for row in rows]
+
+    def get(self, investigation_id: str) -> dict | None:
+        with self._open() as db:
+            row = db.execute("SELECT * FROM investigations WHERE id=?", (investigation_id,)).fetchone()
+            return dict(row) if row else None
+
+    def events_after(self, seq: int, investigation_id: str) -> list[dict]:
+        with self._open() as db:
+            rows = db.execute(
+                "SELECT * FROM events WHERE seq>? AND scope='investigation' AND scope_id=? ORDER BY seq", (seq, investigation_id)
+            ).fetchall()
+            return [dict(row) for row in rows]

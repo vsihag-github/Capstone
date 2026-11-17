@@ -1,0 +1,87 @@
+"""Foundation only: ordered, bounded code plan and durable append-only checkpoints."""
+
+import json
+import sqlite3
+from datetime import UTC, datetime
+from pathlib import Path
+
+import pytest
+
+from rca.agent.checklist import ordered_signals, plan
+from rca.agent.store import InvestigationStore
+from rca.core.clock import FakeClock
+from rca.core.spec import get_spec
+from rca.tools import Evidence, IncidentContext, Status, ToolContext
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def tool_context(tmp_path):
+    db = sqlite3.connect(tmp_path / "telemetry.db")
+    onset = datetime(2026, 11, 15, 10, tzinfo=UTC)
+    ctx = ToolContext(
+        db, get_spec(), onset.replace(hour=11), IncidentContext(onset=onset, slices=("all",)), corpus_path=tmp_path / "corpus.db"
+    )
+    return ctx
+
+
+def test_order_matches_seven_runbooks_and_baseline_can_skip_retrieval(tmp_path):
+    ctx = tool_context(tmp_path)
+    try:
+        signals = ordered_signals(ctx.spec, ROOT / "corpus")
+        assert len(signals) == len(ctx.spec.causes.all_signals()) == 30
+        assert signals[0] == ("ranking.change_in_log", "change_log")
+        checks = plan(ctx, ROOT / "corpus")
+        assert len(checks) <= 20
+        assert checks[-1].tool == "search_docs" and checks[-1].signals == ()
+        assert len([check for check in checks if check.tool == "change_log"]) == 1
+        assert any(set(check.signals) == {"inventory.unavailable_rise", "inventory.top_items_unavailable"} for check in checks)
+        assert all(check.tool not in {"replay_queries", "config_diff", "search_evidence_text"} for check in checks)
+        assert all(check.tool != "search_docs" for check in plan(ctx, ROOT / "corpus", without_rag=True))
+    finally:
+        ctx.telemetry.close()
+
+
+def test_runbook_drift_is_rejected(tmp_path):
+    spec = get_spec()
+    folder = tmp_path / "reference"
+    folder.mkdir()
+    for cause in spec.causes.cause.values():
+        path = ROOT / "corpus/reference" / f"{cause.runbook}.md"
+        (folder / path.name).write_bytes(path.read_bytes())
+    target = folder / "rb-ranking.md"
+    target.write_text(target.read_text().replace('"ranking.change_in_log", ', ""))
+    with pytest.raises(ValueError, match="runbook checklist differs"):
+        ordered_signals(spec, tmp_path)
+
+
+def test_checkpoints_events_and_restart_are_durable(tmp_path):
+    clock = FakeClock(datetime(2026, 11, 15, tzinfo=UTC))
+    path = tmp_path / "investigator.db"
+    store = InvestigationStore(path, clock)
+    assert store.start("run-1", "incident-1", corpus_version="v1")
+    assert not store.start("run-2", "incident-1")
+    evidence = Evidence(
+        tool="change_log",
+        args={},
+        as_of=clock.now().isoformat(),
+        status=Status.OK,
+        summary="published change",
+        numbers={"n_changes": 1},
+    )
+    evidence_id = store.add_evidence("run-1", evidence)
+    store.checkpoint("run-1", "checks", [evidence_id], tool_calls=1)
+    store.checkpoint("run-1", "checks", [evidence_id], tool_calls=1)
+    assert store.interrupt_running() == ["run-1"]
+    reopened = InvestigationStore(path, clock)
+    row = reopened.get("run-1")
+    assert row["state"] == "interrupted" and row["tool_calls"] == 1
+    assert json.loads(row["checkpoint"]) == {"steps": ["checks"], "evidence_ids": [evidence_id]}
+    events = reopened.events_after(0, "run-1")
+    assert [event["type"] for event in events] == [
+        "investigation_started",
+        "tool_result",
+        "step_finished",
+        "investigation_interrupted",
+    ]
+    assert [event["seq"] for event in events] == sorted(event["seq"] for event in events)

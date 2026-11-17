@@ -23,7 +23,7 @@ where the build stands. Update it at every milestone, in the same commit as the 
 | 5 | Investigation tools (13) | **done** (13 registered; CL-01 footprint/replay, checkout, menu, text and tool-level edge proofs; 897 non-owed tests pass) |
 | 6 | Corpus and retrieval | **in progress** (473 synthetic documents and local hybrid index pilot built; 50 team records and human review outstanding) |
 | 7 | Model gateway | **in progress** (offline HTTP client, FIFO queue, bounded retries, JSON, streaming, call budget/log and stand-in tests; real model and lifecycle integration pending) |
-| 8 | The investigator | not started |
+| 8 | The investigator | **foundation in progress** (runbook checklist, durable checkpoints/events and evidence-only executor; no labels, re-test or verdict yet) |
 | 9 | Remediation | not started |
 | 10 | The console | not started |
 | 11 | Evaluation harness | not started |
@@ -254,6 +254,17 @@ Built in milestones; each is committed. Step 3 is complete (17 of 17 calibration
   the validated/stripped final text after the stream ends, not incremental quarter-second chunks: follow up before
   declaring live streaming acceptance. Step 8 must wire lifecycle/events and the PID marker; step 11 handles eval exclusion.
   See `docs/llm/README.md`. The missing 50 human-authored records and review keep step 6 in pilot state.
+
+## Step 8 foundation (in progress; no diagnostic verdict)
+
+- `src/rca/agent/checklist.py` reads seven ordered runbooks and refuses a runbook/spec signal mismatch; tool
+  arguments are validated by each registered tool's Pydantic model and identical calls are merged. The code
+  skips version-dependent comparisons until published ranker versions are selected and skips text until the
+  extraction safety checks exist. `without_rag` omits historical hints for the fixed baseline.
+- `src/rca/agent/store.py` persists investigations, append-only events, evidence and finished-step checkpoints.
+  `runner.collect` runs the deterministic evidence-only subset on published telemetry; it returns **incomplete**
+  with no cause, no explanation and no report. Label evaluation, re-test, settling, queueing and the complete
+  resumable state machine remain to build. See `docs/agent/README.md`.
 
 ## Notes for whoever continues
 
