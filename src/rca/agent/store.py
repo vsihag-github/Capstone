@@ -131,6 +131,12 @@ class InvestigationStore:
             row = db.execute("SELECT * FROM investigations WHERE id=?", (investigation_id,)).fetchone()
             return dict(row) if row else None
 
+    def list_investigations(self) -> list[dict]:
+        with self._open() as db:
+            return [dict(row) for row in db.execute(
+                "SELECT id,incident_id,state,started_at,outcome,tool_calls FROM investigations ORDER BY started_at DESC,id DESC"
+            )]
+
     def events_after(self, seq: int, investigation_id: str) -> list[dict]:
         with self._open() as db:
             rows = db.execute(

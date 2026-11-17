@@ -1,0 +1,82 @@
+"""Read-only investigation pages and resumable event stream; no approval routes yet."""
+
+import json
+from pathlib import Path
+
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import HTMLResponse, StreamingResponse
+
+from rca.agent.store import InvestigationStore
+from rca.core.clock import RealClock
+from rca.core.web import make_templates
+
+router = APIRouter()
+templates = make_templates(Path(__file__).parent / "templates")
+
+
+def store_of(request: Request) -> InvestigationStore:
+    store = getattr(request.app.state, "investigations", None)
+    if store is None:
+        raise HTTPException(503, "Investigation store is not ready.")
+    return store
+
+
+@router.get("/investigations", response_class=HTMLResponse)
+def list_investigations(request: Request):
+    store = store_of(request)
+    return templates.TemplateResponse(
+        request,
+        "investigations.html",
+        {
+            "banner": None,
+            "rows": store.list_investigations(),
+            "selected": None,
+            "events": [],
+            "notice": "Evidence collection only. Diagnosis, approval and execution are not available yet.",
+        },
+    )
+
+
+@router.get("/investigations/{investigation_id}", response_class=HTMLResponse)
+def detail(request: Request, investigation_id: str):
+    store = store_of(request)
+    row = store.get(investigation_id)
+    if row is None:
+        raise HTTPException(404, "Investigation not found")
+    return templates.TemplateResponse(
+        request,
+        "investigations.html",
+        {
+            "banner": None,
+            "rows": store.list_investigations(),
+            "selected": row,
+            "events": store.events_after(0, investigation_id),
+            "notice": "Evidence collection only. No diagnostic verdict or remediation is available.",
+        },
+    )
+
+
+@router.get("/events/investigation/{investigation_id}")
+async def stream_events(request: Request, investigation_id: str):
+    store = store_of(request)
+    if store.get(investigation_id) is None:
+        raise HTTPException(404, "Investigation not found")
+    raw = request.headers.get("last-event-id", "0")
+    try:
+        cursor = max(0, int(raw))
+    except ValueError:
+        raise HTTPException(400, "Last-Event-ID must be an integer") from None
+
+    async def stream():
+        nonlocal cursor
+        while not await request.is_disconnected():
+            events = store.events_after(cursor, investigation_id)
+            for event in events:
+                cursor = event["seq"]
+                payload = json.dumps({"type": event["type"], "payload": json.loads(event["payload"])})
+                yield f"id: {cursor}\nevent: update\ndata: {payload}\n\n"
+            if not events:
+                yield ": keep-alive\n\n"
+            await RealClock().sleep(15)
+
+    return StreamingResponse(stream(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Investigations — RCA{% endblock %}
+{% block content %}
+<header class="mb-6"><h1 class="text-3xl font-bold">Investigations</h1>
+<p class="mt-2">Read-only progress from stored evidence. Synthetic data, demo shop.</p></header>
+<nav aria-label="Investigator pages" class="mb-6"><a class="link" href="/">Overview</a> · <a class="link" href="/api/incidents">Incidents (JSON)</a></nav>
+<div role="status" class="alert alert-warning mb-6">{{ notice }}</div>
+<h2 class="text-xl font-semibold">Saved investigations</h2>
+{% if rows %}
+<div class="overflow-x-auto"><table class="table table-zebra">
+<caption class="sr-only">Saved investigation states and tool-call counts</caption>
+<thead><tr><th scope="col">Investigation</th><th scope="col">Incident</th><th scope="col">State</th><th scope="col">Tools</th></tr></thead>
+<tbody>{% for row in rows %}<tr>
+<th scope="row"><a class="link" href="/investigations/{{ row.id | urlencode }}">{{ row.id }}</a></th>
+<td>{{ row.incident_id }}</td><td>{{ row.state }}</td><td>{{ row.tool_calls }}</td>
+</tr>{% endfor %}</tbody></table></div>
+{% else %}<p>No investigations have been collected yet.</p>{% endif %}
+{% if selected %}
+<section aria-labelledby="trace-title" class="mt-8"><h2 id="trace-title" class="text-xl font-semibold">Event trace: {{ selected.id }}</h2>
+<p>State: {{ selected.state }}. No cause is inferred from this evidence-only trace.</p>
+<ol class="list-decimal pl-6" aria-live="polite">{% for event in events %}
+<li><span class="sr-only">Event {{ event.seq }}</span>{{ event.type | replace('_', ' ') }}</li>
+{% endfor %}</ol></section>
+{% endif %}
+{% endblock %}

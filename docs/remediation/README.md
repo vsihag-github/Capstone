@@ -1,0 +1,5 @@
+# Remediation (step 9: guarded foundation only)
+
+`plan.propose` creates a deterministic, catalog-only draft from a caller-provided confirmed report, verified-active flags and published-state targets. It returns no plan for unconfirmed, incomplete, unsupported or inactive causes. Its SHA-256 binds the steps and state fingerprint. **This function does not verify those inputs itself.** Until step 8 produces and persists a code-validated report and the real shop's published state is checked, it must not be exposed as a public proposal endpoint.
+
+`audit.AuditLog` has SQLite triggers rejecting updates and deletes. An audit row is tied to a plan hash. There is **no approval, feedback, execution or undo route yet**. Nothing in this slice can mutate the shop. Future approval must check latest version, plan hash, open incident, live fingerprint and target locks atomically; execution must require that exact approval and the shop's `expected_current` guard. Do not interpret an executed action as verified recovery.

@@ -9,7 +9,8 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from rca.console import incident_api
+from rca.agent.store import InvestigationStore
+from rca.console import incident_api, investigations
 from rca.core.clock import RealClock
 from rca.core.config import get_settings
 from rca.core.spec import load_spec
@@ -27,6 +28,7 @@ def _no_model_banner() -> str | None:
 
 @asynccontextmanager
 async def run(app: FastAPI):
+    app.state.investigations = InvestigationStore(get_settings().data_dir / "investigator.db")
     service = app.state.incidents = IncidentService.open(get_settings().data_dir, RealClock(), load_spec())
     task = asyncio.create_task(service.loop.run()) if service.loop else None
     try:
@@ -44,4 +46,6 @@ app = create_program_app(
     run=run,
 )
 app.state.incidents = None  # until the program has started
+app.state.investigations = None
 app.include_router(incident_api.router)
+app.include_router(investigations.router)

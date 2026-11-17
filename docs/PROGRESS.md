@@ -24,8 +24,8 @@ where the build stands. Update it at every milestone, in the same commit as the 
 | 6 | Corpus and retrieval | **in progress** (473 synthetic documents and local hybrid index pilot built; 50 team records and human review outstanding) |
 | 7 | Model gateway | **in progress** (offline HTTP client, FIFO queue, bounded retries, JSON, streaming, call budget/log and stand-in tests; real model and lifecycle integration pending) |
 | 8 | The investigator | **foundation in progress** (runbook checklist, durable checkpoints/events and evidence-only executor; no labels, re-test or verdict yet) |
-| 9 | Remediation | not started |
-| 10 | The console | not started |
+| 9 | Remediation | **guarded foundation only** (catalog-only draft and append-only audit; no approval/execution/undo) |
+| 10 | The console | **read-only foundation only** (investigation list/detail and stored-event SSE; full screens pending) |
 | 11 | Evaluation harness | not started |
 | 12 | Proof of the 92 edge cases | not started |
 | 13 | Demo readiness | not started |
@@ -265,6 +265,20 @@ Built in milestones; each is committed. Step 3 is complete (17 of 17 calibration
   `runner.collect` runs the deterministic evidence-only subset on published telemetry; it returns **incomplete**
   with no cause, no explanation and no report. Label evaluation, re-test, settling, queueing and the complete
   resumable state machine remain to build. See `docs/agent/README.md`.
+
+## Steps 9 and 10 foundations (NOT accepted milestones)
+
+- `src/rca/remediation/plan.py` can construct and hash a catalog-only plan from a *supplied* confirmed report,
+  verified-active flags and published-state targets. It does not itself verify that report or shop state. The
+  append-only `audit_log` rejects UPDATE/DELETE. No plan is exposed or executable: approval, locking, feedback,
+  execution and undo are **not built**. See `docs/remediation/README.md`.
+- `src/rca/console/investigations.py` serves read-only investigation list/detail pages and stored-event SSE with
+  replay by `Last-Event-ID`. It does not present a verdict or plan; remaining screens, HTMX fragments, charts,
+  accessibility browser checks and replay recordings are pending. See `docs/console/README.md`.
+- Verification: `uv run pytest -m 'not owed' -q` passed **1007 tests, 162 deselected**; Ruff and
+  `uv run rca spec-check` (18/18) pass. Step 8 still lacks the code-owned label/re-test/verdict and a validated
+  report. That blocks safe approval and execution. Do not call steps 9 or 10 done or treat an evidence-only
+  trace as a diagnosis.
 
 ## Notes for whoever continues
 
