@@ -266,6 +266,17 @@ Built in milestones; each is committed. Step 3 is complete (17 of 17 calibration
   with no cause, no explanation and no report. Label evaluation, re-test, settling, queueing and the complete
   resumable state machine remain to build. See `docs/agent/README.md`.
 
+## Live demo schema fix (2026-11-18)
+
+On a real `rca start`, the step-8 investigation store created `events` before the detector opened its
+own `events` table in the same `investigator.db`. Detector ticks then failed with `table events has
+no column named ts`; `/api/incidents` remained empty despite alarms in `/api/monitors`.
+`InvestigationStore` now uses `investigation_events` and renames the legacy table on the next startup,
+retaining any investigation event rows. Regression tests cover both store initialization orders and
+migration. **Restart the running `rca start` process with Ctrl-C and start it again** to load the fix;
+old running processes keep the previous Python code. Do not delete `data/` or reinject until checking
+`/api/incidents`: detector replay may now generate the original incident from existing telemetry.
+
 ## Steps 9 and 10 foundations (NOT accepted milestones)
 
 - `src/rca/remediation/plan.py` can construct and hash a catalog-only plan from a *supplied* confirmed report,

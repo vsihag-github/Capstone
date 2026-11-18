@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS investigations (
  tool_calls INTEGER NOT NULL DEFAULT 0, work_seconds REAL NOT NULL DEFAULT 0,
  wait_seconds REAL NOT NULL DEFAULT 0, corpus_version TEXT, thresholds_hash TEXT,
  checkpoint TEXT NOT NULL DEFAULT '{}', outcome TEXT, report TEXT);
-CREATE TABLE IF NOT EXISTS events (
+CREATE TABLE IF NOT EXISTS investigation_events (
  seq INTEGER PRIMARY KEY, time TEXT NOT NULL, scope TEXT NOT NULL,
  scope_id TEXT NOT NULL, type TEXT NOT NULL, payload TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS evidence (
@@ -22,7 +22,11 @@ CREATE TABLE IF NOT EXISTS evidence (
  sequence INTEGER NOT NULL, record TEXT NOT NULL, label TEXT,
  UNIQUE(investigation_id, sequence));
 CREATE INDEX IF NOT EXISTS investigations_incident ON investigations(incident_id);
-CREATE INDEX IF NOT EXISTS events_scope ON events(scope, scope_id, seq);
+CREATE INDEX IF NOT EXISTS investigation_events_scope ON investigation_events(scope, scope_id, seq);
+CREATE TRIGGER IF NOT EXISTS investigation_events_no_update BEFORE UPDATE ON investigation_events
+ BEGIN SELECT RAISE(ABORT, 'investigation events are append-only'); END;
+CREATE TRIGGER IF NOT EXISTS investigation_events_no_delete BEFORE DELETE ON investigation_events
+ BEGIN SELECT RAISE(ABORT, 'investigation events are append-only'); END;
 """
 
 
@@ -32,6 +36,13 @@ class InvestigationStore:
         self.clock = clock or RealClock()
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with sqlite3.connect(self.path) as db:
+            columns = {row[1] for row in db.execute("PRAGMA table_info(events)")}
+            if "scope_id" in columns and "ts" not in columns:
+                # Step 8 used the detector's table name. Preserve all existing rows and
+                # free `events` for the incident store, including on an existing install.
+                db.execute("ALTER TABLE events RENAME TO investigation_events")
+            elif columns and "ts" not in columns:
+                raise RuntimeError("unrecognized events schema; refusing to alter it")
             db.executescript(SCHEMA)
 
     def _open(self):
@@ -41,7 +52,7 @@ class InvestigationStore:
 
     def _event(self, db, scope: str, scope_id: str, kind: str, payload: dict):
         db.execute(
-            "INSERT INTO events(time,scope,scope_id,type,payload) VALUES (?,?,?,?,?)",
+            "INSERT INTO investigation_events(time,scope,scope_id,type,payload) VALUES (?,?,?,?,?)",
             (self.clock.now().isoformat(), scope, scope_id, kind, json.dumps(payload, sort_keys=True)),
         )
 
@@ -133,13 +144,18 @@ class InvestigationStore:
 
     def list_investigations(self) -> list[dict]:
         with self._open() as db:
-            return [dict(row) for row in db.execute(
-                "SELECT id,incident_id,state,started_at,outcome,tool_calls FROM investigations ORDER BY started_at DESC,id DESC"
-            )]
+            return [
+                dict(row)
+                for row in db.execute(
+                    "SELECT id,incident_id,state,started_at,outcome,tool_calls FROM investigations "
+                    "ORDER BY started_at DESC,id DESC"
+                )
+            ]
 
     def events_after(self, seq: int, investigation_id: str) -> list[dict]:
         with self._open() as db:
             rows = db.execute(
-                "SELECT * FROM events WHERE seq>? AND scope='investigation' AND scope_id=? ORDER BY seq", (seq, investigation_id)
+                "SELECT * FROM investigation_events WHERE seq>? AND scope='investigation' AND scope_id=? ORDER BY seq",
+                (seq, investigation_id),
             ).fetchall()
             return [dict(row) for row in rows]
