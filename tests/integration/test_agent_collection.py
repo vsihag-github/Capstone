@@ -24,6 +24,7 @@ def test_collection_persists_tool_evidence_but_never_claims_a_cause(tmp_path):
         assert json.loads(row["checkpoint"])["steps"] == ["checks"]
         events = store.events_after(0, "investigation-1")
         assert sum(event["type"] == "tool_result" for event in events) == row["tool_calls"]
-        assert events[-1]["type"] == "notice"
+        assert events[-1]["type"] == "incomplete"
+        assert row["state"] == "incomplete"
     finally:
         ctx.telemetry.close()

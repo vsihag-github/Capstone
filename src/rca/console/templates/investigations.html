@@ -12,12 +12,12 @@
 <thead><tr><th scope="col">Investigation</th><th scope="col">Incident</th><th scope="col">State</th><th scope="col">Tools</th></tr></thead>
 <tbody>{% for row in rows %}<tr>
 <th scope="row"><a class="link" href="/investigations/{{ row.id | urlencode }}">{{ row.id }}</a></th>
-<td>{{ row.incident_id }}</td><td>{% if row.state == 'queued' %}Queued — not yet running{% else %}{{ row.state }}{% endif %}</td><td>{{ row.tool_calls }}</td>
+<td>{{ row.incident_id }}</td><td>{% if row.state == 'queued' %}Queued — not yet running{% elif row.state == 'incomplete' %}Incomplete — evidence only, no diagnosis{% else %}{{ row.state }}{% endif %}</td><td>{{ row.tool_calls }}</td>
 </tr>{% endfor %}</tbody></table></div>
 {% else %}<p>No investigations have been collected yet.</p>{% endif %}
 {% if selected %}
 <section aria-labelledby="trace-title" class="mt-8"><h2 id="trace-title" class="text-xl font-semibold">Event trace: {{ selected.id }}</h2>
-<p>State: {{ selected.state }}. No cause is inferred from this evidence-only trace.</p>
+<p>State: {{ selected.state }}. {% if selected.state == 'incomplete' %}Checklist evidence was collected, but re-test, evidence labels and diagnosis are not implemented.{% else %}No cause is inferred from this evidence-only trace.{% endif %}</p>
 <ol class="list-decimal pl-6" aria-live="polite">{% for event in events %}
 <li><span class="sr-only">Event {{ event.seq }}</span>{% if selected.state == 'queued' and event.type == 'investigation_started' %}Investigation queued (legacy event label; not started){% else %}{{ event.type | replace('_', ' ') }}{% endif %}</li>
 {% endfor %}</ol></section>

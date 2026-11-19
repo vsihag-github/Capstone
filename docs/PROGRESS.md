@@ -23,7 +23,7 @@ where the build stands. Update it at every milestone, in the same commit as the 
 | 5 | Investigation tools (13) | **done** (13 registered; CL-01 footprint/replay, checkout, menu, text and tool-level edge proofs; 897 non-owed tests pass) |
 | 6 | Corpus and retrieval | **in progress** (473 synthetic documents and local hybrid index pilot built; 50 team records and human review outstanding) |
 | 7 | Model gateway | **in progress** (offline HTTP client, FIFO queue, bounded retries, JSON, streaming, call budget/log and stand-in tests; real model and lifecycle integration pending) |
-| 8 | The investigator | **foundation in progress** (runbook checklist, durable queued handoff/checkpoints/events and evidence-only executor; no automated execution, labels, re-test or verdict yet) |
+| 8 | The investigator | **foundation in progress** (automatic queued → read-only checklist evidence → incomplete, durable checkpoints/events; no labels, re-test or verdict yet) |
 | 9 | Remediation | **guarded foundation only** (catalog-only draft and append-only audit; no approval/execution/undo) |
 | 10 | The console | **read-only foundation only** (investigation list/detail and stored-event SSE; full screens pending) |
 | 11 | Evaluation harness | not started |
@@ -265,6 +265,23 @@ Built in milestones; each is committed. Step 3 is complete (17 of 17 calibration
   `runner.collect` runs the deterministic evidence-only subset on published telemetry; it returns **incomplete**
   with no cause, no explanation and no report. Label evaluation, re-test, settling, queueing and the complete
   resumable state machine remain to build. See `docs/agent/README.md`.
+
+## Live checklist argument defect (2026-11-19)
+
+The first live `INV-1` evidence run completed `incomplete` with 11 records, but most tools
+returned invalid-arguments errors: `checklist.plan` looked up every call using the last loop key.
+The lookup now uses each call's own validated key; unit and integration tests assert per-tool
+arguments and reject invalid-arguments results. The existing `INV-1` evidence is retained as
+historical failed collection, not rewritten, diagnosed or silently retried. Future queued
+investigations use the corrected checklist.
+
+## Evidence-only worker wired (2026-11-19)
+
+The queue watcher now consumes oldest queued incidents sequentially via a background worker thread,
+collects the code-owned read-only checklist (up to 20 tools), persists evidence and checkpoints, then
+marks the result `incomplete` explicitly. Interrupted work can resume from persisted evidence, but the
+full step-8 state machine and post-trigger re-test are not implemented. No diagnosis, report, approved
+remediation or fix is produced. Demo mode queues only (Start button not built).
 
 ## Investigation queue handoff (2026-11-19)
 

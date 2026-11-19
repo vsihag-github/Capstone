@@ -29,11 +29,14 @@ def _no_model_banner() -> str | None:
 
 @asynccontextmanager
 async def run(app: FastAPI):
+    settings = get_settings()
     clock = RealClock()
     investigations_store = app.state.investigations = InvestigationStore(get_settings().data_dir / "investigator.db", clock)
     service = app.state.incidents = IncidentService.open(get_settings().data_dir, clock, load_spec())
     task = asyncio.create_task(service.loop.run()) if service.loop else None
-    queue_task = asyncio.create_task(watch_queue(service, investigations_store, clock))
+    queue_task = asyncio.create_task(
+        watch_queue(service, investigations_store, clock, settings.data_dir, demo_mode=settings.demo_mode)
+    )
     try:
         yield
     finally:

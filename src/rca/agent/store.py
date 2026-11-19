@@ -94,6 +94,42 @@ class InvestigationStore:
             self._event(db, "investigation", investigation_id, "investigation_queued", {"incident_id": incident_id})
         return True
 
+    def claim(self, investigation_id: str) -> bool:
+        """Only one worker can begin (or resume) this investigation."""
+        with self._open() as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT state FROM investigations WHERE id=?", (investigation_id,)).fetchone()
+            if row is None or row[0] not in ("queued", "interrupted"):
+                return False
+            db.execute("UPDATE investigations SET state='running' WHERE id=?", (investigation_id,))
+            self._event(db, "investigation", investigation_id, "investigation_started", {})
+            return True
+
+    def next_pending(self) -> dict | None:
+        with self._open() as db:
+            row = db.execute(
+                "SELECT * FROM investigations WHERE state IN ('queued','interrupted') ORDER BY started_at,id LIMIT 1"
+            ).fetchone()
+            return dict(row) if row else None
+
+    def finish_incomplete(self, investigation_id: str, reason: str) -> None:
+        with self._open() as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT state FROM investigations WHERE id=?", (investigation_id,)).fetchone()
+            if row is None or row[0] != "running":
+                raise ValueError("investigation must be running")
+            db.execute("UPDATE investigations SET state='incomplete' WHERE id=?", (investigation_id,))
+            self._event(db, "investigation", investigation_id, "incomplete", {"reason": reason})
+
+    def evidence_for(self, investigation_id: str) -> list[dict]:
+        with self._open() as db:
+            return [
+                dict(row)
+                for row in db.execute(
+                    "SELECT id,sequence,record FROM evidence WHERE investigation_id=? ORDER BY sequence", (investigation_id,)
+                )
+            ]
+
     def event(self, investigation_id: str, kind: str, payload: dict):
         with self._open() as db:
             self._event(db, "investigation", investigation_id, kind, payload)
@@ -109,7 +145,7 @@ class InvestigationStore:
             state.setdefault("steps", []).append(step)
             state.setdefault("evidence_ids", []).extend(evidence_ids)
             db.execute(
-                "UPDATE investigations SET checkpoint=?,state='running',tool_calls=tool_calls+? WHERE id=?",
+                "UPDATE investigations SET checkpoint=?,state='running',tool_calls=? WHERE id=?",
                 (json.dumps(state, sort_keys=True), tool_calls, investigation_id),
             )
             self._event(db, "investigation", investigation_id, "step_finished", {"step": step})
@@ -125,6 +161,7 @@ class InvestigationStore:
                 "INSERT INTO evidence VALUES (?,?,?,?,?)",
                 (evidence_id, investigation_id, number, record.model_dump_json(), label),
             )
+            db.execute("UPDATE investigations SET tool_calls=tool_calls+1 WHERE id=?", (investigation_id,))
             self._event(
                 db,
                 "investigation",

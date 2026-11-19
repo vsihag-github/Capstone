@@ -35,6 +35,12 @@ def test_order_matches_seven_runbooks_and_baseline_can_skip_retrieval(tmp_path):
         assert len(checks) <= 20
         assert checks[-1].tool == "search_docs" and checks[-1].signals == ()
         assert len([check for check in checks if check.tool == "change_log"]) == 1
+        change_args = next(check.args for check in checks if check.tool == "change_log")
+        assert change_args["start"] == "2026-11-15T07:00:00"
+        assert change_args["end"] == "2026-11-15T11:00:00"
+        assert "kind" not in change_args
+        assert next(check.args for check in checks if check.tool == "segment_breakdown")["dimension"] == "device"
+        assert "kind" not in next(check.args for check in checks if check.tool == "funnel_compare")
         assert any(set(check.signals) == {"inventory.unavailable_rise", "inventory.top_items_unavailable"} for check in checks)
         assert all(check.tool not in {"replay_queries", "config_diff", "search_evidence_text"} for check in checks)
         assert all(check.tool != "search_docs" for check in plan(ctx, ROOT / "corpus", without_rag=True))

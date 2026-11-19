@@ -4,14 +4,20 @@ No executor is wired yet. A queued record means *waiting for implementation*, no
 that evidence has been collected or that a cause was established.
 """
 
+import asyncio
 import logging
+from datetime import datetime
+from pathlib import Path
 
+from rca.agent.runner import collect
 from rca.agent.store import InvestigationStore
 from rca.core.clock import Clock
 from rca.detector.service import IncidentService
+from rca.tools import IncidentContext, ToolContext
 
 LOGGER = logging.getLogger(__name__)
 INTERVAL_SECONDS = 30
+CORPUS = Path(__file__).resolve().parents[3] / "corpus"
 
 
 def enqueue_waiting(service: IncidentService, investigations: InvestigationStore) -> list[str]:
@@ -24,11 +30,38 @@ def enqueue_waiting(service: IncidentService, investigations: InvestigationStore
     return created
 
 
-async def watch_queue(service: IncidentService, investigations: InvestigationStore, clock: Clock) -> None:
-    """Pick up existing incidents on startup and newly detected ones while running."""
+def collect_pending(service: IncidentService, investigations: InvestigationStore, data_dir: Path, clock: Clock) -> str | None:
+    """Run one oldest queued checklist; never claim a diagnosis from its results."""
+    pending = investigations.next_pending()
+    if pending is None:
+        return None
+    incident = service.store.get(int(pending["incident_id"]))
+    if incident is None or incident["state"] == "closed":
+        return None  # do not diagnose a vanished incident
+    context = IncidentContext(
+        onset=datetime.fromisoformat(incident["estimated_onset"]),
+        trigger_bucket=datetime.fromisoformat(incident["trigger_bucket"]) if incident["trigger_bucket"] else None,
+        slices=tuple(entry["name"] for entry in incident["slices"] if entry["kind"] == "monitor"),
+        started=datetime.fromisoformat(incident["opened_at"]),
+    )
+    tool_context = ToolContext.open(data_dir, service.spec, clock.now(), context, excluded=service.manager.excluded)
+    try:
+        collect(pending["id"], str(incident["id"]), tool_context, investigations, CORPUS)
+    finally:
+        tool_context.telemetry.close()
+    return pending["id"]
+
+
+async def watch_queue(
+    service: IncidentService, investigations: InvestigationStore, clock: Clock, data_dir: Path, *, demo_mode: bool = False
+) -> None:
+    """Pick up existing incidents; run read-only evidence checks sequentially outside the event loop."""
+    investigations.interrupt_running()
     while True:
         try:
             enqueue_waiting(service, investigations)
+            if not demo_mode:
+                await asyncio.to_thread(collect_pending, service, investigations, data_dir, clock)
         except Exception:
-            LOGGER.exception("investigation queue handoff failed")
+            LOGGER.exception("investigation collection failed; checkpoint retained for restart")
         await clock.sleep(INTERVAL_SECONDS)

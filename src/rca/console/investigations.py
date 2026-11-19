@@ -32,8 +32,8 @@ def list_investigations(request: Request):
             "rows": store.list_investigations(),
             "selected": None,
             "events": [],
-            "notice": "Incidents are queued for an investigation executor that is not yet wired. "
-            "No evidence collection, diagnosis, approval or execution is running.",
+            "notice": "The checklist worker collects read-only evidence; re-test, evidence labels, diagnosis, "
+            "approval and remediation are not implemented.",
         },
     )
 
@@ -52,7 +52,7 @@ def detail(request: Request, investigation_id: str):
             "rows": store.list_investigations(),
             "selected": row,
             "events": store.events_after(0, investigation_id),
-            "notice": "Queued is not an active investigation. No diagnostic verdict or remediation is available.",
+            "notice": "Evidence collection is not a diagnosis. No validated verdict or remediation is available.",
         },
     )
 
