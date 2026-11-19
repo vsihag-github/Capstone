@@ -12,7 +12,7 @@
 <thead><tr><th scope="col">Investigation</th><th scope="col">Incident</th><th scope="col">State</th><th scope="col">Tools</th></tr></thead>
 <tbody>{% for row in rows %}<tr>
 <th scope="row"><a class="link" href="/investigations/{{ row.id | urlencode }}">{{ row.id }}</a></th>
-<td>{{ row.incident_id }}</td><td>{{ row.state }}</td><td>{{ row.tool_calls }}</td>
+<td>{{ row.incident_id }}</td><td>{% if row.state == 'queued' %}Queued — not yet running{% else %}{{ row.state }}{% endif %}</td><td>{{ row.tool_calls }}</td>
 </tr>{% endfor %}</tbody></table></div>
 {% else %}<p>No investigations have been collected yet.</p>{% endif %}
 {% if selected %}

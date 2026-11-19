@@ -67,6 +67,12 @@ class InvestigationStore:
     ) -> bool:
         """Only one active investigation per incident. Retries never overwrite a checkpoint."""
         with self._open() as db:
+            db.execute("BEGIN IMMEDIATE")  # serialize concurrent queue handoffs
+            existing = db.execute("SELECT incident_id FROM investigations WHERE id=?", (investigation_id,)).fetchone()
+            if existing:
+                if existing[0] != incident_id:
+                    raise ValueError("investigation id belongs to a different incident")
+                return False
             active = db.execute(
                 "SELECT id FROM investigations WHERE incident_id=? AND state IN ('queued','running')", (incident_id,)
             ).fetchone()

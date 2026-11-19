@@ -23,7 +23,7 @@ where the build stands. Update it at every milestone, in the same commit as the 
 | 5 | Investigation tools (13) | **done** (13 registered; CL-01 footprint/replay, checkout, menu, text and tool-level edge proofs; 897 non-owed tests pass) |
 | 6 | Corpus and retrieval | **in progress** (473 synthetic documents and local hybrid index pilot built; 50 team records and human review outstanding) |
 | 7 | Model gateway | **in progress** (offline HTTP client, FIFO queue, bounded retries, JSON, streaming, call budget/log and stand-in tests; real model and lifecycle integration pending) |
-| 8 | The investigator | **foundation in progress** (runbook checklist, durable checkpoints/events and evidence-only executor; no labels, re-test or verdict yet) |
+| 8 | The investigator | **foundation in progress** (runbook checklist, durable queued handoff/checkpoints/events and evidence-only executor; no automated execution, labels, re-test or verdict yet) |
 | 9 | Remediation | **guarded foundation only** (catalog-only draft and append-only audit; no approval/execution/undo) |
 | 10 | The console | **read-only foundation only** (investigation list/detail and stored-event SSE; full screens pending) |
 | 11 | Evaluation harness | not started |
@@ -265,6 +265,15 @@ Built in milestones; each is committed. Step 3 is complete (17 of 17 calibration
   `runner.collect` runs the deterministic evidence-only subset on published telemetry; it returns **incomplete**
   with no cause, no explanation and no report. Label evaluation, re-test, settling, queueing and the complete
   resumable state machine remain to build. See `docs/agent/README.md`.
+
+## Investigation queue handoff (2026-11-19)
+
+Detector incidents previously stayed `waiting` forever because the evidence-only step-8 collector was not
+wired to the incident queue. On startup and every 30 seconds, the investigator now durably records each waiting
+incident once as an `INV-{incident id}` entry, including incidents found on replay after restart. The page
+explicitly marks these "Queued — not yet running". This is **not** automated tool execution, diagnosis or a
+completed step-8 state machine. Restart `rca start` to load the queue watcher; it must not delete the existing
+incident or alter its state.
 
 ## Live demo schema fix (2026-11-18)
 
