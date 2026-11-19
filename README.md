@@ -16,11 +16,17 @@ uv run rca setup-model          # fetches the embedding model once, checks its h
 
 # 2. Start both programs (world on 8100, investigator on 8200; Ctrl-C stops both)
 uv run rca start
+# macOS unattended demo: keep the host awake with the lid open
+# caffeinate -dims uv run rca start
 
 # 3. Run the tests
 uv run pytest -m "not owed"     # everything that is built
 uv run pytest                   # everything, including the edge-case tests still owed (they fail on purpose)
 ```
+
+Closing a laptop or letting it sleep pauses the live shoppers and creates real telemetry gaps. The detector marks
+those buckets unknown/suppressed; it does not invent healthy traffic. For a continuous live demo keep the host awake
+(and the lid open). The telemetry writer logs a warning when it resumes after a long pause.
 
 The model endpoint is optional for starting: without `LLM_API_KEY` and `LLM_BASE_URL` the app runs and shows a
 "no AI explanation available" banner. Keys come from environment variables only; the app never asks for one.

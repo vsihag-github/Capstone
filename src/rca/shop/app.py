@@ -28,6 +28,7 @@ from rca.truth.store import TruthStore
 
 log = logging.getLogger("rca.shop.app")
 TICK_SECONDS = 1.0  # how often delayed faults, recoveries and artifacts are checked
+GAP_WARNING_SECONDS = 60.0  # a delayed flush after sleep/stall is not continuous telemetry
 SIMULATOR_START_DELAY = 1.0  # the shoppers call this very program, so let it start listening first
 
 
@@ -41,8 +42,18 @@ async def _tick_forever(operator: Operator, clock) -> None:
 
 
 async def _flush_forever(recorder: Recorder, front: storefront.Storefront, clock, seconds: float) -> None:
+    previous = clock.now()
     while True:
         await clock.sleep(seconds)
+        now = clock.now()
+        elapsed = (now - previous).total_seconds()
+        if elapsed > max(GAP_WARNING_SECONDS, seconds * 3):
+            log.warning(
+                "telemetry writer paused for %.0f seconds (host sleep or process stall); "
+                "missing shopper minutes cannot be reconstructed; detector suppresses data gaps",
+                elapsed,
+            )
+        previous = now
         try:
             front.shopping.forget(recorder.flush())
         except Exception:  # a failed write must not stop the next one

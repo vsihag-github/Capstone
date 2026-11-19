@@ -288,6 +288,19 @@ suppressed monitors at 12:43 UTC and incident 1 remained `waiting`. Allow fully 
 buckets to pass and check all monitors truly cleared plus the 30-minute quiet rule before injecting
 a new fault. Do not mistake `suppressed` for `ok` or force a closure by editing SQLite.
 
+### Live data-gap follow-up (2026-11-19)
+
+The missing minutes aligned with macOS clamshell sleep and maintenance dark wakes (`pmset -g log`):
+11:01–12:34 UTC had recurring 8–18-minute gaps; 12:58–14:26 UTC contained an 88-minute gap.
+The app's writer kept flushing when awake, but a sleeping laptop cannot run shoppers. The
+`_flush_forever` loop now warns if a wake-up is over 60 seconds late, naming host sleep/stalls and
+explicitly refusing to reconstruct missing shoppers. Keep the host awake for an unattended live demo
+(e.g. run `caffeinate -dims uv run rca start` on macOS with the lid open; lid closure can still force
+sleep). Do not backfill these gaps as healthy traffic: the detector must keep marking them unknown.
+After continuous live traffic resumed, all 14 monitors were `ok` at 18:27 UTC with a final bucket
+at 18:15, and incident 1 closed naturally at 13:30 UTC. The earlier warning not to inject CL-02
+applied only while the incident was open. No new fault was injected as part of this follow-up.
+
 ## Investigation detail visibility (2026-11-19)
 
 The read-only investigation page now renders the *stored* tool name, signals, status, summary,
