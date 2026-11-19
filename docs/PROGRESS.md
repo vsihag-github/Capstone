@@ -266,6 +266,15 @@ Built in milestones; each is committed. Step 3 is complete (17 of 17 calibration
   with no cause, no explanation and no report. Label evaluation, re-test, settling, queueing and the complete
   resumable state machine remain to build. See `docs/agent/README.md`.
 
+## Investigation detail visibility (2026-11-19)
+
+The read-only investigation page now renders the *stored* tool name, signals, status, summary,
+arguments, numbers and result data (collapsed with native `<details>`). Invalid arguments in the
+historical `INV-1` are shown as errors, not treated as evidence of a cause. The last `incomplete`
+event shows its explicit reason. The follow-up input is disabled with the explanation that questions
+require a validated report; the post-report follow-up planner, tool checks, answer validation and
+notes from step 8 part 2 are still missing. Do not enable a fake answer box before those exist.
+
 ## Live checklist argument defect (2026-11-19)
 
 The first live `INV-1` evidence run completed `incomplete` with 11 records, but most tools

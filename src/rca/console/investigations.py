@@ -32,6 +32,7 @@ def list_investigations(request: Request):
             "rows": store.list_investigations(),
             "selected": None,
             "events": [],
+            "evidence": {},
             "notice": "The checklist worker collects read-only evidence; re-test, evidence labels, diagnosis, "
             "approval and remediation are not implemented.",
         },
@@ -51,7 +52,8 @@ def detail(request: Request, investigation_id: str):
             "banner": None,
             "rows": store.list_investigations(),
             "selected": row,
-            "events": store.events_after(0, investigation_id),
+            "events": [{**event, "data": json.loads(event["payload"])} for event in store.events_after(0, investigation_id)],
+            "evidence": {item["id"]: json.loads(item["record"]) for item in store.evidence_for(investigation_id)},
             "notice": "Evidence collection is not a diagnosis. No validated verdict or remediation is available.",
         },
     )
