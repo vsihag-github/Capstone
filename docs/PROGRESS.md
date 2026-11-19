@@ -266,6 +266,28 @@ Built in milestones; each is committed. Step 3 is complete (17 of 17 calibration
   with no cause, no explanation and no report. Label evaluation, re-test, settling, queueing and the complete
   resumable state machine remain to build. See `docs/agent/README.md`.
 
+## Long-running detector alarm recovery (2026-11-19)
+
+Live CL-05 was reset without deleting demo history. After a fully healthy final bucket, conversion returned to
+8.84% with zero timeouts. The old alert did not close: the unbounded one-sided CUSUM had accumulated
+~1,403 points over a long fault, requiring at least 837 healthy five-minute buckets just to clear.
+The live CUSUM and the vectorized detector-tuning model now cap the score at the configured alarm
+threshold *after* the first crossing; the pre-alarm detection rule and alarm-onset score are unchanged. This bounds the recovery time after
+long faults; the existing 30-minute quiet rule still controls incident closure. A unit regression
+tests 300 faulty buckets followed by normal buckets. Restart the investigator to replay history
+under the corrected rule; never rewrite the existing incident/evidence to simulate a closure.
+
+The first replay showed scores clearing, but subsequent live simulator load produced sparse telemetry
+and data-gap suppression after 10:55 UTC. At 12:40 UTC, four KPI monitors were still in alarm
+internally despite being *suppressed* on screen; the detector correctly did not close incident 1.
+Do not inject CL-02 into this state: its apparel alarm would merge into incident 1. The full non-owed
+suite first found a tuner/live CUSUM parity failure (525 passed before stopping); after the
+vectorized cap fix, 90 focused detector tests passed. Full-suite rerun still owed. The live
+simulator resumed full traffic at 12:36 UTC, but the detector was still showing 14 data-gap
+suppressed monitors at 12:43 UTC and incident 1 remained `waiting`. Allow fully populated final
+buckets to pass and check all monitors truly cleared plus the 30-minute quiet rule before injecting
+a new fault. Do not mistake `suppressed` for `ok` or force a closure by editing SQLite.
+
 ## Investigation detail visibility (2026-11-19)
 
 The read-only investigation page now renders the *stored* tool name, signals, status, summary,

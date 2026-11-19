@@ -50,11 +50,20 @@ def test_good_news_is_forgotten_the_sum_never_goes_below_zero():
 
 
 def test_the_alarm_is_raised_once_and_the_monitor_stays_in_alarm_until_the_sum_falls_below_one():
-    state, steps = run([100, 80, 70, 60] + [100] * 7)  # after the alarm, bucket by bucket at the expected count: S falls by k = 1
+    state, steps = run([100, 80, 70, 60] + [100] * 7)  # after the alarm, the score caps at h and falls by k = 1
     assert [s.alarm is not None for s in steps].count(True) == 1
-    assert [s.s for s in steps[4:]] == pytest.approx([5.4868, 4.4868, 3.4868, 2.4868, 1.4868, 0.4868, 0.0], abs=1e-3)
-    assert [s.cleared for s in steps].index(True) == 9  # S = 0.487 is below 1: that bucket clears it
+    assert [s.s for s in steps[4:]] == pytest.approx([5, 4, 3, 2, 1, 0, 0], abs=1e-3)
+    assert [s.cleared for s in steps].index(True) == 9  # S = 0 is below 1: that bucket clears it
     assert state.in_alarm is False and state.run_start is None
+
+
+def test_long_fault_cannot_make_recovery_take_days():
+    state, steps = run([20] * 300 + [100] * 10)
+    assert steps[0].alarm is not None
+    assert all(not step.cleared for step in steps[:300])
+    assert max(step.s for step in steps[1:300]) <= 5.0
+    assert steps[304].cleared  # after five normal buckets, independent of the fault's length
+    assert state.in_alarm is False
 
 
 def test_a_crossing_after_it_cleared_is_a_new_alarm_a_flap():

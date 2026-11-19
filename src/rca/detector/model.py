@@ -173,6 +173,7 @@ def run_cusum(z: np.ndarray, valid: np.ndarray, k: np.ndarray, h: np.ndarray, st
     everything_valid = bool(valid.all())
     for t in range(buckets):
         grown = np.maximum(0.0, s + z[:, t] - k)
+        grown = np.where(in_alarm, np.minimum(grown, h), grown)
         s = grown if everything_valid else np.where(valid[:, t], grown, s)
         crossing = ~in_alarm & (s >= h)
         if not everything_valid:
