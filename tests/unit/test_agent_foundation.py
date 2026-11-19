@@ -79,7 +79,7 @@ def test_checkpoints_events_and_restart_are_durable(tmp_path):
     assert json.loads(row["checkpoint"]) == {"steps": ["checks"], "evidence_ids": [evidence_id]}
     events = reopened.events_after(0, "run-1")
     assert [event["type"] for event in events] == [
-        "investigation_started",
+        "investigation_queued",
         "tool_result",
         "step_finished",
         "investigation_interrupted",

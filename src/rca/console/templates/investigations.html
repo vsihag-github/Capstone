@@ -19,7 +19,7 @@
 <section aria-labelledby="trace-title" class="mt-8"><h2 id="trace-title" class="text-xl font-semibold">Event trace: {{ selected.id }}</h2>
 <p>State: {{ selected.state }}. No cause is inferred from this evidence-only trace.</p>
 <ol class="list-decimal pl-6" aria-live="polite">{% for event in events %}
-<li><span class="sr-only">Event {{ event.seq }}</span>{{ event.type | replace('_', ' ') }}</li>
+<li><span class="sr-only">Event {{ event.seq }}</span>{% if selected.state == 'queued' and event.type == 'investigation_started' %}Investigation queued (legacy event label; not started){% else %}{{ event.type | replace('_', ' ') }}{% endif %}</li>
 {% endfor %}</ol></section>
 {% endif %}
 {% endblock %}

@@ -17,7 +17,7 @@ def test_agent_first_does_not_hide_incident_events(tmp_path):
     with incident_store.connect(write=True) as db:
         incident_store.log(db, datetime(2026, 1, 1, tzinfo=UTC), "monitor_suppressed", None, monitor="all")
     assert incident_store.events()[0]["kind"] == "monitor_suppressed"
-    assert agent.events_after(0, "INV-1")[0]["type"] == "investigation_started"
+    assert agent.events_after(0, "INV-1")[0]["type"] == "investigation_queued"
     with sqlite3.connect(path) as db, pytest.raises(sqlite3.DatabaseError, match="append-only"):
         db.execute("DELETE FROM investigation_events")
 

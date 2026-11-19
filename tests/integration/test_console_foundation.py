@@ -50,6 +50,6 @@ def test_sse_replays_only_events_after_cursor(tmp_path):
     try:
         item = asyncio.run(first_event())
         assert "id: 2\n" in item and '"type": "step_started"' in item
-        assert "investigation_started" not in item
+        assert "investigation_queued" not in item
     finally:
         app.state.investigations = previous

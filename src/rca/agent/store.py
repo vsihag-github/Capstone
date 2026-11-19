@@ -91,7 +91,7 @@ class InvestigationStore:
                     thresholds_hash,
                 ),
             )
-            self._event(db, "investigation", investigation_id, "investigation_started", {"incident_id": incident_id})
+            self._event(db, "investigation", investigation_id, "investigation_queued", {"incident_id": incident_id})
         return True
 
     def event(self, investigation_id: str, kind: str, payload: dict):

@@ -1,5 +1,6 @@
 """Detector incidents become durable queue entries, not pretend diagnoses."""
 
+import sqlite3
 from datetime import UTC, datetime
 
 import pytest
@@ -25,13 +26,23 @@ def test_existing_incident_is_queued_once_across_restarts(tmp_path):
     assert enqueue_waiting(service, InvestigationStore(tmp_path / "investigator.db", clock)) == []
     row = store.get(f"INV-{incident_id}")
     assert row["state"] == "queued" and row["tool_calls"] == 0 and row["report"] is None
-    assert [e["type"] for e in store.events_after(0, f"INV-{incident_id}")] == ["investigation_started"]
+    assert [e["type"] for e in store.events_after(0, f"INV-{incident_id}")] == ["investigation_queued"]
     previous = app.state.investigations
     app.state.investigations = store
     try:
         page = TestClient(app).get("/investigations")
         assert page.status_code == 200 and "Queued — not yet running" in page.text
         assert f"INV-{incident_id}" in page.text
+        # Older queued rows already have this misleading event. Render it truthfully,
+        # without rewriting an append-only audit record.
+        with sqlite3.connect(tmp_path / "investigator.db") as db:
+            db.execute(
+                "INSERT INTO investigation_events(time,scope,scope_id,type,payload) VALUES (?,?,?,?,?)",
+                (clock.now().isoformat(), "investigation", f"INV-{incident_id}", "investigation_started", "{}"),
+            )
+        detail = TestClient(app).get(f"/investigations/INV-{incident_id}")
+        assert "Investigation queued (legacy event label; not started)" in detail.text
+        assert "investigation started" not in detail.text
     finally:
         app.state.investigations = previous
 

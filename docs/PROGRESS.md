@@ -271,7 +271,10 @@ Built in milestones; each is committed. Step 3 is complete (17 of 17 calibration
 Detector incidents previously stayed `waiting` forever because the evidence-only step-8 collector was not
 wired to the incident queue. On startup and every 30 seconds, the investigator now durably records each waiting
 incident once as an `INV-{incident id}` entry, including incidents found on replay after restart. The page
-explicitly marks these "Queued — not yet running". This is **not** automated tool execution, diagnosis or a
+explicitly marks these "Queued — not yet running". Legacy queued records emitted an inaccurate
+`investigation_started` event; the page renders that historical event as queued, while new rows emit
+`investigation_queued`. A fresh injection cannot force a new investigation while the old one is
+queued: detection may merge new alarms into the existing open incident. This is **not** automated tool execution, diagnosis or a
 completed step-8 state machine. Restart `rca start` to load the queue watcher; it must not delete the existing
 incident or alter its state.
 
