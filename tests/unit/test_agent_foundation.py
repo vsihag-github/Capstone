@@ -42,6 +42,9 @@ def test_order_matches_seven_runbooks_and_baseline_can_skip_retrieval(tmp_path):
         assert next(check.args for check in checks if check.tool == "segment_breakdown")["dimension"] == "device"
         assert "kind" not in next(check.args for check in checks if check.tool == "funnel_compare")
         assert any(set(check.signals) == {"inventory.unavailable_rise", "inventory.top_items_unavailable"} for check in checks)
+        ctx.incident = IncidentContext(onset=datetime(2026, 11, 15, 10, tzinfo=UTC), slices=("category:apparel",))
+        apparel_checks = plan(ctx, ROOT / "corpus")
+        assert next(check.args for check in apparel_checks if check.tool == "inventory_stats")["category"] == "apparel"
         assert all(check.tool not in {"replay_queries", "config_diff", "search_evidence_text"} for check in checks)
         assert all(check.tool != "search_docs" for check in plan(ctx, ROOT / "corpus", without_rag=True))
     finally:
