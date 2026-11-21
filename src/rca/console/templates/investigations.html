@@ -23,7 +23,7 @@
 <div class="rounded-lg border border-base-300 p-4"><h3 class="font-semibold">Tool calls</h3><p>{{ selected.tool_calls }} recorded · read-only</p></div>
 <div class="rounded-lg border border-base-300 p-4"><h3 class="font-semibold">LLM calls</h3><p>{{ selected.model_calls }} recorded{% if selected.model_calls == 0 %} — no LLM call was made{% endif %}</p></div>
 </div>
-<p>{% if selected.state == 'incomplete' %}Checklist evidence was collected; re-test, evidence labels and diagnosis are not implemented.{% else %}No cause is inferred from this evidence-only trace.{% endif %}</p>
+<p>{% if selected.state == 'incomplete' %}Checklist evidence and any re-test result are recorded; evidence labels and diagnosis are not implemented.{% else %}No cause is inferred from this evidence-only trace.{% endif %}</p>
 <h3 class="text-xl font-semibold">Event trace</h3>
 <ol class="space-y-3" aria-label="Recorded investigation events">{% for event in events %}
 <li class="rounded-lg border border-base-300 p-4 min-w-0">
