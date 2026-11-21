@@ -64,12 +64,13 @@ remain historical records.
   an in-app review queue (no external messages or new credentials assumed). The investigation stays pending;
   its provisional evidence page must say **no diagnosis yet**. Include missing/contrary evidence, re-test,
   the last proposed ranking and validation failures, model-call history, versions and budget usage.
-- Only an authenticated, authorized reviewer may act; never treat an unauthenticated web form as approval.
-  Reviewer identity comes from the trusted session, not a submitted name. The control requires explicit
-  submit/confirm, a reason and a version or sequence precondition; a second reviewer acting on a stale
-  version gets a conflict. Persist the decision, reviewer identity, time, selected evidence IDs, rationale,
-  previous proposal and audit event append-only. No decision may alter original tool/model outputs.
-  **Authentication/authorization for this local demo must be agreed before enabling write controls.**
+- **Local-demo exception (Neha's choice): skip reviewer authentication.** Review write controls must be
+  loopback-only and disabled in shared/hosted deployments. Show a permanent `UNVERIFIED DEMO REVIEW`
+  warning; an entered display name is *not* a verified identity. Never label a decision `approved by`
+  an authenticated person or use it as permission to mutate the shop. Require explicit submit/confirm,
+  a reason, anti-CSRF protection, and a version/sequence precondition; a stale decision gets a conflict.
+  Persist the action time, unverified display name (if supplied), selected evidence IDs, rationale,
+  previous proposal and audit event append-only. No action may alter original tool/model outputs.
 - Allowed actions: **request more evidence** (requeue a bounded read-only check and then a fresh ranking
   round if budget permits), **accept a cited ranking** (the model's order or a human-specified order, visibly
   marked `human_selected`), or **mark inconclusive** with reason. Human selection passes the same evidence
@@ -110,10 +111,10 @@ remain historical records.
 3. **Agent loop:** integrate gateway, context packet, optional text extraction and validated menu-based
    follow-ups. Tests: malicious snippets, rejected requests, repeats, two-round cap, model outage.
 4. **Ranking and human gate:** typed `rank_causes` proposal, validation, one revision, abstention,
-   multi-cause handling, audited review queue and safe human actions. Tests: supported order, swapped
-   order (preserved if valid), invented evidence, contradictory High, missing critical, model timeout,
-   unauthorized/stale reviewer, re-test gate on human selection, and LLM/review events. Implement reviewer
-   authentication/authorization before exposing write controls.
+   multi-cause handling, audited review queue and local-demo human actions. Tests: supported order,
+   swapped order (preserved if valid), invented evidence, contradictory High, missing critical, model
+   timeout, blocked non-loopback writes, CSRF/stale reviewer actions, re-test gate on human selection,
+   and LLM/review events. Never describe unverified demo actions as authenticated approval.
 5. **Report and UX:** claims/provenance validation, explanation fallback, reports, human review console,
    **post-report follow-up plan/answer** and demo Start control. Tests: cited facts, separate hypotheses,
    no false plan, question/answer citation checks, limits, outages, UI accessibility, reconnect and replay.
@@ -128,9 +129,9 @@ remain historical records.
    and multiple High candidates only when each passes the gate. Confidence is not a calibrated probability
    until evaluated.
 3. **Approved:** post-report questions are in this delivery, including finalized inconclusive reports.
-4. **Open implementation prerequisite:** choose trusted reviewer authentication and authorization for this
-   local demo before enabling the review action endpoints. Until then, review is visible/read-only, not a
-   spoofable button. Agree how reviewers will be notified beyond the in-app queue, if desired.
+4. **Chosen local-demo exception:** skip reviewer authentication. Limit review writes to loopback,
+   visibly mark identity as unverified, include CSRF and concurrency checks; disable write actions for
+   shared deployment. A trusted identity provider is required before production/shared hosting.
 5. **Open scope detail:** human-report re-test must be implemented; no confirmed diagnosis without fresh
    data. Demo Start and remediation-plan display follow the build plan, but no remediation write is
    included. Approved model endpoint/credentials must be configured locally (never in chat); corpus
