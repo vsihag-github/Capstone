@@ -46,8 +46,10 @@ A pure typed ranking validation gate, conservative signal labeler (23 numeric/lo
 handoff, durable read-only review-request queue/UI, and a separate post-report question core
 are implemented. **The runner does not invoke any of them yet**. No verified human decisions,
 accepted diagnoses, reports, or follow-up question endpoints exist. Review write actions remain
-disabled. Focused tests and Ruff pass; a later broad run was started in
-`/tmp/rca_review_handoff_suite.log` and its completion must be checked before claiming green.** The prior
+disabled. A broad non-owed run passed **1030 tests (162 deselected)** before a later safety
+review identified evidence-free Low rankings, provisional results, filtered change logs and
+follow-up lease failures; those are now fixed with focused regression tests (38 passed, Ruff
+clean). A new full suite after the safety fixes has not yet completed.** The prior
 live app has not been restarted. The broader non-owed test suite passed: 1025 passed, 162 deselected.
 Neha chose to skip reviewer auth for the local demo: review writes must be loopback-only, visibly
 unverified, CSRF/concurrency guarded and disabled on shared hosting. Do not call a demo display name
