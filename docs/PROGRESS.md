@@ -39,20 +39,16 @@ of delivery. The approved direction and local-demo review limits are documented 
 code-ranking design; do not treat the proposed steps as implemented. First slices: fixed the trace
 heading regression in `test_console_foundation`, corrected stale re-test UI messaging, scoped inventory
 checks to the affected category, added a pure typed ranking validation gate and enabled `rank_causes`
-(and bounded hypothesis/check-request purposes) in the model client. **No LLM is yet called by the
-investigation runner; no human-review actions, labels, reports or follow-up answers exist.
-A pure typed ranking validation gate, conservative signal labeler (23 numeric/log checks,
-7 text signals unavailable pending extraction), model ranking request module with validated
-handoff, durable read-only review-request queue/UI, and a separate post-report question core
-are implemented. The runner now records its conservative checklist signal labels atomically (all
-30 signals; unrun/text signals are unavailable), but **does not invoke LLM ranking or follow-ups**.
-No verified human decisions,
-accepted diagnoses, reports, or follow-up question endpoints exist. Review write actions remain
-disabled. A broad non-owed run passed **1030 tests (162 deselected)** before a later safety
-review identified evidence-free Low rankings, provisional results, filtered change logs and
-follow-up lease failures; those are now fixed with focused regression tests (38 passed, Ruff
-clean). A new full suite after the safety fixes has not yet completed.** The prior
-live app has not been restarted. The broader non-owed test suite passed: 1025 passed, 162 deselected.
+(and bounded hypothesis/check-request purposes) in the model client. A typed ranking validation
+gate, conservative signal labeler (23 numeric/log signals; 7 text signals unavailable pending
+extraction), model ranking request with validated handoff, read-only review queue and a separate
+post-report question core now exist. The runner records checklist signal labels atomically (unrun
+and text signals stay unavailable), but **does not call the LLM ranker or follow-up core**. No
+human-review actions, accepted diagnoses, reports or follow-up question endpoints are live. Review
+writes remain disabled. The latest broad non-owed run before label-runner integration passed
+**1065 tests (162 deselected)**; focused label-runner tests passed after integration. A new broad
+suite after integration is running in `/tmp/rca_labels_full_suite.log`. The live app has not been
+restarted to load recent changes.
 Neha chose to skip reviewer auth for the local demo: review writes must be loopback-only, visibly
 unverified, CSRF/concurrency guarded and disabled on shared hosting. Do not call a demo display name
 an authenticated approval.
