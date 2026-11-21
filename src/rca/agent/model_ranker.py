@@ -11,6 +11,7 @@ from rca.agent.store import InvestigationStore
 from rca.core.spec import Spec
 from rca.llm.gateway import BudgetExhausted, CallBudget, Gateway, ModelOutputInvalid, ModelUnavailable
 from rca.llm.prompt import Part, fit_prompt
+from rca.tools.base import Evidence, Status
 
 SYSTEM = (
     "You are an investigator proposing an evidence-based order of competing causes. "
@@ -40,6 +41,7 @@ async def propose_ranking(
     store: InvestigationStore,
     *,
     budget: CallBudget | None = None,
+    evidence: dict[str, Evidence] | None = None,
 ) -> RankingResult:
     """Preserve every proposal, validate it, and request human review after one failed revision.
 
@@ -53,12 +55,26 @@ async def propose_ranking(
     budget = budget or CallBudget(used=row["model_calls"])
     if budget.used != row["model_calls"]:
         raise ValueError("model budget must match persisted calls")
+    evidence = evidence or {}
+    if evidence and set(evidence) != evidence_ids:
+        raise ValueError("ranking evidence records must match cited investigation IDs")
+    summaries = {
+        eid: {"tool": record.tool, "status": record.status.value, "summary": record.summary[:300],
+              "numbers": record.numbers, "provisional": record.provisional}
+        for eid, record in evidence.items()
+        if record.status == Status.OK and not record.provisional
+    }
+    signal_rules = {
+        signal.id: {"cause": cause_id, "critical": signal.critical, "aligned": signal.aligned}
+        for cause_id, signal in spec.causes.all_signals()
+    }
     packet, shortened = fit_prompt(
         [
             Part(SYSTEM, priority=100, mandatory=True),
             Part(
                 json.dumps(
                     {"causes": list(spec.causes.cause), "findings": {k: v.model_dump() for k, v in findings.items()},
+                     "signal_rules": signal_rules, "evidence": summaries,
                      "evidence_ids": sorted(evidence_ids), "retest": retest_status},
                     sort_keys=True,
                 ), priority=50, mandatory=True,

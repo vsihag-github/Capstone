@@ -101,6 +101,6 @@ def validate_ranking(
             distinct_sources = {eid for sid in cited_supports for eid in findings[sid].evidence_ids}
             if len(cited_supports) < 2 or len(distinct_sources) < 2 or not aligned or missing_critical or labelled_contradicts:
                 errors.append(f"high confidence gate failed for {candidate.cause}")
-        if candidate.confidence == "medium" and not cited_supports:
-            errors.append(f"medium confidence needs cited supporting evidence for {candidate.cause}")
+        if not cited_supports:
+            errors.append(f"ranked cause needs cited supporting evidence: {candidate.cause}")
     return errors

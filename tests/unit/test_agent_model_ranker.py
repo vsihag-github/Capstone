@@ -13,6 +13,7 @@ from rca.core.config import Settings
 from rca.core.spec import get_spec
 from rca.llm.client import ModelClient
 from rca.llm.gateway import CallLog, Gateway
+from rca.tools.base import Evidence, Status
 
 
 def model(fake, path):
@@ -38,11 +39,19 @@ async def test_model_order_is_preserved_and_call_visible(tmp_path):
     db = tmp_path / "investigator.db"
     store = InvestigationStore(db)
     assert store.start(investigation_id, "incident-test") and store.claim(investigation_id)
+    fake = FakeLLM(json.dumps(reply))
+    evidence = Evidence(
+        tool="funnel_compare", args={}, as_of="2026-01-01T00:00:00", status=Status.OK,
+        summary="Cart conversion dropped 25%", numbers={"cart_per_click_change_pct": 25.0},
+    )
     result = await propose_ranking(
         investigation_id, {sid: SignalFinding(signal=sid, label="supports", evidence_ids=(eid,))},
-        {eid}, "confirmed", spec, model(FakeLLM(json.dumps(reply)), db), store,
+        {eid}, "confirmed", spec, model(fake, db), store, evidence={eid: evidence},
     )
     assert result.accepted and [candidate.cause for candidate in result.proposal.candidates] == [cause]
+    assert store.get(investigation_id)["state"] == "running"
+    packet = fake.requests[0]["messages"][1]["content"]
+    assert "Cart conversion dropped 25%" in packet and "critical" in packet
     assert store.get(investigation_id)["model_calls"] == 1
     assert "ranking_validated" in [event["type"] for event in store.events_after(0, investigation_id)]
 

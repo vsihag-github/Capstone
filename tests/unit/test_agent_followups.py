@@ -2,20 +2,21 @@
 
 import json
 import sqlite3
-from datetime import datetime
+from datetime import UTC, datetime
 from types import SimpleNamespace
 
 import pytest
 
 from rca.agent.followups import Answer, FollowupNotes, Plan, _checked_requests, _render_answer, ask
 from rca.agent.store import InvestigationStore
+from rca.core.clock import FakeClock
 from rca.llm.gateway import ModelUnavailable
 from rca.tools import Evidence, Status
 
 
 @pytest.fixture
 def notes(tmp_path):
-    store = InvestigationStore(tmp_path / "notes.db")
+    store = InvestigationStore(tmp_path / "notes.db", FakeClock(datetime(2026, 1, 1, tzinfo=UTC)))
     assert store.start("inv", "incident")
     with sqlite3.connect(store.path) as db:
         db.execute("UPDATE investigations SET state='report_ready',report=? WHERE id='inv'", ('{"outcome":"inconclusive"}',))
@@ -36,6 +37,14 @@ def test_intake_requires_finalized_report_and_valid_question(notes):
     assert notes.begin("inv", "Is there evidence?")[0] == 1
     with pytest.raises(ValueError, match="progress"):
         notes.begin("inv", "Another question")
+
+
+def test_abandoned_answer_lease_allows_new_question_without_rewriting_history(notes):
+    first, _ = notes.begin("inv", "First question")
+    notes.store.clock.advance(11 * 60)
+    second, _ = notes.begin("inv", "Second question")
+    assert second != first
+    assert [event["kind"] for event in notes.events(first)] == ["started", "abandoned"]
 
 
 def test_limit_counts_across_investigations_for_same_incident(notes):

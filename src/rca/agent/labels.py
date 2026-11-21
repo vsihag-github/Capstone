@@ -287,6 +287,8 @@ def label_signal(
         reason = "invalid_window"
     elif evidence.status != Status.OK:
         reason = evidence.unavailable_reason or "tool_error"
+    elif evidence.provisional:
+        reason = "provisional_data"
     elif signal in DIAGNOSTIC_KINDS and evidence.data.get("kind") != DIAGNOSTIC_KINDS[signal]:
         reason = "wrong_diagnostic_kind"
     else:
@@ -339,6 +341,9 @@ def _log(
         return "supports", True, ""
     if signal not in {"ranking.change_in_log", "delivery_fee.policy_change_in_log"}:
         return "neutral", False, "no_matching_change"
+    selected_types = evidence.args.get("types")
+    if selected_types is not None and not set(rules["change_types"]).issubset(set(selected_types)):
+        return "unavailable", False, "change_log_filtered"
     if _timestamp(window[0]) > lookback or _timestamp(window[1]) < end or naive_utc(as_of) < end:
         return "unavailable", False, "contradiction_window_not_covered"
     return ("neutral", False, "earlier_change_outside_alignment") if earlier else ("contradicts", False, "")

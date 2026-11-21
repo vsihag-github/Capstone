@@ -53,6 +53,14 @@ def test_ranking_rejects_high_without_critical_signal_and_foreign_evidence():
     ))
 
 
+def test_low_cause_without_cited_support_is_not_a_diagnosis():
+    proposal = Ranking(abstain=False, candidates=(Candidate(cause="inventory", confidence="low", rationale="guess"),))
+    errors = validate_ranking(
+        proposal, {}, get_spec(), retest_status="confirmed", investigation_id=INV, evidence_ids=set()
+    )
+    assert "ranked cause needs cited supporting evidence: inventory" in errors
+
+
 def test_abstention_has_no_candidate():
     proposal = Ranking(abstain=True)
     assert validate_ranking(proposal, {}, get_spec(), retest_status="confirmed", investigation_id=INV, evidence_ids=set()) == []

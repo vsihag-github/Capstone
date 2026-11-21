@@ -169,6 +169,12 @@ def test_provenance_status_and_unsupported():
     assert evaluate(signal, record("change_log")).reason == "wrong_tool"
     later = record("funnel_compare", as_of=AS_OF.replace(tzinfo=UTC) + timedelta(minutes=1))
     assert evaluate(signal, later).reason == "snapshot_mismatch"
+    provisional = record("funnel_compare", {"click_share_change_pct": 12, "click_share_p_value": 0.001,
+                                             "cart_per_click_change_pct": 2}).model_copy(update={"provisional": True})
+    assert evaluate(signal, provisional).reason == "provisional_data"
+    filtered = record("change_log", data={"source_status": "available", "changes": []},
+                      args={"types": ["feed_sync"]})
+    assert evaluate("ranking.change_in_log", filtered).reason == "change_log_filtered"
     assert evaluate("text.ranking", evidence).reason == "validated_text_finding_required"
     with pytest.raises(ValueError, match="unsupported signal"):
         evaluate("text.not_a_cause", evidence)

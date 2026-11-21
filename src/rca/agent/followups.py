@@ -7,7 +7,7 @@ reports or rankings. The model selects measurements; code writes the final wordi
 import json
 import math
 import sqlite3
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -86,18 +86,29 @@ class FollowupNotes:
             if len(ids) >= MAX_QUESTIONS:
                 raise ValueError("incident follow-up limit reached")
             for (note_id,) in ids:
-                terminal = db.execute(
-                    "SELECT 1 FROM followup_events WHERE question_id=? AND kind IN ('answered','cannot_answer') LIMIT 1",
-                    (note_id,),
+                event = db.execute(
+                    "SELECT kind FROM followup_events WHERE question_id=? ORDER BY id DESC LIMIT 1", (note_id,)
                 ).fetchone()
-                if not terminal:
-                    raise ValueError("another follow-up answer is in progress")
+                if event[0] not in {"answered", "cannot_answer", "abandoned"}:
+                    started = db.execute(
+                        "SELECT payload FROM followup_events WHERE question_id=? AND kind='started' ORDER BY id LIMIT 1",
+                        (note_id,),
+                    ).fetchone()
+                    started_at = json.loads(started[0]).get("at") if started else None
+                    if started_at and self.store.clock.now() - datetime.fromisoformat(started_at) >= timedelta(minutes=10):
+                        db.execute(
+                            "INSERT INTO followup_events(question_id,kind,payload) VALUES (?,?,?)",
+                            (note_id, "abandoned", json.dumps({"reason": "answer lease expired"})),
+                        )
+                    else:
+                        raise ValueError("another follow-up answer is in progress")
             cursor = db.execute(
                 "INSERT INTO followup_questions(investigation_id,question) VALUES (?,?)", (investigation_id, question.strip())
             )
             note_id = cursor.lastrowid
             db.execute(
-                "INSERT INTO followup_events(question_id,kind,payload) VALUES (?,?,?)", (note_id, "started", "{}")
+                "INSERT INTO followup_events(question_id,kind,payload) VALUES (?,?,?)",
+                (note_id, "started", json.dumps({"at": self.store.clock.now().isoformat()}))
             )
         return note_id, row[2]
 
