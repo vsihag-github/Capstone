@@ -26,7 +26,7 @@ def test_worker_collects_queued_incident_without_a_verdict(tmp_path):
     records = store.evidence_for(f"INV-{incident_id}")
     assert result["tool_calls"] == len(records) > 0
     assert all("arguments are not valid" not in json.loads(item["record"])["reason"] for item in records)
-    assert json.loads(result["checkpoint"])["steps"] == ["checks"]
+    assert json.loads(result["checkpoint"])["steps"] == ["checks", "labels"]
     assert collect_pending(service, store, folder, clock) is None
     assert enqueue_waiting(service, store) == []
     assert store.events_after(0, f"INV-{incident_id}")[-1]["type"] == "incomplete"

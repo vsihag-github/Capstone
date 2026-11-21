@@ -28,7 +28,7 @@
 <div class="rounded-lg border border-base-300 p-4"><h3 class="font-semibold">Tool calls</h3><p>{{ selected.tool_calls }} recorded · read-only</p></div>
 <div class="rounded-lg border border-base-300 p-4"><h3 class="font-semibold">LLM calls</h3><p>{{ selected.model_calls }} recorded{% if selected.model_calls == 0 %} — no LLM call was made{% endif %}</p></div>
 </div>
-<p>{% if selected.state == 'incomplete' %}Checklist evidence and any re-test result are recorded; evidence labels and diagnosis are not implemented.{% elif selected.state == 'awaiting_human_review' %}Human review is pending; no ranking or report is accepted. UNVERIFIED DEMO REVIEW — decisions are disabled.{% else %}No cause is inferred from this evidence-only trace.{% endif %}</p>
+<p>{% if selected.state == 'incomplete' %}Checklist evidence, conservative signal labels and any re-test result are recorded; no validated diagnosis exists.{% elif selected.state == 'awaiting_human_review' %}Human review is pending; no ranking or report is accepted. UNVERIFIED DEMO REVIEW — decisions are disabled.{% else %}No cause is inferred from this evidence-only trace.{% endif %}</p>
 <h3 class="text-xl font-semibold">Event trace</h3>
 <ol class="space-y-3" aria-label="Recorded investigation events">{% for event in events %}
 <li class="rounded-lg border border-base-300 p-4 min-w-0">
@@ -50,6 +50,10 @@
 </div></details>{% else %}<p>Recorded result is unavailable ({{ event.data.evidence_id }}). Do not infer success.</p>{% endif %}
 {% elif event.type == 'tool_called' %}
 <h4 class="font-semibold">Tool: <code>{{ event.data.tool }}</code> — result not recorded</h4>
+{% elif event.type == 'evidence_labelled' %}
+<h4 class="font-semibold">Signal: <code>{{ event.data.signal }}</code> · {{ event.data.label }}</h4>
+{% if event.data.evidence_ids %}<p>Evidence: {{ event.data.evidence_ids | join(', ') }}</p>{% endif %}
+{% if event.data.reason %}<p>Reason: {{ event.data.reason }}</p>{% endif %}
 {% elif event.type == 'retest_result' %}
 <h4 class="font-semibold">Post-trigger re-test: {{ event.data.status | replace('_', ' ') }}</h4>
 <p>{{ event.data.reason }}</p>
@@ -59,7 +63,7 @@
 {% elif event.type == 'incomplete' %}
 <h4 class="font-semibold">Stopped without diagnosis</h4><p>{{ event.data.reason }}</p>
 {% elif event.type == 'step_started' %}<h4 class="font-semibold">Checklist started{% if event.data.resuming_after %} · resumed after {{ event.data.resuming_after }} results{% endif %}</h4>
-{% elif event.type == 'step_finished' %}<h4 class="font-semibold">Checklist finished</h4>
+{% elif event.type == 'step_finished' %}<h4 class="font-semibold">{{ 'Evidence labels recorded' if event.data.step == 'labels' else 'Checklist finished' }}</h4>
 {% elif event.type == 'investigation_queued' %}<h4 class="font-semibold">Queued for evidence collection</h4>
 {% elif event.type == 'investigation_started' and selected.state == 'queued' %}<h4 class="font-semibold">Investigation queued (legacy event label; not started)</h4>
 {% elif event.type == 'investigation_started' %}<h4 class="font-semibold">Evidence collection started{% if event.duplicate_start %} · duplicate historical start event{% endif %}</h4>
@@ -68,7 +72,7 @@
 </li>{% endfor %}</ol></section>
 <section aria-labelledby="followup-title" class="mt-8 border-t border-base-300 pt-5">
 <h2 id="followup-title" class="text-xl font-semibold">Ask a follow-up question</h2>
-<p id="followup-reason">Questions are available only after a validated investigation report. This evidence-only run has no report, so answers cannot be verified yet. A follow-up note will not change the verdict.</p>
+<p id="followup-reason">Questions require a finalized investigation report. This run has no report, so answers cannot be verified yet. A follow-up note will not change the verdict.</p>
 <label for="followup-question" class="block mt-3">Your question (maximum 300 characters)</label>
 <textarea id="followup-question" class="textarea textarea-bordered w-full" maxlength="300" rows="3" disabled aria-describedby="followup-reason"></textarea>
 <button type="button" class="btn mt-2" disabled aria-describedby="followup-reason">Ask question — unavailable</button>

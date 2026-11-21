@@ -4,6 +4,7 @@ import json
 import sqlite3
 from pathlib import Path
 
+from rca.agent.ranking import SignalFinding
 from rca.core.clock import Clock, RealClock
 from rca.tools import Evidence
 
@@ -201,6 +202,29 @@ class InvestigationStore:
                 (json.dumps(state, sort_keys=True), tool_calls, investigation_id),
             )
             self._event(db, "investigation", investigation_id, "step_finished", {"step": step})
+
+    def save_findings(self, investigation_id: str, findings: dict[str, SignalFinding]) -> None:
+        """Checkpoint the full signal table and its trace events in one transaction, once."""
+        with self._open() as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute(
+                "SELECT checkpoint,state FROM investigations WHERE id=?", (investigation_id,)
+            ).fetchone()
+            if row is None or row["state"] != "running":
+                raise ValueError("investigation must be running to label evidence")
+            state = json.loads(row["checkpoint"])
+            if "labels" in state.get("steps", []):
+                return
+            for signal_id, finding in findings.items():
+                if signal_id != finding.signal:
+                    raise ValueError("finding does not match its signal ID")
+                self._event(db, "investigation", investigation_id, "evidence_labelled", finding.model_dump())
+            state.setdefault("steps", []).append("labels")
+            db.execute(
+                "UPDATE investigations SET checkpoint=? WHERE id=?",
+                (json.dumps(state, sort_keys=True), investigation_id),
+            )
+            self._event(db, "investigation", investigation_id, "step_finished", {"step": "labels"})
 
     def add_evidence(self, investigation_id: str, record: Evidence, label: str | None = None) -> str:
         with self._open() as db:

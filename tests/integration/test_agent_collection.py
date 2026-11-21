@@ -23,7 +23,9 @@ def test_collection_persists_tool_evidence_but_never_claims_a_cause(tmp_path):
         row = store.get("investigation-1")
         assert row["report"] is None and row["outcome"] is None
         assert row["tool_calls"] == len(result.evidence_ids) <= 20
-        assert json.loads(row["checkpoint"])["steps"] == ["checks"]
+        assert json.loads(row["checkpoint"])["steps"] == ["checks", "labels"]
+        labelled = [event for event in store.events_after(0, "investigation-1") if event["type"] == "evidence_labelled"]
+        assert len(labelled) == len(ctx.spec.causes.all_signals())
         events = store.events_after(0, "investigation-1")
         assert sum(event["type"] == "tool_result" for event in events) == row["tool_calls"]
         assert any(event["type"] == "retest_result" for event in events)
@@ -55,6 +57,7 @@ def test_wait_for_final_bucket_resumes_without_repeating_tools(tmp_path):
         assert store.get("INV-wait")["state"] == "incomplete"
         events = [event["type"] for event in store.events_after(0, "INV-wait")]
         assert events.count("tool_result") == count
+        assert events.count("evidence_labelled") == len(early.spec.causes.all_signals())
         assert "waiting_for_retest" in events and events.count("retest_result") == 2
     finally:
         early.telemetry.close()

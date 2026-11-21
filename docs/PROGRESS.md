@@ -23,7 +23,7 @@ where the build stands. Update it at every milestone, in the same commit as the 
 | 5 | Investigation tools (13) | **done** (13 registered; CL-01 footprint/replay, checkout, menu, text and tool-level edge proofs; 897 non-owed tests pass) |
 | 6 | Corpus and retrieval | **in progress** (473 synthetic documents and local hybrid index pilot built; 50 team records and human review outstanding) |
 | 7 | Model gateway | **in progress** (offline HTTP client, FIFO queue, bounded retries, JSON, streaming, call budget/log and stand-in tests; real model and lifecycle integration pending) |
-| 8 | The investigator | **foundation in progress** (queued → read-only checklist → post-trigger re-test or wait → incomplete; durable checkpoints/events; no labels or verdict yet) |
+| 8 | The investigator | **foundation in progress** (queued → checklist → conservative signal labels → post-trigger re-test or wait → incomplete; durable checkpoints/events; no LLM ranking/verdict/report yet) |
 | 9 | Remediation | **guarded foundation only** (catalog-only draft and append-only audit; no approval/execution/undo) |
 | 10 | The console | **read-only foundation only** (investigation list/detail and stored-event SSE; full screens pending) |
 | 11 | Evaluation harness | not started |
@@ -44,7 +44,9 @@ investigation runner; no human-review actions, labels, reports or follow-up answ
 A pure typed ranking validation gate, conservative signal labeler (23 numeric/log checks,
 7 text signals unavailable pending extraction), model ranking request module with validated
 handoff, durable read-only review-request queue/UI, and a separate post-report question core
-are implemented. **The runner does not invoke any of them yet**. No verified human decisions,
+are implemented. The runner now records its conservative checklist signal labels atomically (all
+30 signals; unrun/text signals are unavailable), but **does not invoke LLM ranking or follow-ups**.
+No verified human decisions,
 accepted diagnoses, reports, or follow-up question endpoints exist. Review write actions remain
 disabled. A broad non-owed run passed **1030 tests (162 deselected)** before a later safety
 review identified evidence-free Low rankings, provisional results, filtered change logs and

@@ -43,7 +43,7 @@ def test_tool_calls_have_collapsible_persisted_results_and_safe_text(tmp_path):
         assert "Stopped without diagnosis" in page.text
         assert "no verdict: re-test and labels not implemented" in page.text
         assert 'id="followup-question"' in page.text and "Ask question — unavailable" in page.text
-        assert "disabled" in page.text and "only after a validated investigation report" in page.text
+        assert "disabled" in page.text and "require a finalized investigation report" in page.text
     finally:
         app.state.investigations = previous
 

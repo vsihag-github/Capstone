@@ -35,8 +35,8 @@ def list_investigations(request: Request):
             "selected": None,
             "events": [],
             "evidence": {},
-            "notice": "The checklist worker collects read-only evidence and re-tests detector data; "
-            "evidence labels, diagnosis, human review and remediation are not implemented.",
+            "notice": "The checklist worker collects read-only evidence, labels signals and re-tests detector data; "
+            "diagnosis, human decisions and remediation are not implemented.",
         },
     )
 
