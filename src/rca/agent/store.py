@@ -74,7 +74,8 @@ class InvestigationStore:
                     raise ValueError("investigation id belongs to a different incident")
                 return False
             active = db.execute(
-                "SELECT id FROM investigations WHERE incident_id=? AND state IN ('queued','running')", (incident_id,)
+                "SELECT id FROM investigations WHERE incident_id=? "
+                "AND state IN ('queued','running','awaiting_retest')", (incident_id,)
             ).fetchone()
             if active:
                 return False
@@ -99,7 +100,7 @@ class InvestigationStore:
         with self._open() as db:
             db.execute("BEGIN IMMEDIATE")
             row = db.execute("SELECT state FROM investigations WHERE id=?", (investigation_id,)).fetchone()
-            if row is None or row[0] not in ("queued", "interrupted"):
+            if row is None or row[0] not in ("queued", "interrupted", "awaiting_retest"):
                 return False
             db.execute("UPDATE investigations SET state='running' WHERE id=?", (investigation_id,))
             self._event(db, "investigation", investigation_id, "investigation_started", {})
@@ -108,7 +109,8 @@ class InvestigationStore:
     def next_pending(self) -> dict | None:
         with self._open() as db:
             row = db.execute(
-                "SELECT * FROM investigations WHERE state IN ('queued','interrupted') ORDER BY started_at,id LIMIT 1"
+                "SELECT * FROM investigations WHERE state IN ('queued','interrupted','awaiting_retest') "
+                "ORDER BY CASE WHEN state='awaiting_retest' THEN 1 ELSE 0 END, started_at,id LIMIT 1"
             ).fetchone()
             return dict(row) if row else None
 
@@ -120,6 +122,16 @@ class InvestigationStore:
                 raise ValueError("investigation must be running")
             db.execute("UPDATE investigations SET state='incomplete' WHERE id=?", (investigation_id,))
             self._event(db, "investigation", investigation_id, "incomplete", {"reason": reason})
+
+    def await_retest(self, investigation_id: str) -> None:
+        """Release the worker while the post-trigger bucket settles; keep evidence and checkpoint."""
+        with self._open() as db:
+            cursor = db.execute(
+                "UPDATE investigations SET state='awaiting_retest' WHERE id=? AND state='running'", (investigation_id,)
+            )
+            if cursor.rowcount != 1:
+                raise ValueError("investigation must be running to await the re-test")
+            self._event(db, "investigation", investigation_id, "waiting_for_retest", {})
 
     def evidence_for(self, investigation_id: str) -> list[dict]:
         with self._open() as db:

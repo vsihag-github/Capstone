@@ -36,12 +36,15 @@ def collect_pending(service: IncidentService, investigations: InvestigationStore
     if pending is None:
         return None
     incident = service.store.get(int(pending["incident_id"]))
-    if incident is None or incident["state"] == "closed":
-        return None  # do not diagnose a vanished incident
+    if incident is None or (incident["state"] == "closed" and pending["state"] != "awaiting_retest"):
+        return None  # a queued closed incident was never investigated; do not invent a diagnosis
+    alarms = service.store.alarms(incident["id"])
+    primary = min(alarms, key=lambda alarm: (alarm["alarm_time"], -alarm["s"], alarm["monitor"]))["monitor"] if alarms else None
+    slices = tuple(entry["name"] for entry in incident["slices"] if entry["kind"] == "monitor")
     context = IncidentContext(
         onset=datetime.fromisoformat(incident["estimated_onset"]),
         trigger_bucket=datetime.fromisoformat(incident["trigger_bucket"]) if incident["trigger_bucket"] else None,
-        slices=tuple(entry["name"] for entry in incident["slices"] if entry["kind"] == "monitor"),
+        slices=((primary,) + tuple(name for name in slices if name != primary)) if primary else slices,
         started=datetime.fromisoformat(incident["opened_at"]),
     )
     tool_context = ToolContext.open(data_dir, service.spec, clock.now(), context, excluded=service.manager.excluded)

@@ -1,9 +1,11 @@
 """Conservative checklist executor; evidence collection is not a diagnostic verdict."""
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from rca.agent.checklist import plan
+from rca.agent.retest import run as retest
 from rca.agent.store import InvestigationStore
 from rca.tools import ToolContext, call_tool
 
@@ -33,7 +35,7 @@ def collect(
     row = store.get(investigation_id)
     if row["incident_id"] != incident_id:
         raise ValueError("investigation belongs to another incident")
-    if row["state"] not in ("queued", "interrupted"):
+    if row["state"] not in ("queued", "interrupted", "awaiting_retest"):
         raise ValueError("investigation cannot be collected again")
     checks = plan(ctx, corpus, without_rag=without_rag)
     if len(checks) > MAX_TOOLS:
@@ -44,11 +46,25 @@ def collect(
     if len(prior) > len(checks):
         raise ValueError("stored evidence exceeds the checklist")
     ids = [item["id"] for item in prior]
-    store.event(investigation_id, "step_started", {"step": "checks", "resuming_after": len(prior)})
-    for check in checks[len(prior) :]:
-        store.event(investigation_id, "tool_called", {"tool": check.tool, "signals": check.signals})
-        evidence = call_tool(check.tool, check.args, ctx)
-        ids.append(store.add_evidence(investigation_id, evidence))
-    store.checkpoint(investigation_id, "checks", ids, tool_calls=len(ids))
-    store.finish_incomplete(investigation_id, "no verdict: re-test and labels not implemented")
-    return Collection(investigation_id, tuple(ids))
+    if len(prior) < len(checks):
+        store.event(investigation_id, "step_started", {"step": "checks", "resuming_after": len(prior)})
+        for check in checks[len(prior) :]:
+            store.event(investigation_id, "tool_called", {"tool": check.tool, "signals": check.signals})
+            evidence = call_tool(check.tool, check.args, ctx)
+            ids.append(store.add_evidence(investigation_id, evidence))
+        store.checkpoint(investigation_id, "checks", ids, tool_calls=len(ids))
+    result = retest(ctx)
+    store.event(investigation_id, "retest_result", asdict(result))
+    deadline = datetime.fromisoformat(row["started_at"]).replace(tzinfo=None) + timedelta(minutes=10)
+    if result.status == "waiting" and ctx.as_of < deadline:
+        store.await_retest(investigation_id)
+        reason = result.reason
+    else:
+        reason = f"re-test {result.status}: {result.reason}; labels and verdict not implemented"
+        if result.status == "waiting":
+            reason = (
+                "re-test unavailable: no final post-trigger data before the investigation deadline; "
+                "labels and verdict not implemented"
+            )
+        store.finish_incomplete(investigation_id, reason)
+    return Collection(investigation_id, tuple(ids), reason=reason)

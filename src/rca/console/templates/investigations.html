@@ -12,14 +12,14 @@
 <thead><tr><th scope="col">Investigation</th><th scope="col">Incident</th><th scope="col">State</th><th scope="col">Tools</th></tr></thead>
 <tbody>{% for row in rows %}<tr>
 <th scope="row"><a class="link" href="/investigations/{{ row.id | urlencode }}">{{ row.id }}</a></th>
-<td>{{ row.incident_id }}</td><td>{% if row.state == 'queued' %}Queued — not yet running{% elif row.state == 'incomplete' %}Incomplete — evidence only, no diagnosis{% else %}{{ row.state }}{% endif %}</td><td>{{ row.tool_calls }}</td>
+<td>{{ row.incident_id }}</td><td>{% if row.state == 'queued' %}Queued — not yet running{% elif row.state == 'awaiting_retest' %}Waiting for final post-trigger data{% elif row.state == 'incomplete' %}Incomplete — evidence only, no diagnosis{% else %}{{ row.state }}{% endif %}</td><td>{{ row.tool_calls }}</td>
 </tr>{% endfor %}</tbody></table></div>
 {% else %}<p>No investigations have been collected yet.</p>{% endif %}
 {% if selected %}
 <section aria-labelledby="trace-title" class="mt-8 space-y-5">
 <h2 id="trace-title" class="text-2xl font-semibold">Investigation {{ selected.id }}</h2>
 <div class="grid gap-3 md:grid-cols-3">
-<div class="rounded-lg border border-base-300 p-4"><h3 class="font-semibold">Outcome</h3><p>{% if selected.state == 'incomplete' %}Evidence only — no diagnosis{% elif selected.state == 'queued' %}Queued — not yet running{% else %}{{ selected.state | replace('_', ' ') }}{% endif %}</p></div>
+<div class="rounded-lg border border-base-300 p-4"><h3 class="font-semibold">Outcome</h3><p>{% if selected.state == 'incomplete' %}Evidence only — no diagnosis{% elif selected.state == 'queued' %}Queued — not yet running{% elif selected.state == 'awaiting_retest' %}Waiting for final post-trigger data{% else %}{{ selected.state | replace('_', ' ') }}{% endif %}</p></div>
 <div class="rounded-lg border border-base-300 p-4"><h3 class="font-semibold">Tool calls</h3><p>{{ selected.tool_calls }} recorded · read-only</p></div>
 <div class="rounded-lg border border-base-300 p-4"><h3 class="font-semibold">LLM calls</h3><p>{{ selected.model_calls }} recorded{% if selected.model_calls == 0 %} — no LLM call was made{% endif %}</p></div>
 </div>
@@ -45,6 +45,11 @@
 </div></details>{% else %}<p>Recorded result is unavailable ({{ event.data.evidence_id }}). Do not infer success.</p>{% endif %}
 {% elif event.type == 'tool_called' %}
 <h4 class="font-semibold">Tool: <code>{{ event.data.tool }}</code> — result not recorded</h4>
+{% elif event.type == 'retest_result' %}
+<h4 class="font-semibold">Post-trigger re-test: {{ event.data.status | replace('_', ' ') }}</h4>
+<p>{{ event.data.reason }}</p>
+{% if event.data.z is not none %}<p>Monitor: {{ event.data.monitor }} · z: {{ event.data.z | round(2) }} · observations: {{ event.data.n }} · missing buckets: {{ event.data.missing_buckets }}</p>{% endif %}
+{% elif event.type == 'waiting_for_retest' %}<h4 class="font-semibold">Waiting for final post-trigger data</h4>
 {% elif event.type == 'incomplete' %}
 <h4 class="font-semibold">Stopped without diagnosis</h4><p>{{ event.data.reason }}</p>
 {% elif event.type == 'step_started' %}<h4 class="font-semibold">Checklist started{% if event.data.resuming_after %} · resumed after {{ event.data.resuming_after }} results{% endif %}</h4>

@@ -23,7 +23,7 @@ where the build stands. Update it at every milestone, in the same commit as the 
 | 5 | Investigation tools (13) | **done** (13 registered; CL-01 footprint/replay, checkout, menu, text and tool-level edge proofs; 897 non-owed tests pass) |
 | 6 | Corpus and retrieval | **in progress** (473 synthetic documents and local hybrid index pilot built; 50 team records and human review outstanding) |
 | 7 | Model gateway | **in progress** (offline HTTP client, FIFO queue, bounded retries, JSON, streaming, call budget/log and stand-in tests; real model and lifecycle integration pending) |
-| 8 | The investigator | **foundation in progress** (automatic queued → read-only checklist evidence → incomplete, durable checkpoints/events; no labels, re-test or verdict yet) |
+| 8 | The investigator | **foundation in progress** (queued → read-only checklist → post-trigger re-test or wait → incomplete; durable checkpoints/events; no labels or verdict yet) |
 | 9 | Remediation | **guarded foundation only** (catalog-only draft and append-only audit; no approval/execution/undo) |
 | 10 | The console | **read-only foundation only** (investigation list/detail and stored-event SSE; full screens pending) |
 | 11 | Evaluation harness | not started |
@@ -312,6 +312,17 @@ observed counts. A new missing bucket resets the consecutive-complete streak. Se
 KPI buckets still settle for five minutes after their end. Regression tests cover both a fault
 starting during a gap and a replay following a long gap. Restart the investigator to pick up the
 new detector code; do not edit live SQLite state to skip the safety checks.
+
+## Post-trigger re-test slice (2026-11-21)
+
+The evidence-only runner now re-tests detector incidents on complete, final post-trigger buckets,
+using the same primary monitor and baseline variance as the detector. The first bucket cannot be
+the trigger bucket; missing data, no baseline and insufficient observations never count as recovery.
+The worker waits (durably) for final data, resumes without replaying tool calls and stops after a
+10-minute investigation deadline. It records the re-test result in the event trace, but still ends
+`incomplete` with **no diagnosis or report**: labeling, code-owned levels/verdict, text checks,
+validated model explanation and human-report re-tests are outstanding. Previous stored results stay
+unchanged. The active app must restart to pick up this code.
 
 ## Investigation trace readability (2026-11-21)
 
