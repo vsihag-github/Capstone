@@ -123,6 +123,18 @@ class InvestigationStore:
             db.execute("UPDATE investigations SET state='incomplete' WHERE id=?", (investigation_id,))
             self._event(db, "investigation", investigation_id, "incomplete", {"reason": reason})
 
+    def record_model_calls(self, investigation_id: str, attempts: int) -> None:
+        """Count every attempted model call, including retries; do not count unconfigured calls."""
+        if attempts < 0:
+            raise ValueError("attempt count cannot be negative")
+        with self._open() as db:
+            cursor = db.execute(
+                "UPDATE investigations SET model_calls=model_calls+? WHERE id=? AND state='running'",
+                (attempts, investigation_id),
+            )
+            if cursor.rowcount != 1:
+                raise ValueError("model calls require a running investigation")
+
     def request_human_review(self, investigation_id: str, reason: str, *, incomplete: bool = False) -> bool:
         """Persist an auditable handoff; never manufacture a ranking or a reviewer decision."""
         if not reason.strip():
