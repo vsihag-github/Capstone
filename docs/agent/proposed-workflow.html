@@ -50,19 +50,22 @@
   .mini { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
   .mini .node { min-height:130px; }
   .connector { text-align:center; color:var(--live); font-size:1.5rem; margin:3px 0; }
-  .strip { border-left:4px solid var(--warn); background:#281c2a; padding:10px 14px; border-radius:6px; margin-top:15px; }
   .strip small { color:#ffd0d2; }
   a { color:#b2e4ff; } a:focus-visible { outline:3px solid var(--live); outline-offset:3px; }
+  .reference-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .reference-grid .node { min-height:0; }
+  .reference-grid .node strong { font-size:.95rem; }
+  .reference-grid .node .meta { font-size:.84rem; }
   footer { color:var(--muted); font-size:.81rem; }
   @media (max-width:850px) {
     .flow { display:flex; flex-direction:column; } .arrow { transform:rotate(90deg); line-height:1; }
-    .notes, .fork, .mini { grid-template-columns:1fr; } .node { min-height:0; }
+    .notes, .fork, .mini, .reference-grid { grid-template-columns:1fr; } .node { min-height:0; }
   }
   @media print {
     :root { color-scheme:light; --bg:white; --panel:#f3f6fa; --ink:#152033; --muted:#3b4a5f; --line:#8899ad;
       --live:#076951; --core:#805400; --plan:#344aa1; --warn:#a12838; }
     main { max-width:none; padding:12px; } section.diagram, .scope { break-inside:avoid; }
-    .strip { background:#f8edef; } .strip small { color:#812637; } code { color:#344aa1; }
+    code { color:#344aa1; }
   }
 </style>
 </head>
@@ -154,6 +157,36 @@
     <div class="node plan"><span class="badge">Proposed UI</span><strong>Answer / cannot answer</strong><span class="meta">Separate note; original report immutable.</span></div>
   </div>
   <div class="notes" style="margin-top:12px"><aside><b>Implementation</b><br>Follow-up core and append-only notes exist. Routes, UI and shared investigation budget remain to be integrated.</aside></div>
+</section>
+<section class="diagram" aria-labelledby="measures">
+  <h2 id="measures">Metrics &amp; KPIs</h2>
+  <div class="reference-grid">
+    <div class="node live"><strong>Primary KPI · search → cart</strong><span class="meta">Sessions with add-to-cart ÷ sessions with a search. The detector watches the whole shop and 11 device, category and query-type slices.</span></div>
+    <div class="node live"><strong>Click share</strong><span class="meta">Sessions with a click ÷ sessions with a search; helps isolate discovery and relevance issues.</span></div>
+    <div class="node live"><strong>Cart per click</strong><span class="meta">Sessions with add-to-cart ÷ sessions with a click; helps isolate product, price and availability effects.</span></div>
+    <div class="node live"><strong>Checkout start rate</strong><span class="meta">Checkout-start events ÷ cart events; one whole-shop stage monitor.</span></div>
+    <div class="node live"><strong>Checkout completion rate</strong><span class="meta">Order events ÷ checkout-start events; one whole-shop stage monitor.</span></div>
+    <div class="node live"><strong>Supporting measurements</strong><span class="meta">Searches, clicks and carts; conversion baseline and change; segment traffic/rates, unavailable share, p95 latency, timeouts, payment failures and promo errors. Availability varies by tool and window.</span></div>
+  </div>
+  <aside style="margin-top:12px"><b>Reading the numbers</b><br>Five-minute buckets; session rates finalize after the session window. Missing or provisional data are not a zero or a confirmed result. The shop’s live funnel shows sessions, searches, clicks, carts and the primary KPI.</aside>
+</section>
+<section class="diagram" aria-labelledby="tool-reference">
+  <h2 id="tool-reference">Read-only evidence tools · 13</h2>
+  <div class="reference-grid">
+    <div class="node"><strong><code>kpi_timeseries</code></strong><span class="meta">Returns KPI and stage-rate history around the incident.</span></div>
+    <div class="node"><strong><code>funnel_compare</code></strong><span class="meta">Compares search, click, cart and checkout stages against the baseline.</span></div>
+    <div class="node"><strong><code>segment_breakdown</code></strong><span class="meta">Splits rates by query type, category or device to locate affected cohorts.</span></div>
+    <div class="node"><strong><code>mix_vs_rate</code></strong><span class="meta">Separates traffic-mix effects from within-segment rate changes.</span></div>
+    <div class="node"><strong><code>change_log</code></strong><span class="meta">Reads published operational changes near onset, such as deploys or configuration updates.</span></div>
+    <div class="node"><strong><code>config_diff</code></strong><span class="meta">Compares two published ranking-configuration versions.</span></div>
+    <div class="node"><strong><code>price_promo_history</code></strong><span class="meta">Checks hourly price and promotion coverage before and during the drop.</span></div>
+    <div class="node"><strong><code>inventory_stats</code></strong><span class="meta">Checks unavailable products and whether frequently shown items went out of stock.</span></div>
+    <div class="node"><strong><code>latency_stats</code></strong><span class="meta">Compares response-time percentiles and timeout rates with baseline.</span></div>
+    <div class="node"><strong><code>replay_queries</code></strong><span class="meta">Replays selected queries against published config versions to compare ranking quality.</span></div>
+    <div class="node"><strong><code>search_docs</code></strong><span class="meta">Retrieves dated runbooks and prior incidents as context, never proof of today’s cause.</span></div>
+    <div class="node"><strong><code>checkout_diagnostics</code></strong><span class="meta">Inspects delivery fees, payment-route failures and promo-code errors.</span></div>
+    <div class="node"><strong><code>search_evidence_text</code></strong><span class="meta">Searches published log and operational text artifacts with source and time provenance.</span></div>
+  </div>
 </section>
 <footer>Proposed end-to-end design · implementation status based on the repository's current runner and component docs. Synthetic local-demo system.</footer>
 </main>
