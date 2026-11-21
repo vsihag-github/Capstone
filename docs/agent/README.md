@@ -1,5 +1,7 @@
 # Investigator foundation (step 8, partial)
 
+Diagram-first overview: [proposed end-to-end workflow](proposed-workflow.html) (shows live, standalone and planned steps).
+
 Approved direction and local-demo review limits for the LLM-ranked workflow:
 [llm-ranked-workflow.md](llm-ranked-workflow.md). This changes the original Step 8 cause-ranking
 policy, but is not a shipped end-to-end feature. `rca.agent.ranking` holds typed proposals and a pure

@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Autonomous RCA · Proposed workflow</title>
+<style>
+  :root { color-scheme: dark; font: 16px/1.45 system-ui, -apple-system, Segoe UI, sans-serif;
+    --bg:#0b1221; --panel:#141f34; --ink:#edf4ff; --muted:#b3c4dc;
+    --line:#405977; --live:#62dcbc; --core:#f4c979; --plan:#a7b9ff; --warn:#fc9b9f; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); }
+  main { max-width:1280px; margin:auto; padding:32px clamp(16px,3vw,48px) 70px; }
+  h1 { font-size:clamp(1.9rem,4vw,3rem); line-height:1.1; margin:.15em 0 .35em; }
+  h2 { font-size:1.35rem; margin:0 0 18px; }
+  p { margin:.35em 0; } small, .muted { color:var(--muted); }
+  .eyebrow { color:var(--live); text-transform:uppercase; letter-spacing:.14em; font-weight:750; font-size:.72rem; }
+  .intro { max-width:72ch; color:var(--muted); }
+  .scope { border:1px solid var(--line); border-radius:18px; padding:20px 24px; margin:24px 0 18px; background:var(--panel); }
+  .scope h2 { margin-bottom:10px; }
+  .scope ul { margin:0; padding-left:1.3em; display:grid; gap:6px; }
+  .legend { display:flex; flex-wrap:wrap; gap:12px 20px; padding:12px 0 18px; }
+  .legend span { display:inline-flex; align-items:center; gap:8px; font-size:.88rem; }
+  .key { width:12px; height:12px; border-radius:50%; display:inline-block; }
+  .live .key, .key.live { background:var(--live); } .core .key, .key.core { background:var(--core); }
+  .plan .key, .key.plan { background:var(--plan); }
+  section.diagram { border:1px solid var(--line); background:#101a2c; border-radius:20px;
+    padding:clamp(15px,2.7vw,30px); margin:18px 0 25px; }
+  .flow { display:grid; grid-template-columns: minmax(0,1fr) 38px minmax(0,1fr) 38px minmax(0,1fr);
+    align-items:stretch; gap:10px 0; }
+  .node { border:1.5px solid var(--line); border-radius:14px; padding:16px; background:var(--panel);
+    min-height:114px; display:flex; flex-direction:column; gap:6px; }
+  .node.live { border-top:4px solid var(--live); } .node.core { border-top:4px solid var(--core); }
+  .node.plan { border-top:4px solid var(--plan); } .node.warning { border-top:4px solid var(--warn); }
+  .node strong { font-size:1.05rem; line-height:1.25; }
+  .node .meta { color:var(--muted); font-size:.79rem; }
+  .badge { width:fit-content; font-size:.67rem; font-weight:800; letter-spacing:.05em; text-transform:uppercase; }
+  .live .badge { color:var(--live); } .core .badge { color:var(--core); }
+  .plan .badge { color:var(--plan); } .warning .badge { color:var(--warn); }
+  .arrow { display:grid; place-items:center; font-size:1.8rem; color:var(--live); font-weight:600; }
+  .down { grid-column:1 / -1; text-align:center; color:var(--live); font-size:1.7rem; line-height:1; }
+  .notes { grid-column:1 / -1; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+  aside { border:1px dashed var(--line); border-radius:10px; padding:10px 12px; font-size:.8rem; color:var(--muted); }
+  aside b { color:var(--ink); }
+  code { color:#c4d4ff; overflow-wrap:anywhere; }
+  .fork { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:13px; margin:12px 0; }
+  .fork .node { min-height:130px; }
+  .branch { display:flex; justify-content:center; gap:15px; flex-wrap:wrap; color:var(--muted); font-size:.85rem; }
+  .branch span { border:1px solid var(--line); border-radius:100px; padding:4px 12px; }
+  .mini { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+  .mini .node { min-height:130px; }
+  .connector { text-align:center; color:var(--live); font-size:1.5rem; margin:3px 0; }
+  .strip { border-left:4px solid var(--warn); background:#281c2a; padding:10px 14px; border-radius:6px; margin-top:15px; }
+  .strip small { color:#ffd0d2; }
+  a { color:#b2e4ff; } a:focus-visible { outline:3px solid var(--live); outline-offset:3px; }
+  footer { color:var(--muted); font-size:.81rem; }
+  @media (max-width:850px) {
+    .flow { display:flex; flex-direction:column; } .arrow { transform:rotate(90deg); line-height:1; }
+    .notes, .fork, .mini { grid-template-columns:1fr; } .node { min-height:0; }
+  }
+  @media print {
+    :root { color-scheme:light; --bg:white; --panel:#f3f6fa; --ink:#152033; --muted:#3b4a5f; --line:#8899ad;
+      --live:#076951; --core:#805400; --plan:#344aa1; --warn:#a12838; }
+    main { max-width:none; padding:12px; } section.diagram, .scope { break-inside:avoid; }
+    .strip { background:#f8edef; } .strip small { color:#812637; } code { color:#344aa1; }
+  }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="eyebrow">Capstone · synthetic shop · proposed end-to-end flow</div>
+  <h1>Autonomous RCA investigator</h1>
+  <p class="intro">Diagram of the signed-off scope. Status badges distinguish the running path from standalone modules and proposed integrations.</p>
+</header>
+<div class="scope" aria-labelledby="scope-title">
+  <h2 id="scope-title">Signed-off scope</h2>
+  <ul>
+    <li>Detect a conversion drop in a synthetic shop and collect read-only evidence from metrics, logs, and operational tools.</li>
+    <li>Retrieve relevant runbooks and past incidents as context—not as proof of the current cause.</li>
+    <li>Investigate competing explanations and either produce a cited, validated conclusion or say “inconclusive.”</li>
+    <li>Let users ask follow-up questions after a report exists, with answers checked against evidence.</li>
+    <li>Compare the agent with a fixed checklist to measure whether it actually adds value.</li>
+  </ul>
+</div>
+<div class="legend" aria-label="Implementation status">
+  <span><i class="key live" aria-hidden="true"></i> Live in current runner</span>
+  <span><i class="key core" aria-hidden="true"></i> Core built; not integrated</span>
+  <span><i class="key plan" aria-hidden="true"></i> Proposed / remaining</span>
+</div>
+<section class="diagram" aria-labelledby="pipeline">
+  <h2 id="pipeline">01 · Alert → evidence → LLM</h2>
+  <div class="flow">
+    <div class="node live"><span class="badge">Live</span><strong>Synthetic shop + shoppers</strong><span class="meta">Search → click → cart → checkout → order</span></div>
+    <div class="arrow" aria-hidden="true">→</div>
+    <div class="node live"><span class="badge">Live</span><strong>Conversion-drop detector</strong><span class="meta">Incident · onset · affected slice · final/provisional buckets</span></div>
+    <div class="arrow" aria-hidden="true">→</div>
+    <div class="node live"><span class="badge">Live</span><strong>Investigation queue</strong><span class="meta">Durable ID · event trace · resumable checklist</span></div>
+    <div class="notes">
+      <aside><b>Shop / telemetry</b><br>Real synthetic sessions feed published telemetry; hidden fault truth is not an investigation tool.</aside>
+      <aside><b>Detector</b><br>14 monitors; fresh final-bucket re-test can wait and resume.</aside>
+      <aside><b>Store</b><br><code>investigator.db</code> records checkpoints and append-only tool/step events.</aside>
+    </div>
+    <div class="down" aria-hidden="true">↓</div>
+    <div class="node live"><span class="badge">Live</span><strong>Read-only diagnostic tools</strong><span class="meta">Metrics · funnel · segments · logs · change history · replay</span></div>
+    <div class="arrow" aria-hidden="true">→</div>
+    <div class="node live"><span class="badge">Live / pilot</span><strong>Runbooks + past incidents</strong><span class="meta">Dated hybrid search; historical matches = hints only</span></div>
+    <div class="arrow" aria-hidden="true">→</div>
+    <div class="node live"><span class="badge">Live</span><strong>Evidence ledger + signal labels</strong><span class="meta">Evidence ID · snapshot · availability · support / contradiction</span></div>
+    <div class="notes">
+      <aside><b>Tool policy</b><br>Typed arguments, bounded calls and read-only access; no arbitrary SQL or shop writes.</aside>
+      <aside><b>RAG</b><br>473 synthetic documents in a pilot index; 50 team-authored cases and human review still missing.</aside>
+      <aside><b>Code-owned tests</b><br>23 non-text signals checked conservatively; 7 text signals await validated extraction. Missing ≠ zero.</aside>
+    </div>
+    <div class="down" aria-hidden="true">↓</div>
+    <div class="node plan"><span class="badge">Proposed</span><strong>Build bounded evidence packet</strong><span class="meta">Incident + current measurements + citations + context hints + contradictions</span></div>
+    <div class="arrow" aria-hidden="true">→</div>
+    <div class="node plan"><span class="badge">Proposed</span><strong>LLM investigates competitors</strong><span class="meta">2–4 testable causes → select extra read-only checks → reassess</span></div>
+    <div class="arrow" aria-hidden="true">→</div>
+    <div class="node core"><span class="badge">Core built</span><strong>LLM proposes ordered causes</strong><span class="meta">Structured order · cited supports / contradictions · uncertainty</span></div>
+    <div class="notes">
+      <aside><b>Packet</b><br>Ranking module accepts bounded evidence summaries; assembling it from the runner is still to do.</aside>
+      <aside><b>Agent loop</b><br>The current runner stops after labels and re-test. Adaptive checks are not running yet.</aside>
+      <aside><b>Gateway</b><br>JSON/call-budget code exists; approved real model endpoint has not been exercised end-to-end.</aside>
+    </div>
+  </div>
+</section>
+<section class="diagram" aria-labelledby="decision">
+  <h2 id="decision">02 · Validate → report, abstain or handoff</h2>
+  <div class="connector" aria-hidden="true">↓</div>
+  <div class="node core"><span class="badge">Core built</span><strong>Code validates the model proposal</strong>
+    <span class="meta">Known causes · cited non-provisional evidence · fresh confirmed re-test · alignment · independent signals · contradictions</span></div>
+  <div class="branch" aria-label="Decision branches"><span>valid ↓</span><span>invalid → one revision ↓</span><span>abstain / unavailable ↓</span></div>
+  <div class="fork">
+    <div class="node plan"><span class="badge">Proposed integration</span><strong>Cited validated report</strong>
+      <span class="meta">Model order preserved; High gate is conservative. Medium / Low policy still needs sign-off.</span></div>
+    <div class="node core"><span class="badge">Core built</span><strong>One revision → human-review queue</strong>
+      <span class="meta">No silent code re-ranking; failed revision requests human review.</span></div>
+    <div class="node plan"><span class="badge">Proposed integration</span><strong>Inconclusive / human handoff</strong>
+      <span class="meta">Missing or conflicting evidence, failed fresh-data check, model outage or abstention.</span></div>
+  </div>
+  <div class="notes">
+    <aside><b>Current state</b><br>The runner still ends “incomplete”; no report persists yet. Historical investigations remain unchanged.</aside>
+    <aside><b>Review safety</b><br>Queue is read-only, marked unverified. No human decisions, approval endpoints or remediation writes.</aside>
+    <aside><b>No certainty theater</b><br>Confidence labels are policy gates, not calibrated statistical probabilities.</aside>
+  </div>
+</section>
+<section class="diagram" aria-labelledby="followups">
+  <h2 id="followups">03 · After a report: questions</h2>
+  <div class="mini">
+    <div class="node plan"><span class="badge">Proposed UI</span><strong>Finalized report</strong><span class="meta">No report → no follow-up question.</span></div>
+    <div class="node core"><span class="badge">Core built</span><strong>User question → bounded plan</strong><span class="meta">1–300 characters · max 10 per incident · ≤4 read-only tool requests</span></div>
+    <div class="node core"><span class="badge">Core built</span><strong>New evidence → number check</strong><span class="meta">Cited IDs · exact measurements · non-provisional records</span></div>
+    <div class="node plan"><span class="badge">Proposed UI</span><strong>Answer / cannot answer</strong><span class="meta">Separate note; original report immutable.</span></div>
+  </div>
+  <div class="notes" style="margin-top:12px"><aside><b>Implementation</b><br>Follow-up core and append-only notes exist. Routes, UI and shared investigation budget remain to be integrated.</aside></div>
+</section>
+<section class="diagram" aria-labelledby="evaluation">
+  <h2 id="evaluation">04 · Does the agent add value?</h2>
+  <div class="fork">
+    <div class="node live"><span class="badge">Existing baseline</span><strong>Fixed checklist</strong><span class="meta">Same read-only shop tools; no adaptive model verdict yet.</span></div>
+    <div class="node plan"><span class="badge">Proposed</span><strong>Agentic investigation</strong><span class="meta">Same incident-time evidence + bounded adaptive retrieval / checks.</span></div>
+    <div class="node plan"><span class="badge">Proposed</span><strong>Held-out comparison</strong><span class="meta">Top-1 / Recall@3 · groundedness · abstention · time · tool calls / cost</span></div>
+  </div>
+  <div class="notes"><aside><b>Fairness</b><br>Hold out unseen seeded / ambiguous / multi-cause cases; prohibit future-data leakage. Compare the same time-window and tool access. Evaluation harness is not built yet.</aside></div>
+  <div class="strip"><small>Scope boundary: recommendations may be displayed, but no autonomous remediation or production write is part of this workflow.</small></div>
+</section>
+<footer>Proposed end-to-end design · implementation status based on the repository's current runner and component docs. Synthetic local-demo system.</footer>
+</main>
+</body>
+</html>
