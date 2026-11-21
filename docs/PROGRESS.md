@@ -41,8 +41,13 @@ heading regression in `test_console_foundation`, corrected stale re-test UI mess
 checks to the affected category, added a pure typed ranking validation gate and enabled `rank_causes`
 (and bounded hypothesis/check-request purposes) in the model client. **No LLM is yet called by the
 investigation runner; no human-review actions, labels, reports or follow-up answers exist.
-A pure typed ranking validation gate and durable read-only review-request queue/UI are implemented,
-but **the runner does not invoke either**. No verified human decisions or automated verdicts exist.** The prior
+A pure typed ranking validation gate, conservative signal labeler (23 numeric/log checks,
+7 text signals unavailable pending extraction), model ranking request module with validated
+handoff, durable read-only review-request queue/UI, and a separate post-report question core
+are implemented. **The runner does not invoke any of them yet**. No verified human decisions,
+accepted diagnoses, reports, or follow-up question endpoints exist. Review write actions remain
+disabled. Focused tests and Ruff pass; a later broad run was started in
+`/tmp/rca_review_handoff_suite.log` and its completion must be checked before claiming green.** The prior
 live app has not been restarted. The broader non-owed test suite passed: 1025 passed, 162 deselected.
 Neha chose to skip reviewer auth for the local demo: review writes must be loopback-only, visibly
 unverified, CSRF/concurrency guarded and disabled on shared hosting. Do not call a demo display name
