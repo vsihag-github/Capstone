@@ -11,6 +11,9 @@ from rca.core.config import Settings
 
 THINK = re.compile(r"<think>.*?</think>", re.DOTALL | re.IGNORECASE)
 PURPOSE_TOKENS = {
+    "hypothesize": 700,
+    "next_checks": 400,
+    "rank_causes": 1024,
     "extra_checks": 400,
     "explain": 700,
     "other_suspicion": 300,

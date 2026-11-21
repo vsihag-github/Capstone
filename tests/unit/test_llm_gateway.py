@@ -39,6 +39,7 @@ async def test_text_json_stream_and_metadata_log(tmp_path):
     assert await gateway.chat_stream("system", "user", "case1", budget, on_chunk=chunks.append) == "streamed"
     assert chunks == ["streamed"] and budget.used == 3
     assert fake.requests[1]["response_format"] == {"type": "json_object"}
+    assert ModelClient(gateway.settings).payload("s", "u", "rank_causes", "case1", 1, structured=True)["max_tokens"] == 1024
     assert all(
         1 <= req["max_tokens"] <= 1024 and req["chat_template_kwargs"] == {"enable_thinking": False} for req in fake.requests
     )
