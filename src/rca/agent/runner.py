@@ -47,6 +47,17 @@ def collect(
     prior = store.evidence_for(investigation_id)
     if len(prior) > len(checks):
         raise ValueError("stored evidence exceeds the checklist")
+    # Do not label evidence from a previous snapshot or a changed plan after a crash.
+    # A complete checklist awaiting the re-test is allowed to use later final buckets.
+    checks_done = "checks" in json.loads(store.get(investigation_id)["checkpoint"]).get("steps", [])
+    for check, item in zip(checks, prior, strict=False):
+        saved = Evidence.model_validate_json(item["record"])
+        if not checks_done and (
+            saved.tool != check.tool or saved.args != check.args or saved.as_of != ctx.as_of.isoformat()
+        ):
+            reason = "saved checklist snapshot or plan changed; evidence cannot be safely resumed"
+            store.finish_incomplete(investigation_id, reason)
+            return Collection(investigation_id, tuple(row["id"] for row in prior), reason=reason)
     ids = [item["id"] for item in prior]
     if len(prior) < len(checks):
         store.event(investigation_id, "step_started", {"step": "checks", "resuming_after": len(prior)})

@@ -7,6 +7,7 @@ from pathlib import Path
 from rca.agent.runner import collect
 from rca.agent.store import InvestigationStore
 from rca.core.clock import FakeClock
+from rca.tools import Evidence, Status
 from tools_fixture import FAULT_START, build, context
 
 CORPUS = Path(__file__).resolve().parents[2] / "corpus"
@@ -33,6 +34,32 @@ def test_collection_persists_tool_evidence_but_never_claims_a_cause(tmp_path):
         assert row["state"] == "incomplete"
     finally:
         ctx.telemetry.close()
+
+
+def test_partial_resume_rejects_changed_snapshot_without_relabelling(tmp_path):
+    folder = build(tmp_path)
+    early = context(folder, as_of=FAULT_START + timedelta(minutes=20))
+    store = InvestigationStore(folder / "investigator.db")
+    try:
+        assert store.start("INV-partial", "incident-partial") and store.claim("INV-partial")
+        from rca.agent.checklist import plan
+        check = plan(early, CORPUS, without_rag=True)[0]
+        evidence_id = store.add_evidence(
+            "INV-partial",
+            Evidence(tool=check.tool, args=check.args, as_of=early.as_of.isoformat(), status=Status.OK, summary="old"),
+        )
+        assert store.interrupt_running() == ["INV-partial"]
+        later = context(folder, as_of=FAULT_START + timedelta(minutes=30))
+        try:
+            result = collect("INV-partial", "incident-partial", later, store, CORPUS, without_rag=True)
+        finally:
+            later.telemetry.close()
+        assert result.incomplete and result.evidence_ids == (evidence_id,)
+        assert "cannot be safely resumed" in result.reason
+        assert store.get("INV-partial")["state"] == "incomplete"
+        assert "evidence_labelled" not in [event["type"] for event in store.events_after(0, "INV-partial")]
+    finally:
+        early.telemetry.close()
 
 
 def test_wait_for_final_bucket_resumes_without_repeating_tools(tmp_path):
