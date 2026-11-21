@@ -7,8 +7,12 @@ from pathlib import Path
 
 from rca.agent.checklist import plan
 from rca.agent.labels import label_signal
+from rca.agent.model_ranker import propose_ranking
+from rca.agent.ranking import SignalFinding
 from rca.agent.retest import run as retest
 from rca.agent.store import InvestigationStore
+from rca.core.spec import Spec
+from rca.llm.gateway import Gateway
 from rca.tools import Evidence, ToolContext, call_tool
 
 MAX_TOOLS = 20
@@ -30,6 +34,7 @@ def collect(
     corpus: Path,
     *,
     without_rag: bool = False,
+    defer_ranking: bool = False,
 ) -> Collection:
     """Execute the deterministic subset once, persist each result, and never claim a cause."""
     if store.get(investigation_id) is None and not store.start(investigation_id, incident_id):
@@ -86,6 +91,9 @@ def collect(
     if result.status == "waiting" and ctx.as_of < deadline:
         store.await_retest(investigation_id)
         reason = result.reason
+    elif result.status == "confirmed" and defer_ranking:
+        reason = "fresh-data re-test confirmed; awaiting validated model ranking"
+        store.event(investigation_id, "ranking_ready", {"retest": result.status})
     else:
         reason = f"re-test {result.status}: {result.reason}; ranking and report not implemented"
         if result.status == "waiting":
@@ -95,3 +103,35 @@ def collect(
             )
         store.finish_incomplete(investigation_id, reason)
     return Collection(investigation_id, tuple(ids), reason=reason)
+
+
+async def rank_collected(investigation_id: str, spec: Spec, store: InvestigationStore, gateway: Gateway) -> None:
+    """Rank only confirmed, persisted evidence; never turn a ranking into an unreviewed report."""
+    row = store.get(investigation_id)
+    if row is None or row["state"] != "running":
+        raise ValueError("ranking requires a running investigation")
+    events = store.events_after(0, investigation_id)
+    latest_retest = next((json.loads(event["payload"]) for event in reversed(events)
+                          if event["type"] == "retest_result"), None)
+    if latest_retest is None or latest_retest["status"] != "confirmed":
+        raise ValueError("ranking requires a persisted confirmed re-test")
+    if any(event["type"] == "ranking_validated" for event in events):
+        store.finish_incomplete(investigation_id, "validated ranking retained; report not implemented")
+        return
+    if any(event["type"] in ("model_call_started", "ranking_proposed") for event in events):
+        store.request_human_review(investigation_id, "ranking attempt interrupted; review before retrying")
+        return
+    findings = {payload["signal"]: SignalFinding.model_validate(payload)
+                for event in events if event["type"] == "evidence_labelled"
+                for payload in (json.loads(event["payload"]),)}
+    records = {item["id"]: Evidence.model_validate_json(item["record"])
+               for item in store.evidence_for(investigation_id)}
+    try:
+        result = await propose_ranking(investigation_id, findings, set(records), "confirmed", spec, gateway, store,
+                                       evidence=records)
+    except ValueError:
+        # An oversized or inconsistent persisted packet cannot be repaired by retrying on every queue poll.
+        store.request_human_review(investigation_id, "ranking packet could not be validated")
+        return
+    if result.accepted:
+        store.finish_incomplete(investigation_id, "model ranking validated; report not implemented")

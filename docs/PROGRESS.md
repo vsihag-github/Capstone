@@ -27,12 +27,16 @@ The world now serves `/store/metrics` and `/shop/metrics/history?hours=2|3` for 
 | 5 | Investigation tools (13) | **done** (13 registered; CL-01 footprint/replay, checkout, menu, text and tool-level edge proofs; 897 non-owed tests pass) |
 | 6 | Corpus and retrieval | **in progress** (473 synthetic documents and local hybrid index pilot built; 50 team records and human review outstanding) |
 | 7 | Model gateway | **in progress** (offline HTTP client, FIFO queue, bounded retries, JSON, streaming, call budget/log and stand-in tests; real model and lifecycle integration pending) |
-| 8 | The investigator | **foundation in progress** (queued → checklist → conservative signal labels → post-trigger re-test or wait → incomplete; durable checkpoints/events; no LLM ranking/verdict/report yet) |
+| 8 | The investigator | **foundation in progress** (queued → checklist → labels → fresh-data re-test; confirmed drops now reach model ranking or human review; no verdict/report yet) |
 | 9 | Remediation | **guarded foundation only** (catalog-only draft and append-only audit; no approval/execution/undo) |
 | 10 | The console | **read-only foundation only** (investigation list/detail and stored-event SSE; full screens pending) |
 | 11 | Evaluation harness | not started |
 | 12 | Proof of the 92 edge cases | not started |
 | 13 | Demo readiness | not started |
+
+## Confirmed re-test → validated ranking handoff (2026-11-21)
+
+The live queue now hands confirmed, final-data re-tests to `propose_ranking` with the saved checklist evidence and signal labels. Model unavailable/invalid/abstain moves the investigation to the read-only human-review queue; interrupted ranking attempts are not silently retried after restart. Validated rankings retain their order and audit events but stop `incomplete` because report/accepted diagnosis is not implemented. Unconfirmed re-tests never call the model. Direct evidence-only callers retain their former `collect` behavior. No live incident was altered or app restarted for this slice. Focused ranking/worker tests pass; see `docs/agent/README.md`.
 
 ## LLM-ranked workflow decision and first implementation slices (2026-11-21)
 

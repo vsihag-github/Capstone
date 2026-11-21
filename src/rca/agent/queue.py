@@ -1,18 +1,16 @@
-"""Durably expose waiting incidents to the investigation queue.
-
-No executor is wired yet. A queued record means *waiting for implementation*, not
-that evidence has been collected or that a cause was established.
-"""
+"""Run queued read-only checks and gate confirmed re-tests through model ranking."""
 
 import asyncio
 import logging
 from datetime import datetime
 from pathlib import Path
 
-from rca.agent.runner import collect
+from rca.agent.runner import collect, rank_collected
 from rca.agent.store import InvestigationStore
 from rca.core.clock import Clock
+from rca.core.config import get_settings
 from rca.detector.service import IncidentService
+from rca.llm.gateway import CallLog, Gateway
 from rca.tools import IncidentContext, ToolContext
 
 LOGGER = logging.getLogger(__name__)
@@ -30,14 +28,22 @@ def enqueue_waiting(service: IncidentService, investigations: InvestigationStore
     return created
 
 
-def collect_pending(service: IncidentService, investigations: InvestigationStore, data_dir: Path, clock: Clock) -> str | None:
+def collect_pending(
+    service: IncidentService, investigations: InvestigationStore, data_dir: Path, clock: Clock,
+    gateway: Gateway | None = None,
+) -> str | None:
     """Run one oldest queued checklist; never claim a diagnosis from its results."""
     pending = investigations.next_pending()
     if pending is None:
         return None
     incident = service.store.get(int(pending["incident_id"]))
-    if incident is None or (incident["state"] == "closed" and pending["state"] != "awaiting_retest"):
-        return None  # a queued closed incident was never investigated; do not invent a diagnosis
+    ranking_ready = any(event["type"] == "ranking_ready" for event in investigations.events_after(0, pending["id"]))
+    if incident is None or (incident["state"] == "closed" and pending["state"] != "awaiting_retest" and not (
+        pending["state"] == "interrupted" and ranking_ready
+    )):
+        if investigations.claim(pending["id"]):
+            investigations.finish_incomplete(pending["id"], "incident missing or closed before collection could resume")
+        return None  # never diagnose an uncollected closed incident
     alarms = service.store.alarms(incident["id"])
     primary = min(alarms, key=lambda alarm: (alarm["alarm_time"], -alarm["s"], alarm["monitor"]))["monitor"] if alarms else None
     slices = tuple(entry["name"] for entry in incident["slices"] if entry["kind"] == "monitor")
@@ -49,7 +55,16 @@ def collect_pending(service: IncidentService, investigations: InvestigationStore
     )
     tool_context = ToolContext.open(data_dir, service.spec, clock.now(), context, excluded=service.manager.excluded)
     try:
-        collect(pending["id"], str(incident["id"]), tool_context, investigations, CORPUS)
+        if pending["state"] == "interrupted" and ranking_ready:
+            if not investigations.claim(pending["id"]):
+                return None
+        else:
+            collect(pending["id"], str(incident["id"]), tool_context, investigations, CORPUS, defer_ranking=True)
+        if investigations.get(pending["id"])["state"] == "running" and any(
+            event["type"] == "ranking_ready" for event in investigations.events_after(0, pending["id"])
+        ):
+            model = gateway or Gateway(get_settings(), log=CallLog(investigations.path))
+            asyncio.run(rank_collected(pending["id"], service.spec, investigations, model))
     finally:
         tool_context.telemetry.close()
     return pending["id"]
