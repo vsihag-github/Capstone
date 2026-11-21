@@ -57,6 +57,18 @@ async def test_model_order_is_preserved_and_call_visible(tmp_path):
 
 
 @pytest.mark.asyncio
+async def test_model_cannot_rank_with_missing_evidence_packet(tmp_path):
+    db = tmp_path / "investigator.db"
+    store = InvestigationStore(db)
+    assert store.start("INV-missing", "incident-missing") and store.claim("INV-missing")
+    with pytest.raises(ValueError, match="every cited investigation evidence"):
+        await propose_ranking(
+            "INV-missing", {}, {"INV-missing:E1"}, "confirmed", get_spec(), model(FakeLLM(), db), store,
+        )
+    assert store.get("INV-missing")["model_calls"] == 0
+
+
+@pytest.mark.asyncio
 async def test_invalid_ranking_hands_off_after_one_revision(tmp_path):
     db = tmp_path / "investigator.db"
     store = InvestigationStore(db)

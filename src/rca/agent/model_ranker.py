@@ -56,8 +56,10 @@ async def propose_ranking(
     if budget.used != row["model_calls"]:
         raise ValueError("model budget must match persisted calls")
     evidence = evidence or {}
-    if evidence and set(evidence) != evidence_ids:
-        raise ValueError("ranking evidence records must match cited investigation IDs")
+    if evidence_ids and set(evidence) != evidence_ids:
+        raise ValueError("ranking needs every cited investigation evidence record")
+    if any(not eid.startswith(investigation_id + ":E") for eid in evidence_ids):
+        raise ValueError("ranking cannot use evidence from another investigation")
     summaries = {
         eid: {"tool": record.tool, "status": record.status.value, "summary": record.summary[:300],
               "numbers": record.numbers, "provisional": record.provisional}
