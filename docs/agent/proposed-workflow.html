@@ -100,7 +100,7 @@
     <div class="arrow" aria-hidden="true">→</div>
     <div class="node live"><span class="badge">Live</span><strong>Investigation queue</strong><span class="meta">Durable ID · event trace · resumable checklist</span></div>
     <div class="notes">
-      <aside><b>Shop / telemetry</b><br>Real synthetic sessions feed published telemetry; hidden fault truth is not an investigation tool.</aside>
+      <aside><b>Shop / telemetry</b><br>Asynchronous synthetic shoppers arrive at a time-of-day-adjusted rate, call the local shop over HTTP and follow the same search-to-checkout behavior model as the live storefront.<br>Shop routes count session and event activity with <code>Recorder</code>, flush minute/cell aggregates and latency histograms into WAL-backed <code>telemetry.db</code>; only settled buckets are final.</aside>
       <aside><b>Detector</b><br>14 monitors; fresh final-bucket re-test can wait and resume.</aside>
       <aside><b>Store</b><br><code>investigator.db</code> records checkpoints and append-only tool/step events.</aside>
     </div>
@@ -188,7 +188,7 @@
     <div class="node"><strong><code>search_evidence_text</code></strong><span class="meta">Searches published log and operational text artifacts with source and time provenance.</span></div>
   </div>
 </section>
-<footer>Proposed end-to-end design · implementation status based on the repository's current runner and component docs. Synthetic local-demo system.</footer>
+<footer>Proposed end-to-end design · implementation status based on the repository's current runner and component docs. Synthetic local-demo system. <a href="http://127.0.0.1:8100/store/metrics">Last 2–3 hours of shop metrics</a> (local app).</footer>
 </main>
 </body>
 </html>
