@@ -64,6 +64,23 @@ def test_runbook_drift_is_rejected(tmp_path):
         ordered_signals(spec, tmp_path)
 
 
+def test_review_request_is_durable_read_only_and_not_a_verdict(tmp_path):
+    path = tmp_path / "investigator.db"
+    store = InvestigationStore(path)
+    assert store.start("INV-review", "incident-review")
+    assert store.claim("INV-review")
+    assert store.request_human_review("INV-review", "ranking unavailable", incomplete=True)
+    assert not store.request_human_review("INV-review", "repeat")
+    assert not store.start("INV-other", "incident-review")
+    row = InvestigationStore(path).get("INV-review")
+    assert row["state"] == "awaiting_human_review" and row["report"] is None and row["outcome"] is None
+    assert [review["id"] for review in store.reviews_pending()] == ["INV-review"]
+    assert store.next_pending() is None
+    events = store.events_after(0, "INV-review")
+    assert [event["type"] for event in events] == ["investigation_queued", "investigation_started", "review_requested"]
+    assert json.loads(events[-1]["payload"])["incomplete"] is True
+
+
 def test_checkpoints_events_and_restart_are_durable(tmp_path):
     clock = FakeClock(datetime(2026, 11, 15, tzinfo=UTC))
     path = tmp_path / "investigator.db"

@@ -75,7 +75,7 @@ class InvestigationStore:
                 return False
             active = db.execute(
                 "SELECT id FROM investigations WHERE incident_id=? "
-                "AND state IN ('queued','running','awaiting_retest')", (incident_id,)
+                "AND state IN ('queued','running','awaiting_retest','awaiting_human_review')", (incident_id,)
             ).fetchone()
             if active:
                 return False
@@ -122,6 +122,34 @@ class InvestigationStore:
                 raise ValueError("investigation must be running")
             db.execute("UPDATE investigations SET state='incomplete' WHERE id=?", (investigation_id,))
             self._event(db, "investigation", investigation_id, "incomplete", {"reason": reason})
+
+    def request_human_review(self, investigation_id: str, reason: str, *, incomplete: bool = False) -> bool:
+        """Persist an auditable handoff; never manufacture a ranking or a reviewer decision."""
+        if not reason.strip():
+            raise ValueError("human review needs a reason")
+        with self._open() as db:
+            db.execute("BEGIN IMMEDIATE")
+            cursor = db.execute(
+                "UPDATE investigations SET state='awaiting_human_review' WHERE id=? AND state='running'",
+                (investigation_id,),
+            )
+            if cursor.rowcount != 1:
+                return False
+            self._event(
+                db, "investigation", investigation_id, "review_requested", {"reason": reason, "incomplete": incomplete}
+            )
+        return True
+
+    def reviews_pending(self) -> list[dict]:
+        """Read-only in-app handoff queue, oldest first; no unauthenticated approval route."""
+        with self._open() as db:
+            return [
+                dict(row)
+                for row in db.execute(
+                    "SELECT id,incident_id,started_at,model_calls,tool_calls FROM investigations "
+                    "WHERE state='awaiting_human_review' ORDER BY started_at,id"
+                )
+            ]
 
     def await_retest(self, investigation_id: str) -> None:
         """Release the worker while the post-trigger bucket settles; keep evidence and checkpoint."""

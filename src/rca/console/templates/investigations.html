@@ -5,6 +5,11 @@
 <p class="mt-2">Read-only progress from stored evidence. Synthetic data, demo shop.</p></header>
 <nav aria-label="Investigator pages" class="mb-6"><a class="link" href="/">Overview</a> · <a class="link" href="/api/incidents">Incidents (JSON)</a></nav>
 <div role="status" class="alert alert-warning mb-6">{{ notice }}</div>
+{% if reviews %}<section aria-labelledby="reviews-title" class="mb-6 rounded-lg border border-warning p-4">
+<h2 id="reviews-title" class="text-xl font-semibold">Human review required — no diagnosis yet</h2>
+<p>UNVERIFIED DEMO REVIEW. Review requests are read-only here; no reviewer actions are enabled.</p>
+<ul class="list-disc list-inside">{% for review in reviews %}<li><a class="link" href="/investigations/{{ review.id | urlencode }}">{{ review.id }}</a> · incident {{ review.incident_id }}</li>{% endfor %}</ul>
+</section>{% endif %}
 <h2 class="text-xl font-semibold">Saved investigations</h2>
 {% if rows %}
 <div class="overflow-x-auto"><table class="table table-zebra">
@@ -12,18 +17,18 @@
 <thead><tr><th scope="col">Investigation</th><th scope="col">Incident</th><th scope="col">State</th><th scope="col">Tools</th></tr></thead>
 <tbody>{% for row in rows %}<tr>
 <th scope="row"><a class="link" href="/investigations/{{ row.id | urlencode }}">{{ row.id }}</a></th>
-<td>{{ row.incident_id }}</td><td>{% if row.state == 'queued' %}Queued — not yet running{% elif row.state == 'awaiting_retest' %}Waiting for final post-trigger data{% elif row.state == 'incomplete' %}Incomplete — evidence only, no diagnosis{% else %}{{ row.state }}{% endif %}</td><td>{{ row.tool_calls }}</td>
+<td>{{ row.incident_id }}</td><td>{% if row.state == 'queued' %}Queued — not yet running{% elif row.state == 'awaiting_retest' %}Waiting for final post-trigger data{% elif row.state == 'awaiting_human_review' %}Human review required — no diagnosis yet{% elif row.state == 'incomplete' %}Incomplete — evidence only, no diagnosis{% else %}{{ row.state }}{% endif %}</td><td>{{ row.tool_calls }}</td>
 </tr>{% endfor %}</tbody></table></div>
 {% else %}<p>No investigations have been collected yet.</p>{% endif %}
 {% if selected %}
 <section aria-labelledby="trace-title" class="mt-8 space-y-5">
 <h2 id="trace-title" class="text-2xl font-semibold">Investigation {{ selected.id }}</h2>
 <div class="grid gap-3 md:grid-cols-3">
-<div class="rounded-lg border border-base-300 p-4"><h3 class="font-semibold">Outcome</h3><p>{% if selected.state == 'incomplete' %}Evidence only — no diagnosis{% elif selected.state == 'queued' %}Queued — not yet running{% elif selected.state == 'awaiting_retest' %}Waiting for final post-trigger data{% else %}{{ selected.state | replace('_', ' ') }}{% endif %}</p></div>
+<div class="rounded-lg border border-base-300 p-4"><h3 class="font-semibold">Outcome</h3><p>{% if selected.state == 'incomplete' %}Evidence only — no diagnosis{% elif selected.state == 'queued' %}Queued — not yet running{% elif selected.state == 'awaiting_retest' %}Waiting for final post-trigger data{% elif selected.state == 'awaiting_human_review' %}Human review required — no diagnosis yet{% else %}{{ selected.state | replace('_', ' ') }}{% endif %}</p></div>
 <div class="rounded-lg border border-base-300 p-4"><h3 class="font-semibold">Tool calls</h3><p>{{ selected.tool_calls }} recorded · read-only</p></div>
 <div class="rounded-lg border border-base-300 p-4"><h3 class="font-semibold">LLM calls</h3><p>{{ selected.model_calls }} recorded{% if selected.model_calls == 0 %} — no LLM call was made{% endif %}</p></div>
 </div>
-<p>{% if selected.state == 'incomplete' %}Checklist evidence and any re-test result are recorded; evidence labels and diagnosis are not implemented.{% else %}No cause is inferred from this evidence-only trace.{% endif %}</p>
+<p>{% if selected.state == 'incomplete' %}Checklist evidence and any re-test result are recorded; evidence labels and diagnosis are not implemented.{% elif selected.state == 'awaiting_human_review' %}Human review is pending; no ranking or report is accepted. UNVERIFIED DEMO REVIEW — decisions are disabled.{% else %}No cause is inferred from this evidence-only trace.{% endif %}</p>
 <h3 class="text-xl font-semibold">Event trace</h3>
 <ol class="space-y-3" aria-label="Recorded investigation events">{% for event in events %}
 <li class="rounded-lg border border-base-300 p-4 min-w-0">
@@ -50,6 +55,7 @@
 <p>{{ event.data.reason }}</p>
 {% if event.data.z is not none %}<p>Monitor: {{ event.data.monitor }} · z: {{ event.data.z | round(2) }} · observations: {{ event.data.n }} · missing buckets: {{ event.data.missing_buckets }}</p>{% endif %}
 {% elif event.type == 'waiting_for_retest' %}<h4 class="font-semibold">Waiting for final post-trigger data</h4>
+{% elif event.type == 'review_requested' %}<h4 class="font-semibold">Human review requested — no diagnosis yet</h4><p>{{ event.data.reason }}</p>
 {% elif event.type == 'incomplete' %}
 <h4 class="font-semibold">Stopped without diagnosis</h4><p>{{ event.data.reason }}</p>
 {% elif event.type == 'step_started' %}<h4 class="font-semibold">Checklist started{% if event.data.resuming_after %} · resumed after {{ event.data.resuming_after }} results{% endif %}</h4>

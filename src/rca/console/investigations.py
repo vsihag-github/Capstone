@@ -31,6 +31,7 @@ def list_investigations(request: Request):
         {
             "banner": None,
             "rows": store.list_investigations(),
+            "reviews": store.reviews_pending(),
             "selected": None,
             "events": [],
             "evidence": {},
@@ -80,10 +81,12 @@ def detail(request: Request, investigation_id: str):
         {
             "banner": None,
             "rows": store.list_investigations(),
+            "reviews": store.reviews_pending(),
             "selected": row,
             "events": trace_rows(events, evidence),
             "evidence": evidence,
-            "notice": "Evidence collection is not a diagnosis. No validated verdict or remediation is available.",
+            "notice": "Evidence collection is not a diagnosis. No validated verdict or remediation is available. "
+            "Human review requests are read-only until the demo decision controls are built.",
         },
     )
 

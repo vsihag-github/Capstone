@@ -3,7 +3,7 @@
 Approved direction and remaining review/auth prerequisites for the LLM-ranked workflow:
 [llm-ranked-workflow.md](llm-ranked-workflow.md). This is a change to the original Step 8 cause-ranking
 policy, not a shipped end-to-end feature. `rca.agent.ranking` now contains typed proposals and a pure
-validation gate; no LLM ranking call, human action or diagnostic report is wired into the runner yet.
+validation gate; no LLM ranking call, human action or diagnostic report is wired into the runner yet. The store supports a durable, read-only `awaiting_human_review` queue for a future model failure/abstention path; the UI labels it unverified and has no approval controls.
 
 `rca.agent.checklist` reads seven runbooks from the dated corpus and checks their ordered signals against `spec/causes.toml`. It constructs typed, code-owned tool arguments and deduplicates identical calls. Inventory checks use the primary incident category when available; other snapshots still use the whole shop. Version-specific replay and config diff are intentionally deferred until published versions are known; text extraction awaits validated model findings. `without_rag=True` omits historical hints for the planned retrieval-free baseline.
 
