@@ -1,6 +1,6 @@
 # Proposed investigation-to-report workflow (review draft)
 
-**Status:** design decisions from Neha recorded 2026-11-21; implementation not started. This changes
+**Status:** design decisions from Neha recorded 2026-11-21; end-to-end implementation not complete. This changes
 Step 8's code-owned cause ranking. The model proposes the order; code validates evidence and safety
 constraints but never silently substitutes its own ranking. If the model cannot produce a valid ranking,
 a human reviewer chooses the next action through an explicit audited handoff. The conservative High gate
@@ -34,7 +34,7 @@ remain historical records.
 - Cap at 12 model-call attempts, 20 tool requests (including rejected ones), 5 minutes of work excluding
   settle waits, and 10 minutes wall-clock. These are current plan values, subject to calibration.
 - Strict typed output for `rank_causes`: `abstain`, ordered unique cause IDs from the seven-cause catalog,
-  rationale per cause, supporting and contradicting evidence IDs, explicit unresolved gaps, and calibrated
+  rationale per cause, supporting and contradicting evidence IDs, explicit unresolved gaps, and qualitative
   confidence category. No free-form tool execution, database access, invented cause IDs, or model-supplied
   measurements. Keep retrieved reference text and current evidence in separately marked untrusted blocks.
 - Validation is a **gate**, not a hidden scoring algorithm: check ID ownership, timestamps, numbers, whether

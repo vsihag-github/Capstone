@@ -34,15 +34,17 @@ where the build stands. Update it at every milestone, in the same commit as the 
 
 Neha approved the conservative High-confidence gate, an LLM-proposed (code-validated) cause order,
 **human review** if the ranking fails or the model is unavailable, and **post-report questions** as part
-of delivery. The approved direction and remaining reviewer-auth prerequisite are documented in
+of delivery. The approved direction and local-demo review limits are documented in
 [agent/llm-ranked-workflow.md](agent/llm-ranked-workflow.md). This overrides the original Step 8
 code-ranking design; do not treat the proposed steps as implemented. First slices: fixed the trace
 heading regression in `test_console_foundation`, corrected stale re-test UI messaging, scoped inventory
 checks to the affected category, added a pure typed ranking validation gate and enabled `rank_causes`
 (and bounded hypothesis/check-request purposes) in the model client. **No LLM is yet called by the
 investigation runner; no human-review actions, labels, reports or follow-up answers exist.** The prior
-live app has not been restarted. The broader non-owed test suite was started; check its log before
-claiming full green. Neha chose to skip reviewer auth for the local demo: any review action must be loopback-only, visibly unverified, CSRF/concurrency guarded, and disabled on shared hosting. Do not call an unverified display name an authenticated approval.
+live app has not been restarted. The broader non-owed test suite passed: 1025 passed, 162 deselected.
+Neha chose to skip reviewer auth for the local demo: review writes must be loopback-only, visibly
+unverified, CSRF/concurrency guarded and disabled on shared hosting. Do not call a demo display name
+an authenticated approval.
 
 ## Step 0 checklist (plan chapter 10, "Done when")
 
