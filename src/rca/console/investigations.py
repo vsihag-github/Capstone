@@ -1,6 +1,7 @@
 """Read-only investigation pages and resumable event stream; no approval routes yet."""
 
 import json
+from collections import deque
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Request
@@ -39,12 +40,40 @@ def list_investigations(request: Request):
     )
 
 
+def trace_rows(events: list[dict], evidence: dict[str, dict]) -> list[dict]:
+    """Pair persisted tool requests with results; preserve legacy/orphan events as history."""
+    pending: dict[str, deque[dict]] = {}
+    trace = []
+    started = False
+    for event in events:
+        kind, data = event["type"], event["data"]
+        if kind == "investigation_started":
+            trace.append({**event, "duplicate_start": started})
+            started = True
+            continue
+        if kind == "tool_called":
+            pending.setdefault(data.get("tool", ""), deque()).append(event)
+            continue
+        if kind == "tool_result":
+            call = pending.get(data.get("tool", ""))
+            request = call.popleft() if call else None
+            trace.append({**event, "request": request, "result": evidence.get(data.get("evidence_id"))})
+        else:
+            trace.append(event)
+    for calls in pending.values():
+        for request in calls:
+            trace.append({**request, "missing_result": True})
+    return sorted(trace, key=lambda event: event["seq"])
+
+
 @router.get("/investigations/{investigation_id}", response_class=HTMLResponse)
 def detail(request: Request, investigation_id: str):
     store = store_of(request)
     row = store.get(investigation_id)
     if row is None:
         raise HTTPException(404, "Investigation not found")
+    events = [{**event, "data": json.loads(event["payload"])} for event in store.events_after(0, investigation_id)]
+    evidence = {item["id"]: json.loads(item["record"]) for item in store.evidence_for(investigation_id)}
     return templates.TemplateResponse(
         request,
         "investigations.html",
@@ -52,8 +81,8 @@ def detail(request: Request, investigation_id: str):
             "banner": None,
             "rows": store.list_investigations(),
             "selected": row,
-            "events": [{**event, "data": json.loads(event["payload"])} for event in store.events_after(0, investigation_id)],
-            "evidence": {item["id"]: json.loads(item["record"]) for item in store.evidence_for(investigation_id)},
+            "events": trace_rows(events, evidence),
+            "evidence": evidence,
             "notice": "Evidence collection is not a diagnosis. No validated verdict or remediation is available.",
         },
     )

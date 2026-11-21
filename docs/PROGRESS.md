@@ -313,6 +313,14 @@ KPI buckets still settle for five minutes after their end. Regression tests cove
 starting during a gap and a replay following a long gap. Restart the investigator to pick up the
 new detector code; do not edit live SQLite state to skip the safety checks.
 
+## Investigation trace readability (2026-11-21)
+
+The investigation detail page now shows outcome, recorded tool/LLM call counts (including explicit
+"no LLM call was made" for evidence-only runs), and a card per recorded event. Each tool result
+pairs with its matching persisted call, so the exact tool, check signals, timestamp, status and
+summary appear once; full arguments and data remain expandable. Historical duplicate start labels
+and invalid tool arguments remain visible rather than being corrected or presented as a diagnosis.
+
 ## Investigation detail visibility (2026-11-19)
 
 The read-only investigation page now renders the *stored* tool name, signals, status, summary,
