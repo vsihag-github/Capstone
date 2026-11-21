@@ -71,6 +71,21 @@ def test_the_pages_have_no_serious_accessibility_violations(shop_server, page, r
     run_axe(page)
 
 
+def test_storefront_responsive_layout_has_no_horizontal_scroll(shop_server, page, run_axe, query_text):
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(shop_server.url + "/store")
+    assert page.locator(".store-hero").is_visible()
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    run_axe(page)
+    page.fill("#q", query_text)
+    page.click("button[type=submit]")
+    page.wait_for_selector("ol[aria-label='Search results'] li")
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    page.click("ol[aria-label='Search results'] li:first-child a")
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    run_axe(page)
+
+
 def test_the_page_can_be_used_from_the_keyboard(shop_server, page, query_text):
     page.goto(shop_server.url + "/store")
     page.keyboard.press("Tab")

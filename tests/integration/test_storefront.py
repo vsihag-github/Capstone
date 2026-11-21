@@ -33,6 +33,7 @@ def product_ids(html):
 def test_the_empty_page_has_a_labelled_search_box_and_popular_searches(shop):
     html = shop.get("/store").text
     assert '<label for="q"' in html and 'role="search"' in html and "Popular searches" in html
+    assert 'href="/store-static/store.css"' in html and 'class="store-hero"' in html
     assert (
         'src="/store-static/store.js"' in html
         and "http://" not in html.replace("http://127.0.0.1", "")

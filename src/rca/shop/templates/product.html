@@ -1,18 +1,25 @@
 {% extends "base.html" %}
-{% block title %}{{ product.title }}{% endblock %}
+{% block title %}{{ product.title }} · Demo Shop{% endblock %}
+{% block head_extra %}<link rel="stylesheet" href="/store-static/store.css">{% endblock %}
 {% block content %}
-<p class="mb-4"><a class="link" href="/store">Back to the shop</a></p>
-<h1 class="text-3xl font-bold mb-2">{{ product.title }}</h1>
-<p class="mb-2">Category: {{ product.category }}</p>
-<p class="mb-2 text-xl">
-  ${{ "%.2f"|format(product.price) }}
-  {% if product.on_promotion %}<s class="text-base ml-2">${{ "%.2f"|format(product.list_price) }}</s> <span class="badge badge-outline">On promotion</span>{% endif %}
-</p>
-<p class="mb-4" id="availability">{{ "In stock" if product.available else "Out of stock" }}</p>
-<button id="add-to-cart" type="button" class="btn btn-primary" data-product-id="{{ product.id }}"
-        data-query-id="{{ query_id if query_id is not none else '' }}" data-position="{{ position if position is not none else '' }}"
-        {% if not product.available %}disabled{% endif %}>Add to cart</button>
-<p id="cart-status" role="status" class="mt-4"></p>
-<p class="mt-2 text-sm">Delivery: free for carts of ${{ "%.2f"|format(policy.threshold) }} or more, otherwise ${{ "%.2f"|format(policy.fee) }}.</p>
+<div class="storefront">
+  <header class="store-nav" aria-label="Shop identity"><a class="store-mark" href="/store"><span class="store-mark-icon" aria-hidden="true"></span> demo<span>shop</span></a><span class="store-nav-note">A little storefront for a big investigation</span><span class="store-demo-pill">● &nbsp;SYNTHETIC SHOP</span></header>
+  <nav class="store-crumb" aria-label="Breadcrumb"><a href="/store">Back to the shop</a> <span aria-hidden="true">/</span> {{ product.category }} <span aria-hidden="true">/</span> Product</nav>
+  <div class="store-detail">
+    <div class="store-detail-art" aria-hidden="true"><span class="store-detail-shape"></span><span class="store-detail-label">CURATED FINDS<br>EVERY DAY.</span></div>
+    <div class="store-detail-info"><span class="store-kicker">{{ product.category|upper }} · THE EDIT</span><h1>{{ product.title }}</h1>
+      <p class="store-detail-description">A little something for your everyday. Take a closer look at what’s in the shop.</p>
+      <div class="store-detail-price">${{ "%.2f"|format(product.price) }}
+        {% if product.on_promotion %}<s>${{ "%.2f"|format(product.list_price) }}</s> <span class="store-badge store-badge-promo">On promotion</span>{% endif %}
+      </div>
+      <p id="availability" class="store-availability {{ 'store-available' if product.available else 'store-unavailable' }}">{{ "In stock" if product.available else "Out of stock" }}</p>
+      <button id="add-to-cart" type="button" class="store-cart-button" data-product-id="{{ product.id }}"
+              data-query-id="{{ query_id if query_id is not none else '' }}" data-position="{{ position if position is not none else '' }}"
+              {% if not product.available %}disabled{% endif %}>Add to cart <span aria-hidden="true">→</span></button>
+      <p id="cart-status" role="status" class="store-cart-status"></p>
+      <div class="store-delivery"><strong>Delivery, made simple</strong><p>Delivery: free for carts of ${{ "%.2f"|format(policy.threshold) }} or more, otherwise ${{ "%.2f"|format(policy.fee) }}.</p></div>
+    </div>
+  </div>
+</div>
 <script src="/store-static/store.js" defer></script>
 {% endblock %}

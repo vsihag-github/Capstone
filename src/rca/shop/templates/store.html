@@ -1,44 +1,63 @@
 {% extends "base.html" %}
-{% block title %}Shop{% endblock %}
+{% block title %}Browse · Demo Shop{% endblock %}
+{% block head_extra %}<link rel="stylesheet" href="/store-static/store.css">{% endblock %}
 {% block content %}
-<h1 class="text-3xl font-bold mb-4">Shop</h1>
-<form method="get" action="/store" role="search" class="flex gap-2 mb-4">
-  <label for="q" class="sr-only">Search the shop</label>
-  <input id="q" name="q" type="search" value="{{ q }}" autocomplete="off" required class="input input-bordered flex-1">
-  <button type="submit" class="btn btn-primary">Search</button>
-</form>
-{% if message %}<p role="alert" class="alert alert-warning mb-4">{{ message }}</p>{% endif %}
-{% if hits is not none %}
-<p class="mb-2">{{ hits|length }} results for “{{ q }}”</p>
-<ol class="space-y-2 mb-6" aria-label="Search results">
-  {% for hit in hits %}
-  <li class="card bg-base-200 p-4 flex-row flex-wrap items-center gap-3 justify-between">
-    <a class="link font-semibold" href="/store/product/{{ hit.product_id }}?query_id={{ query_id }}&position={{ hit.position }}"
-       data-event="click" data-product-id="{{ hit.product_id }}" data-query-id="{{ query_id }}" data-position="{{ hit.position }}">{{ hit.title }}</a>
-    <span class="flex items-center gap-2">
-      <span>${{ "%.2f"|format(hit.price) }}</span>
-      {% if hit.on_promotion %}<span class="badge badge-outline">On promotion</span>{% endif %}
-      <span class="badge badge-outline">{{ "In stock" if hit.available else "Out of stock" }}</span>
-    </span>
-  </li>
-  {% endfor %}
-</ol>
-{% elif suggestions %}
-<p class="mb-2">Popular searches</p>
-<ul class="flex flex-wrap gap-2 mb-6">
-  {% for text in suggestions %}<li><a class="btn btn-sm btn-outline" href="/store?q={{ text|urlencode }}">{{ text }}</a></li>{% endfor %}
-</ul>
-{% endif %}
-<section aria-labelledby="funnel-heading" class="border border-base-300 rounded p-4" data-funnel>
-  <h2 id="funnel-heading" class="font-semibold mb-2">Live funnel</h2>
-  <dl class="grid grid-cols-5 gap-2 text-center" aria-live="polite">
-    <div><dt class="text-sm">Sessions</dt><dd data-field="sessions">0</dd></div>
-    <div><dt class="text-sm">Searches</dt><dd data-field="searches">0</dd></div>
-    <div><dt class="text-sm">Clicks</dt><dd data-field="clicks">0</dd></div>
-    <div><dt class="text-sm">Carts</dt><dd data-field="carts">0</dd></div>
-    <div><dt class="text-sm">KPI</dt><dd data-field="kpi">n/a</dd></div>
-  </dl>
-  <p class="text-sm mt-2" data-field="note">Loading the latest numbers…</p>
-</section>
+<div class="storefront">
+  <header class="store-nav" aria-label="Shop identity">
+    <span class="store-mark"><span class="store-mark-icon" aria-hidden="true"></span> demo<span>shop</span></span>
+    <span class="store-nav-note">A little storefront for a big investigation</span>
+    <span class="store-demo-pill">● &nbsp;SYNTHETIC SHOP</span>
+  </header>
+  <section class="store-hero" aria-labelledby="store-heading">
+    <div class="store-hero-copy">
+      <span class="store-kicker">CURATED FINDS · REAL-TIME SEARCH</span>
+      <h1 id="store-heading">Find your<br><em>next favorite.</em></h1>
+      <p>From everyday essentials to unexpected gems. Search the shelves and see what’s in store.</p>
+      <form method="get" action="/store" role="search" class="store-search">
+        <label for="q" class="sr-only">Search the shop</label>
+        <span aria-hidden="true" class="store-search-icon">⌕</span>
+        <input id="q" name="q" type="search" value="{{ q }}" placeholder="Try a product, category, or idea…" autocomplete="off" required>
+        <button type="submit">Search <span aria-hidden="true">→</span></button>
+      </form>
+      <p class="store-search-hint">A real synthetic catalog. Results, prices and stock reflect the current shop state.</p>
+    </div>
+    <div class="store-art" aria-hidden="true"><span class="store-art-orb"></span><span class="store-art-card store-art-card-one">GOOD FINDS<br><strong>EVERY DAY.</strong></span><span class="store-art-card store-art-card-two"><br>discover<br>more</span></div>
+  </section>
+  {% if message %}<p role="alert" class="store-alert">{{ message }}</p>{% endif %}
+  {% if hits is not none %}
+  <section class="store-section" aria-labelledby="results-heading">
+    <div class="store-section-heading"><div><span class="store-kicker">YOUR DISCOVERIES</span><h2 id="results-heading">{{ hits|length }} results for “{{ q }}”</h2></div><span class="store-section-tag">Made for exploring ↗</span></div>
+    <ol class="store-products" aria-label="Search results">
+      {% for hit in hits %}
+      <li class="store-product">
+        <div class="store-product-art store-art-{{ (loop.index0 % 5) + 1 }}" aria-hidden="true"><span>{{ "%02d"|format(hit.position) }}</span><span class="store-product-symbol"></span></div>
+        <div class="store-product-body"><span class="store-product-eyebrow">DISCOVERY {{ "%02d"|format(hit.position) }}</span>
+          <a href="/store/product/{{ hit.product_id }}?query_id={{ query_id }}&position={{ hit.position }}"
+             data-event="click" data-product-id="{{ hit.product_id }}" data-query-id="{{ query_id }}" data-position="{{ hit.position }}">{{ hit.title }}</a>
+          <div class="store-product-badges">{% if hit.on_promotion %}<span class="store-badge store-badge-promo">On promotion</span>{% endif %}<span class="store-badge {{ 'store-badge-stock' if hit.available else 'store-badge-out' }}">{{ "In stock" if hit.available else "Out of stock" }}</span></div>
+          <div class="store-product-bottom"><strong>${{ "%.2f"|format(hit.price) }}</strong><span aria-hidden="true">Explore ↗</span></div>
+        </div>
+      </li>
+      {% endfor %}
+    </ol>
+  </section>
+  {% elif suggestions %}
+  <section class="store-section" aria-labelledby="suggestions-heading">
+    <div class="store-section-heading"><div><span class="store-kicker">NEED INSPIRATION?</span><h2 id="suggestions-heading">Popular searches</h2></div></div>
+    <ul class="store-suggestions">{% for text in suggestions %}<li><a href="/store?q={{ text|urlencode }}">{{ text }} <span aria-hidden="true">↗</span></a></li>{% endfor %}</ul>
+  </section>
+  {% endif %}
+  <section aria-labelledby="funnel-heading" class="store-funnel" data-funnel>
+    <div class="store-funnel-heading"><div><span class="store-kicker">BEHIND THE SCENES</span><h2 id="funnel-heading">Live funnel</h2><p>What’s happening in the shop right now.</p></div><span class="store-live-pill">● &nbsp;LIVE DATA</span></div>
+    <dl class="store-stats" aria-live="polite">
+      <div><dt>Sessions</dt><dd data-field="sessions">0</dd></div>
+      <div><dt>Searches</dt><dd data-field="searches">0</dd></div>
+      <div><dt>Clicks</dt><dd data-field="clicks">0</dd></div>
+      <div><dt>Carts</dt><dd data-field="carts">0</dd></div>
+      <div class="store-stat-kpi"><dt>KPI</dt><dd data-field="kpi">n/a</dd></div>
+    </dl>
+    <p class="store-data-note" data-field="note">Loading the latest numbers…</p>
+  </section>
+</div>
 <script src="/store-static/store.js" defer></script>
 {% endblock %}
