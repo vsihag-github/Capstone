@@ -21,6 +21,7 @@ from rca.detector.monitors import Monitor
 from rca.telemetry import reader
 
 REPLAY_HOURS = 48
+GAP_RECOVERY_BUCKETS = 2  # two consecutive complete final buckets restore trust after an old gap
 
 # what a monitor tile shows
 OK, ALARM, SUPPRESSED, LEARNING, UNKNOWN = "ok", "alarm", "suppressed (data gap)", "learning", "unknown"
@@ -31,6 +32,7 @@ class MonitorState:
     cusum: CusumState = field(default_factory=CusumState)
     next_bucket: datetime | None = None  # start of the first bucket not yet processed
     recent_missing: deque[bool] = field(default_factory=lambda: deque(maxlen=12))  # the last hour's buckets
+    complete_streak: int = 0  # complete buckets since the most recent missing bucket
     status: str = UNKNOWN
     detail: str = ""  # for example "insufficient data (12 sessions)"
     cleared_at: datetime | None = None  # when it last came out of alarm (the time its bucket became final)
@@ -91,21 +93,29 @@ class Detector:
         end = start + timedelta(minutes=LIMITS.bucket_minutes)
         alert_time = reader.final_at(end, LIMITS.session_window_minutes, monitor.session_attributed)
         state.recent_missing.append(missing)
-        suppressed = sum(state.recent_missing) / state.recent_missing.maxlen > self.thresholds.gap_rules.suppress_share
+        if missing:
+            state.complete_streak = 0
+        # The hour-long gap rule protects against intermittent loss; only consecutive usable buckets
+        # restore trust sooner after host sleep/restart. Old missing buckets remain missing in storage.
+        gap_excess = sum(state.recent_missing) / state.recent_missing.maxlen > self.thresholds.gap_rules.suppress_share
         if self._first_minute is None or start - self._first_minute < timedelta(days=LIMITS.history_days):
             state.status, state.detail = LEARNING, "learning, no alerts yet"
             return []
         # A missing bucket is unknown, never zero: the sum is not touched. Once a fifth of the hour is gone, suppressed.
         if missing:
-            self._settle(state, SUPPRESSED if suppressed else UNKNOWN, "missing data")
+            self._settle(state, SUPPRESSED if gap_excess else UNKNOWN, "missing data")
             return []
         if n < self.thresholds.stages.min_monitor_count:
+            state.complete_streak = 0
             self._settle(state, UNKNOWN, f"insufficient data ({n} {'sessions' if monitor.session_attributed else 'events'})")
             return []
         rate = self.baselines.rates_at(start)[monitor.name]
         if rate is None:
+            state.complete_streak = 0
             self._settle(state, UNKNOWN, "no baseline")
             return []
+        state.complete_streak = min(state.complete_streak + 1, GAP_RECOVERY_BUCKETS)
+        suppressed = gap_excess and state.complete_streak < GAP_RECOVERY_BUCKETS
         k, h, scale = self.parameters(monitor, rate)
         step = update(state.cusum, shortfall_z(n, x, rate.p0, rate.n_base) / scale, k, h, start)
         state.last_bucket, state.detail = start, ""

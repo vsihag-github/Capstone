@@ -122,14 +122,46 @@ def test_a_monitor_with_a_hole_in_its_last_hour_is_suppressed_and_says_so(clean,
     assert detector.view()["all"].status == SUPPRESSED
 
 
-def test_a_fault_that_starts_in_a_gap_alarms_when_the_gap_has_closed_not_before_and_not_never(clean, tmp_path):
+def test_a_fault_that_starts_in_a_gap_alarms_after_two_complete_buckets(clean, tmp_path):
     path = copy_of(clean, tmp_path / "gap.db")
     replace_from(path, SPEC, DAY8, 1440, seed=12, fault=Fault(start=at(10, 0), cart=0.5), gaps=[(at(10, 0), at(10, 20))])
     detector = engine(path)
-    first = alarmed(detector.process(END))["all"]
-    assert first.alert_time > at(11, 0)  # suppressed while more than 20% of the last hour was missing
-    assert first.alert_time < at(11, 30)  # but the evidence was kept, so it came as soon as the monitor was trusted again
-    assert first.alarm.onset == at(10, 20)  # the run of shortfalls began at the first bucket that had data
+    assert alarmed(detector.process(now(10, 30))) == {}  # only 10:20 is final; still suppressed
+    assert detector.view()["all"].status == SUPPRESSED
+    first = alarmed(detector.process(now(10, 35)))["all"]
+    assert first.alert_time == at(10, 35)  # 10:20 and 10:25 are complete, final and enough to trust
+    assert first.alarm.onset == at(10, 20)  # no fabricated events from the missing buckets
+
+
+def test_another_missing_bucket_resets_recovery_streak(clean, tmp_path):
+    path = copy_of(clean, tmp_path / "intermittent-gap.db")
+    replace_from(
+        path, SPEC, DAY8, 1440, seed=12,
+        gaps=[(at(10, 0), at(10, 20)), (at(10, 25), at(10, 30))],
+    )
+    detector = engine(path)
+    detector.process(now(10, 30))  # first complete bucket: 10:20
+    assert detector.view()["all"].complete_streak == 1
+    detector.process(now(10, 35))  # 10:25 is missing again
+    assert detector.view()["all"].status == SUPPRESSED
+    assert detector.view()["all"].complete_streak == 0
+    detector.process(now(10, 40))  # 10:30 is complete but one is not enough
+    assert detector.view()["all"].status == SUPPRESSED
+    detector.process(now(10, 45))  # second complete bucket
+    assert detector.view()["all"].status == OK
+
+
+def test_replay_after_restart_recovers_on_complete_buckets_without_erasing_history(clean, tmp_path):
+    path = copy_of(clean, tmp_path / "restart-gap.db")
+    replace_from(path, SPEC, DAY8, 1440, seed=12, gaps=[(at(10, 0), at(10, 55))])
+    detector = engine(path)
+    detector.process(now(11, 0))  # last final bucket is 10:50, still missing
+    assert detector.view()["all"].status == SUPPRESSED
+    detector.process(now(11, 5))  # 10:55 is the first complete bucket
+    assert detector.view()["all"].status == SUPPRESSED
+    detector.process(now(11, 10))  # 11:00 is the second
+    assert detector.view()["all"].status == OK
+    assert sum(detector.view()["all"].recent_missing) > 0  # still missing, not silently filled
 
 
 def test_with_less_than_seven_days_of_history_nothing_alarms_and_the_monitors_say_they_are_learning(tmp_path):

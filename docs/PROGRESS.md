@@ -301,6 +301,18 @@ After continuous live traffic resumed, all 14 monitors were `ok` at 18:27 UTC wi
 at 18:15, and incident 1 closed naturally at 13:30 UTC. The earlier warning not to inject CL-02
 applied only while the incident was open. No new fault was injected as part of this follow-up.
 
+## Detector data-gap recovery (2026-11-21)
+
+After a restart, missing pre-start buckets made the last-hour suppression rule hold back healthy
+live buckets until almost an hour had passed. The detector now keeps that rule for missing or
+intermittent data, but lifts suppression after **two consecutive complete, final five-minute
+buckets** with adequate counts and a baseline. No old bucket is filled or relabeled; the first
+complete bucket still cannot alert while suppression is active. The second may alert using only
+observed counts. A new missing bucket resets the consecutive-complete streak. Session-attributed
+KPI buckets still settle for five minutes after their end. Regression tests cover both a fault
+starting during a gap and a replay following a long gap. Restart the investigator to pick up the
+new detector code; do not edit live SQLite state to skip the safety checks.
+
 ## Investigation detail visibility (2026-11-19)
 
 The read-only investigation page now renders the *stored* tool name, signals, status, summary,
