@@ -30,6 +30,20 @@ where the build stands. Update it at every milestone, in the same commit as the 
 | 12 | Proof of the 92 edge cases | not started |
 | 13 | Demo readiness | not started |
 
+## LLM-ranked workflow decision and first implementation slices (2026-11-21)
+
+Neha approved the conservative High-confidence gate, an LLM-proposed (code-validated) cause order,
+**human review** if the ranking fails or the model is unavailable, and **post-report questions** as part
+of delivery. The approved direction and remaining reviewer-auth prerequisite are documented in
+[agent/llm-ranked-workflow.md](agent/llm-ranked-workflow.md). This overrides the original Step 8
+code-ranking design; do not treat the proposed steps as implemented. First slices: fixed the trace
+heading regression in `test_console_foundation`, corrected stale re-test UI messaging, scoped inventory
+checks to the affected category, added a pure typed ranking validation gate and enabled `rank_causes`
+(and bounded hypothesis/check-request purposes) in the model client. **No LLM is yet called by the
+investigation runner; no human-review actions, labels, reports or follow-up answers exist.** The prior
+live app has not been restarted. The broader non-owed test suite was started; check its log before
+claiming full green. Reviewer authentication must be selected before enabling review write controls.
+
 ## Step 0 checklist (plan chapter 10, "Done when")
 
 - [x] Repository, `.gitignore`, `README.md`, `docs/deviations.md`
