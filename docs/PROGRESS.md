@@ -40,7 +40,9 @@ code-ranking design; do not treat the proposed steps as implemented. First slice
 heading regression in `test_console_foundation`, corrected stale re-test UI messaging, scoped inventory
 checks to the affected category, added a pure typed ranking validation gate and enabled `rank_causes`
 (and bounded hypothesis/check-request purposes) in the model client. **No LLM is yet called by the
-investigation runner; no human-review actions, labels, reports or follow-up answers exist.** The prior
+investigation runner; no human-review actions, labels, reports or follow-up answers exist.
+A pure typed ranking validation gate and durable read-only review-request queue/UI are implemented,
+but **the runner does not invoke either**. No verified human decisions or automated verdicts exist.** The prior
 live app has not been restarted. The broader non-owed test suite passed: 1025 passed, 162 deselected.
 Neha chose to skip reviewer auth for the local demo: review writes must be loopback-only, visibly
 unverified, CSRF/concurrency guarded and disabled on shared hosting. Do not call a demo display name

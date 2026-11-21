@@ -1,5 +1,18 @@
 Every time the build departs from the plan, add a dated entry with the reason.
 
+## 2026-11-21, step 8 (approved design change, partial implementation)
+
+- **Cause ranking is proposed by an LLM, not computed from fixed scores.** Neha explicitly requested
+  an agent that weighs competing explanations. Code keeps read-only collection, typed signal labels,
+  citations, High-confidence/re-test safety gates, and rejection/abstention; it does not reorder a
+  model ranking. If the model fails, an audited human-review handoff replaces silent code ranking.
+  See `docs/agent/llm-ranked-workflow.md`. This is not live in the runner yet.
+- **Post-report questions are part of this delivery**, with separately validated read-only tool calls
+  and answers, not edits to the accepted report. Neha chose to skip reviewer authentication for the
+  *local demo only*. Review write actions must be loopback-only, visibly unverified, CSRF/concurrency
+  guarded, and disabled for shared hosting. This does not authorize remediation writes. The current
+  review queue is read-only and no report/follow-up workflow is running yet.
+
 ## 2026-11-16, step 6 (pilot; not complete)
 
 - **The team-authored cohort and review are not automated.** The plan requires 50 genuinely hand-written past cases,
