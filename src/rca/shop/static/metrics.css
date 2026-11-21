@@ -1,0 +1,47 @@
+.metrics-shell { min-height:85vh; }
+.metrics-main { padding:0 clamp(18px,4vw,44px) 40px; }
+.metrics-main .store-crumb { padding:20px 0; }
+.metrics-header { display:flex; justify-content:space-between; align-items:end; gap:22px; margin:13px 0 23px; }
+.metrics-header h1 { font:400 clamp(2.8rem,5vw,4.7rem)/1 Georgia,serif; letter-spacing:-.06em; margin:9px 0; }
+.metrics-header h1 span { color:#2e745f; }
+.metrics-header p { color:#526469; margin:0; }
+.metrics-actions { display:flex; align-items:center; gap:9px; flex-wrap:wrap; }
+.metrics-actions label { font-weight:750; font-size:.85rem; }
+.metrics-actions select { border:1px solid #95aaa0; border-radius:9px; background:#fffefa; color:#152c30; padding:9px 12px; font:inherit; }
+.metrics-status { background:#e2f2e6; color:#174b34; padding:8px 12px; border-radius:50px; font-size:.76rem; font-weight:800; }
+.metrics-callout { background:#e6efe7; border-left:4px solid #2e745f; color:#263b31; padding:15px 18px; border-radius:8px; font-size:.9rem; line-height:1.65; }
+.metrics-callout code { background:#d5e3d8; border-radius:3px; padding:1px 4px; }
+.metrics-tiles { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:11px; margin:24px 0; }
+.metrics-tiles > div, .metrics-panel { border:1px solid #d9dfda; border-radius:13px; background:#fffefa; }
+.metrics-tiles > div { padding:15px; display:flex; flex-direction:column; gap:5px; }
+.metrics-tiles > div:first-child { background:#17382f; color:#f4f9f0; }
+.metrics-tiles span { font-size:.78rem; font-weight:800; }
+.metrics-tiles strong { font-size:clamp(1.4rem,2.5vw,2.2rem); font-variant-numeric:tabular-nums; }
+.metrics-tiles small { font-size:.7rem; color:#50605b; }
+.metrics-tiles > div:first-child small { color:#deebdd; }
+.metrics-panels { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.metrics-panel { padding:20px; min-width:0; }
+.metrics-panel-title { display:flex; justify-content:space-between; align-items:end; gap:10px; }
+.metrics-panel-title h2 { font:400 1.75rem Georgia,serif; margin:5px 0 0; }
+.metrics-panel-title > span { font-size:.75rem; color:#53665e; text-align:right; }
+.metrics-plot { position:relative; height:255px; width:100%; margin-top:15px; }
+.metrics-rates { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px; margin:19px 0 2px; }
+.metrics-rates > div { padding:9px; border-left:3px solid #2e745f; }
+.metrics-rates dt { font-size:.79rem; font-weight:800; }
+.metrics-rates dd { font-size:1.35rem; font-weight:850; margin:5px 0; font-variant-numeric:tabular-nums; }
+.metrics-rates .metrics-definition { color:#53665e; font-size:.7rem; font-weight:400; margin:0; }
+.metrics-panels + .metrics-panel { margin-top:15px; }
+.metrics-note, .metrics-footnote { font-size:.8rem; color:#3c5b4b; }
+.metrics-note { font-weight:750; }
+.metrics-footnote { line-height:1.6; }
+@media(max-width:850px) {
+  .metrics-tiles { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .metrics-panels { grid-template-columns:1fr; }
+  .metrics-rates { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@media(max-width:550px) {
+  .metrics-header { align-items:start; flex-direction:column; }
+  .metrics-tiles { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .metrics-rates { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .metrics-callout br { display:none; }
+}

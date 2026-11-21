@@ -17,7 +17,7 @@ from rca.core.clock import RealClock
 from rca.core.config import get_settings
 from rca.core.spec import load_spec
 from rca.core.web import create_program_app
-from rca.shop import admin, operator_api, shopper_api, storefront
+from rca.shop import admin, metrics, operator_api, shopper_api, storefront
 from rca.shop.events import EventSink
 from rca.shop.operator import Operator
 from rca.shop.recorder import Recorder
@@ -127,5 +127,6 @@ app = create_program_app(
 app.include_router(admin.router)
 app.include_router(operator_api.router)
 app.include_router(storefront.router)
+app.include_router(metrics.router)
 app.include_router(shopper_api.router)
 app.mount("/store-static", StaticFiles(directory=Path(__file__).parent / "static"), name="store-static")

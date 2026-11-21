@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Shop metrics · Demo Shop{% endblock %}
+{% block head_extra %}<link rel="stylesheet" href="/store-static/store.css"><link rel="stylesheet" href="/store-static/metrics.css">{% endblock %}
+{% block content %}
+<div class="storefront metrics-shell" data-metrics>
+  <header class="store-nav"><a class="store-mark" href="/store"><span class="store-mark-icon" aria-hidden="true"></span> demo<span>shop</span></a><span class="store-nav-note">Published telemetry · read only</span><span class="store-demo-pill">SYNTHETIC SHOP</span></header>
+  <div class="metrics-main">
+    <nav class="store-crumb" aria-label="Breadcrumb"><a href="/store">Back to the shop</a><span aria-hidden="true">/</span> Metrics</nav>
+    <header class="metrics-header"><div><span class="store-kicker">PUBLISHED TELEMETRY</span><h1>Shop pulse<span>.</span></h1><p>Search-to-cart conversion and the funnel behind it. Times are UTC.</p></div>
+      <div class="metrics-actions"><label for="hours">Window</label><select id="hours"><option value="3" selected>Last 3 hours</option><option value="2">Last 2 hours</option></select><span class="metrics-status" data-field="status" role="status">Loading…</span></div></header>
+    <p class="metrics-callout">Synthetic shoppers call the local shop over HTTP using a time-of-day traffic model and search-to-checkout behavior rules.<br>The shop's <code>Recorder</code> captures events as minute/cell aggregates and latency histograms in WAL-backed <code>telemetry.db</code>; only settled buckets count as final.</p>
+    <div class="metrics-tiles" aria-label="Final-bucket summary">
+      <div><span>Conversion KPI</span><strong data-summary="kpi">—</strong><small>sessions with cart / sessions searched</small></div>
+      <div><span>Search sessions</span><strong data-summary="sessions">—</strong><small>final session buckets</small></div>
+      <div><span>Clicks</span><strong data-summary="clicks">—</strong><small>final event buckets</small></div>
+      <div><span>Carts</span><strong data-summary="carts">—</strong><small>final event buckets</small></div>
+      <div><span>Orders</span><strong data-summary="orders">—</strong><small>final event buckets</small></div>
+    </div>
+    <div class="metrics-panels">
+      <section class="metrics-panel" aria-labelledby="conversion-heading"><div class="metrics-panel-title"><div><span class="store-kicker">THE MAIN SIGNAL</span><h2 id="conversion-heading">Search → cart</h2></div><span>5-minute buckets</span></div><div class="metrics-plot"><canvas id="conversion-chart" role="img" aria-label="Final search-to-cart KPI and click share by five-minute bucket; gaps are not connected"></canvas></div></section>
+      <section class="metrics-panel" aria-labelledby="funnel-metrics-heading"><div class="metrics-panel-title"><div><span class="store-kicker">FUNNEL VOLUME</span><h2 id="funnel-metrics-heading">Shop activity</h2></div><span>Event counts</span></div><div class="metrics-plot"><canvas id="activity-chart" role="img" aria-label="Final search, click, cart and order events by five-minute bucket; missing buckets are blank"></canvas></div></section>
+    </div>
+    <section class="metrics-panel" aria-labelledby="stages-heading"><div class="metrics-panel-title"><div><span class="store-kicker">STAGE HEALTH</span><h2 id="stages-heading">What happens after a search</h2></div><span>Totals from final buckets only</span></div>
+      <dl class="metrics-rates"><div><dt>Click share</dt><dd data-summary="click_share">—</dd><dd class="metrics-definition">sessions clicking / sessions searching</dd></div><div><dt>Cart per click</dt><dd data-summary="cart_per_click">—</dd><dd class="metrics-definition">sessions carting / sessions clicking</dd></div><div><dt>Checkout start</dt><dd data-summary="checkout_start_rate">—</dd><dd class="metrics-definition">checkout starts / cart events</dd></div><div><dt>Checkout completion</dt><dd data-summary="checkout_completion_rate">—</dd><dd class="metrics-definition">orders / checkout starts</dd></div><div><dt>Timeout rate</dt><dd data-summary="timeout_rate">—</dd><dd class="metrics-definition">timeouts / searches</dd></div></dl>
+    </section>
+    <p class="metrics-note" data-field="note" aria-live="polite">Loading published telemetry…</p>
+    <p class="metrics-footnote">No traffic in a bucket is a gap, not 0%. Session rates finalize after the five-minute session window; event counts finalize when the bucket closes. Last refresh <time data-field="as-of">—</time> UTC.</p>
+  </div>
+</div>
+<script src="/static/vendor/chart.umd.js" defer></script>
+<script src="/store-static/metrics.js" defer></script>
+{% endblock %}

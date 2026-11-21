@@ -71,6 +71,22 @@ def test_the_pages_have_no_serious_accessibility_violations(shop_server, page, r
     run_axe(page)
 
 
+def test_metrics_dashboard_renders_at_desktop_and_mobile(shop_server, page, run_axe):
+    page.goto(shop_server.url + "/store/metrics")
+    page.wait_for_function("document.querySelector('[data-field=status]').textContent !== 'Loading…'")
+    assert page.get_by_role("heading", name="Shop pulse.").is_visible()
+    assert page.locator("#conversion-chart").is_visible()
+    assert page.locator("#activity-chart").is_visible()
+    assert page.locator("[data-field=status]").inner_text() != "Data unavailable"
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    run_axe(page)
+    page.get_by_label("Window").select_option("2")
+    page.wait_for_function("document.querySelector('#hours').value === '2'")
+    page.set_viewport_size({"width": 390, "height": 844})
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    run_axe(page)
+
+
 def test_storefront_responsive_layout_has_no_horizontal_scroll(shop_server, page, run_axe, query_text):
     page.set_viewport_size({"width": 390, "height": 844})
     page.goto(shop_server.url + "/store")
@@ -90,6 +106,8 @@ def test_the_page_can_be_used_from_the_keyboard(shop_server, page, query_text):
     page.goto(shop_server.url + "/store")
     page.keyboard.press("Tab")
     assert page.evaluate("document.activeElement.textContent.trim()") == "Skip to content"
+    page.keyboard.press("Tab")
+    assert page.evaluate("document.activeElement.getAttribute('href')") == "/store/metrics"
     page.keyboard.press("Tab")
     assert page.evaluate("document.activeElement.id") == "q"
     page.keyboard.type(query_text)

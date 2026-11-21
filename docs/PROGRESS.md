@@ -11,6 +11,10 @@ where the build stands. Update it at every milestone, in the same commit as the 
 3. Find the first unchecked item below and carry on. Record any departure from the plan in `docs/deviations.md`.
 4. Commit at each milestone with a message that names the step.
 
+## Recent read-only shop dashboard (2026-11-21)
+
+The world now serves `/store/metrics` and `/shop/metrics/history?hours=2|3` for the latest two or three hours of published minute telemetry. Session and event finality, missing buckets and writer staleness are labelled independently; see [shop-metrics/README.md](shop-metrics/README.md). The workflow HTML now explains the live shopper simulation and `Recorder` telemetry in two lines. Focused API/store/browser tests: 34 passed; Ruff clean. The already running world process must be restarted to load the new routes; no restart or fault injection was done during implementation.
+
 ## Step status
 
 | Step | What | Status |

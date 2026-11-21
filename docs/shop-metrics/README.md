@@ -1,0 +1,7 @@
+# Published shop metrics dashboard
+
+`/store/metrics` is a read-only dashboard over the world process's `telemetry.db` (not the in-memory one-hour storefront funnel and not sealed truth). The page defaults to three hours and can switch to two. `/shop/metrics/history?hours=2|3` exposes the same 5-minute series as JSON. Both routes require the world/shop catalog to be running.
+
+`rca.shop.metrics.history` reads only published minute aggregates through a SQLite read-only WAL connection. Each bucket needs at least the configured number of populated minutes; gaps are null, not zero. Session-attributed rates become final after the bucket end plus the five-minute session window, event-attributed rates at bucket end. The page charts only final values, after the writer flush watermark has passed each bucket's finality time. Counts, minute coverage and writer watermark share one SQLite read snapshot; the connection is explicitly closed. Summary numerators and denominators are pooled over their own final, covered buckets; if none exist the value is null. A delayed writer flush is identified separately as stale.
+
+The page loads local, already-vendored Chart.js, polls every 30 seconds, and has no mutation routes or external assets. Browser accessibility and responsive tests live in `tests/browser/test_storefront_browser.py`; API and missing/provisional bucket tests live in `tests/integration/test_shop_metrics.py`.
