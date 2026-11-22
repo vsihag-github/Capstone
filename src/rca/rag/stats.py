@@ -1,5 +1,7 @@
-"""Small statistics the evaluation plan names (lives in rca.rag because the retrieval evaluation needs it and rca.rag may not
-import rca.harness; rca.harness.stats re-exports it): bootstrap intervals, a paired bootstrap, exact McNemar, Cohen's kappa.
+"""Small statistics the evaluation plan names: bootstrap intervals, a paired bootstrap, exact McNemar, Cohen's kappa.
+
+They live in the retrieval package because the retrieval evaluation needs them and this package may not depend on the harness;
+the harness re-exports them from its own stats module.
 
 All resampling uses a fixed seed and 10,000 resamples, so a number printed twice is the same number.
 """
