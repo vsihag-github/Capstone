@@ -1,0 +1,25 @@
+name: docs
+on:
+  push:
+    branches: ["stream/**", "feature/**"]
+    paths: ["README.md", "docs/**", "tools/check_docs.py", "tests/unit/test_check_docs.py", ".github/workflows/docs.yml"]
+  pull_request:
+    paths: ["README.md", "docs/**", "tools/check_docs.py", "tests/unit/test_check_docs.py", ".github/workflows/docs.yml"]
+permissions:
+  contents: read
+jobs:
+  check-docs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - name: Install from the lock file
+        run: uv sync --locked
+      - name: The checker's own tests (each planted error must fail)
+        run: uv run pytest tests/unit/test_check_docs.py -q
+      - name: Check the documentation (links, anchors, headings, status lines, AUTO blocks, stale phrases)
+        run: uv run python tools/check_docs.py
