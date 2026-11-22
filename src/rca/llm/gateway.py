@@ -16,6 +16,7 @@ from pydantic import BaseModel, ValidationError
 
 from rca.core.clock import Clock, RealClock
 from rca.core.config import Settings
+from rca.llm.cache import ReplayMiss, ResponseCache
 from rca.llm.client import PURPOSE_TOKENS, ModelClient, Reply, stable_seed, strip_thinking
 from rca.llm.guard import PromptTooLarge, Rung, prepare
 from rca.llm.prompt import Part
@@ -40,6 +41,10 @@ class PromptRejected(ModelUnavailable):
     """The pre-flight guard refused a request that cannot fit the 8,192-token window. Nothing was sent; sizes only."""
 
 
+class ReplayUnavailable(ModelUnavailable):
+    """Replay mode has no recorded reply for this request (the prompt or its settings changed). Nothing was sent."""
+
+
 class ModelOutputInvalid(Exception):
     pass
 
@@ -59,6 +64,7 @@ class CallBudget:
 LATER_COLUMNS = {
     "max_tokens": "INTEGER",  # the output room asked for, after the pre-flight guard
     "ladder": "TEXT",  # JSON list of the guard's rungs (trim_parts, shrink_max_tokens, reject); NULL when the prompt fit
+    "cache_hit": "INTEGER NOT NULL DEFAULT 0",  # 1: the reply came from the response cache; never take latency from such a row
 }
 
 
@@ -100,12 +106,13 @@ class CallLog:
         *,
         max_tokens: int | None = None,
         ladder: Sequence[Rung] = (),
+        cache_hit: bool = False,
     ):
         with sqlite3.connect(self.path) as db:
             db.execute(
                 """INSERT INTO llm_calls(investigation_id, purpose, attempt, estimated_prompt_tokens,
-                prompt_tokens, completion_tokens, queue_ms, wire_ms, outcome, max_tokens, ladder)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+                prompt_tokens, completion_tokens, queue_ms, wire_ms, outcome, max_tokens, ladder, cache_hit)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (
                     investigation_id,
                     purpose,
@@ -118,8 +125,16 @@ class CallLog:
                     outcome,
                     max_tokens,
                     json.dumps([rung.as_dict() for rung in ladder]) if ladder else None,
+                    int(cache_hit),
                 ),
             )
+
+    def latencies(self) -> list[float]:
+        """The wire time (ms) of every call that reached the endpoint and succeeded; cache hits are never in a latency sample."""
+        with sqlite3.connect(self.path) as db:
+            return [
+                row[0] for row in db.execute("SELECT wire_ms FROM llm_calls WHERE outcome = 'ok' AND cache_hit = 0 ORDER BY id")
+            ]
 
 
 class Gateway:
@@ -129,6 +144,7 @@ class Gateway:
         *,
         client: ModelClient | None = None,
         log: CallLog | None = None,
+        cache: ResponseCache | None = None,
         timeout: float = 90,
         busy_limit: float = 60,
         sleep=asyncio.sleep,
@@ -137,7 +153,7 @@ class Gateway:
     ):
         self.settings = settings
         self.client = client or ModelClient(settings)
-        self.log = log
+        self.log, self.cache = log, cache
         self.timeout, self.busy_limit = timeout, busy_limit
         self.sleep, self.clock = sleep, clock
         self.wall_clock = wall_clock or RealClock()
@@ -194,7 +210,6 @@ class Gateway:
         on_chunk=None,
         max_tokens: int | None = None,
     ) -> Reply:
-        self._configured()
         prepared = self._preflight(system, user, purpose, investigation_id, attempt, max_tokens)
         payload = self.client.payload(
             prepared.system,
@@ -206,6 +221,23 @@ class Gateway:
             stream=stream,
             max_tokens=prepared.max_tokens,
         )
+        cache_key = self.cache.key(payload) if self.cache and self.cache.mode != "off" else None
+        if cache_key:  # a hit costs no call, no queue and no budget; replay mode never goes past this point
+            looked = self.clock()
+            try:
+                hit = self.cache.get(payload, cache_key)
+            except ReplayMiss as exc:
+                raise ReplayUnavailable(str(exc)) from None
+            if hit:
+                if on_chunk and stream and hit.text:
+                    on_chunk(hit.text)
+                if self.log:
+                    self.log.write(
+                        investigation_id, purpose, attempt, prepared.prompt_tokens, hit, 0, (self.clock() - looked) * 1000, "ok",
+                        max_tokens=prepared.max_tokens, ladder=prepared.rungs, cache_hit=True,
+                    )  # fmt: skip
+                return hit
+        self._configured()
         wait_start = self.clock()
         self._waiting += 1
         if self._lock.locked() and on_wait:
@@ -233,6 +265,8 @@ class Gateway:
                             reply = Reply(text, "stop", None, None)
                         else:
                             reply = await asyncio.wait_for(self.client.complete(payload, self.timeout), self.timeout)
+                        if cache_key:
+                            self.cache.put(payload, reply, investigation_id, purpose, cache_key)
                         return reply
                     except asyncio.CancelledError:
                         outcome = "cancelled"
