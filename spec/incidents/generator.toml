@@ -1,4 +1,4 @@
-# How the tuning set (about 40) and the held-out set (50) are generated in bulk (plan step 1, decision D8, amendment A1).
+# How the tuning set (20) and the held-out set (60) are generated in bulk (plan step 1, decision D8, amendment A1).
 # Both use fixed seeds and never overlap each other, the checklist set, or the corpus (the id ranges below keep them apart).
 # Every incident gets a unique fingerprint: its cause set, slice and change id.
 
@@ -26,24 +26,24 @@ C = "Compound: two causes at once"
 T = "Text-decisive: the artifact is the decisive clue; the numbers alone cannot name the cause"
 O = "Outside the catalog: no cause in the catalog explains it"
 
-[tuning]
+[tuning]                              # the dev set: 20 (EVAL_PLAN 1.2, 24 Nov)
 seed = 1101
-size = 40
-single_per_cause = 4                  # 7 causes x 4 = 28
-multi = 6
-text_decisive_in_single = 4           # how many of the 28 single-cause incidents have a text artifact as the decisive clue
-[tuning.no_knowable_cause]            # 6 in all (A1: re-spread over seven causes)
-outside_catalog = 2
-transient_dip = 2
-evidence_missing_or_conflicting = 2
+size = 20
+single_per_cause = 2                  # 7 causes x 2 = 14
+multi = 3
+text_decisive_in_single = 3           # how many of the 14 single-cause incidents have a text artifact as the decisive clue
+[tuning.no_knowable_cause]            # 3 in all
+outside_catalog = 1
+transient_dip = 1
+evidence_missing_or_conflicting = 1
 
 [heldout]
 seed = 2202
-size = 50
+size = 60                             # Track B floor
 single_per_cause = 4                  # 7 causes x 4 = 28
-multi = 10
-text_decisive_min = 8                 # A1: at least 8 of the 50 have a text artifact as the decisive clue
-[heldout.no_knowable_cause]           # 12 in all
-outside_catalog = 4
-transient_dip = 3
-evidence_missing_or_conflicting = 5
+multi = 12
+text_decisive_min = 8                 # A1: at least 8 of the 60 have a text artifact as the decisive clue
+[heldout.no_knowable_cause]           # 20 in all
+outside_catalog = 6
+transient_dip = 6
+evidence_missing_or_conflicting = 8
