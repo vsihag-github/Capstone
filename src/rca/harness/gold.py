@@ -7,7 +7,7 @@ S1 wrote the files in its own vocabulary; the harness (S3) was written against `
   is kept whole under ``gold`` because only the runner needs it
   to rebuild the world. A system never receives it (see `worlds`);
 * the truth row holds the pass rule, the cause list, a verdict label, and for compounds the counterfactual shares;
-* retrieval queries live in ``gold/retrieval.jsonl``; their relevance *rules* (not record ids) in ``truth/retrieval_relevance.jsonl``.
+* retrieval queries live in ``gold/retrieval.jsonl``; their relevance *rules* in ``truth/retrieval_relevance.jsonl``.
 
 Nothing here reads held-out truth to decide anything; it maps fields.
 """
