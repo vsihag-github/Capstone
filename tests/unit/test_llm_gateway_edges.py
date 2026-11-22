@@ -9,7 +9,7 @@ from rca.core.config import Settings
 from rca.llm.client import ModelClient, Reply, stable_seed
 from rca.llm.gateway import CallBudget, Gateway, ModelUnavailable
 from rca.llm.prompt import Part, fit_prompt
-from rca.rag.index import estimate_tokens
+from rca.llm.tokens import CHAT_OVERHEAD, count_tokens
 
 
 class StalledClient(ModelClient):
@@ -84,5 +84,8 @@ async def test_health_is_cached_and_uses_models_endpoint():
 def test_seed_and_prompt_fit_account_for_separators():
     assert stable_seed("a", "extract", 1) == stable_seed("a", "extract", 1)
     assert stable_seed("a", "extract", 1) != stable_seed("a", "extract", 2)
-    result, shortened = fit_prompt([Part("mandatory", mandatory=True), Part("a" * 200)], limit=20)
-    assert shortened and estimate_tokens(result) <= 20
+    # The limit must leave room for the chat-template overhead. The test must hold with and without the Qwen tokenizer installed
+    # (without it the counter over-counts, newlines included), so it asserts on the counter the code itself uses.
+    limit = 40
+    result, shortened = fit_prompt([Part("mandatory", mandatory=True), Part("a" * 200)], limit=limit)
+    assert shortened and count_tokens(result) + CHAT_OVERHEAD <= limit
