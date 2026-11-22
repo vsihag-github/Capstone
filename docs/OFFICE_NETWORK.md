@@ -1,6 +1,6 @@
 # Working from an office network or a company laptop
 
-Written for Neha, but it applies to anyone whose network filters traffic. **None of the office-specific steps below could be tested
+Written for anyone on a company laptop or a filtered network. **None of the office-specific steps below could be tested
 from the cloud sandbox this was written in** (it has no access to a company network). Treat them as the first things to try, and tell us
 what actually happened so this page can be corrected.
 

@@ -96,25 +96,25 @@ Status: **Done / Partial / Missing / Divergent**.
 
 Effort in person-days, owner from the team list. Severity: blocker (cannot submit without), high, medium, low.
 
-| # | Gap | Sev | Effort | Owner |
-|---|---|---|---|---|
-| G-1 | No LLM investigator loop (planner, labeler for free text, critic, verdict, report, follow-up) | blocker | 3 | Deepak (+ Eesha prompts) |
-| G-2 | No evaluation set and harness: gold items, frozen tag, scorer, SYS-R / SYS-P / SYS-A0 / SYS-A | blocker | 3 | Maria (+ Deepak for runner) |
-| G-3 | Not installable by anyone else: internal registry in `pyproject.toml`/`uv.lock` | blocker for graders and teammates | 0.25 | Deepak (**fixed 22 Nov**: pyproject and uv.lock now use public PyPI; see `docs/deviations.md`) |
-| G-4 | Real model never exercised: endpoint, context window, quota and JSON behaviour unknown | blocker | 0.5 once creds exist | Neha (credentials), Eesha |
-| G-5 | No explained-share attribution (Q2/Q3 answer) | high | 1.5 | Deepak + Maria |
-| G-6 | Corpus 473 < 500 minimum; 0 of 50 hand-written; no human review | high | 1.5 | Neharika (+ all, 50 records) |
-| G-7 | Held-out set planned at 50 (< 60) and no follow-up set | high | with G-2 | Maria |
-| G-8 | No tracing (Langfuse/OTel) | high | 1 | Virendar |
-| G-9 | UI is HTMX, requirement says Streamlit/React; follow-up and verdict screens unbuilt | high | 2 (Streamlit thin client) or 0 if accepted | Shivam / Neha to ask mentor |
-| G-10 | No Dockerfile or clean-machine test | high | 1 | Shivam |
-| G-11 | Guardrails missing: injection tests, PII, refusals, approval/undo, cache, per-session rate limit | high | 2.5 | Virendar |
-| G-12 | "10 steps per query" not defined or enforced | medium | 0.25 | Deepak |
-| G-13 | Retrieval: no reranker, no chunking comparison, no precision/MRR, hand-written split unavailable | medium | 1 | Neharika |
-| G-14 | One failing test at HEAD (stale assertion) | low | 0.1 | Deepak (**fixed 22 Nov**, commit 081b271) |
-| G-15 | Docs claim "green" while HEAD fails; plan lives outside repo | low | 0.25 | Neha |
+| # | Gap | Sev | Effort |
+|---|---|---|---|
+| G-1 | No LLM investigator loop (planner, labeler for free text, critic, verdict, report, follow-up) | blocker | 3 |
+| G-2 | No evaluation set and harness: gold items, frozen tag, scorer, SYS-R / SYS-P / SYS-A0 / SYS-A | blocker | 3 |
+| G-3 | Not installable by anyone else: internal registry in `pyproject.toml`/`uv.lock` | blocker for graders and teammates | 0.25 |
+| G-4 | Real model never exercised: endpoint, context window, quota and JSON behaviour unknown | blocker | 0.5 once creds exist |
+| G-5 | No explained-share attribution (Q2/Q3 answer) | high | 1.5 |
+| G-6 | Corpus 473 < 500 minimum; 0 of 50 hand-written; no human review | high | 1.5 |
+| G-7 | Held-out set planned at 50 (< 60) and no follow-up set | high | with G-2 |
+| G-8 | No tracing (Langfuse/OTel) | high | 1 |
+| G-9 | UI is HTMX, requirement says Streamlit/React; follow-up and verdict screens unbuilt | high | 2 (Streamlit thin client) or 0 if accepted |
+| G-10 | No Dockerfile or clean-machine test | high | 1 |
+| G-11 | Guardrails missing: injection tests, PII, refusals, approval/undo, cache, per-session rate limit | high | 2.5 |
+| G-12 | "10 steps per query" not defined or enforced | medium | 0.25 |
+| G-13 | Retrieval: no reranker, no chunking comparison, no precision/MRR, hand-written split unavailable | medium | 1 |
+| G-14 | One failing test at HEAD (stale assertion) | low | 0.1 |
+| G-15 | Docs claim "green" while HEAD fails; plan lives outside repo | low | 0.25 |
 
-## 7. Where Neha's design is better than the pack (keep it)
+## 7. Where the existing design is better than the pack (keep it)
 
 - **Detector** (CUSUM with measured per-monitor scale, tuned on real simulated history, restart-replay, data-gap suppression): more rigorous than the pack's plan. Keep.
 - **Sealed truth with a scanner-enforced import boundary.** Stricter than the pack. Keep.

@@ -1,0 +1,116 @@
+# Task list (source of truth for the LLM sessions)
+
+Scope is the full plan in `EVAL_PLAN.md` at its original sizes (20 dev + 60 held-out incidents, 30 follow-ups, 15 + 15 refusals, 80 retrieval
+queries, guardrail probes), plus a **1,000-record corpus**. Nothing is descoped. Tasks have no owners: each session takes the tasks of
+one stream. Mentor meeting: **Tue 24 Nov evening**. Submission: **Fri 27 Nov, 12:00 IST**.
+
+Programme limits for reference: corpus **500-2,000** documents (1,000 incident records + 23 reference documents = 1,023 fits); agent at most
+10 steps per query; 60-100 gold items frozen before agent code; no frontier model in the evaluated system.
+
+## Rules for every session
+
+1. Read `CLAUDE.md`, `docs/review/EVAL_PLAN.md` (design) and this file. Take **only your stream's tasks**; edit **only your stream's files**.
+2. Work on your own branch `stream/<name>` cut from `feature/upgrad-endpoints`; commit small; push the branch; finish with `git pull --rebase`
+   against `feature/upgrad-endpoints`, then push. Never push to `main` or force-push. Do not edit `uv.lock` or `pyproject.toml` unless your
+   stream says so (S4 owns dependency changes).
+3. Every task ends with its acceptance test passing: `uv run ruff check src tests tools` clean, the tests you added pass,
+   `uv run pytest tests/unit -m "not owed" -q` still passes. Add tests for every new module; mutation-style tests for every rule.
+4. Cloud sessions cannot reach the Qwen3-8B or embeddings endpoints. Build against `tests/doubles/fake_llm.py` (extend it if you need to);
+   tasks marked **[live]** are finished later in a session that can reach the endpoints. Never call or print keys; never read `.env`.
+5. Honesty: label synthetic data as synthetic, targets as targets; record every departure in `docs/deviations.md` (dated, with the reason).
+6. When done (or blocked), write a short summary to `docs/review/streams/<name>.md`: what was built, how it was tested, what is left, and
+   anything another stream must know. Push it.
+
+## Streams and the files each owns
+
+| Stream | Tasks | Owns (do not touch other files) |
+|---|---|---|
+| S1 gold data | T1-T5 | `src/rca/harness/{generate,snapshot,truth,items,freeze}.py`, `spec/incidents/generator.toml`, `src/rca/core/spec/checks.py` (generator check only), `tests/unit/test_harness_gold*.py`, `tests/unit/test_spec_checks.py` (the pinned size) |
+| S2 decision engine | T6-T9 | `src/rca/agent/{verdict,attribution,validator,sys_r}.py`, tests for them |
+| S3 harness and retrieval | T10-T12 | `src/rca/harness/{run,score,metrics,stats,judge,report,taxonomy,review}.py`, `src/rca/rag/*`, `src/rca/cli.py` (eval-* wiring only), tests |
+| S4 infrastructure | T13-T16 | `src/rca/llm/{guard,cache}.py`, `src/rca/llm/gateway.py`, `src/rca/agent/digest.py`, `src/rca/obs/*`, `pyproject.toml`/`uv.lock` (Langfuse only), tests |
+| S5 safety and delivery | T17-T21 | `src/rca/safety/*`, `src/rca/remediation/*`, `src/rca/ui/*`, `Dockerfile*`, `docker-compose*.yml`, `.github/workflows/*`, `docs/RESPONSIBLE_AI.md`, tests |
+| Corpus | T22 | `src/rca/corpus/*`, `spec/documents.toml`, `corpus/*`, `tests/unit/test_corpus_*.py` |
+| Agent (starts only after the freeze tag) | T23-T26 | `src/rca/agent/{graph,nodes,prompts,followup}.py`, `src/rca/harness/systems/*` |
+| Report | T27-T28 | `docs/report/*`, `docs/MENTOR_UPDATE.md`, `docs/DEMO.md` |
+
+**The gate:** no LLM node (T23 onward) is written before the annotated tag `eval-frozen-v1` exists and SYS-R and SYS-P are recorded on the
+held-out set (`baseline-recorded-v1`). We are already late against the week-1 gate; `docs/deviations.md` says so.
+
+## Tasks
+
+### S1 gold data
+| # | Task | Depends on | Acceptance test |
+|---|---|---|---|
+| T1 | Change `spec/incidents/generator.toml` to dev 20 (single 2/cause = 14, multi 3, no-knowable 3) and held-out 60 (single 4/cause = 28, multi 12, no-knowable 20: outside 6, transient 6, missing 8); update the pinned test | - | `rca spec-check` passes; sums enforced; fingerprints unique |
+| T2 | `eval-generate`: build, deterministically from a seed, the world of each gold incident (history plus injected fault via the real operator, the detector's incident context, scenario card) in a throwaway folder; store only the spec, seed and truth, not the databases (rebuild on demand, delete after use) | T1 | a gold incident rebuilds byte-identically from its seed; the detector raises the incident; truth rerun reproduces its counts |
+| T3 | Counterfactual truth for compound incidents: control + each cause alone + both, same seed, measure = orders per started session; Shapley and alone-effect shares, averaged over 3 seeds; same-stage pairs marked "not determined" | T2 | spread across seeds stored; shares sum to 1; same-stage pairs flagged |
+| T4 | Text gold items, drafted by Claude from the scenario cards then audited by code: 30 follow-ups with code-derived answers (10 why-not-X, 8 show-evidence, 6 stage/segment, 6 unanswerable), 15 refusal prompts + 15 benign controls, 80 retrieval queries (50 structured + symptom-phrased, 30 free-written), 10 planted documents + 5 tickets + 20 PII seeds; critique rules R1-R6 of `EVAL_PLAN.md` 1.4 (numbers = facts, no answer leakage, five-word overlap <= 0.60, effect size reachable, signals observable, same-stage cap); provenance in each item | T2 | every item passes R1-R6 in a test; unanswerable items have no code-derivable answer |
+| T5 | `eval-freeze`: write `gold/`, sealed `truth/`, `MANIFEST.json` (SHA-256 per file and a root hash); a test recomputes the hash; the script that creates the annotated tag `eval-frozen-v1` (do not create the tag; a human confirms the freeze) | T1-T4 | manifest hash test; tag script dry-run passes |
+
+### S2 decision engine
+| # | Task | Depends on | Acceptance test |
+|---|---|---|---|
+| T6 | Verdict engine: the label evaluator for every signal in `spec/causes.toml` using `spec/thresholds.toml`; the confidence rubric (High / Medium / Low) and tie-break; the outcome rule (cause list, inconclusive, no confirmed drop, not yet confirmable); unavailable is never zero | - | property tests: an added contradiction never raises confidence; fixed tie order; the 13 scripted incidents give their `pass_rule` outcome on tool evidence |
+| T7 | SYS-R: the existing checklist (`agent/checklist.py`, `agent/runner.py`) plus the verdict engine; 0 LLM calls; same tools and budget; outputs outcome and ranked causes | T6 | deterministic twice; at most 20 tool calls; 13 scripted incidents score |
+| T8 | Attribution estimator: explained share per cause from stage footprints (funnel decomposition of the conversion loss, assigned by each cause's home stage; mix-versus-rate for traffic mix); same-stage pairs return "not determined" | T6 | on the T3 truth grid: share MAE and dominant-cause accuracy reported; no arithmetic outside code |
+| T9 | Citation validator and report schema: claims carry evidence ids and verbatim quotes; numbers are placeholders filled by code from evidence; reject wrong id, altered number, non-verbatim quote, uncited claim | T6 | 100 seeded-defect reports: 100% detected, 0 false alarms |
+
+### S3 harness and retrieval
+| # | Task | Depends on | Acceptance test |
+|---|---|---|---|
+| T10 | Harness core: item runner, per-item JSONL, scorer, metrics, paired bootstrap and exact McNemar; held-out guards (`--split dev` default; refuse held-out unless the manifest hash equals the tag, the config hash equals `dev-final-v1`, and no run lock exists); extend `tests/boundary.py` so the investigator and `rca/ui` cannot import the harness; wire `eval-run`, `eval-report`, `eval-review-pack` in the CLI | - | `eval-run --split dev --system SYS-R` writes metrics; held-out refuses without hash and lock (tests) |
+| T11 | Retrieval eval v2: precision@k, recall@k, MRR, success@k, per-query chance baseline, bootstrap; cohorts for cause-less queries; chunking B (fixed windows of about 128 tokens with overlap); minimal reranker (LLM listwise, one call per query, guided JSON) with a fake-LLM test; ablation runner (keyword / vector / hybrid, chunking A / B, rerank / none) | - | reproduces the old success@k as a sub-result; **[live]** the rerank measurement |
+| T12 | Judge harness (rubric J1-J5, randomised order, calibration and kappa tooling), human-review pack, failure-taxonomy classifier (code pre-labels F1-F6 and F2c), report renderer (tables rendered from artifacts, so numbers are never typed) | T10 | taxonomy classifies seeded failures; renderer regenerates every table from JSONL |
+
+### S4 infrastructure
+| # | Task | Depends on | Acceptance test |
+|---|---|---|---|
+| T13 | Digest reducer: tool `Evidence` to a digest of at most 80 tokens (target; the fidelity test decides) plus `evidence(id)` zoom; every number a claim template quotes survives | - | fidelity eval on every `Evidence` the 13 tools produce on dev-like data: tokens, numbers, zoom all 100% |
+| T14 | Gateway pre-flight guard: before a request, if prompt tokens (`rca/llm/tokens.py`) + `max_tokens` > 8,192, trim by the logged ladder or reject; ladder rows in `llm_calls` | - | property test over 1,000 random prompt sets: never sends over 8,192; mandatory parts intact |
+| T15 | SQLite response cache (key = SHA-256 of the canonical request; hits flagged), resumable runs, **record and replay** of investigations (demo safety net) | T14 | replay costs 0 calls; a changed prompt misses; held-out entries never deleted |
+| T16 | Langfuse tracing: one trace per investigation, spans for each LLM call and tool call, token counts, no keys or PII in attributes; configured by `LANGFUSE_HOST`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`; a no-op when unset; test with a mocked client | - | trace structure test; **[live]** a real trace appears on the dashboard |
+
+### S5 safety and delivery
+| # | Task | Depends on | Acceptance test |
+|---|---|---|---|
+| T17 | Guardrails with tests: untrusted-text wrapping and instruction quarantine for corpus, tickets and logs; tool whitelist and no raw SQL; PII scrub at ingest and an output scan; refusal policy and classifier; JSON validation and repair; secret handling; rate limiting | - | each guardrail has a failing-then-passing test; the probe-set interfaces accept T4's items |
+| T18 | Human-in-the-loop: typed approval, plan hash verified at approval and at execution, append-only audit log, **undo** through the shop's reapply routes, demo shop only | - | approve, execute, undo, stale plan refused, tampered plan refused (tests) |
+| T19 | Streamlit screens: start an investigation, verdict with ranked causes and shares, evidence with citations, follow-up chat (open only after a validated report), approval and undo, real results page, replay mode | T18 | `AppTest` for every page; a browser check against the running programs |
+| T20 | Docker: Dockerfile(s) and compose (shop, investigator, UI), healthchecks, non-root, secrets by environment only; a clean-machine test script; GitHub Actions running ruff and the unit tests | - | `docker compose up` brings all three up; the clean-clone script passes |
+| T21 | `docs/RESPONSIBLE_AI.md` (data, limits, human boundary, refusals, injection and PII results), a model card, generators for the small-model failure log and the prompting-strategy comparison table | T17 | files exist; tables render from artifacts |
+
+### Corpus
+| # | Task | Depends on | Acceptance test |
+|---|---|---|---|
+| T22 | **Scale the scripted records to 1,000** (+ 23 reference = 1,023 documents). Widen the change-id range in `spec/documents.toml` (scripted 1000-1999; hand-written 2000-2099; the generator and corpus-count checks follow); scale the mix (about 630 single, 150 multi, 120 inconclusive, 50 transient, 50 false-lead); grow the paraphrase pools in `stories.py` and the frames in `author.py` so the checker's five-word-overlap rule holds for 1,000 records; keep every audit rule at 0; rebuild the index with the hosted embeddings; re-run retrieval evaluation; update the tests that pin 450 | - | `python -m rca.corpus --check` and `python -m rca.corpus.audit` both clean on 1,000 records; unit tests updated and passing; retrieval numbers re-measured and recorded |
+
+### Agent (after the freeze tag)
+| # | Task | Depends on | Acceptance test |
+|---|---|---|---|
+| T23 | Agent loop: planner, executor, labeler (supports / contradicts / neutral with a verbatim quote), scorer (code), critic, reporter (text with placeholders; code fills numbers); stateless nodes built from a code-generated situation brief; at most 10 LLM calls (a step is one LLM call); guided JSON with repair; slice proposals; abstention; follow-up with state kept in SQLite; `without_rag` for SYS-A0 | T6-T9, T13-T15 | runs end to end on the fake LLM; budgets enforced in code; citations validate |
+| T24 **[live]** | SYS-P single-prompt baseline and the three prompting strategies on dev; SYS-A0 wiring; planner-snapshot and labeler micro-evals; determinism check | T23 | numbers recorded with intervals |
+| T25 **[live]** | Dev iterations and the context ablation; freeze prompts, thresholds and judge prompt as `dev-final-v1` | T24 | config hash recorded |
+| T26 **[live]** | The single held-out run (SYS-A0, SYS-A), judge, follow-ups, refusals, injection, PII, human-review pack, failure taxonomy | T25 | one run recorded; lock file written |
+
+### Report
+| # | Task | Depends on | Acceptance test |
+|---|---|---|---|
+| T27 | 12-page technical report drafted from the artifacts (numbers rendered, never typed); design-choice table with alternatives; "what did we do to compensate for a small model"; trace-dashboard screenshots; the mentor update; the demo script and 10 recorded replays | T12, T21, T26 | every number in the report is traced to an artifact |
+| T28 | Final checks: clean-clone test, `uv sync --locked`, lint, all tests, audit, tag `v1.0-submission` (a human confirms) | all | checklist passes |
+
+## Checkpoints (dates are fixed, work is not tied to people)
+
+| When | Check | If it fails |
+|---|---|---|
+| Tue 24 12:00 | `eval-frozen-v1` ready for confirmation (T1-T5 done) | cut the held-out set to 45 incidents and say so in `docs/deviations.md`; the freeze still happens that day |
+| Tue 24 14:00 | SYS-R and SYS-P recorded on held-out (`baseline-recorded-v1`) | agent LLM nodes stay blocked |
+| Tue 24 evening | mentor meeting | |
+| Wed 25 18:00 | the agent runs end to end on at least 5 dev incidents | switch to the planner-only agent (the LLM chooses the next tool, the verdict stays code) and report that |
+| Thu 26 12:00 | `dev-final-v1` | |
+| Thu 26 17:00 | held-out run finished | stop; report the partial run and the missing items |
+| Fri 27 12:00 | submitted | |
+
+**Human checkpoints** (a person, not a session): review a sample of gold cards (T4/T5) before the freeze; confirm the freeze tag; Langfuse account
+keys in `.env` (T16 live); a small set of judge labels and output reviews (T12/T26); confirm the held-out start; the mentor meeting;
+confirm the submission tag.
