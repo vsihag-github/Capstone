@@ -57,9 +57,7 @@ def test_cl01_replay_quality_declines_with_published_versions(ctx):
 def test_future_version_and_bad_arguments_are_refused(ctx):
     for args in ({"to_version": "v43"}, {"from_version": "v43"}, {"to_version": "missing"}, {"top_n": 0}):
         assert call_tool("replay_queries", args, ctx).status == "error"
-    assert call_tool("replay_queries", {"from_version": "v42", "to_version": "v41"}, ctx).numbers[
-        "quality_change_pct"
-    ] < 0
+    assert call_tool("replay_queries", {"from_version": "v42", "to_version": "v41"}, ctx).numbers["quality_change_pct"] < 0
 
 
 def test_availability_uses_latest_completed_hour_not_future_or_partial(ctx, replay_data):

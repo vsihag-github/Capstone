@@ -54,11 +54,23 @@ def test_historical_duplicate_start_and_tool_error_remain_visible(tmp_path):
     store.claim("INV-2")
     store.event("INV-2", "investigation_started", {})  # old duplicate event, not a second run
     store.event("INV-2", "tool_called", {"tool": "search_docs", "signals": []})
-    store.add_evidence("INV-2", Evidence(tool="search_docs", args={"query": "incident"},
-                                        as_of="2026-01-01", status=Status.OK, summary="Found reference documents"))
+    store.add_evidence(
+        "INV-2",
+        Evidence(
+            tool="search_docs",
+            args={"query": "incident"},
+            as_of="2026-01-01",
+            status=Status.OK,
+            summary="Found reference documents",
+        ),
+    )
     store.event("INV-2", "tool_called", {"tool": "inventory_stats", "signals": ["inventory.unavailable_rise"]})
-    store.add_evidence("INV-2", Evidence(tool="inventory_stats", args={"kind": "bad"},
-                                        as_of="2026-01-01", status=Status.ERROR, summary="invalid arguments"))
+    store.add_evidence(
+        "INV-2",
+        Evidence(
+            tool="inventory_stats", args={"kind": "bad"}, as_of="2026-01-01", status=Status.ERROR, summary="invalid arguments"
+        ),
+    )
     previous = app.state.investigations
     app.state.investigations = store
     try:

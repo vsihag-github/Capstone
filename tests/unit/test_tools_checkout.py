@@ -37,8 +37,16 @@ def ctx(tmp_path):
         db.executemany("INSERT INTO checkout_observations VALUES (?, ?, ?, ?)", rows)
         db.execute(
             "INSERT INTO change_log VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            ("PROMO-1", (FAULT_START - timedelta(minutes=3)).isoformat(), "promotion", "promo-code:SAVE",
-             "None", (FAULT_START - timedelta(minutes=2)).isoformat(), "operator", "ended"),
+            (
+                "PROMO-1",
+                (FAULT_START - timedelta(minutes=3)).isoformat(),
+                "promotion",
+                "promo-code:SAVE",
+                "None",
+                (FAULT_START - timedelta(minutes=2)).isoformat(),
+                "operator",
+                "ended",
+            ),
         )
     tool_ctx = context(folder)
     yield tool_ctx
@@ -46,9 +54,15 @@ def ctx(tmp_path):
 
 
 def run(ctx, kind, start=FAULT_START, end=None):
-    return call_tool("checkout_diagnostics", {
-        "kind": kind, "start": start.isoformat(), "end": (end or start + timedelta(minutes=5)).isoformat(),
-    }, ctx)
+    return call_tool(
+        "checkout_diagnostics",
+        {
+            "kind": kind,
+            "start": start.isoformat(),
+            "end": (end or start + timedelta(minutes=5)).isoformat(),
+        },
+        ctx,
+    )
 
 
 def test_route_rates_are_attempt_based_and_unobserved_routes_are_not_zero(ctx):
@@ -75,10 +89,15 @@ def test_fee_share_is_of_observed_checkout_carts_not_all_cart_events(ctx):
 def test_promo_failure_code_and_published_end_are_distinct_from_unknown_code(ctx):
     result = run(ctx, "promo_codes")
     assert result.status == "ok"
-    assert result.data["top_failing_codes"] == [{
-        "code": "SAVE", "untrusted": True, "errors": 3, "expired_errors": 3,
-        "published_end": (FAULT_START - timedelta(minutes=2)).isoformat(),
-    }]
+    assert result.data["top_failing_codes"] == [
+        {
+            "code": "SAVE",
+            "untrusted": True,
+            "errors": 3,
+            "expired_errors": 3,
+            "published_end": (FAULT_START - timedelta(minutes=2)).isoformat(),
+        }
+    ]
     assert result.numbers["code_end_minutes_before_onset"] == 2
 
 
@@ -110,8 +129,10 @@ def test_live_recorder_flush_publishes_only_aggregate_dimensions(world):
     with sqlite3.connect(world.telemetry.path) as db:
         rows = db.execute("SELECT metric, dimension, n FROM checkout_observations ORDER BY metric").fetchall()
     assert rows == [
-        ("cart_fee", "charged", 1), ("payment_attempt", "primary", 1),
-        ("payment_failure", "primary", 1), ("promo_error", "SAVE", 1),
+        ("cart_fee", "charged", 1),
+        ("payment_attempt", "primary", 1),
+        ("payment_failure", "primary", 1),
+        ("promo_error", "SAVE", 1),
         ("promo_expired", "SAVE", 1),
     ]
     recorder.flush()

@@ -171,10 +171,13 @@ def results_view(report_dir: Path) -> None:
     else:
         st.info("No retrieval evaluation yet. Run `python -m rca.rag.evaluate`.")
     st.subheader("End-to-end evaluation")
-    st.info(
-        "Not run yet. The evaluation harness (gold set, four systems, scoring) is not built. "
-        "Nothing is reported here until it is."
-    )
+    from rca.ui.screens import eval_results_section
+
+    if not eval_results_section(Path(report_dir)):
+        st.info(
+            "Not run yet. No evaluation artifacts were found under reports/eval. "
+            "Nothing is reported here until a run writes them."
+        )
     footer()
 
 
