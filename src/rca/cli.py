@@ -265,7 +265,7 @@ def build_parser() -> argparse.ArgumentParser:
     report.add_argument("--eval-dir", default="data/eval", help="the gold folder (for the judge and review artifacts)")
     report.add_argument("--out", default="data/eval/RESULTS.md", help="the Markdown report to write")
     pack = parsers["eval-review-pack"]
-    pack.add_argument("--run", action="append", required=True, help="a run folder (repeat for several systems)")
+    pack.add_argument("--run", dest="runs", action="append", required=True, help="a run folder (repeat for several systems)")
     pack.add_argument("--out", default="data/eval/review", help="where the pack goes (default data/eval/review)")
     pack.add_argument("--size", type=int, default=30, help="outputs per rater (default 30)")
     pack.add_argument("--overlap", type=int, default=10, help="outputs both raters see, for kappa (default 10)")
