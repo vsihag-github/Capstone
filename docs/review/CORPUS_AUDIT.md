@@ -75,19 +75,23 @@ sample, and queries that carry symptoms the way the investigator will phrase the
 - The audit checks consistency with the specification. It cannot judge realism; a human reviewer still has to (the 45-record review
   pack: `python -m rca.corpus --review-pack`).
 
-## Scaling to 1,000
+## Scaling to 1,000 (done 23 Nov 2026)
 
-Programme limit: 500-2,000 documents, so 1,000 incidents plus 23 reference documents fits. Blockers and plan:
+The corpus is now **1,000 scripted incident records + 23 reference documents = 1,023 documents** (Track B: 500-2,000). What changed:
+`spec/documents.toml` (scripted 1,000; mix 630 / 150 / 120 / 50 / 50; change ids RC-1000..1999, hand-written moved to 2000..2099), the
+"approved 523" check (now 1,073 = 1,000 + 50 + 23), the renderer (up to 400 re-draws per record, and the checker's length and summary
+limits are enforced while rendering), and the tests that pinned 450.
 
-1. `spec/documents.toml`: `change_ids.scripted = [1000, 1499]` holds 500 ids and the generator refuses more. Widen it (for example
-   `[1000, 1999]` and move `hand_written` to `[2000, 2099]`); the shop-fault range 9000-9999 is unaffected. Update the count, the mix
-   (single / multi / inconclusive / transient / false lead) and the tests that pin 450.
-2. Whole-shop causes have no slice variation, so with about 90 records per cause the variety must come from effect size, date,
-   setting, baseline and wording. The facts-uniqueness guarantee holds (41 sizes x about 20 baselines); the paraphrase pools in
-   `stories.py` are too small for 1,000 records under the five-word-overlap rule and need to grow.
-3. Do not just multiply templates. Recommended: generate the narrative with the hosted Qwen3-8B under **guided generation plus a
-   critique round**: the model rewrites a record from its card; `rca.corpus.audit`, the numbers check (every number in the text is a
-   fact) and the overlap rule act as the critic; a failing rewrite is retried once, then falls back to the template. That adds real
-   linguistic variety, keeps every fact fixed, and gives the mentor's "guided, then critique" process a concrete, measured form
-   (acceptance rate per rule). It needs the endpoint check to pass first.
-4. Keep the evaluation set separate: ids, causes and slices never overlap with these records (`spec/incidents/generator.toml`).
+| Gate | Result on 1,000 records |
+|---|---|
+| `python -m rca.corpus --check` (structural, incl. five-word overlap) | passes |
+| `python -m rca.corpus.audit` (A1-A17) | 0 findings |
+| `rca spec-check` | 18 of 18 |
+| Facts-table fingerprints distinct | 988 of 1,000 |
+
+**Measured limits (do not oversell this corpus):** the 1,000 records use **665 distinct words** in about 179,000, and 33% of sentences occur 30
+or more times (shared hint and closing lines). They are consistent with the specification and with each other; they are not rich or realistic
+text. Retrieval re-measured (50 leave-one-out cases, seed 42, local embedder; hosted gives the same vectors): hybrid hit@3/@5 0.56 / 0.62,
+keyword 0.48 / 0.62, vector 0.52 / 0.66. Same caveats as before (n = 50, chance level not subtracted, one generator); the evaluation v2 task
+replaces this metric. **Follow-up if time allows:** raise lexical diversity with Claude-written narrative variants under the audit as critic.
+

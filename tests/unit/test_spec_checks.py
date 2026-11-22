@@ -195,7 +195,7 @@ CASES = [
         "documents",
         "runbook documents",
     ),
-    ("corpus mix", "documents.toml", "multi_cause = 60", "multi_cause = 61", "documents", "does not add up"),
+    ("corpus mix", "documents.toml", "multi_cause = 150", "multi_cause = 151", "documents", "does not add up"),
     (
         "leak word",
         "artifacts.toml",
