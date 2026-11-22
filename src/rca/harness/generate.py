@@ -178,8 +178,9 @@ def decoy_for(rng: np.random.Generator) -> Decoy:
     return Decoy(type=kind, text=text, minutes_before_onset=float(rng.integers(95, 200)), close=True, service=service)
 
 
-def card_for(family: str, faults: list[Fault], effects: dict[str, float], extra: str = "") -> Card:
-    """The scenario card, rendered from facts. Every number in it appears in a fault's knobs, its slice or its effect (R1)."""
+def card_for(family: str, faults: list[Fault], effects: dict[str, float], extra: str = "", measured: bool = False) -> Card:
+    """The scenario card, rendered from facts. Every number in it appears in a fault's knobs, its slice or its effect (R1).
+    `effects` are targets when the spec is generated and measured drops once truth has run (`measured=True`)."""
     parts = []
     for f in faults:
         if f.outside:
@@ -202,7 +203,7 @@ def card_for(family: str, faults: list[Fault], effects: dict[str, float], extra:
     return Card(
         root_cause=root[0].upper() + root[1:],
         why_it_happened="Injected by the simulator's operator through its fault knobs (synthetic incident)",
-        how_it_shows=f"Expected effects: {facts}" + (f". {extra}" if extra else ""),
+        how_it_shows=f"{'Measured' if measured else 'Target'} effects: {facts}" + (f". {extra}" if extra else ""),
         evidence_available="The thirteen read-only tools; text artifacts follow the incident's text trail",
         ruled_out="Every catalog cause that is not among the injected faults",
         corrective_action="Rollback or restore of the injected change through the catalog action for the cause"
