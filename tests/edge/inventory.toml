@@ -68,7 +68,7 @@ step = "4"
 id = "EC-A2"
 group = "A"
 situation = "A monitor flaps (alarm, clear, alarm)"
-behaviour = "The same incident stays open until 30 quiet minutes; no repeated notifications"
+behaviour = "The same incident stays open until 5 quiet minutes; no repeated notifications"
 step = "4"
 
 [[item]]

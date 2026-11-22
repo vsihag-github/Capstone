@@ -143,8 +143,8 @@ def test_the_screen_collapses_a_long_list_of_slices_beyond_six(manager):
 # ------------------------------------------------------------------------------------------------------- rule 3
 def test_an_alarm_on_a_monitor_of_an_incident_that_closed_within_two_hours_is_a_new_incident_related_to_it(manager):
     first = manager.handle_alarm(alarm("all", minutes=0))
-    assert manager.close_quiet(at(60), states(cleared={"all": 20})) == [first.incident_id]  # 40 quiet minutes: it closed at 12:50
-    again = manager.handle_alarm(alarm("all", minutes=100))  # fifty minutes after it closed
+    assert manager.close_quiet(at(60), states(cleared={"all": 20})) == [first.incident_id]  # 40 quiet minutes: it closed at 12:25
+    again = manager.handle_alarm(alarm("all", minutes=100))  # seventy-five minutes after it closed
     assert again.action == "opened" and again.related_to == first.incident_id
     assert manager.store.get(again.incident_id)["related_to"] == first.incident_id
     assert manager.store.events(again.incident_id)[0]["detail"]["related_to"] == first.incident_id
@@ -152,7 +152,7 @@ def test_an_alarm_on_a_monitor_of_an_incident_that_closed_within_two_hours_is_a_
 
 def test_it_is_not_related_after_two_hours_or_by_a_different_monitor(manager):
     first = manager.handle_alarm(alarm("all", minutes=0))
-    manager.close_quiet(at(60), states(cleared={"all": 20}))  # closed at 12:50
+    manager.close_quiet(at(60), states(cleared={"all": 20}))  # closed at 12:25
     other = manager.handle_alarm(alarm("device:web", minutes=80))  # a different monitor, an hour after
     late = manager.handle_alarm(alarm("all", minutes=300))  # the same monitor, long after
     assert other.related_to is None and late.related_to is None
@@ -163,12 +163,12 @@ def test_it_is_not_related_after_two_hours_or_by_a_different_monitor(manager):
 
 
 # ------------------------------------------------------------------------------------------------------- closing
-def test_an_incident_closes_when_none_of_its_monitors_has_been_in_alarm_for_thirty_minutes(manager):
+def test_an_incident_closes_after_five_quiet_minutes(manager):
     first = manager.handle_alarm(alarm("all", minutes=0))
-    assert manager.close_quiet(at(49), states(cleared={"all": 20})) == []  # 29 minutes since it cleared at 12:20
-    assert manager.close_quiet(at(50), states(cleared={"all": 20})) == [first.incident_id]  # 30 minutes
+    assert manager.close_quiet(at(24), states(cleared={"all": 20})) == []  # 4 minutes since it cleared at 12:20
+    assert manager.close_quiet(at(25), states(cleared={"all": 20})) == [first.incident_id]  # 5 minutes
     incident = manager.store.get(first.incident_id)
-    assert incident["state"] == "closed" and incident["closed_at"] == "2026-01-08T12:50:00"  # exactly 30 minutes after it cleared
+    assert incident["state"] == "closed" and incident["closed_at"] == "2026-01-08T12:25:00"
     assert kinds(manager)[-1] == "closed"
 
 
@@ -185,8 +185,8 @@ def test_one_monitor_in_alarm_keeps_the_whole_incident_open(manager):
 
 def test_a_flapping_monitor_does_not_close_its_incident_between_flaps(manager):
     first = manager.handle_alarm(alarm("all", minutes=0))
-    assert manager.close_quiet(at(35), states(cleared={"all": 15})) == []  # cleared 20 minutes ago: not 30 yet
-    assert manager.handle_alarm(alarm("all", minutes=35)).incident_id == first.incident_id  # it alarms again: the same incident
+    assert manager.close_quiet(at(19), states(cleared={"all": 15})) == []  # cleared 4 minutes ago: not 5 yet
+    assert manager.handle_alarm(alarm("all", minutes=19)).incident_id == first.incident_id  # it alarms again: the same incident
     assert len(manager.store.incidents()) == 1
 
 
@@ -207,11 +207,11 @@ def test_an_alarm_already_recorded_is_recognised_and_nothing_is_repeated(manager
     assert len(manager.store.events()) == count and len(manager.store.alarms(first.incident_id)) == 1
 
 
-def test_the_incident_window_runs_from_onset_to_thirty_minutes_after_it_closed(manager):
+def test_the_incident_window_runs_from_onset_to_one_quiet_period_after_it_closed(manager):
     first = manager.handle_alarm(alarm("all", minutes=0, onset=-5))  # onset 11:55
     assert manager.excluded(at(-5), at(0)) and manager.excluded(at(200), at(205))  # open: no end
-    manager.close_quiet(at(60), states(cleared={"all": 20}))  # closed at 12:50 -> its window ends at 13:20
-    assert manager.excluded(at(75), at(80)) and not manager.excluded(at(80), at(85)) and not manager.excluded(at(-30), at(-10))
+    manager.close_quiet(at(60), states(cleared={"all": 20}))  # closed at 12:25 -> its window ends at 12:30
+    assert manager.excluded(at(29), at(30)) and not manager.excluded(at(30), at(35)) and not manager.excluded(at(-30), at(-10))
     assert first.incident_id == 1
 
 

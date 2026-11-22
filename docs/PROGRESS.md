@@ -11,6 +11,10 @@ where the build stands. Update it at every milestone, in the same commit as the 
 3. Find the first unchecked item below and carry on. Record any departure from the plan in `docs/deviations.md`.
 4. Commit at each milestone with a message that names the step.
 
+## Quiet-close adjustment (2026-11-22)
+
+For local demo pacing, Neha changed the incident quiet-close period from 30 to **5 minutes**. Tests cover the four/five-minute boundary, flapping monitors, active alarms, and baseline exclusion through five minutes after closure. The historical notes below describe the original 30-minute behavior at the time; see [deviations.md](deviations.md). Restart the investigator to load the new threshold; the current live incident is not force-closed and still needs every attached monitor to clear.
+
 ## Recent read-only shop dashboard (2026-11-21)
 
 The world now serves `/store/metrics` and `/shop/metrics/history?hours=2|3` for the latest two or three hours of published minute telemetry. Session and event finality, missing buckets and writer staleness are labelled independently; see [shop-metrics/README.md](shop-metrics/README.md). The workflow HTML now explains the live shopper simulation and `Recorder` telemetry in two lines. Focused API/store/browser tests: 34 passed; Ruff clean. The already running world process must be restarted to load the new routes; no restart or fault injection was done during implementation.

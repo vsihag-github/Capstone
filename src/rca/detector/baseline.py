@@ -1,7 +1,7 @@
 """The baseline of a monitor (plan step 4, section 1): the pooled rate of the same hour of the day over the last 7 days.
 
 That is 7 x 12 = 84 buckets. Buckets with missing data are left out, and so are buckets inside a known incident window (from its
-estimated onset to 30 minutes after it closed): a fault the detector already knows about must not teach it that the fault
+estimated onset to one quiet period after it closed): a fault the detector already knows about must not teach it that the fault
 is normal.
 An earlier fault nobody noticed would still lower the baseline a little; that limit is accepted (the plan says so).
 """

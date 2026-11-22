@@ -9,8 +9,8 @@ def test_ec_a5(tmp_path):
     manager = make_manager(tmp_path)
     client, _ = serve(manager)
     first = manager.handle_alarm(alarm("category:apparel", minutes=0))
-    assert manager.close_quiet(at(60), states(cleared={"category:apparel": 20})) == [first.incident_id]  # closed at 12:50
-    again = manager.handle_alarm(alarm("category:apparel", minutes=100))  # fifty minutes after it closed
+    assert manager.close_quiet(at(60), states(cleared={"category:apparel": 20})) == [first.incident_id]  # closed at 12:25
+    again = manager.handle_alarm(alarm("category:apparel", minutes=100))  # seventy-five minutes after it closed
     different = manager.handle_alarm(alarm("category:toys", minutes=200))
     assert (
         again.action == "opened" and client.get(f"/api/incidents/{again.incident_id}").json()["related_to"] == first.incident_id

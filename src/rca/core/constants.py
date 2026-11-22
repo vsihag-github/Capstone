@@ -138,7 +138,7 @@ class Limits:
     report_form_hours: int = 24
     # incidents
     merge_window_minutes: int = 15
-    close_after_quiet_minutes: int = 30
+    close_after_quiet_minutes: int = 5
     related_within_hours: int = 2
     # one investigation
     llm_calls: int = 12  # retries count

@@ -12,8 +12,8 @@ Rules, applied in this order to each new alarm or report (decisions D7 and D9):
    fault, and a second incident would investigate it twice.
 3. Else a **new incident**, labelled "related to incident N" if the same monitor was in one that closed in the last 2 hours
    (EC-A5).
-4. An incident **closes** when none of its monitors has been in alarm for 30 minutes (a human incident: 30 minutes without
-   activity).
+4. An incident **closes** after the configured quiet period with none of its monitors in alarm (a human incident:
+   the same period without activity).
 """
 
 from dataclasses import dataclass
@@ -232,7 +232,7 @@ class IncidentManager:
 
     # ----------------------------------------------------------------------------------------------------------- closing
     def close_quiet(self, now: datetime, states: dict[str, MonitorState]) -> list[int]:
-        """Close the incidents none of whose monitors has been in alarm for 30 minutes. Returns the numbers closed."""
+        """Close incidents after the configured quiet period without any attached monitor in alarm."""
         closed = []
         quiet = timedelta(minutes=LIMITS.close_after_quiet_minutes)
         for incident in self.store.incidents(("waiting", "reported")):  # a running investigation is left alone
@@ -253,7 +253,7 @@ class IncidentManager:
         return closed
 
     def windows(self) -> list[tuple[datetime, datetime | None]]:
-        """Each incident's window: its estimated onset to 30 minutes after it closed (open: no end). Baselines skip these."""
+        """Each incident's window: onset through one quiet period after closure (open: no end)."""
         tail = timedelta(minutes=LIMITS.close_after_quiet_minutes)
         return [
             (moment(i["estimated_onset"]), None if i["closed_at"] is None else moment(i["closed_at"]) + tail)

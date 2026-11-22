@@ -1,6 +1,6 @@
 # GENERATED STUB: replace this whole file when the edge case is implemented
 # EC-A2 (group A, built in step 4): A monitor flaps (alarm, clear, alarm)
-# Required behaviour: The same incident stays open until 30 quiet minutes; no repeated notifications
+# Required behaviour: The same incident stays open until 5 quiet minutes; no repeated notifications
 import pytest
 
 pytestmark = pytest.mark.owed
