@@ -47,13 +47,14 @@ KNOB_POINTS = {
     "ranking": {"popularity_weight": [(0.10, 1.0), (0.50, 2.9)], "title_match_weight": [(0.10, 0.85), (0.50, 0.30)]},
     "inventory": {"unavailable_share": [(0.10, 0.45), (0.17, 0.60), (0.35, 0.84), (0.41, 0.90)]},
     "price_promo": {"price_multiplier": [(0.10, 1.12), (0.35, 1.35), (0.40, 1.40)]},
-    "latency": {"slowdown_factor": [(0.10, 1.8), (0.30, 3.6), (0.50, 5.0)]},
+    "latency": {"slowdown_factor": [(0.10, 2.3), (0.30, 3.6), (0.50, 5.0)]},
     "delivery_fee": {
         "free_delivery_threshold": [(0.10, 100.0), (0.20, 150.0), (0.40, 190.0)],
         "delivery_fee": [(0.10, 6.0), (0.20, 8.0), (0.40, 12.0)],
     },
     "payment_failure": {"primary_failure_share": [(0.10, 0.12), (0.29, 0.29), (0.60, 0.60)]},
 }
+MARGIN = 0.03  # requested effects stay this far inside the reachable range (the measured effect is checked afterwards, rule R4)
 CATEGORIES = ("apparel", "beauty", "electronics", "home", "toys")
 DEVICES = ("android", "ios", "web")
 NOUN = {  # how a cause reads in a card (no cause identifiers: cards are rendered as prose)
@@ -298,9 +299,11 @@ def generate(spec: Spec, split: str) -> list[GoldSpec]:
     prefix = "GD" if split == "dev" else "GH"
 
     def effect(cause: str) -> float:
-        low, high = max(common.effect_size_min, REACH[cause][0]), min(common.effect_size_max, REACH[cause][1])
+        """A requested effect inside the cause's reachable range, kept MARGIN away from both edges: the knob maps are guesses and
+        the measured effect differs from the request by up to about 0.06 (first dev and held-out runs), which R4 would reject."""
+        low, high = max(common.effect_size_min, REACH[cause][0]) + MARGIN, min(common.effect_size_max, REACH[cause][1]) - MARGIN
         if cause == "traffic_mix":
-            high = min(high, common.traffic_mix_max)
+            high = min(high, common.traffic_mix_max - MARGIN)
         return round(float(rng.uniform(low, high)), 3)
 
     def add(family: str, faults: list[Fault], effects: dict[str, float], text: bool = False, **kw) -> None:
@@ -325,7 +328,7 @@ def generate(spec: Spec, split: str) -> list[GoldSpec]:
     order = rng.permutation(len(singles))
     text_slots = set(order[: plan.text_decisive].tolist())  # which of the single-cause incidents are text-decisive
     for i, c in enumerate(singles):
-        e = effect(c) if i not in text_slots else round(float(rng.uniform(REACH[c][0], REACH[c][0] + 0.05)), 3)
+        e = effect(c) if i not in text_slots else round(float(rng.uniform(REACH[c][0] + MARGIN, REACH[c][0] + MARGIN + 0.04)), 3)
         fault = fault_for(c, e, rng)
         if i in text_slots:
             groups = [{"group": f"rel_{c}", "count": 3}, {"group": "decoy_release_note", "count": 1}]
