@@ -39,6 +39,9 @@ BUILT = {
     "calibrate",
     "tune-detector",
     "build-corpus",  # validates the pilot; the full gate still rejects missing team records
+    "eval-run",
+    "eval-report",
+    "eval-review-pack",
 }
 
 

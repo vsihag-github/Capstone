@@ -58,8 +58,45 @@ def parse_document(path: Path) -> tuple[dict, str]:
     return metadata, match.group(2).strip()
 
 
-def document_chunks(metadata: dict, body: str) -> list[tuple[str, str]]:
-    """Incidents index summary+metadata only; reference notes index each Markdown section."""
+CHUNKINGS = ("A", "B")
+WINDOW_TOKENS, OVERLAP_TOKENS = 128, 32
+
+
+def fixed_windows(text: str, window: int = WINDOW_TOKENS, overlap: int = OVERLAP_TOKENS) -> list[str]:
+    """Fixed windows of about `window` tokens (by the `estimate_tokens` estimator) that share `overlap` tokens.
+
+    Windows break on whitespace; the last window is never a tiny tail already covered by the one before it.
+    """
+    words = text.split()
+    if not words:
+        return []
+    size, shared = int(window * 3.2), int(overlap * 3.2)  # characters; estimate_tokens is ceil(chars / 3.2)
+    windows, start = [], 0
+    while start < len(words):
+        end, length = start, 0
+        while end < len(words) and (length + len(words[end]) + (end > start) <= size or end == start):
+            length += len(words[end]) + (end > start)
+            end += 1
+        windows.append(" ".join(words[start:end]))
+        if end >= len(words):
+            break
+        back, kept = end, 0
+        while back > start + 1 and kept + len(words[back - 1]) + 1 <= shared:
+            back -= 1
+            kept += len(words[back]) + 1
+        start = max(back, start + 1)
+    return windows
+
+
+def document_chunks(metadata: dict, body: str, chunking: str = "A") -> list[tuple[str, str]]:
+    """Strategy A (default): one summary chunk per incident, one chunk per reference section.
+
+    Strategy B: fixed windows of about 128 tokens with overlap over the title and the whole body (every document type).
+    """
+    if chunking not in CHUNKINGS:
+        raise ValueError(f"unknown chunking {chunking!r}; use one of {CHUNKINGS}")
+    if chunking == "B":
+        return [("window", text) for text in fixed_windows(f"{metadata['title']}\n{body}")]
     if metadata["type"] == "incident":
         match = SUMMARY.search(body)
         summary = match.group(1).strip() if match else body.split("\n\n", 1)[0].strip()
@@ -86,12 +123,17 @@ def corpus_version(paths: list[Path], root: Path) -> str:
     return digest.hexdigest()
 
 
-def build_index(corpus_dir: Path, db_path: Path, encoder: BGEEncoder | RemoteEncoder | None = None) -> str:
+def build_index(
+    corpus_dir: Path, db_path: Path, encoder: BGEEncoder | RemoteEncoder | None = None, *, chunking: str = "A"
+) -> str:
     """Build a new SQLite FTS5 + 384-float index; return stable corpus version id.
 
     An optional encoder with `embed(texts)` is useful in offline tests. The production default
     verifies the pinned model; no model is downloaded. An invalid build never replaces an existing index.
+    `chunking` is "A" (summary or section chunks) or "B" (fixed windows with overlap); the choice is stored in the index meta.
     """
+    if chunking not in CHUNKINGS:
+        raise ValueError(f"unknown chunking {chunking!r}; use one of {CHUNKINGS}")
     corpus_dir, db_path = Path(corpus_dir), Path(db_path)
     paths = sorted(path for path in corpus_dir.rglob("*.md")
                    if path.name not in {"TEMPLATE.md", "PROVENANCE.md", "REVIEW.md"})
@@ -106,8 +148,9 @@ def build_index(corpus_dir: Path, db_path: Path, encoder: BGEEncoder | RemoteEnc
             db.executescript(SCHEMA)
             texts = []
             for metadata, body in documents:
-                chunks = document_chunks(metadata, body)
-                summary = chunks[0][1] if metadata["type"] == "incident" else body.split("\n\n", 1)[0]
+                chunks = document_chunks(metadata, body, chunking)
+                summary_chunks = chunks if chunking == "A" else document_chunks(metadata, body)
+                summary = summary_chunks[0][1] if metadata["type"] == "incident" else body.split("\n\n", 1)[0]
                 values = [json.dumps(metadata.get(key, [])) for key in ("causes", "categories", "devices", "query_types")]
                 db.execute("INSERT INTO docs VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                            (metadata["id"], metadata["type"], metadata["source"], metadata["date"], *values,
@@ -130,7 +173,7 @@ def build_index(corpus_dir: Path, db_path: Path, encoder: BGEEncoder | RemoteEnc
             db.execute("INSERT INTO chunks_fts(chunks_fts) VALUES ('rebuild')")
             db.executemany("INSERT INTO meta VALUES (?, ?)",
                            [("version", version), ("document_count", str(len(documents))), ("chunk_count", str(len(texts))),
-                            ("embedder", getattr(encoder, "name", "custom"))])
+                            ("embedder", getattr(encoder, "name", "custom")), ("chunking", chunking)])
         temporary.replace(db_path)
     finally:
         temporary.unlink(missing_ok=True)

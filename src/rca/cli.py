@@ -171,6 +171,24 @@ def _gen_edge_stubs(args: argparse.Namespace) -> int:
     return 0
 
 
+def _eval_run(args: argparse.Namespace) -> int:
+    from rca.harness import run
+
+    return run.main(args)
+
+
+def _eval_report(args: argparse.Namespace) -> int:
+    from rca.harness import report
+
+    return report.main(args)
+
+
+def _eval_review_pack(args: argparse.Namespace) -> int:
+    from rca.harness import review
+
+    return review.main(args)
+
+
 def _not_built(name: str, step: str):
     def handler(_: argparse.Namespace) -> int:
         print(f"rca {name}: not built yet (step {step})", file=sys.stderr)
@@ -232,7 +250,31 @@ def build_parser() -> argparse.ArgumentParser:
         "--allow-incomplete", action="store_true", help="pilot only: permit missing team-authored records; not step-6 acceptance"
     )
 
+    run = parsers["eval-run"]
+    run.add_argument("--split", choices=("dev", "heldout"), default="dev", help="dev (default) or heldout (guarded, runs once)")
+    run.add_argument("--system", required=True, help="SYS-R, SYS-P, SYS-A0 or SYS-A")
+    run.add_argument("--eval-dir", default="data/eval", help="the frozen gold folder (default data/eval)")
+    run.add_argument("--runs-dir", default="data/eval/runs", help="where run folders go (default data/eval/runs)")
+    run.add_argument("--config", help="held-out only: the frozen configuration file whose hash must equal the tag dev-final-v1")
+    run.add_argument("--confirmed-by", help="held-out only: the human who confirms the start (written to the run log)")
+    run.add_argument("--rerun", action="store_true", help="held-out only: a second run (heldout-run-2)")
+    run.add_argument("--limit", type=int, help="dev only: run the first N items")
+    run.add_argument("--fresh", action="store_true", help="dev only: do not resume; start the run folder again")
+    report = parsers["eval-report"]
+    report.add_argument("--runs-dir", default="data/eval/runs", help="where run folders are (default data/eval/runs)")
+    report.add_argument("--eval-dir", default="data/eval", help="the gold folder (for the judge and review artifacts)")
+    report.add_argument("--out", default="data/eval/RESULTS.md", help="the Markdown report to write")
+    pack = parsers["eval-review-pack"]
+    pack.add_argument("--run", dest="runs", action="append", required=True, help="a run folder (repeat for several systems)")
+    pack.add_argument("--out", default="data/eval/review", help="where the pack goes (default data/eval/review)")
+    pack.add_argument("--size", type=int, default=30, help="outputs per rater (default 30)")
+    pack.add_argument("--overlap", type=int, default=10, help="outputs both raters see, for kappa (default 10)")
+    pack.add_argument("--seed", type=int, default=1, help="the sampling seed (default 1)")
+
     handlers = {
+        "eval-run": _eval_run,
+        "eval-report": _eval_report,
+        "eval-review-pack": _eval_review_pack,
         "start": _start,
         "setup-model": _setup_model,
         "preflight": _preflight,

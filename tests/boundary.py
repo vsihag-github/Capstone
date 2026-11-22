@@ -8,8 +8,11 @@ import re
 from pathlib import Path
 
 INVESTIGATOR_PACKAGES = ("agent", "tools", "rag", "detector", "llm", "remediation", "console")
-TRUTH_USERS = ("truth", "shop/operator.py", "shop/app.py", "harness/scoring.py")  # the store, its writer, its builder, the scorer
+# the store, its writer, its builder, the scorer, and the gold-data builder (the harness's one truth-writing module)
+TRUTH_USERS = ("truth", "shop/operator.py", "shop/app.py", "harness/scoring.py", "harness/truth.py")
+HARNESS_FREE = (*INVESTIGATOR_PACKAGES, "ui")  # the scorer and gold data live in rca.harness; the investigator may not import it
 OPERATOR_CLIENT = "console/operator_client.py"  # the console's one client of /operator, in a module nothing else imports
+IMPORTS_HARNESS = re.compile(r"^\s*(from rca\.harness|import rca\.harness|from rca import .*\bharness\b)", re.MULTILINE)
 IMPORTS_TRUTH = re.compile(r"^\s*(from rca\.truth|import rca\.truth|from rca import .*\btruth\b)", re.MULTILINE)
 
 
@@ -24,6 +27,8 @@ def violations(src: Path) -> list[str]:
         relative, text = path.relative_to(src).as_posix(), path.read_text(encoding="utf-8")
         if not _under(relative, TRUTH_USERS) and IMPORTS_TRUTH.search(text):
             found.append(f"{relative}: imports rca.truth")
+        if _under(relative, tuple(f"{p}/" for p in HARNESS_FREE)) and IMPORTS_HARNESS.search(text):
+            found.append(f"{relative}: imports rca.harness")
         if _under(relative, tuple(f"{p}/" for p in INVESTIGATOR_PACKAGES)) and relative != OPERATOR_CLIENT:
             for needle in ("truth.db", "/operator"):
                 if needle in text:
