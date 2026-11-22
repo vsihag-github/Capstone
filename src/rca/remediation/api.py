@@ -43,9 +43,7 @@ def plan_view(remediator: Remediator, plan: Proposal) -> dict:
             }
             for s in plan.steps
         ],
-        "audit": [
-            {"time": r["time"], "actor": r["actor"], "event": r["event"]} for r in remediator.audit.entries(plan_id(plan))
-        ],
+        "audit": [{"time": r["time"], "actor": r["actor"], "event": r["event"]} for r in remediator.audit.entries(plan_id(plan))],
     }
 
 
