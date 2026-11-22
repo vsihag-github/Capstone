@@ -32,6 +32,12 @@ guardrails (prompt injection, PII, refusals, approval and undo), tracing (Langfu
   nothing in the investigator packages or `rca/ui` may import `rca.truth` or call `/operator` (a boundary test enforces it).
 - Commit small and often with clear messages; push to `feature/upgrad-endpoints` only.
 
+## Scope changed on 23 Nov: two people, mentor meeting Tue 24 evening
+Only Deepak and Neha are available. `docs/review/REPLAN_TWO_PEOPLE.md` **overrides the people, sizes and schedule** in
+`docs/review/EVAL_PLAN.md` (the evaluation design there still stands). Work is split into streams S1-S6 with disjoint files; take only
+the stream you are given and do not edit files another stream owns. No LLM agent node is written before the tag `eval-frozen-v1`
+and the recorded SYS-R and SYS-P baselines (the week-1 gate).
+
 ## Next, in order
 1. Run the smoke test; fix gateway/embeddings problems it shows (a 400 on `seed`, `chat_template_kwargs` or `response_format` means
    stop sending that parameter). Then `--context-probe`; if the token estimator undercounts, lower the prompt limit in `rca/llm/prompt.py`.
