@@ -241,6 +241,23 @@ Built in milestones; each is committed. Step 3 is complete (17 of 17 calibration
   replace a real hand-written-case hit-rate evaluation. The corpus is a pilot until 50 independent records arrive,
   all 23 references plus ~45 records receive a recorded team review, and full acceptance is verified. Past incidents remain hints, not live evidence.
 
+## Step 6 update (2026-11-22): scripted records audited and regenerated
+
+A semantic audit (`python -m rca.corpus.audit`, rules A1-A17) found all 450 scripted records inconsistent (365 with a blocker); the
+generator was fixed and the records regenerated: 0 findings, structural check passes. **The retrieval numbers in the pilot section above
+(hybrid hit@3/@5 0.72/0.74) are retired**; re-measured on the corrected corpus (version `8382acd3...`, same 50 sampled records, seed 42):
+keyword 0.58/0.68, vector 0.66/0.68, hybrid 0.56/0.66. n = 50, so differences between modes are noise. See `docs/review/CORPUS_AUDIT.md`.
+The corpus is still a synthetic, unreviewed pilot (473 documents; 50 team-written records and human review outstanding).
+
+## Step 10 update (2026-11-22): Streamlit front end
+
+`src/rca/ui/` (`python -m rca.ui`) replaces the planned HTMX screens as the Track B front end; the HTMX console stays as the read-only
+JSON/HTML backend (new `GET /api/investigations` and `/api/investigations/{id}`). Five pages (monitors and incidents, investigation
+trace, knowledge base, results, demo controls), a per-session rate limiter, plain-text rendering of all corpus and shop text, a
+confirmation before any change to the demo shop. 16 UI tests with Streamlit's `AppTest` plus 2 API tests; checked in a real browser
+against the real programs. **Not built:** verdict and ranked-cause screens, follow-up chat, approval and undo (they need steps 8 and 9),
+live streaming, Docker. The agent still produces no diagnosis, so the UI shows evidence only.
+
 ## Step 7 offline gateway (2026-11-16; live model NOT verified)
 
 - `src/rca/llm/{client,gateway,prompt}.py` implements the single OpenAI-compatible HTTP door, FIFO model queue,

@@ -34,6 +34,15 @@
       "console": "integratedTerminal"
     },
     {
+      "name": "Streamlit front end (needs `rca start` running)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "rca.ui",
+      "envFile": "${workspaceFolder}/.env",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    },
+    {
       "name": "Smoke test: chat only",
       "type": "debugpy",
       "request": "launch",

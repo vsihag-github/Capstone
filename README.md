@@ -47,14 +47,31 @@ from a machine that can reach them (they use a raw IP and a non-443 port, which 
 
 ```bash
 uv run python tools/smoke_endpoints.py                    # add --context-probe to calibrate the token estimator (~7k tokens)
-RCA_EMBEDDER=remote uv run rca build-corpus --allow-incomplete   # build the corpus index with the hosted embeddings
+uv run rca build-corpus --allow-incomplete   # with the EMBEDDINGS_* settings present this uses the hosted embeddings
 ```
 
-`RCA_EMBEDDER` is `local` (the pinned ONNX model, offline, the default) or `remote`. Both give the same model's vectors; the index
-records which one built it (`meta.embedder`). Keep certificates and keys out of git (`data/` is ignored).
+`RCA_EMBEDDER` is `auto` (the default: the hosted service when `EMBEDDINGS_BASE_URL` and `EMBEDDINGS_API_KEY` are set, otherwise
+the pinned local ONNX model), `remote` or `local`. Both give the same model's vectors; the index records which one built it
+(`meta.embedder`). Tests always run `local`. Keep certificates and keys out of git (`data/` is ignored).
 
 The browser tests use the axe accessibility checker from `ui/node_modules`, so run `cd ui && npm install` once before
 `pytest` (Node is not needed to run the apps, only to rebuild the styles and to run those tests).
+
+## The Streamlit front end
+
+Track B asks for a Streamlit (or React) front end. It is a thin client of the two programs (it never opens their databases, never
+touches the sealed truth), rate limited per browser session, and says plainly when something is not built yet.
+
+```bash
+pip install -r requirements-ui.txt       # Streamlit is an optional extra
+uv run rca start                         # the shop (8100) and the investigator (8200)
+python -m rca.ui                         # the front end on http://127.0.0.1:8501 (RCA_UI_PORT, RCA_UI_ADDRESS)
+```
+
+Pages: **Monitors and incidents** (the 14 detector monitors and the incident list), **Investigation** (the evidence trace of a run;
+the follow-up box stays closed until a validated report exists), **Knowledge base** (the same dated hybrid search the agent uses),
+**Results** (only what was measured), **Demo controls** (inject or reset a fault in the demo shop, behind a confirmation).
+`tests/unit/test_ui.py` drives every page with Streamlit's test runner; no browser or running shop is needed.
 
 ## Rebuilding the styles (only if you change the UI)
 

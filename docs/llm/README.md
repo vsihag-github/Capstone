@@ -21,6 +21,8 @@ Remaining integration work: step 8 will attach the gateway to the investigation 
 | Embeddings: `POST /v1/embeddings`, model `bge-small-en-v1.5`, 384 dimensions, at most 16 texts per request, 512 tokens per chunk, shared key, own certificate (`vm02-ca.crt`) | `RemoteEncoder` (`rca/rag/embed.py`): batches of 16, replies re-ordered by `index`, dimension and finiteness checked, vectors re-normalised, retries 2/4/8 s on 429/5xx/timeout, fixed safe error messages (the key never appears in one) |
 | The service does not know about queries | `RemoteEncoder.embed(..., query=True)` adds the BGE retrieval prefix, exactly as the local encoder does |
 
-Decision: the **default encoder stays local** (`RCA_EMBEDDER=local`). It is the same model, needs no quota or network, and makes index
-builds and tests deterministic. The hosted service is supported and checked for parity (cosine >= 0.98 on documents and queries);
-switch the final index to `remote` only if the report should show use of the hosted endpoint.
+Decision (22 Nov): the upGrad emails provide the hosted embeddings endpoint for RAG, so it is the default whenever its settings are
+present (`RCA_EMBEDDER=auto`). The pinned local ONNX model (same model, no quota, no network) remains the fallback when the
+service is not configured and is what the test suite always uses, so tests are offline and deterministic. Parity between the two
+(cosine >= 0.98 on documents and queries) is checked by `tools/smoke_endpoints.py`; keep it in the report as the evidence that the
+fallback is equivalent.

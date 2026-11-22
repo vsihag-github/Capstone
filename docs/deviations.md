@@ -1,9 +1,30 @@
 Every time the build departs from the plan, add a dated entry with the reason.
 
+## 2026-11-22, the front end is Streamlit (Track B), not HTMX
+
+- **The programme template requires Streamlit or React**; the plan's server-rendered HTMX console does not meet it. The Streamlit app
+  (`rca.ui`) is a thin HTTP client; the HTMX pages remain as the read-only backend and a fallback. It is an optional extra
+  (`requirements-ui.txt`), so the core install and the lock file are unchanged. `python -m rca.ui` is used instead of a new `rca ui`
+  command because the CLI test pins the plan's command list.
+
+## 2026-11-22, scripted incident records regenerated (audit found every record inconsistent)
+
+- **The 450 records were rewritten** because the reasons, numbers and findings contradicted each other and the specification (full table:
+  `docs/review/CORPUS_AUDIT.md`). The record count, the 280/60/60/30/20 mix, the seed and the structural checker are unchanged.
+- **Record facts changed:** stage-correct baselines (the old ones used one 7.5-11.5% range for every stage); effect size inside each cause's
+  reachable range; slices a cause can actually have (shop-wide causes list every category, device and query type); a real ranker setting;
+  every cause of a two-cause record has its own stage, numbers, setting and corrective action; the "ruled out" cause never moves the stage
+  that fell; a traffic-mix cause is no longer paired with a click- or cart-stage cause (the KPI would have to fall at least as much).
+- **Same-stage pairs are not in the corpus** (the specification allows at most two); they belong in the evaluation set.
+- **Retrieval numbers were re-measured** (hybrid hit@5 0.74 -> 0.66). The old numbers are retired; see the audit note for why they must not
+  be read as a regression.
+- **New modules:** `rca.corpus.rules`, `stories`, `overlap`, `audit`; the generator now re-draws a record that the checker's five-word
+  overlap rule would reject, so the set passes by construction.
+
 ## 2026-11-22, upGrad endpoints (chat and embeddings)
 
-- **Embeddings can come from the hosted service or the pinned local model** (`RCA_EMBEDDER`, default `local`). The plan builds only the
-  local encoder. The hosted client (`RemoteEncoder`) is verified offline against a mocked server; the live check is
+- **Embeddings come from the hosted service when configured, else the pinned local model** (`RCA_EMBEDDER=auto`; the upGrad emails
+  provide the hosted endpoint for RAG). The plan builds only the local encoder; tests always use it. The hosted client (`RemoteEncoder`) is verified offline against a mocked server; the live check is
   `tools/smoke_endpoints.py`, because the endpoints sit on a raw IP and a non-443 port that the cloud sandbox cannot reach.
 - **The two services need two certificates** (chat `vm04`, embeddings `vm02`), so there are `LLM_CA_CERT` and `EMBEDDINGS_CA_CERT`.
 - **Log redaction covers both keys** (`Settings.secret_values`).

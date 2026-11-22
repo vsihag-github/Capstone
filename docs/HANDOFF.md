@@ -49,7 +49,8 @@ Pass looks like: `RESULT: chat PASS, embeddings PASS`. Paste the output (never `
 | `ESTIMATOR UNDERCOUNTS` | Real tokens exceed our estimate | Lower the prompt limit in `rca/llm/prompt.py` |
 | parity cosine below 0.98 | Hosted and local vectors differ | Keep `RCA_EMBEDDER=local` and tell us |
 
-To use the hosted embeddings for the corpus index: `RCA_EMBEDDER=remote rca build-corpus --allow-incomplete`.
+With the `EMBEDDINGS_*` settings present, `rca build-corpus --allow-incomplete` builds the index with the hosted embeddings
+(`RCA_EMBEDDER=auto`, the default; `local` forces the offline model).
 Unit tests (no network): `pytest tests/unit -m "not owed" -q`, or the VS Code Testing panel.
 
 ## 4. Context for a fresh Claude session on your machine
@@ -77,7 +78,7 @@ Open the repo in VS Code (or the terminal) with Claude Code, check out this bran
   1. Does "gold dataset" mean the 450 corpus records, or the 60-100 frozen evaluation set? (Preview finding: the 450 are generated
      from one script; 289 distinct fingerprints, 38% of sentences are repeated boilerplate, every record names its corrective
      action, and the corpus change-id range RC-1000..1599 caps the generator at 600 records, so 1,000 needs a wider range.)
-  2. Default embedder: `local` (same model, offline; current default) or `remote` (hosted, shows use of the endpoint in the report).
+  2. (Decided: hosted embeddings are the default when configured; local is the offline fallback.)
   3. Keep the repo's architecture and add the agent layer on top (recommended), or realign to the design pack?
   4. UI: the template requires Streamlit or React; the repo has an HTMX console.
 - **Known failing test at HEAD:** `tests/integration/test_console_foundation.py::test_read_only_investigations_page_and_escaping`

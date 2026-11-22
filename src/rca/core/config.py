@@ -41,13 +41,14 @@ class Settings:
     llm_base_url: str = ""
     llm_model: str = DEFAULT_LLM_MODEL
     llm_ca_cert: str = ""
-    # The upGrad embeddings service is a separate endpoint (own URL, key and CA certificate). RCA_EMBEDDER picks which
-    # encoder builds and queries the corpus index: "local" (pinned ONNX model, offline, the default) or "remote".
+    # The upGrad embeddings service is a separate endpoint (own URL, key and CA certificate). RCA_EMBEDDER picks which encoder
+    # builds and queries the corpus index: "auto" (the default: the hosted service when its settings are present, otherwise the
+    # pinned local ONNX model), "remote" (hosted only) or "local" (offline only).
     embeddings_api_key: str = field(default="", repr=False)
     embeddings_base_url: str = ""
     embeddings_model: str = DEFAULT_EMBEDDINGS_MODEL
     embeddings_ca_cert: str = ""
-    embedder: str = "local"
+    embedder: str = "auto"
     data_dir: Path = Path("./data")
     world_port: int = WORLD_PORT_DEFAULT
     investigator_port: int = INVESTIGATOR_PORT_DEFAULT
@@ -63,9 +64,9 @@ class Settings:
             ZoneInfo(tz)
         except (ZoneInfoNotFoundError, ValueError):
             raise ConfigError(f"RCA_DISPLAY_TZ is not a known time zone: {tz!r}") from None
-        embedder = env.get("RCA_EMBEDDER", "").strip().lower() or "local"
-        if embedder not in {"local", "remote"}:
-            raise ConfigError(f"RCA_EMBEDDER must be 'local' or 'remote', got {embedder!r}")
+        embedder = env.get("RCA_EMBEDDER", "").strip().lower() or "auto"
+        if embedder not in {"auto", "local", "remote"}:
+            raise ConfigError(f"RCA_EMBEDDER must be 'auto', 'local' or 'remote', got {embedder!r}")
         return cls(
             llm_api_key=env.get("LLM_API_KEY", "").strip(),
             llm_base_url=env.get("LLM_BASE_URL", "").strip().rstrip("/"),

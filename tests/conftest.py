@@ -416,3 +416,11 @@ def run_axe():
         return results["violations"]
 
     return check
+
+
+@pytest.fixture(autouse=True)
+def _tests_never_call_the_hosted_embeddings_service(monkeypatch):
+    """A developer's .env may configure the upGrad service; tests must stay offline and deterministic whatever it holds."""
+    monkeypatch.setenv("RCA_EMBEDDER", "local")
+    for name in ("EMBEDDINGS_BASE_URL", "EMBEDDINGS_API_KEY", "EMBEDDINGS_CA_CERT"):
+        monkeypatch.delenv(name, raising=False)

@@ -177,8 +177,9 @@ class RemoteEncoder:
 
 
 def default_encoder(settings: Settings | None = None) -> "BGEEncoder | RemoteEncoder":
-    """The encoder the settings choose: RCA_EMBEDDER=remote uses the upGrad service, anything else the pinned local model."""
+    """The encoder the settings choose. `auto` (default) uses the hosted upGrad service when it is configured, else the pinned
+    local model; `remote` requires the service (an error if it is not configured); `local` never touches the network."""
     settings = settings or get_settings()
-    if settings.embedder == "remote":
+    if settings.embedder == "remote" or (settings.embedder == "auto" and settings.embeddings_configured):
         return RemoteEncoder.from_settings(settings)
     return BGEEncoder()

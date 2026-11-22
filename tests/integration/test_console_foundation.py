@@ -25,7 +25,7 @@ def test_read_only_investigations_page_and_escaping(tmp_path):
         assert "Read-only progress" in response.text
         assert "<script>" not in response.text
         detail = client.get("/investigations/INV-%3Cscript%3E")
-        assert detail.status_code == 200 and "step started" in detail.text
+        assert detail.status_code == 200 and "Checklist started" in detail.text
         assert client.get("/investigations/unknown").status_code == 404
     finally:
         app.state.investigations = previous

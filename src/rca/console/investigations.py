@@ -88,6 +88,39 @@ def detail(request: Request, investigation_id: str):
     )
 
 
+def llm_call_summary(store: InvestigationStore, investigation_id: str) -> dict:
+    """How many model calls an investigation made and how many tokens they used (zero if the gateway never ran)."""
+    try:
+        with store._open() as db:
+            row = db.execute(
+                "SELECT count(*), coalesce(sum(prompt_tokens),0), coalesce(sum(completion_tokens),0) "
+                "FROM llm_calls WHERE investigation_id=?",
+                (investigation_id,),
+            ).fetchone()
+    except Exception:  # noqa: BLE001  (the llm_calls table exists only after the gateway has run)
+        return {"calls": 0, "prompt_tokens": 0, "completion_tokens": 0}
+    return {"calls": row[0], "prompt_tokens": row[1], "completion_tokens": row[2]}
+
+
+@router.get("/api/investigations")
+def api_list_investigations(request: Request) -> dict:
+    """The same rows as the HTML list, as JSON for the Streamlit front end."""
+    return {"investigations": store_of(request).list_investigations()}
+
+
+@router.get("/api/investigations/{investigation_id}")
+def api_investigation(request: Request, investigation_id: str) -> dict:
+    """One investigation with its paired tool trace and evidence; read-only, and never a diagnosis."""
+    store = store_of(request)
+    row = store.get(investigation_id)
+    if row is None:
+        raise HTTPException(404, "Investigation not found")
+    events = [{**event, "data": json.loads(event["payload"])} for event in store.events_after(0, investigation_id)]
+    evidence = {item["id"]: json.loads(item["record"]) for item in store.evidence_for(investigation_id)}
+    trace = [{key: value for key, value in event.items() if key != "payload"} for event in trace_rows(events, evidence)]
+    return {"investigation": row, "trace": trace, "evidence": evidence, "llm": llm_call_summary(store, investigation_id)}
+
+
 @router.get("/events/investigation/{investigation_id}")
 async def stream_events(request: Request, investigation_id: str):
     store = store_of(request)

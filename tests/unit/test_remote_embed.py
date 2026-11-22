@@ -168,9 +168,9 @@ def test_settings_read_the_embeddings_variables_and_hide_the_key():
     assert set(settings.secret_values) == {KEY, "chat-key"}
 
 
-def test_settings_default_to_the_local_encoder_and_report_what_is_missing():
+def test_settings_default_to_auto_and_report_what_is_missing():
     settings = Settings.from_env({})
-    assert settings.embedder == "local" and not settings.embeddings_configured
+    assert settings.embedder == "auto" and not settings.embeddings_configured
     assert settings.missing_embeddings_variables() == ["EMBEDDINGS_API_KEY", "EMBEDDINGS_BASE_URL"]
     with pytest.raises(ConfigError, match="RCA_EMBEDDER"):
         Settings.from_env({"RCA_EMBEDDER": "cloud"})
@@ -196,3 +196,11 @@ def test_an_index_built_with_the_remote_encoder_records_that(tmp_path):
     with sqlite3.connect(tmp_path / "index.db") as db:
         assert db.execute("SELECT value FROM meta WHERE key='embedder'").fetchone()[0] == "remote"
         assert db.execute("SELECT count(*) FROM vectors").fetchone()[0] == len(server.bodies[0]["input"])
+
+
+def test_auto_uses_the_hosted_service_only_when_it_is_configured():
+    configured = {"EMBEDDINGS_BASE_URL": URL, "EMBEDDINGS_API_KEY": KEY}
+    assert isinstance(default_encoder(Settings.from_env(configured)), RemoteEncoder)  # auto + configured -> hosted
+    assert isinstance(default_encoder(Settings.from_env({**configured, "RCA_EMBEDDER": "auto"})), RemoteEncoder)
+    local = default_encoder(Settings.from_env({**configured, "RCA_EMBEDDER": "local"}))
+    assert not isinstance(local, RemoteEncoder)  # local never touches the network even when the service is configured
