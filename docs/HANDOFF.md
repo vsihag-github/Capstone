@@ -23,7 +23,8 @@ smoke test below is that first real call.
    ```bash
    uv sync --group ui        # creates .venv with the pinned dependencies, the dev tools and Streamlit
    ```
-   Then in VS Code: Command Palette, "Python: Select Interpreter", pick `.venv`. If you cannot use uv, plain pip also works:
+   On an office network or company laptop, read `docs/OFFICE_NETWORK.md` first. Then in VS Code: Command Palette,
+   "Python: Select Interpreter", pick `.venv`. If you cannot use uv, plain pip also works:
    `python3.12 -m venv .venv`, activate it, then `pip install -e . pytest pytest-asyncio ruff` (add `-r requirements-ui.txt` for the UI).
 3. Put the two certificates in `data/certs/` (create the folder; git ignores it):
    - `vm04-ca.crt` (chat): the "CA Certificate" link in the 6 Nov upGrad email.

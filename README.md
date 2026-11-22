@@ -10,7 +10,8 @@ All data is synthetic. Every page says so.
 ## The three commands
 
 ```bash
-# 1. Set up (Python 3.12 and uv; packages come from public PyPI, pinned and hash-checked by uv.lock)
+# 1. Set up (Python 3.12 and uv; packages come from public PyPI, pinned and hash-checked by uv.lock;
+#    on a company network see docs/OFFICE_NETWORK.md)
 uv sync
 uv run rca setup-model          # fetches the embedding model once, checks its hash
 
