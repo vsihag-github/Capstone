@@ -183,7 +183,7 @@ CASES = [
         "fingerprints",
         "corpus range",
     ),
-    ("generator sum", "incidents/generator.toml", "size = 50", "size = 49", "generator", "not 49"),
+    ("generator sum", "incidents/generator.toml", "size = 60", "size = 59", "generator", "not 59"),
     ("generator ranges", "incidents/generator.toml", "heldout = [9200, 9299]", "heldout = [9150, 9299]", "generator", "overlap"),
     ("generator seeds", "incidents/generator.toml", "seed = 2202", "seed = 1101", "generator", "same seed"),
     ("duplicate document", "documents.toml", 'id = "rb-latency"', 'id = "rb-ranking"', "documents", "appears 2 times"),
