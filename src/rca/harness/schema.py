@@ -87,7 +87,7 @@ def sha256_file(path: Path) -> str:
 
 
 def root_hash(files: dict[str, str]) -> str:
-    """The manifest root, in S1's convention (`freeze.manifest_of`): SHA-256 over the sorted ``path digest`` lines joined by newlines."""
+    """The manifest root in S1's convention (`freeze.manifest_of`): SHA-256 of sorted ``path digest`` lines."""
     return hashlib.sha256("\n".join(f"{name} {digest}" for name, digest in sorted(files.items())).encode()).hexdigest()
 
 

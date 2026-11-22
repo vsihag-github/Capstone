@@ -4,9 +4,10 @@ S1 wrote the files in its own vocabulary; the harness (S3) was written against `
 
 * an incident row has ``id`` (not ``item_id``) and the families ``single``, ``text_decisive``, ``evidence_missing`` (the harness
   names are ``single_numeric``, ``single_text``, ``missing``); the rest of the row (the injected fault, the seed, the effects)
-  is kept whole under ``gold`` because only the runner needs it to rebuild the world. A system never receives it (see `worlds`);
+  is kept whole under ``gold`` because only the runner needs it
+  to rebuild the world. A system never receives it (see `worlds`);
 * the truth row holds the pass rule, the cause list, a verdict label, and for compounds the counterfactual shares;
-* retrieval queries live in ``gold/retrieval.jsonl`` and their relevance *rules* (not record ids) in ``truth/retrieval_relevance.jsonl``.
+* retrieval queries live in ``gold/retrieval.jsonl``; their relevance *rules* (not record ids) in ``truth/retrieval_relevance.jsonl``.
 
 Nothing here reads held-out truth to decide anything; it maps fields.
 """
@@ -52,12 +53,12 @@ def item_from_row(row: dict) -> IncidentItem:
     """One gold incident row as an `IncidentItem`; the whole S1 row rides along under ``gold`` for the runner."""
     return IncidentItem(
         item_id=row["id"], split=row["split"], family=harness_family(row["family"]),  # type: ignore[arg-type]
-        pass_rule=row["incident"]["truth"]["pass_rule"], gold=row,  # the gold spec repeats the pass rule S1 seals in the truth row
+        pass_rule=row["incident"]["truth"]["pass_rule"], gold=row,  # the gold spec repeats the sealed pass rule
     )
 
 
 def expected_outcome(row: dict) -> Outcome:
-    """The harness outcome a correct system gives: a verdict label wins; otherwise a cause list (single or multi-cause)."""
+    """The harness outcome a correct system gives: a verdict label wins; otherwise a cause list (single or multi)."""
     label = LABEL_OUTCOMES.get(row.get("outcome", ""))
     if label:
         return label
@@ -67,7 +68,7 @@ def expected_outcome(row: dict) -> Outcome:
 
 
 def truth_from_row(row: dict) -> TruthRow:
-    """One truth row as a `TruthRow`. Shares are the Shapley shares of the compound's counterfactual (the estimator's convention)."""
+    """One truth row as a `TruthRow`; shares are the Shapley shares of the compound's counterfactual (the estimator's)."""
     counterfactual = row.get("counterfactual") or {}
     shares = counterfactual.get("shapley") if counterfactual.get("status") == "determined" else None
     return TruthRow(
