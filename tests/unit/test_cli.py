@@ -16,6 +16,7 @@ PLAN_COMMANDS = {
     "inject",
     "build-corpus",
     "eval-generate",
+    "eval-freeze",
     "eval-run",
     "eval-review-pack",
     "eval-judge-pack",
@@ -39,6 +40,8 @@ BUILT = {
     "calibrate",
     "tune-detector",
     "build-corpus",  # validates the pilot; the full gate still rejects missing team records
+    "eval-generate",
+    "eval-freeze",
     "eval-run",
     "eval-report",
     "eval-review-pack",
@@ -90,3 +93,21 @@ def test_preflight_runs_and_names_the_missing_model_variables(tmp_path, monkeypa
     out = capsys.readouterr().out
     assert "LLM_API_KEY and LLM_BASE_URL not set" in out and "rca setup-model" in out
     assert code == 1  # the embedding model is missing, which is a required check
+
+
+def test_eval_freeze_verifies_the_frozen_set_and_prints_the_tag_command_without_running_it(capsys):
+    assert cli.main(["eval-freeze", "--verify"]) == 0
+    assert "364c44afd69ed5dea0837a7d4bfa255287d8c7c2b6f6444c55602fd2ebe45694" in capsys.readouterr().out
+    assert cli.main(["eval-freeze", "--tag-dry-run"]) == 0
+    assert "DRY RUN" in capsys.readouterr().out
+
+
+def test_eval_freeze_refuses_to_overwrite_and_create_tag_needs_confirmation(capsys):
+    assert cli.main(["eval-freeze", "--create-tag"]) == 2  # no --confirm-freeze: refused, no tag made
+    assert "--confirm-freeze" in capsys.readouterr().out
+    assert cli.main(["eval-freeze"]) == 2  # neither truth nor base given
+
+
+def test_eval_generate_reports_an_unknown_incident(capsys):
+    assert cli.main(["eval-generate", "NOPE-1"]) == 2
+    assert "unknown gold incident" in capsys.readouterr().out

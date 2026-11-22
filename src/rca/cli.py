@@ -23,7 +23,8 @@ COMMANDS = (
     ("tune-detector", "4", "tune the detector on the history"),
     ("inject", "2", "inject a fault into the running shop"),
     ("build-corpus", "6", "build the retrieval corpus and index"),
-    ("eval-generate", "11", "generate the evaluation incident sets"),
+    ("eval-generate", "11", "rebuild the world of one gold incident (rca.harness.snapshot)"),
+    ("eval-freeze", "11", "write or verify the frozen gold set (rca.harness.freeze)"),
     ("eval-run", "11", "run the evaluation"),
     ("eval-review-pack", "11", "write the human review pack"),
     ("eval-judge-pack", "11", "write the offline-judge pack"),
@@ -189,6 +190,18 @@ def _eval_review_pack(args: argparse.Namespace) -> int:
     return review.main(args)
 
 
+def _eval_generate(args: argparse.Namespace) -> int:
+    from rca.harness import snapshot
+
+    return snapshot.main(args.rest)
+
+
+def _eval_freeze(args: argparse.Namespace) -> int:
+    from rca.harness import freeze
+
+    return freeze.main(args.rest)
+
+
 def _not_built(name: str, step: str):
     def handler(_: argparse.Namespace) -> int:
         print(f"rca {name}: not built yet (step {step})", file=sys.stderr)
@@ -273,6 +286,8 @@ def build_parser() -> argparse.ArgumentParser:
     pack.add_argument("--seed", type=int, default=1, help="the sampling seed (default 1)")
 
     handlers = {
+        "eval-generate": _eval_generate,
+        "eval-freeze": _eval_freeze,
         "eval-run": _eval_run,
         "eval-report": _eval_report,
         "eval-review-pack": _eval_review_pack,
@@ -294,8 +309,15 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+PASSTHROUGH = ("eval-generate", "eval-freeze")  # the option lists live in the harness modules, which parse their own arguments
+
+
 def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
+    parser = build_parser()
+    args, rest = parser.parse_known_args(argv)
+    if rest and args.command not in PASSTHROUGH:
+        parser.error(f"unrecognized arguments: {' '.join(rest)}")
+    args.rest = rest
     return args.run(args)
 
 
