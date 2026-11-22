@@ -349,5 +349,5 @@ def test_cli_eval_run_dev_writes_metrics_and_heldout_exits_3(frozen, registered,
     assert (runs / "dev" / "SYS-T" / "metrics.json").is_file() and "metrics.json" in capsys.readouterr().out
     assert cli.main([*base, "--split", "heldout"]) == 3
     assert "held-out refused" in capsys.readouterr().err
-    assert cli.main(["eval-run", "--system", "SYS-R", "--eval-dir", str(eval_dir), "--runs-dir", str(runs)]) == 2
+    assert cli.main(["eval-run", "--system", "SYS-A", "--eval-dir", str(eval_dir), "--runs-dir", str(runs)]) == 2
     assert [item.item_id for item in load_items(eval_dir, "dev")] == ["d1", "d2", "d3"]
