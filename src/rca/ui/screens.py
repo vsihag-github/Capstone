@@ -112,8 +112,6 @@ def render_verdict(report: Report) -> None:
         st.caption(
             "Confidence is a rubric applied by code to the evidence. Shares are code-computed estimates, not exact fractions."
         )
-    if report.synthetic:
-        st.caption("Synthetic data, demo shop")
 
 
 def verdict_view(client: ApiClient) -> None:
