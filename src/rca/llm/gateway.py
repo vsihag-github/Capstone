@@ -15,7 +15,7 @@ from pydantic import BaseModel, ValidationError
 from rca.core.clock import Clock, RealClock
 from rca.core.config import Settings
 from rca.llm.client import ModelClient, Reply, stable_seed, strip_thinking
-from rca.rag.index import estimate_tokens
+from rca.llm.tokens import request_tokens
 
 T = TypeVar("T", bound=BaseModel)
 FENCE = re.compile(r"^```(?:json)?\s*(.*?)\s*```$", re.DOTALL | re.IGNORECASE)
@@ -219,7 +219,7 @@ class Gateway:
                                 investigation_id,
                                 purpose,
                                 attempt,
-                                estimate_tokens(system + user),
+                                request_tokens(system, user),
                                 reply,
                                 queue_ms,
                                 (self.clock() - start) * 1000,

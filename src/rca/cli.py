@@ -12,7 +12,7 @@ from rca.core.config import get_settings
 
 # name, the step that builds it, what it is for
 COMMANDS = (
-    ("setup-model", "0", "fetch the embedding model once and check its hash"),
+    ("setup-model", "0", "fetch the embedding model and the Qwen3 tokenizer once and check their hashes"),
     ("start", "0", "start the world and the investigator"),
     ("preflight", "0", "check this machine is ready (grows in step 13)"),
     ("spec-check", "1", "validate the shop specification"),
@@ -53,10 +53,11 @@ def _start(args: argparse.Namespace) -> int:
 
 
 def _setup_model(args: argparse.Namespace) -> int:
-    from rca.setup_model import ModelSetupError, setup_model
+    from rca.setup_model import ModelSetupError, setup_model, setup_qwen_tokenizer
 
     try:
         print(setup_model(Path(args.models_dir)))
+        print(setup_qwen_tokenizer(Path(args.models_dir)))
     except ModelSetupError as err:
         print(f"setup-model failed: {err}", file=sys.stderr)
         return 1

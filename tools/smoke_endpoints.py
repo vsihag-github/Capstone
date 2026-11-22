@@ -16,6 +16,7 @@ Exit code 0 when every configured endpoint passes, 1 otherwise. Paste the output
 
 import argparse
 import asyncio
+import json
 import os
 import statistics
 import sys
@@ -27,6 +28,7 @@ from pydantic import BaseModel
 from rca.core.config import Settings
 from rca.llm.client import ModelClient
 from rca.llm.gateway import CallBudget, Gateway, ModelOutputInvalid, ModelUnavailable
+from rca.llm.tokens import exact_available, request_tokens
 from rca.rag.embed import DIMENSIONS, BGEEncoder, RemoteEncoder
 from rca.rag.index import estimate_tokens
 
@@ -130,19 +132,33 @@ async def chat(settings: Settings, context_probe: bool) -> bool:
         print(f"{BAD} Gateway.chat_stream: {error}")
         passed = False
 
-    # 4. optional: calibrate the token estimator against the real tokenizer and the 8192-token window
+    # 4. optional: compare the token counters with the real tokenizer. The text must be realistic: numeric JSON is where the old
+    #    character estimate undercounts by almost half, and repetitive prose (the previous probe) is where it overcounts.
     if context_probe:
-        words = "stock unavailable checkout latency ranking price promotion payment delivery "
-        prompt = (words * 400)[: int(6000 * 3.2)]
-        probe = client.payload("Answer in one word.", prompt + "\nWhat is the first word above?", "extra_checks", "smoke", 1)
+        rows = [
+            json.dumps({"tool": "funnel_stage_rates", "as_of": "2026-11-20T14:16:00Z",
+                        "numbers": {f"rate_{n}": round(((i * 7919 + n * 104729) % 90001) / 9.7, 4) for n in range(5)},
+                        "summary": f"checkout success fell from {90 + i % 7}.{i % 10}% to {60 + i % 25}.{i % 9}% on mobile"})
+            for i in range(8)
+        ]
+        past = "Similar incident: checkout payment gateway timeouts after a deploy; mobile affected."
+        prompt = "Evidence:\n" + "\n".join(rows) + "\n\n" + past
+        system = "Answer in one word."
+        probe = client.payload(system, prompt + "\nWhat is the first word above?", "extra_checks", "smoke", 1)
         try:
             reply = await client.complete(probe, 90)
-            estimate = estimate_tokens("Answer in one word." + prompt)
-            ratio = (reply.prompt_tokens or 0) / max(estimate, 1)
-            verdict = "estimator is conservative" if ratio <= 1.0 else "ESTIMATOR UNDERCOUNTS: lower the prompt limit"
-            mark = OK if ratio <= 1.0 else BAD
-            print(f"{mark} prompt_tokens={reply.prompt_tokens} vs estimate={estimate} (ratio {ratio:.2f}): {verdict}")
-            passed &= ratio <= 1.0
+            user = prompt + "\nWhat is the first word above?"
+            old = estimate_tokens(system + user)
+            counted = request_tokens(system, user)
+            exact = exact_available()
+            real = reply.prompt_tokens or 0
+            kind = "exact tokenizer" if exact else "fallback over-count"
+            print(f"  prompt_tokens={real}: old character estimate {old} (x{old / max(real, 1):.2f}), "
+                  f"count_tokens {counted} (x{counted / max(real, 1):.2f}, {kind})")
+            good = counted >= real and (not exact or counted == real)
+            verdict = "matches the server" if exact else "is at or above the server"
+            print(f"{OK} the prompt counter {verdict}" if good else f"{BAD} the prompt counter is BELOW the server's count")
+            passed &= good
         except Exception as error:  # noqa: BLE001
             print(f"{BAD} context probe failed: {type(error).__name__}: {str(error)[:200]}")
             passed = False
@@ -202,10 +218,18 @@ def embeddings(settings: Settings) -> bool:
         passed &= good
     long_text = "stock unavailable checkout " * 220  # about 660 tokens, over the 512-token limit
     try:
-        remote.embed([long_text])
-        print(f"{NOTE} a ~660-token chunk was accepted (the service probably truncates); keep chunks under 512 tokens anyway")
+        sent = remote.embed([long_text])
     except RuntimeError as error:
-        print(f"{NOTE} a ~660-token chunk was refused ({error}); chunks must stay under 512 tokens")
+        print(f"{BAD} a ~660-token chunk was not embedded: {error}")
+        return False
+    if remote.truncated:
+        cosine = float((sent[0] * local.embed([long_text])[0]).sum())
+        good = cosine >= 0.98
+        mark = OK if good else BAD
+        print(f"{mark} a ~660-token chunk was cut to 512 tokens by the client guard; cosine with local {cosine:.4f}")
+        passed &= good
+    else:
+        print(f"{NOTE} a ~660-token chunk went through uncut: tokenizer file missing, length guard off; run `rca setup-model`")
     return passed
 
 

@@ -18,6 +18,13 @@ REMOTE_FILES = {"model.onnx": "onnx/model.onnx", "tokenizer.json": "tokenizer.js
 MODEL_DIR_NAME = "bge-small-en-v1.5"
 DEFAULT_MODELS_DIR = Path("models")
 
+# Qwen/Qwen3-8B (Apache-2.0), the model the upGrad chat service runs. Only its tokenizer is fetched (11 MB), to count prompt
+# tokens exactly: `rca.llm.tokens`. The revision and the file's SHA-256 are pinned, so a wrong file is deleted, never used.
+QWEN_REVISION = "b968826d9c46dd6066d109eabc6255188de91218"
+QWEN_TOKENIZER_URL = f"https://huggingface.co/Qwen/Qwen3-8B/resolve/{QWEN_REVISION}/tokenizer.json"
+QWEN_TOKENIZER_SHA256 = "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
+QWEN_DIR_NAME = "qwen3-8b"
+
 
 class ModelSetupError(RuntimeError):
     """The model files could not be fetched or did not match their expected hash."""
@@ -101,3 +108,32 @@ def setup_model(
     (model_dir / "MANIFEST.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     note = "" if committed else " The tokenizer hash is now recorded in MANIFEST.json: commit it."
     return f"downloaded and verified into {model_dir}.{note}"
+
+
+def setup_qwen_tokenizer(models_dir: Path = DEFAULT_MODELS_DIR, client: httpx.Client | None = None) -> str:
+    """Make sure `models/qwen3-8b/tokenizer.json` is present and matches the pinned SHA-256. Returns a one-line summary."""
+    target = models_dir / QWEN_DIR_NAME / "tokenizer.json"
+    if target.exists() and sha256_of(target) == QWEN_TOKENIZER_SHA256:
+        return f"nothing to do: Qwen3 tokenizer present and verified ({target})"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    own_client = client is None
+    client = client or httpx.Client()
+    try:
+        partial = target.with_suffix(".json.part")
+        try:
+            with client.stream("GET", QWEN_TOKENIZER_URL, follow_redirects=True, timeout=120) as response:
+                response.raise_for_status()
+                with partial.open("wb") as handle:
+                    for chunk in response.iter_bytes(1 << 20):
+                        handle.write(chunk)
+        except httpx.HTTPError as err:
+            partial.unlink(missing_ok=True)
+            raise ModelSetupError(f"could not download the Qwen3 tokenizer: {err}") from err
+    finally:
+        if own_client:
+            client.close()
+    if sha256_of(partial) != QWEN_TOKENIZER_SHA256:
+        partial.unlink()
+        raise ModelSetupError("the Qwen3 tokenizer does not match its pinned SHA-256; the file was deleted.")
+    partial.replace(target)
+    return f"downloaded and verified the Qwen3 tokenizer into {target.parent}."

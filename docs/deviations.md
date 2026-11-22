@@ -41,6 +41,19 @@ Every time the build departs from the plan, add a dated entry with the reason.
 - **The two services need two certificates** (chat `vm04`, embeddings `vm02`), so there are `LLM_CA_CERT` and `EMBEDDINGS_CA_CERT`.
 - **Log redaction covers both keys** (`Settings.secret_values`).
 
+## 2026-11-23, token counting and the 512-token embedding guard (found by the first live calls)
+
+- **Prompt tokens are counted with the Qwen3-8B tokenizer, not a characters-per-token guess.** `rca setup-model` now also fetches
+  `tokenizer.json` (11 MB, Apache-2.0) from `Qwen/Qwen3-8B` at a pinned revision and checks a pinned SHA-256; `rca/llm/tokens.py` uses it.
+  Reason: against the live service the old estimate (3.2 characters per token, `rag.index.estimate_tokens`) was 0.53x the real count on a
+  JSON tool-result digest, so a prompt "fitted" to 6,000 estimated tokens could be about 11,000 real ones, over the 8,192-token window.
+  With the tokenizer plus a fixed 17-token chat-template overhead the count equalled the server's `prompt_tokens` on every sample.
+  Without the file, a deliberate over-count is used. `estimate_tokens` stays for indexing sizes and retrieval packing (prose, where it
+  overcounts); nothing there feeds the model window.
+- **`RemoteEncoder` cuts a text over 512 tokens (markers included) before sending it,** the same cut the local encoder makes, using the
+  pinned BGE tokenizer. The hosted service accepts exactly 512 and refuses 513 with HTTP 422. If the tokenizer file is absent the guard is
+  off and the 422 becomes an error that names the limit.
+
 ## 2026-11-16, step 6 (pilot; not complete)
 
 - **The team-authored cohort and review are not automated.** The plan requires 50 genuinely hand-written past cases,

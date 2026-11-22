@@ -1,8 +1,9 @@
-"""Fit evidence into a conservative prompt budget, without truncating mandatory instructions."""
+"""Fit evidence into a token budget, without truncating mandatory instructions. Tokens are counted with the pinned Qwen3
+tokenizer when it is installed (exact), else with a deliberate over-count (`rca.llm.tokens`)."""
 
 from dataclasses import dataclass
 
-from rca.rag.index import estimate_tokens
+from rca.llm.tokens import CHAT_OVERHEAD, count_tokens
 
 
 @dataclass(frozen=True)
@@ -18,7 +19,7 @@ def fit_prompt(parts: list[Part], limit: int = 6000) -> tuple[str, bool]:
     texts = [part.text for part in parts]
 
     def size() -> int:
-        return estimate_tokens("\n\n".join(texts))
+        return count_tokens("\n\n".join(texts)) + CHAT_OVERHEAD
 
     if size() <= limit:
         return "\n\n".join(texts), False

@@ -11,6 +11,7 @@ from rca.core.config import Settings
 from rca.llm.client import ModelClient
 from rca.llm.gateway import BudgetExhausted, CallBudget, CallLog, Gateway, ModelOutputInvalid, ModelUnavailable, NotConfigured
 from rca.llm.prompt import Part, fit_prompt
+from rca.llm.tokens import CHAT_OVERHEAD, count_tokens
 
 
 class Answer(BaseModel):
@@ -105,6 +106,7 @@ async def test_missing_configuration_does_not_call_network(tmp_path):
 
 def test_prompt_fit_preserves_mandatory():
     text, shortened = fit_prompt([Part("immutable", priority=10, mandatory=True), Part("x" * 10000)], limit=80)
-    assert shortened and text.startswith("immutable") and len(text) < 300
+    assert shortened and text.startswith("immutable") and len(text) < 10000
+    assert count_tokens(text) + CHAT_OVERHEAD <= 80  # the budget is in tokens, not characters
     with pytest.raises(ValueError, match="mandatory"):
         fit_prompt([Part("x" * 10000, mandatory=True)], limit=10)
