@@ -1,0 +1,47 @@
+{
+  // Run and Debug (F5). Needs: a selected Python interpreter (see docs/HANDOFF.md), and a .env file in the repo root
+  // (copy .env.example, fill in the two keys). The keys stay in .env, which git ignores.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Smoke test: upGrad chat + embeddings",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/tools/smoke_endpoints.py",
+      "args": [],
+      "envFile": "${workspaceFolder}/.env",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Smoke test + context probe (spends ~7k tokens)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/tools/smoke_endpoints.py",
+      "args": ["--context-probe"],
+      "envFile": "${workspaceFolder}/.env",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Smoke test: embeddings only",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/tools/smoke_endpoints.py",
+      "args": ["--skip-chat"],
+      "envFile": "${workspaceFolder}/.env",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Smoke test: chat only",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/tools/smoke_endpoints.py",
+      "args": ["--skip-embeddings"],
+      "envFile": "${workspaceFolder}/.env",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    }
+  ]
+}

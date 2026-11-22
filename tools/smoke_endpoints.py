@@ -216,6 +216,8 @@ def main() -> int:
     parser.add_argument("--skip-chat", action="store_true")
     parser.add_argument("--skip-embeddings", action="store_true")
     args = parser.parse_args()
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # the check marks must not crash a Windows console
     load_env(Path(args.env))
     settings = Settings.from_env()
     print("Track B endpoint smoke test (keys are never printed)")
