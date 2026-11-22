@@ -2,10 +2,10 @@
 
 A world is: twelve fault-free days of shared history (made once from the shop's fixed history seed), then three more simulated
 hours in which the incident is injected one hour in through the REAL operator, the detector's incident context read from the
-resulting telemetry, and the scenario card. Nothing is stored except the spec, the seed and the truth: the databases are rebuilt on demand
-and deleted after use. The same spec and seed give the same telemetry, byte for byte (`world_digest` proves it).
+resulting telemetry, and the scenario card. Nothing is stored except the spec, the seed and the truth: the databases are
+rebuilt on demand and deleted after use. The same spec and seed give the same telemetry, byte for byte (`world_digest` proves it).
 
-`python -m rca.harness.snapshot GD-01 [--keep DIR]` rebuilds one world and prints its digest and the incidents the detector raised.
+`python -m rca.harness.snapshot GD-01 [--keep DIR]` rebuilds one world; prints its digest and the detector's incidents.
 """
 
 import argparse

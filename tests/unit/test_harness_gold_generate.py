@@ -1,4 +1,4 @@
-"""T1/T2: the generator makes the planned sets deterministically; a gold world rebuilds byte for byte and the detector raises it."""
+"""T1/T2: the generator makes the planned sets deterministically; a world rebuilds byte for byte."""
 
 from collections import Counter
 from pathlib import Path
