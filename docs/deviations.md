@@ -1,5 +1,38 @@
 Every time the build departs from the plan, add a dated entry with the reason.
 
+## 2026-11-23, merge of streams S1-S5: departures the streams reported (none of them owned this file)
+
+**Gold data (S1).**
+- Frozen files live in `eval/` and are committed, not in `data/eval/` (a tag must point at a commit that contains them). The held-out truth is therefore
+  readable in the repository; sealing is by import boundary (`tests/boundary.py`) and by process: sessions that build prompts must not read
+  `eval/truth/` or held-out gold. Follow-up answers and retrieval relevance are split from the items into `eval/truth/`.
+- Text-decisive incidents are weak-number incidents (effect near the 10% floor) with three relevant artifacts, because the simulator has no switch for
+  "numbers cannot name the cause". The generator's effect knobs are starting guesses; the truth records the measured effect and the cards quote it.
+- A first truth run found 3 of 60 held-out incidents outside their reachable range (rule R4); the requested-effect window was narrowed and the latency knob
+  recalibrated, then truth was recomputed (the first files were discarded). Counterfactual share spread across the three seeds is up to 0.12, so no share
+  target tighter than about 0.10.
+- Wording of follow-ups, refusals, queries and planted items is LLM-drafted (Claude), answers are derived by code from truth, and the **human review of
+  the cards has not yet happened**. No `eval-frozen-v1` tag exists yet.
+
+**Decision engine (S2).**
+- Statistics tools start at the trigger bucket (not onset minus 3 h as in `agent/checklist.py`): the checklist's window dilutes the effect about 5x. The
+  agent must use the same windows. A change up to the end of the trigger bucket counts as aligned (the detector's onset runs early, up to 15 minutes).
+- Medium confidence is defined as weighted score > 0, no critical signal contradicted, and at least one critical or aligned support (the spec leaves it open).
+- 12 of the 13 scripted incidents meet their pass rule with SYS-R; CL-13 finds only delivery_fee (`xfail`, the backfill writes no promo-code errors).
+  Attribution: share MAE 0.067 and dominant-cause accuracy 15/16 on a Lab grid (one seed, true cause set given).
+
+**Harness and retrieval (S3).** Extra files beyond the listed set: `harness/{schema,guards}.py`, `rag/{stats,eval_v2,rerank,ablation}.py`,
+`tests/harness_fixtures.py`; `tests/unit/test_cli.py` edited minimally. The statistics live in `rca/rag/stats.py` because `rca.rag` may not import
+`rca.harness`. **Known mismatches with S1 (open, see TASKS.md G1-G3):** file formats, the root-hash convention, and the runner passing `family` and
+`pass_rule` to systems.
+
+**Infrastructure (S4).** The digest budget is 110 tokens for `funnel_compare` (its seven quotable numbers need up to 101) and 80 for all others;
+`langfuse` is unpinned (resolves to 5.2.0; 11 packages added, no existing pin moved); the unit suite now takes about 4 minutes.
+
+**Safety and delivery (S5).** A formatter run reflowed about 20 files outside S5's area; each was verified formatting-only against the base. Docker
+was not built or run (no daemon in the sandbox); CI has not run on GitHub. A tool query containing SQL-looking text is refused (a false positive is
+preferred to a leak). The remediation admin routes use different parameter names from `spec/actions.toml`; the mapping is in `shop_actions.py`.
+
 ## 2026-11-23, corpus scaled to 1,000 scripted records
 
 - **Why:** the project owner set 1,000 incident records as a requirement (the programme allows 500-2,000 documents; 1,023 documents result).

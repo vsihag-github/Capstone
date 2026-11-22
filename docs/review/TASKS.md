@@ -7,6 +7,23 @@ one stream. Mentor meeting: **Tue 24 Nov evening**. Submission: **Fri 27 Nov, 12
 Programme limits for reference: corpus **500-2,000** documents (1,000 incident records + 23 reference documents = 1,023 fits); agent at most
 10 steps per query; 60-100 gold items frozen before agent code; no frontier model in the evaluated system.
 
+## Status (23 Nov, after merging S1-S5)
+
+Built and merged: T1-T22 (see `docs/review/streams/s1.md` ... `s5.md` for what each stream built, measured and left). **Not done:** the human review of
+the gold cards, the `eval-frozen-v1` tag, the SYS-R and SYS-P baselines on gold, and everything from T23 onward. Integration gaps found while
+merging, owned by stream S6 below. **Held-out truth is committed in `eval/truth/`: no session that writes prompts or agent code may read it.**
+
+### S6 integration glue (new; files: `src/rca/harness/{gold,worlds}.py`, `src/rca/harness/systems/*`, `src/rca/ui/report_adapter.py`, minimal edits to S3's `schema.py`, `guards.py`, `run.py`)
+| # | Task | Acceptance test |
+|---|---|---|
+| G1 | Load S1's frozen `eval/` into S3's harness types without changing any frozen file (map `id`->`item_id`; families single / text_decisive / evidence_missing to the harness names; pass rule, outcome, causes, shares, same-stage flag and decisive artifact from the truth row; retrieval queries and relevance rules) | root hash still `364c44af...`; all 80 incidents, 30 follow-ups, 80 queries load |
+| G2 | One root-hash convention: the held-out guard calls S1's `freeze.verify()` and compares the root with the tag message (S1's tag text is "Root hash <hex>") | guard tests pass with S1's real manifest; tampering is refused |
+| G3 | Systems must not see `family`, `pass_rule`, `incident`, `effects`, `seed` or any truth: the runner builds the world and hands a system only `{item_id, split, world, incident context}` (the context as the detector produces it, like `agent/queue.py`) | a planted system that tries to read those keys fails; boundary tests pass |
+| G4 | `run_item` for SYS-R: build the world, build the `ToolContext`, run `rca.agent.sys_r.run`, return the harness `SystemOutput`; then run `eval-run --split dev --system SYS-R` on all 20 dev incidents (never held-out) and record the metrics | per-item JSONL and metrics for 20 dev incidents; deterministic twice |
+| G5 | Retrieval evaluation v2 on the 50 generated queries (rule-based relevance) for keyword / vector / hybrid with the chance baseline (offline, local embedder) | metrics file; chance baseline reported beside every number |
+| G6 | Adapter between `rca.agent.validator.Report/Claim` and `rca.ui.report.Report`, both directions | round-trip test; a validated report renders on the verdict screen |
+| G7 | CLI: wire `eval-generate` to `rca.harness.snapshot.main` and `eval-freeze` to `rca.harness.freeze.main` | `test_cli` updated; commands run |
+
 ## Rules for every session
 
 1. Read `CLAUDE.md`, `docs/review/EVAL_PLAN.md` (design) and this file. Take **only your stream's tasks**; edit **only your stream's files**.
