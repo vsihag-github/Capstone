@@ -128,6 +128,7 @@ held-out set (`baseline-recorded-v1`). We are already late against the week-1 ga
 | Thu 26 17:00 | held-out run finished | stop; report the partial run and the missing items |
 | Fri 27 12:00 | submitted | |
 
-**Human checkpoints** (a person, not a session): review a sample of gold cards (T4/T5) before the freeze; confirm the freeze tag; Langfuse account
+**Human checkpoints** (a person, not a session): review the gold cards before the freeze (`uv run python tools/render_gold_review.py` writes
+`data/review/gold_review.md`, a checklist of all 20 dev cards, 30 held-out cards and 30 follow-ups; about 45 minutes); confirm the freeze tag; Langfuse account
 keys in `.env` (T16 live); a small set of judge labels and output reviews (T12/T26); confirm the held-out start; the mentor meeting;
 confirm the submission tag.
