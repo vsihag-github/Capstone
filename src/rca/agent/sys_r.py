@@ -21,6 +21,7 @@ from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
 
+from rca.agent.attribution import Attribution, attribute, footprint_from_evidence
 from rca.agent.checklist import Check, plan
 from rca.agent.retest import Retest
 from rca.agent.retest import run as retest
@@ -43,6 +44,7 @@ class SysRResult:
     retest: Retest
     evidence: tuple[Evidence, ...]
     tool_calls: int
+    attribution: Attribution | None = None
     llm_calls: int = 0
     system: str = SYSTEM
 
@@ -50,7 +52,8 @@ class SysRResult:
         return {
             "system": self.system, "outcome": self.outcome, "ranked": [list(r) for r in self.ranked],
             "tool_calls": self.tool_calls, "llm_calls": self.llm_calls, "retest": asdict(self.retest),
-            "verdict": self.verdict.to_dict(), "evidence": [e.model_dump(mode="json") for e in self.evidence],
+            "verdict": self.verdict.to_dict(), "attribution": self.attribution and asdict(self.attribution), 
+            "evidence": [e.model_dump(mode="json") for e in self.evidence],
         }  # fmt: skip
 
 
@@ -81,6 +84,10 @@ def checks(ctx: ToolContext, corpus: Path) -> list[Check]:
         elif check.tool in STATS:
             args["start"] = stats_from.isoformat()
         out.append(Check(check.tool, args, check.signals))
+    whole = {"start": stats_from.isoformat(), "end": ctx.as_of.isoformat()}
+    if primary != "all":  # attribution reads the whole shop, not the slice the alarm came from
+        out.append(Check("funnel_compare", {**whole, "slice": "all"}, ()))
+    out.append(Check("mix_vs_rate", {**whole, "dimension": "cells"}, ()))
     out.append(Check("config_diff", {}, ("ranking.config_diff_material",)))
     out.append(Check("replay_queries", {}, ("ranking.replay_quality_drop",)))
     return out
@@ -95,5 +102,8 @@ def run(ctx: ToolContext, corpus: Path) -> SysRResult:
     evidence = tuple(call_tool(check.tool, check.args, ctx) for check in calls)
     situation = Situation(ctx.incident.onset, ctx.incident.trigger_bucket, seen.status)
     verdict = decide(ctx.spec, evidence, situation)
+    shop = next((e for e in evidence if e.tool == "funnel_compare" and e.args.get("slice") == "all"), None)
+    cells = next((e for e in evidence if e.tool == "mix_vs_rate" and e.args.get("dimension") == "cells"), None)
+    attribution = attribute(ctx.spec, verdict.established, footprint_from_evidence(shop, cells)) if verdict.established else None
     ranked = tuple((c.cause, c.level, c.score) for c in verdict.causes)
-    return SysRResult(verdict.outcome, ranked, verdict, seen, evidence, len(evidence))
+    return SysRResult(verdict.outcome, ranked, verdict, seen, evidence, len(evidence), attribution)
