@@ -136,7 +136,7 @@ def compound_truth(gold: GoldSpec, spec: Spec, catalog: Path, seeds: tuple[int, 
 
 
 def own_drop(cause: str, measurement) -> float:
-    """The drop of the measure a cause moves: its own stage (checkout causes), else the KPI (in the slice when the basis is slice)."""
+    """The drop of the measure a cause moves: its own stage (checkout causes), else the KPI (in-slice if its basis says so)."""
     if cause in OWN_MEASURE:
         return measurement.stage_drop(OWN_MEASURE[cause])
     return measurement.kpi_drop
