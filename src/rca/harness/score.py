@@ -32,6 +32,10 @@ def score_item(item: IncidentItem, output: SystemOutput, truth: TruthRow) -> dic
     if truth.decisive_artifact:
         artifact_cited = truth.decisive_artifact in output.cited_artifacts
         passed = passed and artifact_cited
+    elif truth.decisive_artifact_groups:  # S1 names groups; the runner resolved them to this world's artifact ids
+        decisive = (output.model_extra or {}).get("decisive_artifacts") or []
+        artifact_cited = any(artifact in decisive for artifact in output.cited_artifacts)
+        passed = passed and artifact_cited
     share_error, share_missing = None, False
     if item.family == "compound" and truth.shares and not truth.same_stage:
         estimates = {entry.cause: entry.share for entry in output.ranked if entry.share is not None}

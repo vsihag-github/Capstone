@@ -260,6 +260,7 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--rerun", action="store_true", help="held-out only: a second run (heldout-run-2)")
     run.add_argument("--limit", type=int, help="dev only: run the first N items")
     run.add_argument("--fresh", action="store_true", help="dev only: do not resume; start the run folder again")
+    run.add_argument("--base", help="a ready base history folder for the worlds (else one is built, about 40 s)")
     report = parsers["eval-report"]
     report.add_argument("--runs-dir", default="data/eval/runs", help="where run folders are (default data/eval/runs)")
     report.add_argument("--eval-dir", default="eval", help="the gold folder (for the judge and review artifacts)")
