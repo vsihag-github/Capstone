@@ -20,6 +20,7 @@ from rca.llm.cache import ReplayMiss, ResponseCache
 from rca.llm.client import PURPOSE_TOKENS, ModelClient, Reply, stable_seed, strip_thinking
 from rca.llm.guard import PromptTooLarge, Rung, prepare
 from rca.llm.prompt import Part
+from rca.obs import get_tracer
 
 T = TypeVar("T", bound=BaseModel)
 FENCE = re.compile(r"^```(?:json)?\s*(.*?)\s*```$", re.DOTALL | re.IGNORECASE)
@@ -231,6 +232,10 @@ class Gateway:
             if hit:
                 if on_chunk and stream and hit.text:
                     on_chunk(hit.text)
+                get_tracer().llm_start(
+                    investigation_id, purpose, attempt, model=payload["model"], max_tokens=prepared.max_tokens,
+                    prompt_tokens=prepared.prompt_tokens, ladder=prepared.rungs, cache_hit=True,
+                ).end(reply=hit, outcome="ok", cache_hit=True)  # fmt: skip
                 if self.log:
                     self.log.write(
                         investigation_id, purpose, attempt, prepared.prompt_tokens, hit, 0, (self.clock() - looked) * 1000, "ok",
@@ -249,6 +254,10 @@ class Gateway:
                 transient_retries = timeout_retries = 0
                 while True:
                     budget.consume()
+                    span = get_tracer().llm_start(
+                        investigation_id, purpose, attempt, model=payload["model"], max_tokens=prepared.max_tokens,
+                        prompt_tokens=prepared.prompt_tokens, prompt_text=prepared.user, ladder=prepared.rungs,
+                    )  # fmt: skip
                     start = self.clock()
                     reply = None
                     outcome = "ok"
@@ -307,6 +316,10 @@ class Gateway:
                             raise ModelUnavailable("model unreachable") from None
                         await self.sleep(2)
                     finally:
+                        span.end(
+                            reply=reply, outcome=outcome, prompt_tokens=prepared.prompt_tokens, queue_ms=queue_ms,
+                            wire_ms=(self.clock() - start) * 1000,
+                        )  # fmt: skip
                         if self.log:
                             self.log.write(
                                 investigation_id,
