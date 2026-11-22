@@ -1,5 +1,6 @@
 """Corpus authoring invariants, including failure cases (no claim of human review)."""
 
+import re
 from collections import Counter
 from pathlib import Path
 
@@ -86,7 +87,7 @@ def test_missing_document_and_future_date_are_detected(tmp_path):
     write_drafts(tmp_path, spec)
     target = tmp_path / "records/scripted/inc-0001.md"
     original = target.read_text()
-    target.write_text(original.replace('date = "2025', 'date = "2027', 1))
+    target.write_text(re.sub(r'date = "20\d\d', 'date = "2027', original, count=1))  # whatever year the record has
     assert any("future or out-of-range date" in error for error in check(tmp_path, spec))
     target.unlink()
     assert any("missing scripted records" in error for error in check(tmp_path, spec))

@@ -10,6 +10,7 @@ from pathlib import Path
 from rca.core.spec import Spec
 from rca.corpus.author import reference
 from rca.corpus.facts import cards
+from rca.corpus.overlap import shingles as text_shingles
 
 NUMBER = re.compile(r"(?<![\w.-])\d+(?:\.\d+)?(?![\w.-])")
 EMOJI = re.compile(r"[\U0001F000-\U0001FAFF\u2600-\u27BF]")
@@ -257,8 +258,7 @@ def check(root: Path, spec: Spec, *, require_handwritten: bool = False) -> list[
                     )
                     if fingerprint in fingerprints:
                         errors.append(f"{path}: scoring incident fingerprint")
-                words = re.findall(r"[a-z]+", body.lower())
-                shingles[path] = {tuple(words[i : i + 5]) for i in range(len(words) - 4)}
+                shingles[path] = text_shingles(body)
             elif doc_id in expected_rows:
                 errors += [f"{path}: {item}" for item in _check_reference(meta, body, expected_rows[doc_id], spec)]
             else:

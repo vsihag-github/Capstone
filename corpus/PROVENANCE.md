@@ -6,3 +6,8 @@
 - Specification SHA-256 at draft generation: `fd9deb14aedd9bbb65f4471a9e75eb3f361bbd4a1e90a7c055ace1160dfdf323` (calculated with `rca.corpus.facts.spec_hash(Path('spec'))`). The specification is still being edited in parallel; recalculate and record the git revision when freezing this corpus for evaluation. A spec change requires revalidation and potentially regenerating affected drafts.
 - Review: no human review claimed; see `REVIEW.md`.
 - Live evidence (text artifacts, metrics, tickets) is outside this offline corpus.
+- **Regenerated 22 Nov 2026** (corpus version `8382acd3...`): the 450 scripted records were rewritten by the corrected generator
+  (`rca.corpus.facts`, `stories`, `author`, seed 61026 unchanged, specification unchanged) after a mentor call found that the reasons and
+  the findings disagreed. Before: all 450 records had at least one inconsistency, 365 a blocker. After: 0 findings under
+  `python -m rca.corpus.audit` (17 spec-derived rules) and the structural checker passes. Details: `docs/review/CORPUS_AUDIT.md`.
+  Still synthetic, template-based and **not human-reviewed**.

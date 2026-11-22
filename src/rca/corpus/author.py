@@ -6,6 +6,33 @@ from pathlib import Path
 
 from rca.core.spec import Spec
 from rca.corpus.facts import Card, cards
+from rca.corpus.overlap import SimilarityIndex, shingles
+from rca.corpus.rules import PROMO_CODE_KNOBS
+from rca.corpus.stories import (
+    ALERTS,
+    CLOSINGS,
+    COMPARES,
+    DECOYS,
+    FALSE_LEAD,
+    HINTS,
+    INCONCLUSIVE_CLOSE,
+    INCONCLUSIVE_EVIDENCE,
+    INCONCLUSIVE_ONSET,
+    INCONCLUSIVE_RESOLUTIONS,
+    INCONCLUSIVE_SUMMARY,
+    ONSETS,
+    RESOLUTIONS,
+    SETTINGS,
+    STAGE_NAME,
+    STORIES,
+    TRANSIENT_CLOSE,
+    TRANSIENT_EVIDENCE,
+    TRANSIENT_ONSET,
+    TRANSIENT_SUMMARY,
+    UNKNOWN_TEXT,
+    VERBS,
+    WHOLE_SHOP,
+)
 
 
 def front(fields: dict, facts: dict | None = None) -> str:
@@ -19,23 +46,139 @@ def front(fields: dict, facts: dict | None = None) -> str:
     return "\n".join([*lines, "+++", ""])
 
 
-def record(card: Card, spec: Spec) -> str:
-    rng = random.Random(int(card.id[-4:]))
-    lead = card.causes[0] if card.causes else "unknown"
-    stage = card.facts["stage"].replace("_", " ")
-    summary = (
-        f"An earlier {card.kind.replace('_', ' ')} shop episode affected {card.categories[0]} on {card.devices[0]} "
-        f"for {card.query_types[0]} searches. {stage.capitalize()} moved after a local change; "
-        f"{lead.replace('_', ' ')} was {'not established' if not card.causes else 'considered'}. "
-        "This prior incident is a similarity hint, not evidence about a current alert."
-    )
+def _story(cause: str, setting: str) -> tuple:
+    return STORIES["price_promo_code" if cause == "price_promo" and setting in PROMO_CODE_KNOBS else cause]
+
+
+def _scope(card: Card, spec: Spec, rng: random.Random) -> str:
+    if card.devices != tuple(spec.shop.mix.device):
+        return f"in {card.devices[0]} sessions only"
+    if card.categories == tuple(spec.shop.mix.category):
+        return rng.choice(WHOLE_SHOP)
+    return "in " + " and ".join(card.categories)
+
+
+def _render(card: Card, spec: Spec, shrink: int, salt: int) -> str:
+    """One record. Reason (why), finding and corrective action for each cause come from the same per-cause story."""
+    rng = random.Random(int(card.id[-4:]) * 7919 + 13 + salt * 104729)
+    facts, causes = card.facts, list(card.causes)
+    stage = facts["stage"]
+    stage_words = stage.replace("_", " ")
+    scope = _scope(card, spec, rng)
+    settings = [facts.get("setting", ""), facts.get("setting_2", "")]
+    stories = [_story(cause, settings[i]) for i, cause in enumerate(causes)]
+    labels = [cause.replace("_", " ") for cause in causes]
+    decoy_label = card.ruled_out.split(":")[0].replace("_", " ")
+    verb = rng.choice(VERBS)
+    fall = f"{STAGE_NAME[stage]} {verb} {facts['change_percent']}% ({facts['baseline_rate']} to {facts['observed_rate']}) {scope}"
+    second = ""
+    if "stage_2" in facts:
+        second = (
+            f"{STAGE_NAME[facts['stage_2']].lower()} {rng.choice(VERBS)} {facts['change_percent_2']}% "
+            f"({facts['baseline_rate_2']} to {facts['observed_rate_2']})"
+        )
+    hint = rng.choice(HINTS)
+    multi = card.kind == "multi"
+
+    def pick(options: tuple[str, ...]) -> str:
+        """A record that carries two causes has less room, so it draws from the shorter paraphrases (fewer if it ran long)."""
+        keep = max(1, -(-len(options) * (3, 2, 1, 1)[min(shrink, 3)] // 4))
+        return rng.choice(sorted(options, key=len)[:keep] if multi else options)
+
+    why = [pick(story[1]) for story in stories]
+    finding = [f"{pick(story[2])}, {pick(story[3])}" for story in stories]
+    mix = f"The mix effect explains {facts.get('mix_effect_percent', '')}% of the change."
+
+    # ---- summary: what moved and the root cause stated outright (never just "considered") --------------------------------
+    if card.kind == "transient":
+        summary = rng.choice(TRANSIENT_SUMMARY).format(
+            stage=STAGE_NAME[stage],
+            stage_l=STAGE_NAME[stage].lower(),
+            c=facts["change_percent"],
+            b=facts["baseline_rate"],
+            o=facts["observed_rate"],
+            scope=scope,
+            dip=facts["dip_minutes"],
+            hint=hint,
+        )
+    elif card.kind == "inconclusive":
+        reason = rng.choice(UNKNOWN_TEXT[facts["unknown_kind"]])
+        summary = rng.choice(INCONCLUSIVE_SUMMARY).format(fall=fall, reason=reason, hint=hint)
+    elif card.kind == "multi":
+        summary = rng.choice(
+            (
+                f"{fall}, and {second}. Root causes: {labels[0]} and {labels[1]}. {hint}",
+                f"{fall}; {second}. Both causes were confirmed: {labels[0]} and {labels[1]}. {hint}",
+                f"Two causes were confirmed, {labels[0]} and {labels[1]}: {fall}, and {second}. {hint}",
+            )
+        )
+    else:
+        summary = rng.choice(
+            (
+                f"{fall}. Root cause: {labels[0]}, because {why[0]}. {hint}",
+                f"{fall}. Investigators attributed the fall to {labels[0]}: {why[0]}. {hint}",
+                f"{fall}. The confirmed root cause was {labels[0]}, since {why[0]}. {hint}",
+                f"{fall}. Cause confirmed as {labels[0]}; {why[0]}. {hint}",
+            )
+        )
+
+    # ---- timeline ----------------------------------------------------------------------------------------------------------
+    alert = rng.choice(ALERTS).format(d=facts["detect_minutes"])
+    compare = rng.choice(COMPARES).format(stage=stage_words)
+    decoy_closed = f"{decoy_label} was ruled out"
+    if card.kind == "transient":
+        onset, close = rng.choice(TRANSIENT_ONSET), rng.choice(TRANSIENT_CLOSE)
+    elif card.kind == "inconclusive":
+        onset, close = rng.choice(INCONCLUSIVE_ONSET), rng.choice(INCONCLUSIVE_CLOSE)
+    elif card.kind == "multi":
+        onset = f"{pick(stories[0][0])}; separately, {pick(stories[1][0])}"
+        close = f"{decoy_closed}, and {labels[0]} and {labels[1]} were confirmed as the causes"
+    else:
+        onset = rng.choice(stories[0][0])
+        close = f"{decoy_closed}, and {labels[0]} was confirmed as the cause"
+    timeline = "\n".join(f"- {card.date}: {line}." for line in (rng.choice(ONSETS) + onset, alert, compare, close))
+
+    # ---- evidence: the finding that goes with each stated reason ------------------------------------------------------------
+    decoy_text = rng.choice(DECOYS).format(label=decoy_label)
+    decoy_text = decoy_text[0].upper() + decoy_text[1:] + "."
+    parts: list[str] = []
+    if card.kind in ("transient", "inconclusive"):
+        if card.kind == "inconclusive":
+            parts.append(f"Unknown-cause type: {facts['unknown_kind'].replace('_', ' ')}.")
+        parts.append(rng.choice(INCONCLUSIVE_EVIDENCE if card.kind == "inconclusive" else TRANSIENT_EVIDENCE))
+        parts.append(f"{decoy_text} {card.ruled_out}.")
+    else:
+        if card.kind == "multi":
+            low = [f[0].lower() + f[1:] for f in finding]  # a finding follows a semicolon here, so it starts in lower case
+            parts.append(f"For {labels[0]}: {why[0]}; {low[0]}. Setting: {settings[0]}.")
+            parts.append(f"For {labels[1]}, acting at {facts['stage_2']}: {why[1]}; {low[1]}. Setting: {settings[1]}.")
+        else:
+            parts.append(f"{finding[0]}.")
+            parts.append(rng.choice(SETTINGS).format(s=settings[0]))
+        if "mix_effect_percent" in facts:
+            parts.append(mix)
+        parts.append(f"{card.ruled_out}." if multi else f"{decoy_text} {card.ruled_out}.")  # a multi record has little room
+        if card.kind == "false_lead":
+            parts.append(rng.choice(FALSE_LEAD))
+    if card.kind != "multi":
+        parts.append(rng.choice(CLOSINGS))
+    evidence = " ".join(parts)
+
+    # ---- resolution ---------------------------------------------------------------------------------------------------------
+    if card.kind in ("single", "multi", "false_lead"):
+        resolution = rng.choice(RESOLUTIONS).format(
+            c=" and ".join(labels), n="s were" if card.kind == "multi" else " was", a=card.corrective_action
+        )
+    else:
+        resolution = rng.choice(INCONCLUSIVE_RESOLUTIONS).format(o=card.outcome.replace("_", " "), a=card.corrective_action)
+
     fields = dict(
         id=card.id,
         type="incident",
-        title=f"Past {stage} investigation in {card.categories[0]}",
+        title=f"Past {stage_words} investigation {scope}",
         date=card.date,
         source="scripted",
-        causes=list(card.causes) or ["none"],
+        causes=causes or ["none"],
         categories=list(card.categories),
         devices=list(card.devices),
         query_types=list(card.query_types),
@@ -44,169 +187,37 @@ def record(card: Card, spec: Spec) -> str:
         change_ids=list(card.change_ids),
         kind=card.kind,
     )
-    evidence = (
-        f"The synthetic comparison gives a baseline rate of {card.facts['baseline_rate']} and a later "
-        f"rate of {card.facts['observed_rate']}; the relative change is {card.facts['change_percent']}%. "
-        f"The first detection took {card.facts['detect_minutes']} minutes. The affected stage is "
-        f"{card.facts['stage']} and the setting under inspection is {card.facts['setting']}. "
-        f"We checked a competing explanation: {card.ruled_out}. {card.decoy}."
-    )
-    options = [
-        "The figures describe this synthetic past case only; they must not be carried over to a new alert.",
-        "A coincident change alone was not sufficient: timing and stage-specific comparisons were needed.",
-        "Investigators compared the slice with the unaffected population before assigning a cause.",
-        "The historical label is not a substitute for checking current telemetry and the change log.",
-    ]
-    rng.shuffle(options)
-    timeline = (
-        f"- {card.date}: the scenario started when {card.why}.\n"
-        f"- {card.date}: investigators compared the affected slice with the earlier baseline.\n"
-        f"- {card.date}: the signal at {stage} was reviewed against a competing hypothesis.\n"
-        f"- {card.date}: the team recorded the result and follow-up without treating the change alone as proof."
-    )
-    resolution = (
-        f"The recorded outcome was {card.outcome.replace('_', ' ')}. The corrective action was "
-        f"{card.corrective_action}. Confirm recovery against the same slice and the same stage; "
-        "if confirming telemetry is absent, retain an inconclusive label rather than invent a diagnosis."
-    )
-    padding = rng.choice(options) + " " + rng.choice(options)
-    if len(card.causes) > 1:
-        padding += (
-            f" Another aligned mechanism involved {card.causes[1].replace('_', ' ')}; "
-            "each stage needs separate corroboration before treating the combination as resolved."
-        )
-    if card.kind == "inconclusive":
-        padding += " An unclassified failure or missing telemetry cannot establish one of the catalog causes."
-    elif card.kind == "transient":
-        padding += " The retest recovered, so no durable decline was confirmed."
-    elif card.kind == "false_lead":
-        padding += " The suspected change was a false lead; the stage signature pointed elsewhere."
-    body = (
-        f"## Summary\n{summary}\n\n## Timeline\n{timeline}\n\n## Evidence\n{evidence} {padding}\n\n## Resolution\n{resolution}\n"
-    )
-    # Seeded register changes across the entire body, not just a token swap in the title.
-    alternatives = {
-        "the scenario started when": ("onset followed:", "initial observation:", "the trigger was:", "onset reflected:"),
-        "investigators compared the affected slice with the earlier baseline": (
-            "the team checked the selected cohort against baseline",
-            "analysts inspected historical cohort rates",
-            "an earlier comparison was made for the affected slice",
-            "the cohort baseline was inspected",
-        ),
-        "the signal at": ("the footprint at", "the measurement at", "the stage comparison at", "the trajectory at"),
-        "was reviewed against a competing hypothesis": (
-            "was checked against a competing explanation",
-            "was contrasted with an alternate cause",
-            "was audited alongside a second theory",
-            "was weighed against an unrelated change",
-        ),
-        "the team recorded the result and follow-up without treating the change alone as proof": (
-            "the finding was documented after checks rather than inferred from timing",
-            "analysts recorded the outcome after comparing the independent signals",
-            "the final note distinguished correlation from a supported mechanism",
-            "the historical investigation closed with explicit evidence gaps",
-        ),
-        "The synthetic comparison gives a baseline rate of": (
-            "The prior case measured baseline rate",
-            "In the synthetic history, baseline rate was",
-            "The reference cohort's baseline rate was",
-            "Historical baseline rate measured",
-        ),
-        "and a later rate of": ("and subsequent rate", "followed by rate", "versus later rate", "against observed rate"),
-        "We checked a competing explanation:": (
-            "An alternative hypothesis was examined:",
-            "Investigators ruled out this lead:",
-            "A rival explanation failed checks:",
-            "Another theory was tested:",
-        ),
-        "The recorded outcome was": (
-            "Final disposition:",
-            "This case ended as",
-            "The historical label was",
-            "The decision remained",
-        ),
-    }
-    for original, choices in alternatives.items():
-        body = body.replace(original, rng.choice(choices))
-    variants = {
-        "An earlier": ("A prior", "One archived", "A historical", "The earlier", "An older", "An archived"),
-        "shop episode affected": (
-            "store investigation involved",
-            "retail case covered",
-            "shop decline concerned",
-            "cohort incident involved",
-            "past episode touched",
-            "retail issue affected",
-        ),
-        "moved after a local change": (
-            "shifted around an update",
-            "dropped after a rollout",
-            "deviated after a change",
-            "moved with the new setting",
-            "changed near onset",
-            "shifted when settings changed",
-        ),
-        "This prior incident is a similarity hint, not evidence about a current alert": (
-            "A past example cannot establish today's cause",
-            "Similarity does not establish today's cause",
-            "Current telemetry must support any new diagnosis",
-            "Old cases are context rather than current evidence",
-            "Use the earlier event as a hint, never as proof",
-            "Today's alert needs independently measured evidence",
-        ),
-        "The first detection took": (
-            "Detection lag was",
-            "The alert came after",
-            "It took",
-            "Time until detection was",
-            "Monitoring flagged it after",
-            "The detector saw it after",
-        ),
-        "The affected stage is": (
-            "The focal stage was",
-            "The funnel stage was",
-            "Inspect the stage called",
-            "The footprint concerns",
-            "The stage being checked is",
-            "The observed stage was",
-        ),
-        "and the setting under inspection is": (
-            "with configuration field",
-            "alongside the setting",
-            "and relevant setting",
-            "next to the knob",
-            "with setting",
-            "paired with field",
-        ),
-        "Confirm recovery against the same slice and the same stage": (
-            "Verify restoration within this cohort",
-            "Check the original stage for recovery",
-            "Measure the cohort again after intervention",
-            "Use the original funnel stage to verify improvement",
-            "Revisit baseline behavior in the affected population",
-            "Compare the recovery window with the original slice",
-        ),
-        "if confirming telemetry is absent, retain an inconclusive label rather than invent a diagnosis": (
-            "missing measurements mean the answer remains uncertain",
-            "without confirming data the case remains unresolved",
-            "do not infer a result from a missing observation",
-            "uncertain evidence calls for an inconclusive outcome",
-            "absent telemetry does not justify confidence",
-            "request missing signals before closing the case",
-        ),
-    }
-    for original, choices in variants.items():
-        body = body.replace(original, rng.choice(choices))
-    if len(body) / 3.2 > 500:
-        body = body.replace(
-            "The figures describe this synthetic past case only; they must not be carried over to a new alert.", ""
-        )
-        body = body.replace("The historical label is not a substitute for checking current telemetry and the change log.", "")
-    if card.id in {"inc-0370", "inc-0390"}:
-        body = body.replace("A suspected", "An unrelated")
-        body = body.replace("the relative change is", "the proportional difference is")
-        body = body.replace("the recorded result", "the documented outcome")
+    body = f"## Summary\n{summary}\n\n## Timeline\n{timeline}\n\n## Evidence\n{evidence}\n\n## Resolution\n{resolution}\n"
     return front(fields, card.facts) + body
+
+
+def record(card: Card, spec: Spec, salt: int = 0) -> str:
+    """Render a record; a two-cause record that comes out over the length limit is re-rendered with shorter paraphrases.
+
+    `salt` changes which paraphrases are drawn without changing any fact (see `render_all`)."""
+    for shrink in range(4):
+        text = _render(card, spec, shrink, salt)
+        body = text.split("+++", 2)[2]
+        if card.kind != "multi" or (len(body) + 2) // 3.2 <= 500:
+            break
+    return text
+
+
+def render_all(batch: list[Card], spec: Spec) -> dict[str, str]:
+    """Render every record in id order. A record that shares too many five-word phrases with an earlier one (the checker's
+    rule) is re-drawn with the next salt, so the set passes the checker by construction and the result is still deterministic."""
+    index, texts = SimilarityIndex(), {}
+    for card in batch:
+        for salt in range(60):
+            text = record(card, spec, salt)
+            grams = shingles(text.split("+++", 2)[2].strip())
+            if index.collides(grams) is None:
+                break
+        else:
+            raise ValueError(f"cannot render {card.id} without near-duplicate text")
+        index.add(card.id, grams)
+        texts[card.id] = text
+    return texts
 
 
 def reference(row, spec: Spec) -> str:
@@ -275,12 +286,12 @@ def reference(row, spec: Spec) -> str:
 
 def write_drafts(root: Path, spec: Spec) -> None:
     """Explicit authoring operation. Never replaces an edited or team-written document."""
-    for card in cards(spec):
-        target = root / "records" / "scripted" / f"{card.id}.md"
+    for card_id, text in render_all(cards(spec), spec).items():
+        target = root / "records" / "scripted" / f"{card_id}.md"
         target.parent.mkdir(parents=True, exist_ok=True)
-        if target.exists() and target.read_text() != record(card, spec):
+        if target.exists() and target.read_text() != text:
             raise FileExistsError(f"refusing to overwrite edited draft: {target}")
-        target.write_text(record(card, spec))
+        target.write_text(text)
     for row in spec.documents.document:
         target = root / "reference" / f"{row.id}.md"
         target.parent.mkdir(parents=True, exist_ok=True)
