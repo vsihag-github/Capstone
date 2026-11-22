@@ -1,8 +1,8 @@
 """Local, verified BGE-small ONNX embeddings. No network access at inference time.
 
-encoder = BGEEncoder(Path('models/bge-small-en-v1.5'))
-vectors = encoder.embed(['a passage'])  # shape (1, 384), unit-length float32
-query = encoder.embed(['a question'], query=True)  # adds the BGE retrieval prefix
+    encoder = BGEEncoder(Path('models/bge-small-en-v1.5'))
+    vectors = encoder.embed(['a passage'])  # shape (1, 384), unit-length float32
+    query = encoder.embed(['a question'], query=True)  # adds the BGE retrieval prefix
 """
 
 import hashlib

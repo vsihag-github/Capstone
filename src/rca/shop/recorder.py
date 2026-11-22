@@ -93,9 +93,8 @@ class Recorder:
     def checkout_start(self, session_id: str, now: datetime | None = None) -> None:
         self._event(session_id, "ev_checkout_starts", now)
 
-    def promo_code_error(
-        self, session_id: str, code: str | None = None, expired: bool = False, now: datetime | None = None
-    ) -> None:
+    def promo_code_error(self, session_id: str, code: str | None = None, expired: bool = False,
+                         now: datetime | None = None) -> None:
         moment = now or self.clock.now()
         self._event(session_id, "ev_promo_code_errors", moment)
         if code is not None:

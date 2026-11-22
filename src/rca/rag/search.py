@@ -35,14 +35,13 @@ def _filters(document_type: str | None, cause: str | None, slice: str | None, ex
         clauses.append("d.type = ?")
         parameters.append(document_type)
     if cause:
-        clauses.append("(EXISTS (SELECT 1 FROM json_each(d.causes) WHERE value = ?) OR json_extract(d.metadata, '$.cause') = ?)")
+        clauses.append("(EXISTS (SELECT 1 FROM json_each(d.causes) WHERE value = ?) "
+                       "OR json_extract(d.metadata, '$.cause') = ?)")
         parameters.extend((cause, cause))
     if slice:
-        clauses.append(
-            "(EXISTS (SELECT 1 FROM json_each(d.categories) WHERE value = ?) OR "
-            "EXISTS (SELECT 1 FROM json_each(d.devices) WHERE value = ?) OR "
-            "EXISTS (SELECT 1 FROM json_each(d.query_types) WHERE value = ?))"
-        )
+        clauses.append("(EXISTS (SELECT 1 FROM json_each(d.categories) WHERE value = ?) OR "
+                       "EXISTS (SELECT 1 FROM json_each(d.devices) WHERE value = ?) OR "
+                       "EXISTS (SELECT 1 FROM json_each(d.query_types) WHERE value = ?))")
         parameters.extend([slice] * 3)
     if exclude_id:
         clauses.append("d.id != ?")
@@ -51,11 +50,9 @@ def _filters(document_type: str | None, cause: str | None, slice: str | None, ex
 
 
 def _visible(db: sqlite3.Connection, as_of: str, filters: str, params: list) -> list[sqlite3.Row]:
-    return db.execute(
-        "SELECT c.id chunk_id, c.doc_id, c.kind, c.text, d.date, d.type, d.title, d.summary, d.body "
-        "FROM chunks c JOIN docs d ON d.id=c.doc_id WHERE d.date < ?" + filters + " ORDER BY c.id",
-        [as_of, *params],
-    ).fetchall()
+    return db.execute("SELECT c.id chunk_id, c.doc_id, c.kind, c.text, d.date, d.type, d.title, d.summary, d.body "
+                      "FROM chunks c JOIN docs d ON d.id=c.doc_id WHERE d.date < ?" + filters + " ORDER BY c.id",
+                      [as_of, *params]).fetchall()
 
 
 def _rank_keyword(db: sqlite3.Connection, query: str, allowed: set[int]) -> list[int]:
@@ -75,12 +72,8 @@ def _rank_vector(db: sqlite3.Connection, rows: list[sqlite3.Row], query: str, en
     vector = np.asarray(encoder.embed([query], query=True), dtype=np.float32)
     if vector.shape != (1, DIMENSIONS):
         raise ValueError("query embedding has wrong dimensions")
-    blobs = dict(
-        db.execute(
-            "SELECT chunk_id, embedding FROM vectors WHERE chunk_id IN (" + ",".join("?" for _ in rows) + ")",
-            [row["chunk_id"] for row in rows],
-        )
-    )
+    blobs = dict(db.execute("SELECT chunk_id, embedding FROM vectors WHERE chunk_id IN (" +
+                            ",".join("?" for _ in rows) + ")", [row["chunk_id"] for row in rows]))
     if len(blobs) != len(rows):
         raise ValueError("index has missing vectors")
     matrix = np.stack([np.frombuffer(blobs[row["chunk_id"]], dtype=np.float32) for row in rows])
@@ -100,20 +93,10 @@ def _merge(lists: list[list[int]], rows: dict[int, sqlite3.Row]) -> list[int]:
 
 
 def _result(row: sqlite3.Row, rank: int, score: float, text: str) -> dict:
-    return {
-        "id": row["doc_id"],
-        "chunk_id": row["chunk_id"],
-        "rank": rank,
-        "score": score,
-        "date": row["date"],
-        "type": row["type"],
-        "title": row["title"],
-        "text": text,
-        "hint": row["type"] == "incident",
-        "untrusted": True,
-        "text_label": "untrusted document text",
-        "estimated_tokens": estimate_tokens(text),
-    }
+    return {"id": row["doc_id"], "chunk_id": row["chunk_id"], "rank": rank, "score": score,
+            "date": row["date"], "type": row["type"], "title": row["title"], "text": text,
+            "hint": row["type"] == "incident", "untrusted": True, "text_label": "untrusted document text",
+            "estimated_tokens": estimate_tokens(text)}
 
 
 def _fit(text: str, summary: str, remaining: int) -> str:
@@ -134,19 +117,10 @@ def _fit(text: str, summary: str, remaining: int) -> str:
 
 
 def search_docs(
-    query: str | None = None,
-    *,
-    as_of: date | datetime | str,
-    db_path: Path = Path("data/corpus.db"),
-    document_type: str | None = None,
-    cause: str | None = None,
-    slice: str | None = None,
-    fetch_id: str | None = None,
-    exclude_id: str | None = None,
-    mode: str = "hybrid",
-    budget: int = DEFAULT_BUDGET,
-    limit: int = 3,
-    encoder: BGEEncoder | RemoteEncoder | None = None,
+    query: str | None = None, *, as_of: date | datetime | str, db_path: Path = Path("data/corpus.db"),
+    document_type: str | None = None, cause: str | None = None, slice: str | None = None,
+    fetch_id: str | None = None, exclude_id: str | None = None, mode: str = "hybrid",
+    budget: int = DEFAULT_BUDGET, limit: int = 3, encoder: BGEEncoder | RemoteEncoder | None = None,
 ) -> dict:
     """Search dated documents, or fetch one ID; filter before ranking, enforce a shared text budget.
 
@@ -192,20 +166,13 @@ def search_docs(
                 text = _fit(text, row["summary"], remaining)
                 if not text:
                     continue
-                score = sum(
-                    1 / (60 + listed.index(identifier) + 1)
-                    for listed in ([keyword, vector] if not fetch_id else [[identifier]])
-                    if identifier in listed
-                )
+                score = sum(1 / (60 + listed.index(identifier) + 1) for listed in
+                            ([keyword, vector] if not fetch_id else [[identifier]]) if identifier in listed)
                 results.append(_result(row, len(results) + 1, score, text))
                 remaining -= estimate_tokens(text)
                 if len(results) >= (1 if fetch_id else limit) or remaining == 0:
                     break
-            return {
-                "status": "ok" if results else "no_data",
-                "message": "" if results else "no documents found",
-                "version": version,
-                "results": results,
-            }
+            return {"status": "ok" if results else "no_data", "message": "" if results else "no documents found",
+                    "version": version, "results": results}
     except (OSError, ValueError, RuntimeError, sqlite3.Error, KeyError, IndexError) as error:
         return {"status": "error", "message": f"retrieval unavailable: {error}", "version": None, "results": []}
