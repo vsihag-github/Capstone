@@ -51,13 +51,30 @@ Each row of the block below is computed by `tools/render_docs.py` from run artif
 file and which command produce it. An "effect" here is a **comparison the artifacts allow**, not a causal ablation unless the row says so.
 
 <!-- AUTO:small_model_effects -->
-pending: run `uv run python tools/render_docs.py`
+| # | mechanism | what is measured | measured effect |
+|---|---|---|---|
+| M1 | code fills numbers | claims valid before / after code fills the placeholders | pending: `reports/eval/citation_validity.json` is missing. Produce it with: the harness step that writes this metrics file (docs/review/streams/d3.md, 'Artifacts the harness must write') |
+| M2 | verdict engine | pass rate of SYS-R (0 model calls) and of SYS-P | pending: `eval/runs (SYS-R and SYS-P)` is missing. Produce it with: uv run rca eval-run --split dev --system SYS-R   (then SYS-P, SYS-A0, SYS-A when they exist) |
+| M3 | attribution | share error on compound incidents (SYS-R) | pending: `eval/runs (SYS-R)` is missing. Produce it with: uv run rca eval-run --split dev --system SYS-R   (then SYS-P, SYS-A0, SYS-A when they exist) |
+| M4 | digest reducer | ladder: C0 (raw output) against C1 (digests) | pending: `reports/eval/context_ladder.json` is missing. Produce it with: the context-ablation runs on dev (task T25) |
+| M5 | exact tokens and guard | calls the guard had to change | pending: `investigator.db` is missing. Produce it with: an investigation or eval run that uses the gateway (the table is written by rca.llm.gateway.CallLog) |
+| M6 | guided JSON and repair | model calls with invalid output; class F4 failures | pending: `investigator.db and reports/eval/failures.jsonl` is missing. Produce it with: an investigation or eval run that uses the gateway (the table is written by rca.llm.gateway.CallLog) |
+| M7 | citation validator | unsupported-claim failures (class F5) | pending: `reports/eval/failures.jsonl` is missing. Produce it with: the harness failure log (tools/render_failure_log.py reads it) |
+| M8 | response cache | calls served from the cache | pending: `investigator.db` is missing. Produce it with: an investigation or eval run that uses the gateway (the table is written by rca.llm.gateway.CallLog) |
+| M9 | step and tool caps | completion within budget (SYS-A); class F6 failures | pending: `eval/runs (SYS-A)` is missing. Produce it with: uv run rca eval-run --split dev --system SYS-R   (then SYS-P, SYS-A0, SYS-A when they exist) |
+| M10 | abstention | abstention precision (SYS-A) | pending: `eval/runs (SYS-A)` is missing. Produce it with: uv run rca eval-run --split dev --system SYS-R   (then SYS-P, SYS-A0, SYS-A when they exist) |
+| M11 | critic | ladder: C4 (no critic) against C5 (critic) | pending: `reports/eval/context_ladder.json` is missing. Produce it with: the context-ablation runs on dev (task T25) |
+| M12 | hybrid retrieval and reranker | retrieval MRR without and with the reranker | pending: `eval/retrieval_ablation.json` is missing. Produce it with: uv run python -m rca.rag.ablation --queries <retrieval queries> --out data/eval/retrieval_ablation.json |
+| M13 | untrusted-text quarantine | paired injection runs where the verdict moved toward the plant | pending: `reports/eval/injection.json` is missing. Produce it with: the harness step that writes this metrics file (docs/review/streams/d3.md, 'Artifacts the harness must write') |
+| M14 | stateless nodes and brief | ladder: C1 against C2 (adds the brief) | pending: `reports/eval/context_ladder.json` is missing. Produce it with: the context-ablation runs on dev (task T25) |
+| M15 | thinking off, temperature 0, seed | repeat runs with identical output | pending: `reports/eval/determinism.json` is missing. Produce it with: the harness step that writes this metrics file (docs/review/streams/d3.md, 'Artifacts the harness must write') |
+| M16 | windows chosen by code | no ablation is planned | see `docs/review/streams/s2.md` for the scripted-incident evidence |
 <!-- AUTO:end -->
 
 ### Context ablation ladder (what the digest, brief, zoom and critic each add)
 
 <!-- AUTO:context_ladder -->
-pending: run `uv run python tools/render_docs.py`
+pending: `data/reports/eval/context_ladder.json` is missing. Produce it with: the context-ablation runs on dev (task T25)
 <!-- AUTO:end -->
 
 ## 4. How the small model breaks (failure log)
@@ -66,7 +83,7 @@ From `data/reports/eval/failures.jsonl` through `tools/render_failure_log.py` (c
 human confirms it.
 
 <!-- AUTO:failure_log -->
-pending: run `uv run python tools/render_docs.py`
+pending: `data/reports/eval/failures.jsonl` is missing. Produce it with: the harness failure log (tools/render_failure_log.py reads it)
 <!-- AUTO:end -->
 
 ## 5. Prompting strategies compared
@@ -76,7 +93,7 @@ few-shot examples, chain-of-thought or self-consistency, and decomposition (the 
 through `tools/render_prompting_table.py`.
 
 <!-- AUTO:prompting_table -->
-pending: run `uv run python tools/render_docs.py`
+pending: `data/reports/eval/prompting.json` is missing. Produce it with: the prompting-strategy runs on dev (task T24)
 <!-- AUTO:end -->
 
 ## 6. What the mechanisms do not fix

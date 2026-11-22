@@ -106,5 +106,5 @@ summaries `docs/review/streams/s1.md` to `s5.md`.
 * Whether the three prompting strategies are exactly structured-JSON + few-shot, chain-of-thought or self-consistency, and decomposition
   (OUTLINE.md R4 recommends it; the runs are **pending**).
 * The `dev-final-v1` configuration (prompts, thresholds, judge prompt): frozen only after the dev iterations.
-* The root-hash text convention between the freeze tag message (S1 writes "Root hash <hex>") and the guard (reads `root_hash: <hex>`): task G2 in
-  TASKS.md is open until the guard calls `freeze.verify()`; until then a held-out run is refused, which is the safe side.
+* The root-hash convention: `freeze.py` and `schema.root_hash` compute it differently and the freeze tag text differs from what the guard reads (task G2 in
+  TASKS.md; details in `docs/EVALUATION_DATASET.md` section 4). Until the guard calls `freeze.verify()`, a held-out run is refused, which is the safe side.

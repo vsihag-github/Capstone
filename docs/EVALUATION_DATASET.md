@@ -8,7 +8,20 @@ stream summary and the code. All data is synthetic (a simulated shop).
 ## 1. What is in it
 
 <!-- AUTO:dataset_manifest -->
-pending: run `uv run python tools/render_docs.py` (reads `eval/MANIFEST.json`)
+| file | rows | sha256 (first 16 hex) |
+|---|---|---|
+| `gold/followups.jsonl` | 30 | `a70c2e1ae02fc22c` |
+| `gold/guardrail.jsonl` | 35 | `219516dc90479b2b` |
+| `gold/incidents.jsonl` | 80 | `d0e7c41074db0250` |
+| `gold/refusals.jsonl` | 30 | `9b3140a1ee99fb1e` |
+| `gold/retrieval.jsonl` | 80 | `1c5e0ad36e302d40` |
+| `truth/followup_answers.jsonl` | 30 | `de3f2b2f61976ce6` |
+| `truth/incidents.jsonl` | 80 | `2a3d186474c58a3f` |
+| `truth/retrieval_relevance.jsonl` | 80 | `b241c24543308e40` |
+
+Root hash: `364c44afd69ed5dea0837a7d4bfa255287d8c7c2b6f6444c55602fd2ebe45694`. Recomputed from the files in `eval/`: **matches**.
+
+The manifest names the tag `eval-frozen-v1`; whether that git tag exists is checked with `git tag -l eval-frozen-v1`, not by this renderer. Synthetic data: yes.
 <!-- AUTO:end -->
 
 | Set | Items | What a system is asked | Source of the numbers |
@@ -95,9 +108,13 @@ first-run files were discarded (`docs/deviations.md` 23 Nov). (2) The generator'
 5. The held-out guard refuses a run unless the manifest verifies, its root hash equals the tag, the config hash equals the second tag, no lock exists
    and a person confirms (`src/rca/harness/guards.py`).
 
-**Open item (G1, G2 in `docs/review/TASKS.md`).** The files S1 wrote use the field names of the generator (`id`, `family` = single / text_decisive /
-compound / outside / transient / evidence_missing), while the harness reads `item_id`, `pass_rule` and a different set of family names (`schema.py`). The
-loader that maps one to the other, and the single root-hash text convention in the tag message, are not done. Until they are, a held-out run is refused.
+**Open item (G1, G2 in `docs/review/TASKS.md`), checked on 24 Nov.** (1) The files S1 wrote use the field names of the generator (`id`, `family` = single /
+text_decisive / compound / outside / transient / evidence_missing), while the harness reads `item_id`, `pass_rule` and a different set of family names
+(`schema.py`); the loader that maps one to the other is not done. (2) The two modules compute the root hash differently: `freeze.py` hashes the lines
+`name digest` joined by newlines, `schema.root_hash` hashes `path:digest` lines; on the real manifest the second does **not** reproduce the stored root
+(`schema.root_hash(manifest["files"]) == manifest["root_hash"]` is false). The block above uses `freeze.verify`, the convention that wrote the manifest.
+(3) The tag message written by `freeze.tag_command` reads "Root hash <hex>", while the guard looks for `root_hash: <hex>`. Until the guard calls `freeze.verify`
+and reads the tag the same way, a held-out run is refused, which is the safe side.
 
 ## 5. Provenance of every item type
 
