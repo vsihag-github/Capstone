@@ -1,0 +1,30 @@
+flowchart TB
+  subgraph A["1. Investigate (loop, SYS-R today; LLM nodes designed)"]
+    direction LR
+    T["Trigger: detector<br/>opens an incident"] --> RT["Re-test (code)"]
+    RT --> BR["Situation brief (code)<br/>facts, hypotheses,<br/>evidence digests"]
+    BR --> PL["Planner (LLM)<br/>next tool call or stop<br/>at most 3 calls"]
+    PL --> EX["Executor (code)<br/>whitelist, untrusted wrap<br/>at most 20 tool calls"]
+    EX --> LB["Labeler (LLM)<br/>supports / contradicts / neutral<br/>plus verbatim quote, at most 3"]
+    LB --> SC["Scorer (code)<br/>verdict, attribution"]
+    SC -- "unresolved, budget left" --> BR
+  end
+  subgraph B["2. Report"]
+    direction LR
+    CR["Critic (LLM)<br/>1 call, at most 1 revision"] --> RP["Reporter (LLM)<br/>claims, placeholders,<br/>evidence ids. 1 call"]
+    RP --> VA{"Validator (code)<br/>ids, quotes, numbers"}
+    VA -- "fail: one repair" --> RP
+    VA -- "fail again" --> TP["Template report<br/>written by code"]
+    VA -- pass --> OUT["Validated report"]
+    TP --> OUT
+  end
+  subgraph C["3. Act (human decides)"]
+    direction LR
+    PLAN["Fix plan (code)<br/>1 of 6 catalogue actions"] --> HA{"Typed approval<br/>APPROVE + plan hash"}
+    HA -- approved --> EXE["Execute on demo shop<br/>hash rechecked"]
+    HA -- "refused or stale" --> NO["No change"]
+    EXE --> UN["Undo, audit row"]
+  end
+  A -- "resolved or budget spent" --> B
+  B -- "validated report" --> C
+  CAP["Hard caps: 10 LLM calls, 20 tool calls,<br/>8,192 tokens per request.<br/>Budget spent = ends incomplete with a reason"] -.-> A

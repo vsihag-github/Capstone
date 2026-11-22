@@ -1,0 +1,30 @@
+flowchart TB
+  UT["Untrusted text (data, never instructions)<br/>tickets, logs, change notes, retrieved documents,<br/>follow-up questions"]
+  subgraph HOST["Your machine: Docker compose, ports bound to 127.0.0.1"]
+    GR["Guardrails in code (rca.safety)<br/>wrap and quarantine, tool whitelist,<br/>JSON check, PII scan, secret redaction"]
+    UIS["ui (Streamlit) :8501"]
+    INV["investigator :8200"]
+    SHOP["shop :8100<br/>demo shop only"]
+    INIT["init (one-shot)<br/>catalog and history"]
+    VOL[("volume rca-data<br/>databases, logs")]
+    ENV[/".env and data/certs<br/>read from the environment only<br/>never in the image"/]
+  end
+  TR[("TRUTH BOUNDARY<br/>truth.db, eval/truth")]
+  subgraph EXT["Outside services, TLS verification always on"]
+    LLM{{"Qwen3-8B chat"}}
+    EMB{{"bge-small embeddings"}}
+    LF{{"Langfuse"}}
+  end
+  UT --> GR --> INV
+  UIS --> INV
+  UIS -- "demo controls" --> SHOP
+  INV -- "read-only tools, approved fix" --> SHOP
+  INIT --> VOL
+  SHOP --- VOL
+  INV --- VOL
+  ENV -. keys .-> INV
+  INV --> LLM
+  INV --> EMB
+  INV -. "spans, no keys, no PII" .-> LF
+  SHOP -- "operator routes write" --> TR
+  INV -. "NO ACCESS: import and /operator<br/>blocked by a boundary test" .- TR
