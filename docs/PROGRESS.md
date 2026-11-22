@@ -11,6 +11,10 @@ where the build stands. Update it at every milestone, in the same commit as the 
 3. Find the first unchecked item below and carry on. Record any departure from the plan in `docs/deviations.md`.
 4. Commit at each milestone with a message that names the step.
 
+## Selective manual incident closure (2026-11-22)
+
+`uv run rca close-incident <numeric-id>` previews; `--reason 'why' --confirm` closes **only that waiting detector incident**, through the loopback-only investigator operator route. It requires the last activity and event sequence to match the preview, refuses repeat closure/other states, and records an append-only `manually_closed` event without deleting evidence, rewriting existing investigations, resetting the shop, or clearing monitor alarms. Existing alarms must clear before they can re-alert; the command is not a way to force a new investigation for a fault already merged into an old incident. See [agent/README.md](agent/README.md). No live incident has been manually closed as part of the implementation.
+
 ## Quiet-close adjustment (2026-11-22)
 
 For local demo pacing, Neha changed the incident quiet-close period from 30 to **5 minutes**. Tests cover the four/five-minute boundary, flapping monitors, active alarms, and baseline exclusion through five minutes after closure. The historical notes below describe the original 30-minute behavior at the time; see [deviations.md](deviations.md). Restart the investigator to load the new threshold; the current live incident is not force-closed and still needs every attached monitor to clear.

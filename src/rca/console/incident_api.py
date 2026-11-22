@@ -3,10 +3,12 @@
 Handlers are `async`: the calls are tiny, and the loop and the handlers then run one at a time on the event loop.
 """
 
+from ipaddress import ip_address
 from typing import Annotated
 
 from fastapi import APIRouter, Body, HTTPException, Request
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
 
 from rca.detector.incidents import IncidentManager
 from rca.detector.reports import ReportRefused
@@ -69,11 +71,41 @@ async def get_incident(request: Request, incident_id: int):
     place = {i["id"]: i["position"] for i in service.manager.queue()}.get(incident_id)
     return {
         **incident_view(service, incident, place),
+        "last_activity": incident["last_activity"],
+        "latest_event_id": service.store.latest_event_id(incident_id),
         "all_slices": incident["slices"],
         "alarms": service.store.alarms(incident_id),
         "reports": service.store.reports(incident_id),
         "events": service.store.events(incident_id),
     }
+
+
+class ManualClose(BaseModel):
+    reason: str = Field(min_length=3, max_length=300)
+    expected_last_activity: str
+    expected_event_id: int
+
+
+@router.post("/operator/incidents/{incident_id}/close")
+async def close_incident(request: Request, incident_id: int, body: ManualClose):
+    """CLI-only, loopback-only manual closure; never reset the shop or the detector's monitor state."""
+    try:
+        local = request.client is not None and ip_address(request.client.host).is_loopback
+    except ValueError:
+        local = False
+    if not local or request.headers.get("origin") or request.headers.get("x-rca-operator") != "cli":
+        raise HTTPException(403, "Manual incident closure is available only to the local operator CLI")
+    service = service_of(request)
+    try:
+        closed = service.manager.close_selected(
+            incident_id, service.now(), body.reason, body.expected_last_activity, body.expected_event_id
+        )
+    except ValueError as error:
+        raise HTTPException(409, str(error)) from None
+    if closed is None:
+        raise HTTPException(404, f"There is no incident {incident_id}.")
+    return {"id": incident_id, "state": closed["state"], "closed_at": closed["closed_at"],
+            "warning": "Monitor alarms and stored investigations are unchanged. A monitor must clear before it can alert again."}
 
 
 @router.get("/events")

@@ -231,6 +231,27 @@ class IncidentManager:
         )
 
     # ----------------------------------------------------------------------------------------------------------- closing
+    def close_selected(
+        self, incident_id: int, now: datetime, reason: str, expected_last_activity: str, expected_event_id: int
+    ) -> dict | None:
+        """Manually end one incident without rewriting alarms, evidence, or another incident."""
+        if not reason.strip():
+            raise ValueError("a reason is required")
+        with self.store.connect(write=True) as db:
+            incident = self.store.incident(db, incident_id)
+            if incident is None:
+                return None
+            if incident["state"] != "waiting":
+                raise ValueError(f"incident {incident_id} is {incident['state']}; only waiting incidents can be closed manually")
+            latest_event_id = db.execute(
+                "SELECT COALESCE(MAX(id), 0) FROM events WHERE incident_id=?", (incident_id,)
+            ).fetchone()[0]
+            if incident["last_activity"] != expected_last_activity or latest_event_id != expected_event_id:
+                raise ValueError("incident activity changed; refresh the incident before closing it")
+            db.execute("UPDATE incidents SET state='closed', closed_at=? WHERE id=?", (text(now), incident_id))
+            self.store.log(db, now, "manually_closed", incident_id, reason=reason.strip())
+        return self.store.get(incident_id)
+
     def close_quiet(self, now: datetime, states: dict[str, MonitorState]) -> list[int]:
         """Close incidents after the configured quiet period without any attached monitor in alarm."""
         closed = []

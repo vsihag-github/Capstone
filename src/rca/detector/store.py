@@ -130,6 +130,13 @@ class Store:
             ).fetchall()  # noqa: S608
         return [{**dict(row), "detail": json.loads(row["detail"])} for row in rows]
 
+    def latest_event_id(self, incident_id: int) -> int:
+        """Unbounded event version for a selected incident (not the paginated event list)."""
+        with self.connect() as db:
+            return db.execute(
+                "SELECT COALESCE(MAX(id), 0) FROM events WHERE incident_id=?", (incident_id,)
+            ).fetchone()[0]
+
     # -------------------------------------------------------------------------------------------------------- incidents
     @staticmethod
     def incident(db: sqlite3.Connection, incident_id: int) -> dict | None:

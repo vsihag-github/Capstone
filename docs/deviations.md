@@ -1,5 +1,9 @@
 Every time the build departs from the plan, add a dated entry with the reason.
 
+## 2026-11-22, step 4 (manual closure for a selected incident)
+
+- **An explicit local operator may manually close one waiting detector incident.** The plan closes incidents only after quiet; the user requested a way to end a selected long-running demo incident without rewriting SQLite or resetting all shop faults. `rca close-incident <id> --reason '...' --confirm` closes only the selected row, writes an append-only `manually_closed` audit event, and checks its last activity/event version to reject stale decisions. The route is loopback-only with a CLI-specific header and rejects browser Origin. This does **not** clear monitor CUSUM state, recover faults, replay past alerts, or create a new investigation; previously merged alarms remain with the old incident. It is a local demo operator escape hatch, not a production authorization mechanism.
+
 ## 2026-11-22, step 4 (demo incident lifecycle)
 
 - **Close after 5 quiet minutes, not 30.** Neha requested faster demo turnover. `LIMITS.close_after_quiet_minutes` also controls the post-close baseline exclusion tail, so both now use 5 minutes. The detector still requires every attached monitor to clear; shortening the timer does not close an actively alarming incident or turn missing telemetry into healthy data. The change needs an investigator restart to take effect and does not retroactively modify stored closure timestamps.

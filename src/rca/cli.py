@@ -22,6 +22,7 @@ COMMANDS = (
     ("kpi", "3", "print the last final buckets of the KPI and its stage rates"),
     ("tune-detector", "4", "tune the detector on the history"),
     ("inject", "2", "inject a fault into the running shop"),
+    ("close-incident", "4", "manually close one detector incident (local demo operator)"),
     ("build-corpus", "6", "build the retrieval corpus and index"),
     ("eval-generate", "11", "generate the evaluation incident sets"),
     ("eval-run", "11", "run the evaluation"),
@@ -99,6 +100,12 @@ def _inject(args: argparse.Namespace) -> int:
     from rca import inject
 
     return inject.run(args.incident, args.list, args.preview, args.reset, args.port)
+
+
+def _close_incident(args: argparse.Namespace) -> int:
+    from rca import close_incident
+
+    return close_incident.run(args.incident_id, args.reason, args.confirm, args.port)
 
 
 def _calibrate(args: argparse.Namespace) -> int:
@@ -197,6 +204,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     inject_parser.add_argument("--reset", action="store_true", help="put the shop back to its baseline")
     inject_parser.add_argument("--port", type=int, help="the shop's port (default RCA_WORLD_PORT)")
+    close_parser = parsers["close-incident"]
+    close_parser.add_argument("incident_id", type=int, help="numeric detector incident ID (not a CL- label)")
+    close_parser.add_argument("--reason", help="why this incident should be closed (recorded in the audit trail)")
+    close_parser.add_argument("--confirm", action="store_true", help="actually close; without this, preview only")
+    close_parser.add_argument("--port", type=int, help="investigator port (default RCA_INVESTIGATOR_PORT)")
     parsers["start"].add_argument(
         "--backfill-if-needed", action="store_true", help="make the seven days of history first, if there are none"
     )
@@ -239,6 +251,7 @@ def build_parser() -> argparse.ArgumentParser:
         "spec-check": _spec_check,
         "build-catalog": _build_catalog,
         "inject": _inject,
+        "close-incident": _close_incident,
         "backfill": _backfill,
         "calibrate": _calibrate,
         "tune-detector": _tune_detector,

@@ -172,6 +172,26 @@ def test_an_incident_closes_after_five_quiet_minutes(manager):
     assert kinds(manager)[-1] == "closed"
 
 
+def test_manual_close_is_selected_audited_and_requires_fresh_activity(manager):
+    first = manager.handle_alarm(alarm("device:web", minutes=0))
+    second = manager.handle_alarm(alarm("category:toys", minutes=60))
+    old_activity = manager.store.get(first.incident_id)["last_activity"]
+    event_id = manager.store.events(first.incident_id)[-1]["id"]
+    with pytest.raises(ValueError, match="activity changed"):
+        manager.close_selected(first.incident_id, at(100), "demo is finished", "outdated", event_id)
+    with pytest.raises(ValueError, match="activity changed"):
+        manager.close_selected(first.incident_id, at(100), "demo is finished", old_activity, event_id - 1)
+    assert manager.store.get(first.incident_id)["state"] == "waiting"
+    closed = manager.close_selected(first.incident_id, at(100), "demo is finished", old_activity, event_id)
+    assert closed["state"] == "closed" and closed["closed_at"] == "2026-01-08T13:40:00"
+    assert manager.store.get(second.incident_id)["state"] == "waiting"
+    assert manager.store.events(first.incident_id)[-1]["kind"] == "manually_closed"
+    assert manager.store.events(first.incident_id)[-1]["detail"] == {"reason": "demo is finished"}
+    with pytest.raises(ValueError, match="closed"):
+        manager.close_selected(first.incident_id, at(101), "repeat", old_activity, event_id)
+    assert manager.close_selected(999, at(101), "unknown", old_activity, event_id) is None
+
+
 def test_a_monitor_still_in_alarm_keeps_its_incident_open_however_long(manager):
     manager.handle_alarm(alarm("all", minutes=0))
     assert manager.close_quiet(at(600), states(in_alarm=("all",))) == []
