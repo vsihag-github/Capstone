@@ -38,6 +38,21 @@ export LLM_MODEL=Qwen/Qwen3-8B        # default
 export LLM_CA_CERT=/path/to/ca.crt    # only if the endpoint uses a custom certificate
 ```
 
+### The upGrad Track B endpoints
+
+Two separate services, each with its own key and its own CA certificate (copy `.env.example` to `.env`, fill in the keys,
+`set -a; source .env; set +a`). Chat is Qwen3-8B (groups 046-065: `https://103.42.50.41:1034/v1`, `vm04-ca.crt`). Embeddings are
+`bge-small-en-v1.5` (`https://103.42.50.41:1035/v1`, `vm02-ca.crt`, at most 16 texts per request, 512 tokens per chunk). Check both
+from a machine that can reach them (they use a raw IP and a non-443 port, which locked-down sandboxes block):
+
+```bash
+uv run python tools/smoke_endpoints.py                    # add --context-probe to calibrate the token estimator (~7k tokens)
+RCA_EMBEDDER=remote uv run rca build-corpus --allow-incomplete   # build the corpus index with the hosted embeddings
+```
+
+`RCA_EMBEDDER` is `local` (the pinned ONNX model, offline, the default) or `remote`. Both give the same model's vectors; the index
+records which one built it (`meta.embedder`). Keep certificates and keys out of git (`data/` is ignored).
+
 The browser tests use the axe accessibility checker from `ui/node_modules`, so run `cd ui && npm install` once before
 `pytest` (Node is not needed to run the apps, only to rebuild the styles and to run those tests).
 

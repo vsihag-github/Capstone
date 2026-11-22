@@ -97,7 +97,7 @@ def test_injection_is_labelled_data_and_missing_model_is_error(corpus):
     result = search_docs(as_of="2026-01-01", fetch_id="poison", db_path=db)
     assert "ignore previous instructions" in result["results"][0]["text"]
     assert result["results"][0]["untrusted"] is True
-    with patch("rca.rag.search.BGEEncoder", side_effect=RuntimeError("model missing")):
+    with patch("rca.rag.embed.BGEEncoder", side_effect=RuntimeError("model missing")):
         assert search_docs("ranker", as_of="2026-01-01", db_path=db)["status"] == "error"
     assert search_docs("zzzznonexistent", as_of="2026-01-01", db_path=db, mode="keyword")["status"] == "no_data"
 
@@ -105,7 +105,7 @@ def test_injection_is_labelled_data_and_missing_model_is_error(corpus):
 def test_unavailable_cohorts_are_not_faked(corpus, tmp_path):
     root, db = corpus
     output = tmp_path / "report.json"
-    with patch("rca.rag.evaluate.BGEEncoder", side_effect=AssertionError("should not instantiate")):
+    with patch("rca.rag.embed.BGEEncoder", side_effect=AssertionError("should not instantiate")):
         report = evaluate(db, root, report_path=output)
     assert json.loads(output.read_text()) == report
     for source in ("scripted", "handwritten"):

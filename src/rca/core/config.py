@@ -9,7 +9,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from rca.core.constants import DEFAULT_LLM_MODEL, INVESTIGATOR_PORT_DEFAULT, LLM_ENV_VARS, WORLD_PORT_DEFAULT
+from rca.core.constants import (
+    DEFAULT_EMBEDDINGS_MODEL,
+    DEFAULT_LLM_MODEL,
+    INVESTIGATOR_PORT_DEFAULT,
+    LLM_ENV_VARS,
+    WORLD_PORT_DEFAULT,
+)
 
 
 class ConfigError(ValueError):
@@ -35,6 +41,13 @@ class Settings:
     llm_base_url: str = ""
     llm_model: str = DEFAULT_LLM_MODEL
     llm_ca_cert: str = ""
+    # The upGrad embeddings service is a separate endpoint (own URL, key and CA certificate). RCA_EMBEDDER picks which
+    # encoder builds and queries the corpus index: "local" (pinned ONNX model, offline, the default) or "remote".
+    embeddings_api_key: str = field(default="", repr=False)
+    embeddings_base_url: str = ""
+    embeddings_model: str = DEFAULT_EMBEDDINGS_MODEL
+    embeddings_ca_cert: str = ""
+    embedder: str = "local"
     data_dir: Path = Path("./data")
     world_port: int = WORLD_PORT_DEFAULT
     investigator_port: int = INVESTIGATOR_PORT_DEFAULT
@@ -50,11 +63,19 @@ class Settings:
             ZoneInfo(tz)
         except (ZoneInfoNotFoundError, ValueError):
             raise ConfigError(f"RCA_DISPLAY_TZ is not a known time zone: {tz!r}") from None
+        embedder = env.get("RCA_EMBEDDER", "").strip().lower() or "local"
+        if embedder not in {"local", "remote"}:
+            raise ConfigError(f"RCA_EMBEDDER must be 'local' or 'remote', got {embedder!r}")
         return cls(
             llm_api_key=env.get("LLM_API_KEY", "").strip(),
             llm_base_url=env.get("LLM_BASE_URL", "").strip().rstrip("/"),
             llm_model=env.get("LLM_MODEL", "").strip() or DEFAULT_LLM_MODEL,
             llm_ca_cert=env.get("LLM_CA_CERT", "").strip(),
+            embeddings_api_key=env.get("EMBEDDINGS_API_KEY", "").strip(),
+            embeddings_base_url=env.get("EMBEDDINGS_BASE_URL", "").strip().rstrip("/"),
+            embeddings_model=env.get("EMBEDDINGS_MODEL", "").strip() or DEFAULT_EMBEDDINGS_MODEL,
+            embeddings_ca_cert=env.get("EMBEDDINGS_CA_CERT", "").strip(),
+            embedder=embedder,
             data_dir=Path(env.get("RCA_DATA_DIR", "").strip() or "./data"),
             world_port=_port(env, "RCA_WORLD_PORT", WORLD_PORT_DEFAULT),
             investigator_port=_port(env, "RCA_INVESTIGATOR_PORT", INVESTIGATOR_PORT_DEFAULT),
@@ -70,6 +91,19 @@ class Settings:
     def missing_llm_variables(self) -> list[str]:
         present = {"LLM_API_KEY": self.llm_api_key, "LLM_BASE_URL": self.llm_base_url}
         return [name for name in LLM_ENV_VARS if not present[name]]
+
+    def missing_embeddings_variables(self) -> list[str]:
+        present = {"EMBEDDINGS_API_KEY": self.embeddings_api_key, "EMBEDDINGS_BASE_URL": self.embeddings_base_url}
+        return [name for name, value in present.items() if not value]
+
+    @property
+    def embeddings_configured(self) -> bool:
+        return not self.missing_embeddings_variables()
+
+    @property
+    def secret_values(self) -> list[str]:
+        """Every key the logs must hide."""
+        return [value for value in (self.llm_api_key, self.embeddings_api_key) if value]
 
     @property
     def display_zone(self) -> ZoneInfo:

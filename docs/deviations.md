@@ -1,5 +1,13 @@
 Every time the build departs from the plan, add a dated entry with the reason.
 
+## 2026-11-22, upGrad endpoints (chat and embeddings)
+
+- **Embeddings can come from the hosted service or the pinned local model** (`RCA_EMBEDDER`, default `local`). The plan builds only the
+  local encoder. The hosted client (`RemoteEncoder`) is verified offline against a mocked server; the live check is
+  `tools/smoke_endpoints.py`, because the endpoints sit on a raw IP and a non-443 port that the cloud sandbox cannot reach.
+- **The two services need two certificates** (chat `vm04`, embeddings `vm02`), so there are `LLM_CA_CERT` and `EMBEDDINGS_CA_CERT`.
+- **Log redaction covers both keys** (`Settings.secret_values`).
+
 ## 2026-11-16, step 6 (pilot; not complete)
 
 - **The team-authored cohort and review are not automated.** The plan requires 50 genuinely hand-written past cases,

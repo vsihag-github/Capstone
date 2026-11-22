@@ -35,7 +35,7 @@ def test_tool_uses_incident_cutoff_and_labels_historical_text(tmp_path, monkeypa
         )
     index = tmp_path / "corpus.db"
     build_index(root, index, FastEncoder())
-    monkeypatch.setattr("rca.rag.search.BGEEncoder", FastEncoder)
+    monkeypatch.setattr("rca.rag.embed.BGEEncoder", FastEncoder)
     ctx = context(folder)
     ctx.corpus_path = index
     ctx.incident = ctx.incident.__class__(onset=AS_OF - timedelta(days=2), started=AS_OF - timedelta(days=1))

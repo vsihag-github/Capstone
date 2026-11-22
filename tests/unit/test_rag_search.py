@@ -72,7 +72,7 @@ def test_missing_index_or_model_returns_error(index, tmp_path):
     # Default encoder needs the verified model; force verification failure regardless of working directory.
     from unittest.mock import patch
 
-    with patch("rca.rag.search.BGEEncoder", side_effect=RuntimeError("model missing")):
+    with patch("rca.rag.embed.BGEEncoder", side_effect=RuntimeError("model missing")):
         assert search_docs("stock", as_of="2026-10-01", db_path=index)["status"] == "error"
 
 
