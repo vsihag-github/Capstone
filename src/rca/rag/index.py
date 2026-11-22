@@ -6,6 +6,7 @@ code only opens it read-only. Corpus version hashes relative paths, original byt
 
 import hashlib
 import json
+import logging
 import re
 import sqlite3
 import tomllib
@@ -117,6 +118,11 @@ def build_index(corpus_dir: Path, db_path: Path, encoder: BGEEncoder | RemoteEnc
                     texts.append((cursor.lastrowid, text))
             if texts:
                 vectors = np.asarray(encoder.embed([text for _, text in texts]), dtype=np.float32)
+                cut = [texts[position][0] for position in getattr(encoder, "truncated", [])]
+                if cut:
+                    owners = sorted({row[0] for row in db.execute(
+                        f"SELECT doc_id FROM chunks WHERE rowid IN ({','.join('?' * len(cut))})", cut)})
+                    logging.getLogger(__name__).warning("chunks cut to the embedding token limit in: %s", ", ".join(owners))
                 if vectors.shape != (len(texts), DIMENSIONS) or not np.isfinite(vectors).all():
                     raise ValueError("encoder returned invalid 384-dimensional vectors")
                 db.executemany("INSERT INTO vectors VALUES (?, ?)",

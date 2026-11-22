@@ -5,6 +5,7 @@
     query = encoder.embed(['a question'], query=True)  # adds the BGE retrieval prefix
 """
 
+import hashlib
 import threading
 from collections.abc import Callable
 from pathlib import Path
@@ -18,6 +19,7 @@ from rca.setup_model import MODEL_DIR_NAME, MODEL_SHA256, REVISION, read_manifes
 QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
 DIMENSIONS = 384
 BATCH_SIZE = 32
+MAX_TOKENS = 512  # per text, including the [CLS] and [SEP] markers; the hosted service accepts exactly this many and refuses 513
 REMOTE_BATCH_SIZE = 16  # the upGrad embeddings service accepts at most 16 texts per request
 REMOTE_RETRY_PAUSES = (2.0, 4.0, 8.0)  # the learner guide: wait and retry 429/503 with growing delays, then stop
 TOKENIZER_SHA256 = "d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66"
@@ -43,7 +45,7 @@ class BGEEncoder:
         ):
             raise RuntimeError("BGE manifest does not match the pinned model and tokenizer")
         self.tokenizer = Tokenizer.from_file(str(model_dir / "tokenizer.json"))
-        self.tokenizer.enable_truncation(max_length=512)
+        self.tokenizer.enable_truncation(max_length=MAX_TOKENS)
         self.session = InferenceSession(str(model_dir / "model.onnx"), providers=["CPUExecutionProvider"])
         self.input_names = {item.name for item in self.session.get_inputs()}
 
@@ -76,6 +78,18 @@ class BGEEncoder:
         return np.concatenate(outputs)
 
 
+def _load_guard_tokenizer(path: Path):
+    """The pinned BGE tokenizer for the length guard, or None when it is missing or does not match the pinned hash."""
+    from tokenizers import Tokenizer
+
+    try:
+        if hashlib.sha256(path.read_bytes()).hexdigest() != TOKENIZER_SHA256:
+            return None
+        return Tokenizer.from_file(str(path))
+    except Exception:  # noqa: BLE001 - the guard is optional; a bad file must never block startup
+        return None
+
+
 class RemoteEncoder:
     """The upGrad-hosted `bge-small-en-v1.5` over `POST {base}/embeddings` (OpenAI-compatible, 384 dimensions).
 
@@ -83,7 +97,11 @@ class RemoteEncoder:
     * at most 16 texts per request (larger inputs are split and the results put back in order);
     * the service does not know about queries, so the BGE retrieval prefix is added here, exactly as the local encoder does;
     * the key is sent only in the Authorization header and never appears in an error message;
-    * 429, 5xx and timeouts are retried after 2, 4 and 8 seconds, then the call fails with a fixed, safe reason.
+    * 429, 5xx and timeouts are retried after 2, 4 and 8 seconds, then the call fails with a fixed, safe reason;
+    * a text over 512 tokens (counted with the pinned BGE tokenizer, markers included, after the query prefix) is cut at the same
+      token as the local encoder before it is sent, so hosted and local vectors stay equal; `truncated` lists the input positions
+      cut by the last `embed` call. If the tokenizer file is not installed (`rca setup-model`) the guard is off and the service's
+      HTTP 422 becomes a clear error that names the limit.
     """
 
     name = "remote"
@@ -98,6 +116,8 @@ class RemoteEncoder:
         transport: httpx.BaseTransport | None = None,
         pause: Callable[[float], object] | None = None,
         timeout: float = 30.0,
+        tokenizer_path: Path | None = None,
+        tokenizer: object | None = None,
     ):
         if not base_url or not api_key:
             raise RuntimeError("remote embeddings are not configured (EMBEDDINGS_BASE_URL and EMBEDDINGS_API_KEY)")
@@ -113,6 +133,8 @@ class RemoteEncoder:
         )
         self._pause = pause or threading.Event().wait
         self.requests = 0  # how many HTTP requests were sent (the shared service has a quota)
+        self.truncated: list[int] = []  # positions in the last `embed` input that were cut to 512 tokens
+        self._tokenizer = tokenizer or _load_guard_tokenizer(tokenizer_path or Path("models") / MODEL_DIR_NAME / "tokenizer.json")
 
     @classmethod
     def from_settings(cls, settings: Settings | None = None, **kwargs) -> "RemoteEncoder":
@@ -125,7 +147,7 @@ class RemoteEncoder:
             **kwargs,
         )
 
-    def _post(self, batch: list[str]) -> list[list[float]]:
+    def _post(self, batch: list[str], first: int = 0) -> list[list[float]]:
         for attempt in range(len(REMOTE_RETRY_PAUSES) + 1):
             self.requests += 1
             try:
@@ -142,6 +164,11 @@ class RemoteEncoder:
                     raise RuntimeError("embeddings key rejected")
                 if code == 400:
                     raise RuntimeError("embeddings request rejected (check the batch size and the 512-token chunk limit)")
+                if code == 422:
+                    raise RuntimeError(
+                        f"embeddings request refused (HTTP 422): each text must be within {MAX_TOKENS} tokens; "
+                        f"check input texts {first} to {first + len(batch) - 1}"
+                    )
                 if code != 429 and code < 500:
                     raise RuntimeError(f"embeddings request failed (HTTP {code})")
                 reason = "busy" if code == 429 else "unavailable"
@@ -149,6 +176,19 @@ class RemoteEncoder:
                 raise RuntimeError(f"embeddings service {reason} after {attempt + 1} attempts")
             self._pause(REMOTE_RETRY_PAUSES[attempt])
         raise AssertionError("unreachable")
+
+    def _fit(self, text: str) -> str:
+        """The text cut at the token the local encoder would cut at (512 tokens with markers); the same object if it fits."""
+        if self._tokenizer is None:
+            return text
+        encoding = self._tokenizer.encode(text)
+        if len(encoding.ids) <= MAX_TOKENS:
+            return text
+        for keep in range(MAX_TOKENS - 2, 0, -1):  # content tokens kept; re-check because a cut word can split differently
+            cut = text[: encoding.offsets[keep][1]]
+            if len(self._tokenizer.encode(cut).ids) <= MAX_TOKENS:
+                return cut
+        raise RuntimeError("could not shorten a text to the embeddings token limit")
 
     @staticmethod
     def _parse(response: httpx.Response, expected: int) -> list[list[float]]:
@@ -166,9 +206,16 @@ class RemoteEncoder:
         if not texts:
             return np.empty((0, DIMENSIONS), dtype=np.float32)
         outputs: list[list[float]] = []
+        self.truncated = []
         for offset in range(0, len(texts), REMOTE_BATCH_SIZE):
-            batch = [QUERY_PREFIX + text if query else text for text in texts[offset : offset + REMOTE_BATCH_SIZE]]
-            outputs.extend(self._post(batch))
+            batch = []
+            for position, text in enumerate(texts[offset : offset + REMOTE_BATCH_SIZE], start=offset):
+                text = QUERY_PREFIX + text if query else text
+                cut = self._fit(text)
+                if cut is not text:
+                    self.truncated.append(position)
+                batch.append(cut)
+            outputs.extend(self._post(batch, offset))
         vectors = np.asarray(outputs, dtype=np.float32)
         if not np.isfinite(vectors).all():
             raise RuntimeError("embeddings reply held a value that is not a number")

@@ -4,7 +4,10 @@ No test here touches the network. The live check is `tools/smoke_endpoints.py`, 
 """
 
 import json
+import re
 import sqlite3
+from pathlib import Path
+from types import SimpleNamespace
 
 import httpx
 import numpy as np
@@ -204,3 +207,116 @@ def test_auto_uses_the_hosted_service_only_when_it_is_configured():
     assert isinstance(default_encoder(Settings.from_env({**configured, "RCA_EMBEDDER": "auto"})), RemoteEncoder)
     local = default_encoder(Settings.from_env({**configured, "RCA_EMBEDDER": "local"}))
     assert not isinstance(local, RemoteEncoder)  # local never touches the network even when the service is configured
+
+
+# ---- the 512-token limit: a clear 422 message and a client-side length guard ----
+
+REAL_TOKENIZER = Path("models") / "bge-small-en-v1.5" / "tokenizer.json"
+
+
+class WordTokenizer:
+    """A stand-in for the BGE tokenizer: one token per word, plus the two markers, with character offsets like the real one."""
+
+    def encode(self, text: str):
+        spans = [(m.start(), m.end()) for m in re.finditer(r"\S+", text)]
+        return SimpleNamespace(ids=[0] * (len(spans) + 2), offsets=[(0, 0), *spans, (0, 0)])
+
+
+def words(count: int) -> str:
+    return " ".join(f"w{n}" for n in range(count))
+
+
+def test_http_422_names_the_512_token_limit_and_the_texts_to_check():
+    server = Server([422])
+    with pytest.raises(RuntimeError) as error:
+        encoder(server).embed(["short"] * 20)  # the first batch (texts 0 to 15) is the one refused
+    message = str(error.value)
+    assert "422" in message and "512" in message and "0 to 15" in message
+    assert len(server.requests) == 1  # a length error is not retried
+    assert KEY not in message and "upstream said" not in message
+
+
+def test_a_text_over_the_limit_is_cut_at_512_tokens_and_the_position_is_recorded():
+    server = Server()
+    client = encoder(server, tokenizer=WordTokenizer())
+    texts = ["short"] * 17 + [words(600)] + ["short"]
+    client.embed(texts)
+    sent = [text for body in server.bodies for text in body["input"]]
+    assert sent[17] == words(510)  # 510 words + 2 markers = 512 tokens
+    assert sent[:17] == ["short"] * 17 and sent[18] == "short"
+    assert client.truncated == [17]
+
+
+def test_a_text_of_exactly_512_tokens_is_sent_untouched():
+    server, text = Server(), words(510)
+    client = encoder(server, tokenizer=WordTokenizer())
+    client.embed([text])
+    assert server.bodies[0]["input"] == [text] and client.truncated == []
+
+
+def test_the_query_prefix_counts_toward_the_limit():
+    server = Server()
+    client = encoder(server, tokenizer=WordTokenizer())
+    client.embed([words(505)], query=True)  # prefix is 8 words, so 513 words: three too many
+    sent = server.bodies[0]["input"][0]
+    assert sent.startswith(QUERY_PREFIX) and len(sent.split()) == 510 and client.truncated == [0]
+
+
+def test_truncated_resets_on_every_call():
+    client = encoder(Server(), tokenizer=WordTokenizer())
+    client.embed([words(600)])
+    client.embed(["short"])
+    assert client.truncated == []
+
+
+def test_without_the_tokenizer_file_the_guard_is_off_and_the_text_goes_through(tmp_path):
+    server, text = Server(), words(600)
+    client = encoder(server, tokenizer_path=tmp_path / "missing.json")
+    client.embed([text])
+    assert server.bodies[0]["input"] == [text] and client.truncated == []
+
+
+def test_a_tokenizer_file_that_does_not_match_the_pinned_hash_is_not_used(tmp_path):
+    other = tmp_path / "tokenizer.json"
+    other.write_text("{}")
+    server, text = Server(), words(600)
+    encoder(server, tokenizer_path=other).embed([text])
+    assert server.bodies[0]["input"] == [text]
+
+
+@pytest.mark.skipif(not REAL_TOKENIZER.is_file(), reason="run `rca setup-model` to install the pinned tokenizer")
+def test_the_cut_matches_what_the_local_encoder_keeps():
+    from tokenizers import Tokenizer
+
+    server = Server()
+    client = encoder(server)  # loads the real, hash-checked tokenizer
+    text = " ".join(["latency checkout payment gateway retry unaffable"] * 200)
+    client.embed([text])
+    sent = server.bodies[0]["input"][0]
+    local = Tokenizer.from_file(str(REAL_TOKENIZER))
+    local.enable_truncation(max_length=512)
+    assert client.truncated == [0] and len(sent) < len(text)
+    assert local.encode(sent).ids == local.encode(text).ids  # same 512 tokens, so the same vector
+    assert len(Tokenizer.from_file(str(REAL_TOKENIZER)).encode(sent).ids) == 512
+
+
+def test_build_index_warns_with_the_document_ids_of_cut_chunks(tmp_path, caplog):
+    corpus = tmp_path / "corpus"
+    corpus.mkdir()
+    for name in ("a", "b"):
+        (corpus / f"{name}.md").write_text(
+            f'+++\nid = "doc-{name}"\ntype = "runbook"\ntitle = "T {name}"\ndate = "2026-01-01"\nsource = "test"\n+++\n\n'
+            f"## Section\n\nbody {name}\n"
+        )
+
+    class Cutting:
+        name = "custom"
+        truncated: list[int] = []
+
+        def embed(self, texts):
+            self.truncated = [1]  # the second chunk was cut
+            return np.tile(np.eye(DIMENSIONS, dtype=np.float32)[0], (len(texts), 1))
+
+    with caplog.at_level("WARNING"):
+        build_index(corpus, tmp_path / "c.db", Cutting())
+    assert any("doc-b" in record.getMessage() and "doc-a" not in record.getMessage() for record in caplog.records)
