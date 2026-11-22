@@ -1,9 +1,11 @@
 """FIFO model gate, safe failures, bounded retries and attempt accounting."""
 
 import asyncio
+import json
 import re
 import sqlite3
 import time
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -14,8 +16,9 @@ from pydantic import BaseModel, ValidationError
 
 from rca.core.clock import Clock, RealClock
 from rca.core.config import Settings
-from rca.llm.client import ModelClient, Reply, stable_seed, strip_thinking
-from rca.llm.tokens import request_tokens
+from rca.llm.client import PURPOSE_TOKENS, ModelClient, Reply, stable_seed, strip_thinking
+from rca.llm.guard import PromptTooLarge, Rung, prepare
+from rca.llm.prompt import Part
 
 T = TypeVar("T", bound=BaseModel)
 FENCE = re.compile(r"^```(?:json)?\s*(.*?)\s*```$", re.DOTALL | re.IGNORECASE)
@@ -33,6 +36,10 @@ class BudgetExhausted(ModelUnavailable):
     pass
 
 
+class PromptRejected(ModelUnavailable):
+    """The pre-flight guard refused a request that cannot fit the 8,192-token window. Nothing was sent; sizes only."""
+
+
 class ModelOutputInvalid(Exception):
     pass
 
@@ -48,6 +55,13 @@ class CallBudget:
         self.used += 1
 
 
+# Columns added after the first schema. `CallLog` adds any that are missing to an existing table and keeps its rows.
+LATER_COLUMNS = {
+    "max_tokens": "INTEGER",  # the output room asked for, after the pre-flight guard
+    "ladder": "TEXT",  # JSON list of the guard's rungs (trim_parts, shrink_max_tokens, reject); NULL when the prompt fit
+}
+
+
 class CallLog:
     """Append metadata only. The schema is ready for the investigator store in step 8."""
 
@@ -60,6 +74,10 @@ class CallLog:
                 attempt INTEGER NOT NULL, estimated_prompt_tokens INTEGER NOT NULL,
                 prompt_tokens INTEGER, completion_tokens INTEGER, queue_ms REAL NOT NULL,
                 wire_ms REAL NOT NULL, outcome TEXT NOT NULL)""")
+            present = {row[1] for row in db.execute("PRAGMA table_info(llm_calls)")}
+            for name, kind in LATER_COLUMNS.items():
+                if name not in present:
+                    db.execute(f"ALTER TABLE llm_calls ADD COLUMN {name} {kind}")
 
     def mark_invalid(self, investigation_id: str, purpose: str, attempt: int) -> None:
         with sqlite3.connect(self.path) as db:
@@ -79,11 +97,15 @@ class CallLog:
         queue_ms: float,
         wire_ms: float,
         outcome: str,
+        *,
+        max_tokens: int | None = None,
+        ladder: Sequence[Rung] = (),
     ):
         with sqlite3.connect(self.path) as db:
             db.execute(
                 """INSERT INTO llm_calls(investigation_id, purpose, attempt, estimated_prompt_tokens,
-                prompt_tokens, completion_tokens, queue_ms, wire_ms, outcome) VALUES (?,?,?,?,?,?,?,?,?)""",
+                prompt_tokens, completion_tokens, queue_ms, wire_ms, outcome, max_tokens, ladder)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
                 (
                     investigation_id,
                     purpose,
@@ -94,6 +116,8 @@ class CallLog:
                     queue_ms,
                     wire_ms,
                     outcome,
+                    max_tokens,
+                    json.dumps([rung.as_dict() for rung in ladder]) if ladder else None,
                 ),
             )
 
@@ -128,10 +152,37 @@ class Gateway:
         if not self.settings.llm_configured:
             raise NotConfigured("language model not configured")
 
+    def _preflight(
+        self, system: str, user: "str | Sequence[Part]", purpose: str, investigation_id: str, attempt: int, wanted: int | None
+    ):
+        """The request that may be sent: trimmed down the guard's ladder if it would not fit, else rejected (logged)."""
+        if purpose not in PURPOSE_TOKENS:
+            raise ValueError("unknown model purpose")
+        tokens = PURPOSE_TOKENS[purpose] if wanted is None else wanted
+        if not 1 <= tokens <= 1024:
+            raise ValueError("max_tokens must be between 1 and 1024")
+        try:
+            return prepare(system, user, tokens)
+        except PromptTooLarge as exc:
+            if self.log:
+                self.log.write(
+                    investigation_id,
+                    purpose,
+                    attempt,
+                    exc.rung.before,
+                    None,
+                    0,
+                    0,
+                    "prompt_too_large",
+                    max_tokens=tokens,
+                    ladder=(exc.rung,),
+                )
+            raise PromptRejected(str(exc)) from None
+
     async def _attempt(
         self,
         system: str,
-        user: str,
+        user: "str | Sequence[Part]",
         purpose: str,
         investigation_id: str,
         attempt: int,
@@ -144,8 +195,16 @@ class Gateway:
         max_tokens: int | None = None,
     ) -> Reply:
         self._configured()
+        prepared = self._preflight(system, user, purpose, investigation_id, attempt, max_tokens)
         payload = self.client.payload(
-            system, user, purpose, investigation_id, attempt, structured=structured, stream=stream, max_tokens=max_tokens
+            prepared.system,
+            prepared.user,
+            purpose,
+            investigation_id,
+            attempt,
+            structured=structured,
+            stream=stream,
+            max_tokens=prepared.max_tokens,
         )
         wait_start = self.clock()
         self._waiting += 1
@@ -219,11 +278,13 @@ class Gateway:
                                 investigation_id,
                                 purpose,
                                 attempt,
-                                request_tokens(system, user),
+                                prepared.prompt_tokens,
                                 reply,
                                 queue_ms,
                                 (self.clock() - start) * 1000,
                                 outcome,
+                                max_tokens=prepared.max_tokens,
+                                ladder=prepared.rungs,
                             )
                     attempt += 1
                     payload["seed"] = stable_seed(investigation_id, purpose, attempt)
@@ -231,13 +292,22 @@ class Gateway:
         finally:
             self._waiting -= 1
 
-    async def chat_text(self, system: str, user: str, purpose: str, investigation_id: str, budget: CallBudget, **kwargs) -> str:
+    async def chat_text(
+        self, system: str, user: "str | Sequence[Part]", purpose: str, investigation_id: str, budget: CallBudget, **kwargs
+    ) -> str:
         return (
             await self._attempt(system, user, purpose, investigation_id, 1, budget, structured=False, stream=False, **kwargs)
         ).text
 
     async def chat_json(
-        self, system: str, user: str, purpose: str, investigation_id: str, budget: CallBudget, schema: type[T], **kwargs
+        self,
+        system: str,
+        user: "str | Sequence[Part]",
+        purpose: str,
+        investigation_id: str,
+        budget: CallBudget,
+        schema: type[T],
+        **kwargs,
     ) -> T:
         for attempt in range(1, 4):
             reply = await self._attempt(
@@ -254,12 +324,15 @@ class Gateway:
                     self.log.mark_invalid(investigation_id, purpose, attempt)
                 if attempt == 3:
                     raise ModelOutputInvalid("model returned invalid structured output") from None
-                user += (
+                note = (
                     f"\nPrevious reply ({reply.text[:300]}) was invalid: {str(exc)[:300]}. Return JSON only, shorter if cut off."
                 )
+                user = user + note if isinstance(user, str) else [*user, Part(note, mandatory=True)]
         raise AssertionError("unreachable")
 
-    async def chat_stream(self, system: str, user: str, investigation_id: str, budget: CallBudget, *, on_chunk, **kwargs) -> str:
+    async def chat_stream(
+        self, system: str, user: "str | Sequence[Part]", investigation_id: str, budget: CallBudget, *, on_chunk, **kwargs
+    ) -> str:
         reply = await self._attempt(
             system, user, "explain", investigation_id, 1, budget, structured=False, stream=True, on_chunk=on_chunk, **kwargs
         )
