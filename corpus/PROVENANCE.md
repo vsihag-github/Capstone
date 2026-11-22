@@ -11,3 +11,7 @@
   the findings disagreed. Before: all 450 records had at least one inconsistency, 365 a blocker. After: 0 findings under
   `python -m rca.corpus.audit` (17 spec-derived rules) and the structural checker passes. Details: `docs/review/CORPUS_AUDIT.md`.
   Still synthetic, template-based and **not human-reviewed**.
+- **Scaled to 1,000 records on 23 Nov 2026** (corpus version `72e4a826...`, 1,000 scripted + 23 reference = 1,023 documents; the Track B range is
+  500-2,000). Same generator, seed and rules; `spec/documents.toml` mix 630 single / 150 multi / 120 inconclusive / 50 transient / 50 false-lead;
+  change ids RC-1000..1999. 0 audit findings, structural checker passes. Measured limitation: the 1,000 records use only 665 distinct words and a
+  third of their sentences are shared boilerplate, so retrieval on this corpus stays optimistic. The 50 hand-written records are out of scope.

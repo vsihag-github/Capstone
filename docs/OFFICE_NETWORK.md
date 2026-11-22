@@ -19,8 +19,8 @@ The lock file points at public PyPI, which most company networks allow. If this 
 Tell uv to use the operating system's certificate store, which already trusts the company certificate:
 
 ```bash
-UV_NATIVE_TLS=1 uv sync --group ui        # macOS / Linux
-$env:UV_NATIVE_TLS = "1"; uv sync --group ui   # Windows PowerShell
+UV_SYSTEM_CERTS=1 uv sync --group ui        # macOS / Linux (older uv versions: UV_NATIVE_TLS=1)
+$env:UV_SYSTEM_CERTS = "1"; uv sync --group ui   # Windows PowerShell
 ```
 
 Never switch certificate checking off to get past this.

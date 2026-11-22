@@ -15,8 +15,8 @@ Final submission: Fri 27 Nov 2026. Mentor meeting: Tue 24 Nov evening. Branch fo
 - `uv run rca start` (shop 8100, investigator 8200), then `uv run python -m rca.ui` (Streamlit, 8501).
 
 ## State on 22 Nov
-Done: simulator, calibration, CUSUM detector, 13 read-only tools, sealed truth store, hybrid retrieval, audited corpus (450 incident
-records regenerated, 0 audit findings), model gateway and hosted-embeddings client (both tested **offline only**), Streamlit front end.
+Done: simulator, calibration, CUSUM detector, 13 read-only tools, sealed truth store, hybrid retrieval, audited corpus (1,000 incident
+records, 0 audit findings; 1,023 documents), model gateway and hosted-embeddings client (both tested **offline only**), Streamlit front end.
 Not done: the LLM agent loop (planner, labeler, critic, at most 10 steps), the evaluation set (60-100 gold items, frozen) and harness,
 guardrails (prompt injection, PII, refusals, approval and undo), tracing (Langfuse or OpenTelemetry), Docker, caching.
 **The live Qwen3-8B and embeddings endpoints have never been called.** Running the smoke test and fixing what it finds is task one.

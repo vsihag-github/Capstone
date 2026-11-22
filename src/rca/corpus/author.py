@@ -208,10 +208,13 @@ def render_all(batch: list[Card], spec: Spec) -> dict[str, str]:
     rule) is re-drawn with the next salt, so the set passes the checker by construction and the result is still deterministic."""
     index, texts = SimilarityIndex(), {}
     for card in batch:
-        for salt in range(60):
+        for salt in range(400):
             text = record(card, spec, salt)
-            grams = shingles(text.split("+++", 2)[2].strip())
-            if index.collides(grams) is None:
+            body = text.split("+++", 2)[2]
+            summary = body.split("## Timeline")[0].replace("## Summary", "")
+            within_limits = 250 <= (len(body) + 2) // 3.2 <= 500 and len(summary.split()) <= 60  # the checker's own limits
+            grams = shingles(body.strip())
+            if within_limits and index.collides(grams) is None:
                 break
         else:
             raise ValueError(f"cannot render {card.id} without near-duplicate text")
