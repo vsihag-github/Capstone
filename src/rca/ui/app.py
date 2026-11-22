@@ -12,7 +12,7 @@ import streamlit as st
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from rca.core.config import get_settings  # noqa: E402
-from rca.ui import views  # noqa: E402
+from rca.ui import screens, views  # noqa: E402
 from rca.ui.client import ApiClient  # noqa: E402
 from rca.ui.limiter import RateLimiter  # noqa: E402
 
@@ -74,7 +74,13 @@ def main() -> None:
         st.Page(
             lambda: views.monitors_view(client), title="Monitors and incidents", default=True
         ),  # the default page lives at "/"
+        st.Page(lambda: screens.start_view(client, limiter), title="Start investigation", url_path="start"),
         st.Page(lambda: views.investigation_view(client), title="Investigation", url_path="investigation"),
+        st.Page(lambda: screens.verdict_view(client), title="Verdict", url_path="verdict"),
+        st.Page(lambda: screens.evidence_view(client), title="Evidence", url_path="evidence"),
+        st.Page(lambda: screens.followup_view(client, limiter), title="Follow-up chat", url_path="followup"),
+        st.Page(lambda: screens.approval_view(client, limiter), title="Approval and undo", url_path="approval"),
+        st.Page(lambda: screens.replay_view(settings.data_dir / "replays"), title="Replay", url_path="replay"),
         st.Page(
             lambda: views.knowledge_view(_search, limiter, embedder=_embedder_label(settings)),
             title="Knowledge base",

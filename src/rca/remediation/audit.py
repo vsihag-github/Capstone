@@ -40,3 +40,8 @@ class AuditLog:
         with sqlite3.connect(f"file:{self.path.resolve()}?mode=ro", uri=True) as db:
             db.row_factory = sqlite3.Row
             return [dict(row) for row in db.execute("SELECT * FROM audit_log WHERE plan_id=? ORDER BY id", (plan_id,))]
+
+    def latest(self, plan_id: str, *events: str) -> dict | None:
+        """The newest entry of the given event kinds for a plan (any kind if none are named)."""
+        rows = [row for row in self.entries(plan_id) if not events or row["event"] in events]
+        return rows[-1] if rows else None

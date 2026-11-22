@@ -136,9 +136,14 @@ async def chat(settings: Settings, context_probe: bool) -> bool:
     #    character estimate undercounts by almost half, and repetitive prose (the previous probe) is where it overcounts.
     if context_probe:
         rows = [
-            json.dumps({"tool": "funnel_stage_rates", "as_of": "2026-11-20T14:16:00Z",
-                        "numbers": {f"rate_{n}": round(((i * 7919 + n * 104729) % 90001) / 9.7, 4) for n in range(5)},
-                        "summary": f"checkout success fell from {90 + i % 7}.{i % 10}% to {60 + i % 25}.{i % 9}% on mobile"})
+            json.dumps(
+                {
+                    "tool": "funnel_stage_rates",
+                    "as_of": "2026-11-20T14:16:00Z",
+                    "numbers": {f"rate_{n}": round(((i * 7919 + n * 104729) % 90001) / 9.7, 4) for n in range(5)},
+                    "summary": f"checkout success fell from {90 + i % 7}.{i % 10}% to {60 + i % 25}.{i % 9}% on mobile",
+                }
+            )
             for i in range(8)
         ]
         past = "Similar incident: checkout payment gateway timeouts after a deploy; mobile affected."
@@ -153,8 +158,10 @@ async def chat(settings: Settings, context_probe: bool) -> bool:
             exact = exact_available()
             real = reply.prompt_tokens or 0
             kind = "exact tokenizer" if exact else "fallback over-count"
-            print(f"  prompt_tokens={real}: old character estimate {old} (x{old / max(real, 1):.2f}), "
-                  f"count_tokens {counted} (x{counted / max(real, 1):.2f}, {kind})")
+            print(
+                f"  prompt_tokens={real}: old character estimate {old} (x{old / max(real, 1):.2f}), "
+                f"count_tokens {counted} (x{counted / max(real, 1):.2f}, {kind})"
+            )
             good = counted >= real and (not exact or counted == real)
             verdict = "matches the server" if exact else "is at or above the server"
             print(f"{OK} the prompt counter {verdict}" if good else f"{BAD} the prompt counter is BELOW the server's count")

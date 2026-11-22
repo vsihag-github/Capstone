@@ -110,9 +110,7 @@ def test_timeout_and_network_errors_are_retried():
     assert pauses == [2.0, 4.0]
 
 
-@pytest.mark.parametrize(
-    ("code", "words"), [(401, "key rejected"), (403, "key rejected"), (400, "rejected"), (404, "HTTP 404")]
-)
+@pytest.mark.parametrize(("code", "words"), [(401, "key rejected"), (403, "key rejected"), (400, "rejected"), (404, "HTTP 404")])
 def test_client_errors_are_not_retried_and_never_echo_the_reply(code, words):
     server = Server([code])
     with pytest.raises(RuntimeError) as error:

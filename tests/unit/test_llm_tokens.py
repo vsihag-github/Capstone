@@ -24,17 +24,23 @@ def digest(results: int = 6) -> str:
     rnd = random.Random(7)
     rows = []
     for index in range(results):
-        rows.append(json.dumps({
-            "tool": f"funnel_stage_rates_{index}", "as_of": "2026-11-20T14:16:00Z", "status": "ok",
-            "numbers": {f"rate_{n}": round(rnd.uniform(0.001, 9000), 4) for n in range(5)},
-            "data": {
-                "buckets": [
-                    {"t": f"2026-11-20T14:{m:02d}:00Z", "rate": round(rnd.random(), 4), "n": rnd.randint(200, 900)}
-                    for m in range(8)
-                ]
-            },
-            "summary": f"checkout success fell from {rnd.uniform(90, 97):.1f}% to {rnd.uniform(60, 85):.1f}% on mobile",
-        }))
+        rows.append(
+            json.dumps(
+                {
+                    "tool": f"funnel_stage_rates_{index}",
+                    "as_of": "2026-11-20T14:16:00Z",
+                    "status": "ok",
+                    "numbers": {f"rate_{n}": round(rnd.uniform(0.001, 9000), 4) for n in range(5)},
+                    "data": {
+                        "buckets": [
+                            {"t": f"2026-11-20T14:{m:02d}:00Z", "rate": round(rnd.random(), 4), "n": rnd.randint(200, 900)}
+                            for m in range(8)
+                        ]
+                    },
+                    "summary": f"checkout success fell from {rnd.uniform(90, 97):.1f}% to {rnd.uniform(60, 85):.1f}% on mobile",
+                }
+            )
+        )
     return "\n".join(rows)
 
 

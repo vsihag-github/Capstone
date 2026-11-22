@@ -49,8 +49,10 @@ def test_retest_of_recovered_drop_does_not_claim_confirmation(tmp_path):
     try:
         # A later trigger lands after the fault has ended: the test uses only its following buckets.
         ctx.incident = ctx.incident.__class__(
-            onset=FAULT_START, trigger_bucket=FAULT_START + timedelta(hours=3),
-            slices=("category:apparel",), started=FAULT_START,
+            onset=FAULT_START,
+            trigger_bucket=FAULT_START + timedelta(hours=3),
+            slices=("category:apparel",),
+            started=FAULT_START,
         )
         result = run(ctx)
         assert result.status == "recovered"

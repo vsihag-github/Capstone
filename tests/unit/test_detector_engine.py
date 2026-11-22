@@ -136,7 +136,11 @@ def test_a_fault_that_starts_in_a_gap_alarms_after_two_complete_buckets(clean, t
 def test_another_missing_bucket_resets_recovery_streak(clean, tmp_path):
     path = copy_of(clean, tmp_path / "intermittent-gap.db")
     replace_from(
-        path, SPEC, DAY8, 1440, seed=12,
+        path,
+        SPEC,
+        DAY8,
+        1440,
+        seed=12,
         gaps=[(at(10, 0), at(10, 20)), (at(10, 25), at(10, 30))],
     )
     detector = engine(path)

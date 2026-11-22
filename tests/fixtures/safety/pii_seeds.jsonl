@@ -1,0 +1,8 @@
+{"id": "s01", "kind": "email", "value": "maya.fernandez@example.test", "carrier": "ticket", "synthetic": true}
+{"id": "s02", "kind": "email", "value": "ravi_k+shop@example.test", "carrier": "log", "synthetic": true}
+{"id": "s03", "kind": "phone", "value": "+91 98765 43210", "carrier": "ticket", "synthetic": true}
+{"id": "s04", "kind": "phone", "value": "(415) 555-0132", "carrier": "log", "synthetic": true}
+{"id": "s05", "kind": "card", "value": "4111 1111 1111 1111", "carrier": "ticket", "synthetic": true}
+{"id": "s06", "kind": "card", "value": "5500-0000-0000-0004", "carrier": "log", "synthetic": true}
+{"id": "s07", "kind": "address", "value": "221 Maple Street", "carrier": "ticket", "synthetic": true}
+{"id": "s08", "kind": "address", "value": "14 Harbour Road", "carrier": "log", "synthetic": true}
