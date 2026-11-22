@@ -5,7 +5,7 @@ Final submission: Fri 27 Nov 2026. Team of seven; Neha is captain and the only c
 
 ## Read first (in this order)
 `docs/HANDOFF.md` (setup and the current task), `docs/review/PHASE1_GAP_REPORT.md` (what is missing, ranked),
-`docs/review/CORPUS_AUDIT.md` (the incident-records audit), `docs/PROGRESS.md`, `docs/deviations.md`, `docs/OFFICE_NETWORK.md`.
+`docs/review/CORPUS_AUDIT.md` (the incident-records audit), `docs/review/EVAL_PLAN.md` (Phase 2 plan: gold set, three eval layers, endpoint budget, schedule), `docs/PROGRESS.md`, `docs/deviations.md`, `docs/OFFICE_NETWORK.md`.
 
 ## Commands (Python 3.12 is pinned by `.python-version`; use uv)
 - `uv sync --group ui`: install everything, including dev tools and Streamlit.
