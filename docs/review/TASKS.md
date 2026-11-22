@@ -86,7 +86,7 @@ held-out set (`baseline-recorded-v1`). We are already late against the week-1 ga
 | T13 | Digest reducer: tool `Evidence` to a digest of at most 80 tokens (target; the fidelity test decides) plus `evidence(id)` zoom; every number a claim template quotes survives | - | fidelity eval on every `Evidence` the 13 tools produce on dev-like data: tokens, numbers, zoom all 100% |
 | T14 | Gateway pre-flight guard: before a request, if prompt tokens (`rca/llm/tokens.py`) + `max_tokens` > 8,192, trim by the logged ladder or reject; ladder rows in `llm_calls` | - | property test over 1,000 random prompt sets: never sends over 8,192; mandatory parts intact |
 | T15 | SQLite response cache (key = SHA-256 of the canonical request; hits flagged), resumable runs, **record and replay** of investigations (demo safety net) | T14 | replay costs 0 calls; a changed prompt misses; held-out entries never deleted |
-| T16 | Langfuse tracing: one trace per investigation, spans for each LLM call and tool call, token counts, no keys or PII in attributes; configured by `LANGFUSE_HOST`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`; a no-op when unset; test with a mocked client | - | trace structure test; **[live]** a real trace appears on the dashboard |
+| T16 | Langfuse tracing: one trace per investigation, spans for each LLM call and tool call, token counts, no keys or PII in attributes; configured by `LANGFUSE_BASE_URL` (or the older `LANGFUSE_HOST`), `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`; a no-op when unset; test with a mocked client | - | trace structure test; **[live]** a real trace appears on the dashboard |
 
 ### S5 safety and delivery
 | # | Task | Depends on | Acceptance test |

@@ -10,7 +10,7 @@ marked "not run" means the code exists and nothing has been measured yet.
 | Deliverable | State |
 |---|---|
 | Git repository with the full agent stack | in progress (branch `feature/upgrad-endpoints`); the agent loop is missing |
-| Trace dashboard showing **real query executions** | tracing built; **no live trace yet** (needs `LANGFUSE_HOST` in `.env`; `tools/smoke_langfuse.py`); real executions need SYS-R or the agent run |
+| Trace dashboard showing **real query executions** | tracing built and **verified live on 23 Nov** (`tools/smoke_langfuse.py`: auth, one Qwen call, one tool span, read back from the dashboard); a smoke trace is not enough, real executions need the SYS-R or agent run |
 | Evaluation report including the failure taxonomy | harness built; no results |
 | 12-page technical report | not started |
 | 10-minute **live** demo | not started (replay and recording code exists: `llm/cache.py`) |
@@ -38,7 +38,7 @@ Graded section named in the template: **"What did we do to compensate for a smal
 | **IV** tool failures, malformed JSON, loops, token caps | `call_tool` never raises; `Gateway.chat_json` and `safety/jsonfix.py`; `llm/guard.py` (<= 8,192); step cap and repeat detection (`harness/taxonomy.py` `STEP_CAP`) | built; unit-tested; not seen under a real model | counts of each failure from real runs |
 | **V** accuracy, completion rate, tool calls per task, cost and latency per query | `harness/{run,score,metrics,stats}.py` | harness built; glue G1-G7 **not done**; no results | the four systems on dev, then one held-out run |
 | **V** failure taxonomy: retrieval miss, reasoning error, tool-call error, hallucination | `harness/taxonomy.py` F1-F6, F2c | **mismatch** (section 3) | add a retrieval-miss class and a roll-up |
-| **V** tracing: LangSmith, Langfuse or OpenTelemetry | `src/rca/obs/tracing.py`, mock-tested | built; **live check blocked on `LANGFUSE_HOST`** | one real trace, then dashboard screenshots |
+| **V** tracing: LangSmith, Langfuse or OpenTelemetry | `src/rca/obs/tracing.py`, mock-tested | built; **live trace verified 23 Nov** (smoke only) | one real trace, then dashboard screenshots |
 | **VI** Streamlit or React front end | `rca/ui` Streamlit screens (CLAUDE.md) | built, AppTest-tested | a browser run on real data |
 | **VI** containerised | `Dockerfile`, `docker-compose.yml`, `.github/workflows/ci.yml` | written, **never run** | `docker compose up`, `tools/clean_machine_test.sh` |
 | **VI** rate limiting | `safety/ratelimit.py` (`SessionRateLimiter`) | built | |
@@ -57,7 +57,7 @@ Graded section named in the template: **"What did we do to compensate for a smal
 | R3 | Failure taxonomy: the template wants **retrieval miss / reasoning error / tool-call error / hallucination**; `taxonomy.py` has F1-F6 + F2c and no retrieval-miss class. | Add **F7 retrieval miss** (a relevant document existed and was not retrieved or was ignored; the harness already scores retrieval per query) and publish a roll-up: retrieval miss = F7 and F2c; reasoning error = F2, F3; tool-call error = F1, F4, F6; hallucination = F5. This changes S3's file `harness/taxonomy.py`, which I have **not** touched. |
 | R4 | Three prompting strategies are unnamed. | Use the template's: S-A structured JSON + few-shot, S-B chain-of-thought or self-consistency (with thinking off, CoT is requested in the answer; it costs completion tokens at about 45 tokens/s, measured), S-C decomposition (which is the agent's node split). |
 | R5 | Week-1 gate ("evaluation set frozen and baselines recorded before any agent code") was missed. | Do not hide it: report it, keep the order (tag, baselines, then LLM nodes), cite `docs/deviations.md`. |
-| R6 | "Trace dashboard showing real query executions": the smoke trace is not enough. | Run SYS-R on the dev incidents with tracing on (real tool spans), then the agent when it exists. |
+| R6 | "Trace dashboard showing real query executions": the smoke trace (done) is not enough. | Run SYS-R on the dev incidents with tracing on (real tool spans), then the agent when it exists. |
 
 ## 4. Report outline (12 pages, page budget)
 

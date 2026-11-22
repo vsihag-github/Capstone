@@ -19,9 +19,9 @@ Done and merged: simulator, detector, 13 tools, sealed truth, hybrid retrieval, 
 pre-flight token guard, response cache and replay, Langfuse tracing hooks, digest reducer, verdict engine and SYS-R, attribution estimator,
 citation validator, gold set generated and frozen into `eval/` (80 incidents, 30 follow-ups, 30 refusals, 80 queries, probes), evaluation
 harness with held-out guards, retrieval eval v2, judge harness, guardrails, human approval with undo, Streamlit screens, Dockerfile/CI (not run).
-The chat and embeddings endpoints were smoke-tested live (22 Nov).
+The chat and embeddings endpoints were smoke-tested live (22 Nov); a live Langfuse trace was verified on the US cloud (23 Nov, `tools/smoke_langfuse.py`).
 **Not done:** human review of the gold cards and the tag `eval-frozen-v1`; harness-to-gold glue (S6: G1-G7); SYS-R and SYS-P baselines on gold;
-the agent loop (design in `docs/review/AGENT_DESIGN.md`); live eval runs; a live Langfuse trace; Docker run; the report and demo.
+the agent loop (design in `docs/review/AGENT_DESIGN.md`); live eval runs; Docker run; the report and demo.
 **Held-out truth is committed in `eval/truth/`: sessions that write prompts or agent code must not read it or any held-out gold.**
 
 ## Rules

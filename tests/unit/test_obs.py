@@ -16,6 +16,7 @@ from rca.llm.gateway import CallBudget, CallLog, Gateway
 from rca.llm.prompt import Part
 from rca.obs import NoopTracer, Tracer, build, get_tracer, set_tracer
 from rca.obs.sanitize import args_summary, scrub
+from rca.obs.tracing import configured, host_from, missing_variables
 from rca.tools import call_tool
 from tools_fixture import FAULT_START, context
 from tools_fixture import build as build_data
@@ -134,6 +135,28 @@ def test_all_three_variables_build_a_client_with_them_and_nothing_else_prints_th
     }  # fmt: skip
     assert not tracer.capture_content and build({**ENV, "RCA_TRACE_CONTENT": "1"}).capture_content
     assert all(value not in caplog.text for value in SECRETS.values())
+
+
+def test_the_dashboards_langfuse_base_url_name_works_and_wins_over_the_older_host_name(monkeypatch):
+    """The Langfuse dashboard now hands out LANGFUSE_BASE_URL (23 Nov 2026); the code first read only LANGFUSE_HOST."""
+    import langfuse
+
+    seen = {}
+    monkeypatch.setattr(langfuse, "Langfuse", lambda **kw: seen.update(kw) or FakeClient())
+    base = {k: v for k, v in ENV.items() if k != "LANGFUSE_HOST"}
+    new_only = {**base, "LANGFUSE_BASE_URL": "https://us.cloud.langfuse.example.invalid"}
+    assert configured(new_only) and build(new_only).enabled and seen["host"] == "https://us.cloud.langfuse.example.invalid"
+    both = {**new_only, "LANGFUSE_HOST": "https://old.example.invalid"}
+    assert host_from(both) == "https://us.cloud.langfuse.example.invalid"  # the new name wins
+    assert host_from({**base, "LANGFUSE_BASE_URL": "  ", "LANGFUSE_HOST": "https://old.example.invalid"}) == "https://old.example.invalid"
+    assert host_from(base) == ""
+
+
+def test_missing_variables_name_what_the_dashboard_calls_the_host():
+    assert missing_variables({}) == ["LANGFUSE_BASE_URL", "LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY"]
+    assert missing_variables(ENV) == []
+    assert missing_variables({"LANGFUSE_BASE_URL": "https://x.invalid", **SECRETS}) == []
+    assert missing_variables({"LANGFUSE_BASE_URL": "https://x.invalid"}) == ["LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY"]
 
 
 def test_a_broken_sdk_means_no_tracing_not_no_investigation(monkeypatch):

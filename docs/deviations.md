@@ -1,5 +1,12 @@
 Every time the build departs from the plan, add a dated entry with the reason.
 
+## 2026-11-23, Langfuse host variable: `LANGFUSE_BASE_URL`
+
+- The Langfuse dashboard now hands out `LANGFUSE_BASE_URL`; the S4 tracing code read only `LANGFUSE_HOST`, so with a correct `.env` it stayed a silent no-op.
+  `rca/obs/tracing.py` now accepts both (`LANGFUSE_BASE_URL` wins; `host_from`, `missing_variables`), with tests. The first live trace
+  (23 Nov, US cloud) reached the dashboard with its three spans, server token counts and no secret key or prompt text. The public key appears in
+  the stored span metadata as `scope.attributes.public_key`, added by the Langfuse SDK itself; it is an identifier, not a secret.
+
 ## 2026-11-23, merge of streams S1-S5: departures the streams reported (none of them owned this file)
 
 **Gold data (S1).**

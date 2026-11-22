@@ -1,6 +1,8 @@
 """Langfuse tracing: one trace per investigation, a span for each LLM call and each tool call, events from the store.
 
-    LANGFUSE_HOST, LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY    all three set: tracing on; any one missing: a clean no-op
+    LANGFUSE_BASE_URL (or the older LANGFUSE_HOST), LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY
+        all set: tracing on; any one missing: a clean no-op. The Langfuse dashboard now hands out LANGFUSE_BASE_URL; if both
+        hosts are set, LANGFUSE_BASE_URL wins.
 
 The tracer is a small facade over a Langfuse-shaped client (`start_observation`, children by `parent.start_observation`), so tests
 use a fake client and the real SDK with an in-memory exporter. Rules:
@@ -25,7 +27,9 @@ from typing import Any
 from rca.obs.sanitize import args_summary, event_summary, scalar, scrub, short_hash
 
 log = logging.getLogger("rca.obs")
-ENV = ("LANGFUSE_HOST", "LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY")
+HOST_VARS = ("LANGFUSE_BASE_URL", "LANGFUSE_HOST")  # first one set wins
+KEY_VARS = ("LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY")
+ENV = (HOST_VARS[1], *KEY_VARS)  # kept for callers of the old name; use `missing_variables` for the real check
 TERMINAL_EVENTS = frozenset({"incomplete", "investigation_completed", "investigation_finished", "report_ready", "failed"})
 MAX_OPEN = 256  # open investigation traces kept; the oldest is ended when this is exceeded
 CURRENT_INVESTIGATION: contextvars.ContextVar[str | None] = contextvars.ContextVar("rca_investigation", default=None)
@@ -259,9 +263,21 @@ class Tracer:
 _tracer: Tracer | NoopTracer | None = None
 
 
-def configured(env: Mapping[str, str] | None = None) -> bool:
+def host_from(env: Mapping[str, str] | None = None) -> str:
+    """The Langfuse server URL: `LANGFUSE_BASE_URL` if set, else the older `LANGFUSE_HOST`, else an empty string."""
     env = os.environ if env is None else env
-    return all(env.get(name, "").strip() for name in ENV)
+    return next((env[name].strip() for name in HOST_VARS if env.get(name, "").strip()), "")
+
+
+def missing_variables(env: Mapping[str, str] | None = None) -> list[str]:
+    """What is still needed, by the name the dashboard uses today (`LANGFUSE_BASE_URL`)."""
+    env = os.environ if env is None else env
+    missing = [] if host_from(env) else [HOST_VARS[0]]
+    return missing + [name for name in KEY_VARS if not env.get(name, "").strip()]
+
+
+def configured(env: Mapping[str, str] | None = None) -> bool:
+    return not missing_variables(env)
 
 
 def build(env: Mapping[str, str] | None = None, client: Any = None) -> Tracer | NoopTracer:
@@ -276,7 +292,7 @@ def build(env: Mapping[str, str] | None = None, client: Any = None) -> Tracer | 
             client = Langfuse(
                 public_key=env["LANGFUSE_PUBLIC_KEY"].strip(),
                 secret_key=env["LANGFUSE_SECRET_KEY"].strip(),
-                host=env["LANGFUSE_HOST"].strip(),
+                host=host_from(env),
             )
         return Tracer(client, capture_content=env.get("RCA_TRACE_CONTENT", "").strip() == "1")
     except Exception:  # noqa: BLE001 - a missing or broken SDK means no tracing, not no investigation

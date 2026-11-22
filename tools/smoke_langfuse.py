@@ -3,11 +3,10 @@
 
     uv run python tools/smoke_langfuse.py            # reads ./.env (names only are printed, never values)
 
-It needs LANGFUSE_HOST, LANGFUSE_PUBLIC_KEY and LANGFUSE_SECRET_KEY (tracing is a no-op unless all three are set) and, for
-the LLM span, the chat endpoint. It authenticates, runs ONE investigation named INV-SMOKE-<id> with one real Qwen3-8B call
-(through
-the Gateway, so the span comes from the production hook) and one tool span, ends and flushes it, then reads the
-observations back from Langfuse and prints the trace link. Exit code 0 only when the three expected spans are found on the server.
+It needs LANGFUSE_BASE_URL (or the older LANGFUSE_HOST), LANGFUSE_PUBLIC_KEY and LANGFUSE_SECRET_KEY (tracing is a no-op unless
+all are set) and, for the LLM span, the chat endpoint. It authenticates, runs ONE investigation named INV-SMOKE-<id> with one real
+Qwen3-8B call (through the Gateway, so the span comes from the production hook) and one tool span, ends and flushes it, then reads
+the observations back from Langfuse and prints the trace link. Exit code 0 only when the expected spans are found on the server.
 """
 
 import argparse
@@ -24,7 +23,7 @@ from smoke_endpoints import BAD, NOTE, OK, ROOT, load_env  # noqa: E402
 
 from rca.core.config import Settings  # noqa: E402
 from rca.llm.gateway import CallBudget, Gateway, ModelOutputInvalid, ModelUnavailable  # noqa: E402
-from rca.obs.tracing import ENV, Tracer, build, configured, set_tracer, tool_span  # noqa: E402
+from rca.obs.tracing import Tracer, build, configured, host_from, missing_variables, set_tracer, tool_span  # noqa: E402
 
 HOSTS = ("https://cloud.langfuse.com (EU region)", "https://us.cloud.langfuse.com (US region)")
 
@@ -41,13 +40,11 @@ def names_on_server(client, trace_id: str) -> set[str]:
 
 
 async def run(wait_seconds: int) -> int:
-    import os
-
-    missing = [name for name in ENV if not os.environ.get(name, "").strip()]
+    missing = missing_variables()
     if missing:
         print(f"{BAD} not configured, missing: {', '.join(missing)}")
-        if "LANGFUSE_HOST" in missing:
-            print("  Set LANGFUSE_HOST in .env to the region your project lives in:")
+        if "LANGFUSE_BASE_URL" in missing:
+            print("  Set LANGFUSE_BASE_URL in .env to the region your project lives in:")
             for host in HOSTS:
                 print(f"    {host}")
         return 2
@@ -57,7 +54,7 @@ async def run(wait_seconds: int) -> int:
         print(f"{BAD} the tracer could not be created (the SDK or a setting is broken); tracing stayed a no-op")
         return 1
     set_tracer(tracer)
-    host = os.environ["LANGFUSE_HOST"].strip()
+    host = host_from()
     capture = "on" if tracer.capture_content else "off (metadata only)"
     print(f"  host={host} public key=set secret key=set content capture={capture}")
 
