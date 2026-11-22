@@ -40,7 +40,7 @@ DESCRIPTIONS = API_DIR / "descriptions.json"
 
 # ---------------------------------------------------------------------------------------------------------------- export
 def _remediation_app():
-    """The approval routes are a library router (`build_router`), not mounted in the investigator yet; a scratch app shows them."""
+    """The approval routes are a library router, not mounted in the investigator yet; a scratch app shows them."""
     from fastapi import FastAPI
 
     from rca.remediation.api import build_router
