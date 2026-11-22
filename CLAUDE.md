@@ -5,7 +5,7 @@ Final submission: Fri 27 Nov 2026. Mentor meeting: Tue 24 Nov evening. Branch fo
 
 ## Read first (in this order)
 `docs/HANDOFF.md` (setup and the current task), `docs/review/PHASE1_GAP_REPORT.md` (what is missing, ranked),
-`docs/review/CORPUS_AUDIT.md` (the incident-records audit), `docs/review/EVAL_PLAN.md` (Phase 2 plan: gold set, three eval layers, endpoint budget, schedule), `docs/PROGRESS.md`, `docs/deviations.md`, `docs/OFFICE_NETWORK.md`.
+`docs/review/CORPUS_AUDIT.md` (the incident-records audit), `docs/review/TASKS.md` (tasks, status, checkpoints), `docs/review/AGENT_DESIGN.md`, `docs/review/EVAL_PLAN.md` (Phase 2 plan: gold set, three eval layers, endpoint budget, schedule), `docs/PROGRESS.md`, `docs/deviations.md`, `docs/OFFICE_NETWORK.md`.
 
 ## Commands (Python 3.12 is pinned by `.python-version`; use uv)
 - `uv sync --group ui`: install everything, including dev tools and Streamlit.
@@ -14,12 +14,15 @@ Final submission: Fri 27 Nov 2026. Mentor meeting: Tue 24 Nov evening. Branch fo
 - `uv run ruff check src tests tools`, `uv run rca spec-check`, `uv run python -m rca.corpus --check`, `uv run python -m rca.corpus.audit` (must report 0 findings).
 - `uv run rca start` (shop 8100, investigator 8200), then `uv run python -m rca.ui` (Streamlit, 8501).
 
-## State on 22 Nov
-Done: simulator, calibration, CUSUM detector, 13 read-only tools, sealed truth store, hybrid retrieval, audited corpus (1,000 incident
-records, 0 audit findings; 1,023 documents), model gateway and hosted-embeddings client (both tested **offline only**), Streamlit front end.
-Not done: the LLM agent loop (planner, labeler, critic, at most 10 steps), the evaluation set (60-100 gold items, frozen) and harness,
-guardrails (prompt injection, PII, refusals, approval and undo), tracing (Langfuse or OpenTelemetry), Docker, caching.
-**The live Qwen3-8B and embeddings endpoints have never been called.** Running the smoke test and fixing what it finds is task one.
+## State on 23 Nov (streams S1-S5 merged; S6 integration in progress)
+Done and merged: simulator, detector, 13 tools, sealed truth, hybrid retrieval, audited 1,000-record corpus (1,023 documents), gateway with
+pre-flight token guard, response cache and replay, Langfuse tracing hooks, digest reducer, verdict engine and SYS-R, attribution estimator,
+citation validator, gold set generated and frozen into `eval/` (80 incidents, 30 follow-ups, 30 refusals, 80 queries, probes), evaluation
+harness with held-out guards, retrieval eval v2, judge harness, guardrails, human approval with undo, Streamlit screens, Dockerfile/CI (not run).
+The chat and embeddings endpoints were smoke-tested live (22 Nov).
+**Not done:** human review of the gold cards and the tag `eval-frozen-v1`; harness-to-gold glue (S6: G1-G7); SYS-R and SYS-P baselines on gold;
+the agent loop (design in `docs/review/AGENT_DESIGN.md`); live eval runs; a live Langfuse trace; Docker run; the report and demo.
+**Held-out truth is committed in `eval/truth/`: sessions that write prompts or agent code must not read it or any held-out gold.**
 
 ## Rules
 - Secrets: never print, paste, log or commit a key. Keys live only in `.env`, certificates in `data/certs/` (both git-ignored). Do not read
