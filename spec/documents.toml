@@ -1,26 +1,27 @@
 # The 23 reference documents and the corpus settings (plan step 1, decision D6, amendment A1). Step 6 writes the documents and records.
-# The count (23 reference documents, 450 scripted and 50 hand-written records, 523 in all) is part of the approved plan: do not let it drift.
+# The count (23 reference documents, 1,000 scripted and 50 hand-written records, 1,073 in all) is part of the plan: do not let it drift.
+# Track B allows 500 to 2,000 documents. The 50 hand-written records are out of scope for now (so the corpus is 1,023 documents).
 
 [corpus]
 date_start = "2025-01-01"
 date_end = "2026-09-30"
 scoring_not_before = "2026-10-01"     # scoring incidents and the demo are dated on or after this day, so no record can postdate an alert
-scripted_records = 450
+scripted_records = 1000
 hand_written_records = 50
 magnitude_min = 0.10
 magnitude_max = 0.50
 traffic_mix_magnitude_max = 0.27
 
-[corpus.mix]                          # the mix of the 450 scripted records (Build-plan choice); step 6 uses it
-single_cause_per_cause = 40           # 7 x 40 = 280
-multi_cause = 60                      # A1: includes checkout pairs, such as a delivery-fee change with an expired promo code
-inconclusive = 60                     # a cause outside the catalog, or evidence missing or conflicting
-transient_dip = 30                    # "no confirmed drop"
-false_lead = 20                       # a harmless change was suspected first and the real cause was found elsewhere
+[corpus.mix]                          # the mix of the 1,000 scripted records (Build-plan choice); step 6 uses it
+single_cause_per_cause = 90           # 7 x 90 = 630
+multi_cause = 150                     # A1: includes checkout pairs, such as a delivery-fee change with an expired promo code
+inconclusive = 120                    # a cause outside the catalog, or evidence missing or conflicting
+transient_dip = 50                    # "no confirmed drop"
+false_lead = 50                       # a harmless change was suspected first and the real cause was found elsewhere
 
 [corpus.change_ids]                   # keeps scoring incidents out of the corpus
-scripted = [1000, 1499]
-hand_written = [1500, 1599]
+scripted = [1000, 1999]
+hand_written = [2000, 2099]
 shop_faults = [9000, 9999]
 
 [retrieval]

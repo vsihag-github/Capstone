@@ -2,7 +2,7 @@
 # Both use fixed seeds and never overlap each other, the checklist set, or the corpus (the id ranges below keep them apart).
 # Every incident gets a unique fingerprint: its cause set, slice and change id.
 
-[ids]                                 # change-id ranges; the corpus uses RC-1000 to RC-1599 (spec/documents.toml)
+[ids]                                 # change-id ranges; the corpus uses RC-1000 to RC-2099 (spec/documents.toml)
 checklist = [9001, 9099]
 tuning = [9100, 9199]
 heldout = [9200, 9299]

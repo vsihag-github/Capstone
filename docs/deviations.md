@@ -1,5 +1,12 @@
 Every time the build departs from the plan, add a dated entry with the reason.
 
+## 2026-11-23, corpus scaled to 1,000 scripted records
+
+- **Why:** the project owner set 1,000 incident records as a requirement (the programme allows 500-2,000 documents; 1,023 documents result).
+- **What changed:** see `docs/review/CORPUS_AUDIT.md` "Scaling to 1,000". The plan's "approved 523 documents" became 1,073 (1,000 + 50 + 23);
+  the 50 hand-written records remain out of scope. Retrieval numbers were re-measured; the old ones are retired.
+- **Known limit:** low lexical diversity (665 distinct words); consistency is guaranteed, realism is not.
+
 ## 2026-11-22, the package index is public PyPI (reverses the step 0 entry about the internal registry)
 
 - **Why:** the step 0 setting made an internal company registry the default index (with `allow-insecure-host`, which switches TLS

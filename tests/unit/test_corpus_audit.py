@@ -29,7 +29,7 @@ def rules_hit(meta, body):
 
 
 def test_the_committed_records_pass_every_rule():
-    assert len(RECORDS) == 450
+    assert len(RECORDS) == 1000
     assert audit(RECORDS, SPEC) == []
 
 

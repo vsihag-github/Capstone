@@ -258,6 +258,12 @@ confirmation before any change to the demo shop. 16 UI tests with Streamlit's `A
 against the real programs. **Not built:** verdict and ranked-cause screens, follow-up chat, approval and undo (they need steps 8 and 9),
 live streaming, Docker. The agent still produces no diagnosis, so the UI shows evidence only.
 
+## Step 6 update (2026-11-23): corpus scaled to 1,000 records
+
+1,000 scripted incident records + 23 reference documents = 1,023 documents (corpus version `72e4a826...`); 0 audit findings, structural check
+passes. Retrieval re-measured on 50 leave-one-out cases (local embedder): hybrid 0.56 / 0.62, keyword 0.48 / 0.62, vector 0.52 / 0.66 (hit@3 /
+hit@5); the earlier numbers are retired. Low lexical diversity is a measured limit. See `docs/review/CORPUS_AUDIT.md`.
+
 ## Step 7 offline gateway (2026-11-16; live model NOT verified)
 
 - `src/rca/llm/{client,gateway,prompt}.py` implements the single OpenAI-compatible HTTP door, FIFO model queue,
