@@ -44,6 +44,7 @@ Pass looks like: `RESULT: chat PASS, embeddings PASS`. Paste the output (never `
 | Output | Meaning | Fix |
 |---|---|---|
 | `certificate file not found` | Wrong path in `.env` | Check `data/certs/` names |
+| `onnxruntime ... doesn't have a source distribution or wheel for the current platform` (CPython 3.15) | uv picked a Python newer than the libraries support | Pull the latest (`.python-version` pins 3.12), `rm -rf .venv`, `uv sync --group ui`; or `uv sync --python 3.12 --group ui` |
 | TLS / `SSLError` | Wrong certificate for that service | chat = vm04, embeddings = vm02 |
 | `key rejected` / HTTP 401 | Wrong key, or wrong URL for your group | Re-copy the key; groups 046-065 use port 1034 |
 | `cannot reach the endpoint` / timeout | Not on a network that can reach the IP | Try another network or VPN; ask upGrad support |
