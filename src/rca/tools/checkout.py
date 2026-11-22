@@ -136,18 +136,20 @@ def checkout_diagnostics(ctx: ToolContext, args: CheckoutArgs) -> Result:
                     continue
         if errors:
             data["top_failing_codes"] = [
-                {"code": clean_text(code, 40), "untrusted": True, "errors": count,
-                 "expired_errors": (expired or Counter())[code],
-                 "published_end": code_ends[code].isoformat() if code in code_ends and code_ends[code] else None}
+                {
+                    "code": clean_text(code, 40),
+                    "untrusted": True,
+                    "errors": count,
+                    "expired_errors": (expired or Counter())[code],
+                    "published_end": code_ends[code].isoformat() if code in code_ends and code_ends[code] else None,
+                }
                 for code, count in sorted(errors.items(), key=lambda row: (-row[1], row[0]))[:5]
             ]
             if sum(errors.values()) != now["ev_promo_code_errors"]:
                 data["limits"].append("Code counts cover only instrumented live events; pooled errors include unlabelled events.")
             for code, _count in sorted(errors.items(), key=lambda row: (-row[1], row[0])):
                 if code in code_ends and code_ends[code] and ctx.incident.onset is not None:
-                    numbers["code_end_minutes_before_onset"] = (
-                        ctx.incident.onset - code_ends[code]
-                    ).total_seconds() / 60
+                    numbers["code_end_minutes_before_onset"] = (ctx.incident.onset - code_ends[code]).total_seconds() / 60
                     break
         else:
             data["limits"].append("No published code-labelled errors; top failing codes and expiry are unavailable.")
@@ -164,14 +166,22 @@ def checkout_diagnostics(ctx: ToolContext, args: CheckoutArgs) -> Result:
         routes = {}
         for route in ("primary", "backup"):
             if (
-                attempts and base_attempts and attempts[route] and base_attempts[route]
-                and failures is not None and base_failures is not None
+                attempts
+                and base_attempts
+                and attempts[route]
+                and base_attempts[route]
+                and failures is not None
+                and base_failures is not None
             ):
                 current, previous, comparison = _ratio(
                     failures[route], attempts[route], base_failures[route], base_attempts[route]
                 )
-                routes[route] = {"attempts": attempts[route], "failures": failures[route],
-                                 "failure_pct": current * 100, "baseline_pct": previous * 100}
+                routes[route] = {
+                    "attempts": attempts[route],
+                    "failures": failures[route],
+                    "failure_pct": current * 100,
+                    "baseline_pct": previous * 100,
+                }
                 numbers[f"{route}_failure_pct"] = current * 100
                 if np.isfinite(comparison):
                     numbers[f"{route}_failure_ratio"] = comparison
@@ -201,7 +211,6 @@ def checkout_diagnostics(ctx: ToolContext, args: CheckoutArgs) -> Result:
         if attempts and sum(attempts.values()) != now["ev_orders"] + now["ev_payment_failures"]:
             data["limits"].append("Route-labelled attempts do not cover every pooled payment event in this window.")
         summary = (
-            f"Payment failures {rate:.2%} per checkout start versus {base_rate:.2%} baseline; "
-            f"{len(routes)} comparable routes"
+            f"Payment failures {rate:.2%} per checkout start versus {base_rate:.2%} baseline; {len(routes)} comparable routes"
         )
     return Result(Status.OK, "", summary, numbers, data, (start, upto), None, provisional)

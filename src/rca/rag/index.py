@@ -69,8 +69,10 @@ def document_chunks(metadata: dict, body: str) -> list[tuple[str, str]]:
     headings = list(SECTION.finditer(body))
     if not headings:
         return [("section", body)]
-    return [("section", body[heading.start() : headings[index + 1].start() if index + 1 < len(headings) else len(body)].strip())
-            for index, heading in enumerate(headings)]
+    return [
+        ("section", body[heading.start() : headings[index + 1].start() if index + 1 < len(headings) else len(body)].strip())
+        for index, heading in enumerate(headings)
+    ]
 
 
 def corpus_version(paths: list[Path], root: Path) -> str:
@@ -93,8 +95,7 @@ def build_index(corpus_dir: Path, db_path: Path, encoder: BGEEncoder | RemoteEnc
     verifies the pinned model; no model is downloaded. An invalid build never replaces an existing index.
     """
     corpus_dir, db_path = Path(corpus_dir), Path(db_path)
-    paths = sorted(path for path in corpus_dir.rglob("*.md")
-                   if path.name not in {"TEMPLATE.md", "PROVENANCE.md", "REVIEW.md"})
+    paths = sorted(path for path in corpus_dir.rglob("*.md") if path.name not in {"TEMPLATE.md", "PROVENANCE.md", "REVIEW.md"})
     documents = [parse_document(path) for path in paths]
     version = corpus_version(paths, corpus_dir)
     encoder = encoder if encoder is not None else default_encoder()
@@ -109,10 +110,23 @@ def build_index(corpus_dir: Path, db_path: Path, encoder: BGEEncoder | RemoteEnc
                 chunks = document_chunks(metadata, body)
                 summary = chunks[0][1] if metadata["type"] == "incident" else body.split("\n\n", 1)[0]
                 values = [json.dumps(metadata.get(key, [])) for key in ("causes", "categories", "devices", "query_types")]
-                db.execute("INSERT INTO docs VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                           (metadata["id"], metadata["type"], metadata["source"], metadata["date"], *values,
-                            metadata.get("severity"), metadata.get("outcome"), metadata["title"], summary, body,
-                            estimate_tokens(body), json.dumps(metadata, sort_keys=True)))
+                db.execute(
+                    "INSERT INTO docs VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (
+                        metadata["id"],
+                        metadata["type"],
+                        metadata["source"],
+                        metadata["date"],
+                        *values,
+                        metadata.get("severity"),
+                        metadata.get("outcome"),
+                        metadata["title"],
+                        summary,
+                        body,
+                        estimate_tokens(body),
+                        json.dumps(metadata, sort_keys=True),
+                    ),
+                )
                 for kind, text in chunks:
                     cursor = db.execute("INSERT INTO chunks(doc_id, kind, text) VALUES (?, ?, ?)", (metadata["id"], kind, text))
                     texts.append((cursor.lastrowid, text))
@@ -120,17 +134,29 @@ def build_index(corpus_dir: Path, db_path: Path, encoder: BGEEncoder | RemoteEnc
                 vectors = np.asarray(encoder.embed([text for _, text in texts]), dtype=np.float32)
                 cut = [texts[position][0] for position in getattr(encoder, "truncated", [])]
                 if cut:
-                    owners = sorted({row[0] for row in db.execute(
-                        f"SELECT doc_id FROM chunks WHERE rowid IN ({','.join('?' * len(cut))})", cut)})
+                    owners = sorted(
+                        {
+                            row[0]
+                            for row in db.execute(f"SELECT doc_id FROM chunks WHERE rowid IN ({','.join('?' * len(cut))})", cut)
+                        }
+                    )
                     logging.getLogger(__name__).warning("chunks cut to the embedding token limit in: %s", ", ".join(owners))
                 if vectors.shape != (len(texts), DIMENSIONS) or not np.isfinite(vectors).all():
                     raise ValueError("encoder returned invalid 384-dimensional vectors")
-                db.executemany("INSERT INTO vectors VALUES (?, ?)",
-                               [(identifier, vector.tobytes()) for (identifier, _), vector in zip(texts, vectors, strict=True)])
+                db.executemany(
+                    "INSERT INTO vectors VALUES (?, ?)",
+                    [(identifier, vector.tobytes()) for (identifier, _), vector in zip(texts, vectors, strict=True)],
+                )
             db.execute("INSERT INTO chunks_fts(chunks_fts) VALUES ('rebuild')")
-            db.executemany("INSERT INTO meta VALUES (?, ?)",
-                           [("version", version), ("document_count", str(len(documents))), ("chunk_count", str(len(texts))),
-                            ("embedder", getattr(encoder, "name", "custom"))])
+            db.executemany(
+                "INSERT INTO meta VALUES (?, ?)",
+                [
+                    ("version", version),
+                    ("document_count", str(len(documents))),
+                    ("chunk_count", str(len(texts))),
+                    ("embedder", getattr(encoder, "name", "custom")),
+                ],
+            )
         temporary.replace(db_path)
     finally:
         temporary.unlink(missing_ok=True)
