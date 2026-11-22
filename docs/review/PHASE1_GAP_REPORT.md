@@ -100,7 +100,7 @@ Effort in person-days, owner from the team list. Severity: blocker (cannot submi
 |---|---|---|---|---|
 | G-1 | No LLM investigator loop (planner, labeler for free text, critic, verdict, report, follow-up) | blocker | 3 | Deepak (+ Eesha prompts) |
 | G-2 | No evaluation set and harness: gold items, frozen tag, scorer, SYS-R / SYS-P / SYS-A0 / SYS-A | blocker | 3 | Maria (+ Deepak for runner) |
-| G-3 | Not installable by anyone else: internal registry in `pyproject.toml`/`uv.lock` | blocker for graders and teammates | 0.25 | Deepak |
+| G-3 | Not installable by anyone else: internal registry in `pyproject.toml`/`uv.lock` | blocker for graders and teammates | 0.25 | Deepak (**fixed 22 Nov**: pyproject and uv.lock now use public PyPI; see `docs/deviations.md`) |
 | G-4 | Real model never exercised: endpoint, context window, quota and JSON behaviour unknown | blocker | 0.5 once creds exist | Neha (credentials), Eesha |
 | G-5 | No explained-share attribution (Q2/Q3 answer) | high | 1.5 | Deepak + Maria |
 | G-6 | Corpus 473 < 500 minimum; 0 of 50 hand-written; no human review | high | 1.5 | Neharika (+ all, 50 records) |

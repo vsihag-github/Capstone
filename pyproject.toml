@@ -25,6 +25,10 @@ dev = [
     "ruff",
     "pyarrow>=26.0.1",
 ]
+# The Streamlit front end (Track B). Optional: `uv sync --group ui`; pip users: requirements-ui.txt
+ui = [
+    "streamlit>=1.40",
+]
 
 [project.scripts]
 rca = "rca.cli:main"
@@ -35,15 +39,6 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/rca"]
-
-# The internal package registry (plan chapter 2). Setting it here means a plain `uv sync` works from a clean checkout.
-[tool.uv]
-allow-insecure-host = ["pypi.ci.artifacts.walmart.com"]
-
-[[tool.uv.index]]
-name = "walmart"
-url = "https://pypi.ci.artifacts.walmart.com/artifactory/api/pypi/external-pypi/simple"
-default = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

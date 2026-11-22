@@ -10,7 +10,7 @@ All data is synthetic. Every page says so.
 ## The three commands
 
 ```bash
-# 1. Set up (Python 3.12 and uv; the internal package registry is already set in pyproject.toml)
+# 1. Set up (Python 3.12 and uv; packages come from public PyPI, pinned and hash-checked by uv.lock)
 uv sync
 uv run rca setup-model          # fetches the embedding model once, checks its hash
 
@@ -63,7 +63,7 @@ Track B asks for a Streamlit (or React) front end. It is a thin client of the tw
 touches the sealed truth), rate limited per browser session, and says plainly when something is not built yet.
 
 ```bash
-pip install -r requirements-ui.txt       # Streamlit is an optional extra
+uv sync --group ui                       # Streamlit is an optional group (pip users: pip install -r requirements-ui.txt)
 uv run rca start                         # the shop (8100) and the investigator (8200)
 python -m rca.ui                         # the front end on http://127.0.0.1:8501 (RCA_UI_PORT, RCA_UI_ADDRESS)
 ```

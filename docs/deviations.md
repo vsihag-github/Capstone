@@ -1,5 +1,17 @@
 Every time the build departs from the plan, add a dated entry with the reason.
 
+## 2026-11-22, the package index is public PyPI (reverses the step 0 entry about the internal registry)
+
+- **Why:** the step 0 setting made an internal company registry the default index (with `allow-insecure-host`, which switches TLS
+  checking off for it) and `uv.lock` recorded that registry's URL for all 47 packages, so `uv sync` failed for anyone outside that
+  network (teammates, graders, CI, Docker). The packages themselves are ordinary PyPI releases.
+- **What changed:** `[tool.uv]` and `[[tool.uv.index]]` removed from `pyproject.toml`; `uv.lock` regenerated against PyPI. Checked: none
+  of the 48 previously pinned versions moved, every previously locked file hash is still present, no internal URL remains, a clean
+  `uv sync --locked --group ui` succeeds and `uv lock --check` passes. New optional dependency group `ui` (Streamlit; 19 more packages).
+- **Left alone:** git history before this commit still contains the old registry host name. Removing it would mean rewriting shared
+  history, so it is a decision for the team, not something to do silently.
+- **Not verified:** installing from a network that blocks pypi.org (the lock now pins PyPI file URLs).
+
 ## 2026-11-22, the front end is Streamlit (Track B), not HTMX
 
 - **The programme template requires Streamlit or React**; the plan's server-rendered HTMX console does not meet it. The Streamlit app

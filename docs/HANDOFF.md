@@ -18,11 +18,13 @@ smoke test below is that first real call.
    git checkout feature/upgrad-endpoints
    code .
    ```
-2. Create a virtual environment and install. Plain `pip` works anywhere; do **not** use `uv sync` (the lock file points at an
-   internal registry that only its author can reach).
-   - macOS / Linux: `python3.12 -m venv .venv && source .venv/bin/activate && pip install -e . pytest pytest-asyncio ruff`
-   - Windows (PowerShell): `py -3.12 -m venv .venv; .venv\Scripts\Activate.ps1; pip install -e . pytest pytest-asyncio ruff`
-   Then in VS Code: Command Palette, "Python: Select Interpreter", pick `.venv`.
+2. Create the environment with uv (install it once: https://docs.astral.sh/uv/). The lock file now points at public PyPI, so this
+   works anywhere:
+   ```bash
+   uv sync --group ui        # creates .venv with the pinned dependencies, the dev tools and Streamlit
+   ```
+   Then in VS Code: Command Palette, "Python: Select Interpreter", pick `.venv`. If you cannot use uv, plain pip also works:
+   `python3.12 -m venv .venv`, activate it, then `pip install -e . pytest pytest-asyncio ruff` (add `-r requirements-ui.txt` for the UI).
 3. Put the two certificates in `data/certs/` (create the folder; git ignores it):
    - `vm04-ca.crt` (chat): the "CA Certificate" link in the 6 Nov upGrad email.
    - `vm02-ca.crt` (embeddings): inside `VM02_Embeddings_Access.zip`, from the link in the 13 Nov upGrad email.
