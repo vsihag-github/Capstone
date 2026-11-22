@@ -41,18 +41,24 @@ def _records(corpus_dir: Path) -> dict[str, list[dict]]:
 def _query(record: dict) -> str:
     # No body, title, suspected cause, or answer enters the query.
     facts = record.get("facts", {})
-    footprint = ({key: str(facts[key]) for key in ("stage", "change_percent") if key in facts}
-                 if isinstance(facts, dict) else {})
+    footprint = {key: str(facts[key]) for key in ("stage", "change_percent") if key in facts} if isinstance(facts, dict) else {}
     return similar_incident_query(
-        categories=record.get("categories", ()), devices=record.get("devices", ()),
-        query_types=record.get("query_types", ()), footprint=footprint,
+        categories=record.get("categories", ()),
+        devices=record.get("devices", ()),
+        query_types=record.get("query_types", ()),
+        footprint=footprint,
         time=record["date"],
     )
 
 
 def evaluate(
-    index_path: Path, corpus_dir: Path, *, sample_size: int = 50, seed: int = 42,
-    encoder: BGEEncoder | RemoteEncoder | None = None, report_path: Path | None = None,
+    index_path: Path,
+    corpus_dir: Path,
+    *,
+    sample_size: int = 50,
+    seed: int = 42,
+    encoder: BGEEncoder | RemoteEncoder | None = None,
+    report_path: Path | None = None,
 ) -> dict:
     """Evaluate 50 sampled scripted and 50 source-labelled handwritten incidents.
 
@@ -73,28 +79,36 @@ def evaluate(
             raise ValueError("index has no corpus version")
         version = version_row[0]
         indexed = {row[0]: row[1] for row in db.execute("SELECT id, date FROM docs")}
-    paths = sorted(path for path in corpus_dir.rglob("*.md")
-                   if path.name not in {"TEMPLATE.md", "PROVENANCE.md", "REVIEW.md"})
+    paths = sorted(path for path in corpus_dir.rglob("*.md") if path.name not in {"TEMPLATE.md", "PROVENANCE.md", "REVIEW.md"})
     if version != corpus_version(paths, corpus_dir):
         raise ValueError("index version does not match the supplied corpus")
-    indexed_causes = {record["id"]: set(record.get("causes", ()))
-                      for cohort in records.values() for record in cohort}
+    indexed_causes = {record["id"]: set(record.get("causes", ())) for cohort in records.values() for record in cohort}
     # Reject mismatched or stale indexes rather than print deceptively precise numbers.
     for source in SOURCES:
         for record in records[source]:
             if indexed.get(record["id"]) != record["date"]:
                 raise ValueError(f"index missing or dated differently: {record['id']}")
-    chosen = {source: random.Random(f"{seed}:{source}").sample(records[source], sample_size)
-              if len(records[source]) >= sample_size else [] for source in SOURCES}
-    report = {"corpus_version": version, "sample_size": sample_size, "seed": seed,
-              "handwritten_authorship": "source-labelled; independently verify team authorship before citing scores",
-              "sources": {}}
+    chosen = {
+        source: random.Random(f"{seed}:{source}").sample(records[source], sample_size)
+        if len(records[source]) >= sample_size
+        else []
+        for source in SOURCES
+    }
+    report = {
+        "corpus_version": version,
+        "sample_size": sample_size,
+        "seed": seed,
+        "handwritten_authorship": "source-labelled; independently verify team authorship before citing scores",
+        "sources": {},
+    }
     if any(chosen.values()):
         encoder = encoder if encoder is not None else default_encoder()
     for source in SOURCES:
         if not chosen[source]:
             report["sources"][source] = {
-                "status": "unavailable", "available_records": len(records[source]), "required_records": sample_size,
+                "status": "unavailable",
+                "available_records": len(records[source]),
+                "required_records": sample_size,
                 "reason": f"only {len(records[source])} source-labelled {source} incident records; need {sample_size}",
                 "modes": {mode: {"hit_at_3": None, "hit_at_5": None} for mode in MODES},
             }
@@ -104,9 +118,15 @@ def evaluate(
             causes = set(record.get("causes", ())) - {"none"}
             for mode in MODES:
                 result = search_docs(
-                    _query(record), as_of=record["date"], db_path=index_path,
-                    document_type="incident", exclude_id=record["id"], mode=mode,
-                    limit=5, budget=2000, encoder=encoder,
+                    _query(record),
+                    as_of=record["date"],
+                    db_path=index_path,
+                    document_type="incident",
+                    exclude_id=record["id"],
+                    mode=mode,
+                    limit=5,
+                    budget=2000,
+                    encoder=encoder,
                 )
                 if result["status"] == "error":
                     raise RuntimeError(f"{source}/{record['id']}/{mode}: {result['message']}")
@@ -120,11 +140,18 @@ def evaluate(
                     if any(causes & indexed_causes.get(identifier, set()) for identifier in hits[:k]):
                         counts[mode][k] += 1
         report["sources"][source] = {
-            "status": "ok", "available_records": len(records[source]), "evaluated": sample_size,
-            "modes": {mode: {"hit_at_3": counts[mode][3] / sample_size,
-                             "hit_at_5": counts[mode][5] / sample_size,
-                             "hits_at_3": counts[mode][3], "hits_at_5": counts[mode][5]}
-                      for mode in MODES},
+            "status": "ok",
+            "available_records": len(records[source]),
+            "evaluated": sample_size,
+            "modes": {
+                mode: {
+                    "hit_at_3": counts[mode][3] / sample_size,
+                    "hit_at_5": counts[mode][5] / sample_size,
+                    "hits_at_3": counts[mode][3],
+                    "hits_at_5": counts[mode][5],
+                }
+                for mode in MODES
+            },
         }
     if report_path is not None:
         output = Path(report_path)

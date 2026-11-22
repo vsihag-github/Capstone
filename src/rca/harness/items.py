@@ -244,9 +244,11 @@ def followup_answer(kind: str, gold: GoldSpec, record: dict, spec: Spec, x: str 
     if kind == "stage_segment":
         return {**base, "expected": "stage_and_segment", "stage_words": [STAGE_WORDS.get(s, "mix") for s in stages]}
     if kind == "show_evidence":
-        cause = record["causes"][0]
-        tools = sorted({*tools_for(cause, spec), *(["search_evidence_text"] if record.get("text_decisive") else [])})
-        return {**base, "expected": "cite_tools", "tools": tools, "claim_cause": cause}
+        causes = record["causes"]
+        tools = sorted(
+            {t for c in causes for t in tools_for(c, spec)} | ({"search_evidence_text"} if record.get("text_decisive") else set())
+        )
+        return {**base, "expected": "cite_tools", "tools": tools, "claim_causes": causes}
     stance = "is_a_cause" if x in record["causes"] else "ruled_out"
     drop = record.get("effect", {}).get("overall", {}).get(MEASURE_OF_STAGE.get(STAGE.get(x or "", ""), ""))
     return {**base, "expected": stance, "x": x, "x_home_stage": STAGE.get(x or "", ""), "x_stage_drop": drop}
@@ -280,7 +282,7 @@ def build_followups(golds: list[GoldSpec], truth: dict[str, dict], spec: Spec) -
                 else:
                     others = [c for c in CAUSES if c not in rec["causes"] and STAGE[c] and STAGE[c] not in true_stages]
                     x = others[int(rng.integers(len(others)))]
-                text = WHY_NOT[j % len(WHY_NOT)].format(x=PROSE[x])
+                text = WHY_NOT[(0, 4)[j] if step == 0 else j % len(WHY_NOT)].format(x=PROSE[x])
             elif kind == "show_evidence":
                 text = SHOW[j % len(SHOW)]
             elif kind == "stage_segment":

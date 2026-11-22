@@ -74,8 +74,8 @@ class InvestigationStore:
                     raise ValueError("investigation id belongs to a different incident")
                 return False
             active = db.execute(
-                "SELECT id FROM investigations WHERE incident_id=? "
-                "AND state IN ('queued','running','awaiting_retest')", (incident_id,)
+                "SELECT id FROM investigations WHERE incident_id=? AND state IN ('queued','running','awaiting_retest')",
+                (incident_id,),
             ).fetchone()
             if active:
                 return False
