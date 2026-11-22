@@ -15,6 +15,7 @@ dependencies = [
     "onnxruntime",
     "tokenizers",
     "python-multipart",
+    "langfuse",
 ]
 
 [dependency-groups]

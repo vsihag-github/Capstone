@@ -5,6 +5,7 @@ import sqlite3
 from pathlib import Path
 
 from rca.core.clock import Clock, RealClock
+from rca.obs import trace_event
 from rca.tools import Evidence
 
 SCHEMA = """
@@ -55,6 +56,8 @@ class InvestigationStore:
             "INSERT INTO investigation_events(time,scope,scope_id,type,payload) VALUES (?,?,?,?,?)",
             (self.clock.now().isoformat(), scope, scope_id, kind, json.dumps(payload, sort_keys=True)),
         )
+        if scope == "investigation":
+            trace_event(scope_id, kind, payload)  # tracing hook (rca.obs): a no-op unless Langfuse is configured
 
     def start(
         self,

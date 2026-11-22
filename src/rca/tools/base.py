@@ -29,6 +29,7 @@ from rca.core.constants import CATEGORIES, LIMITS, MONITORS, TOOL_LIMITS
 from rca.core.spec import Spec
 from rca.detector.baseline import Excluded
 from rca.detector.monitors import Monitor, build_monitors
+from rca.obs import tool_span
 from rca.telemetry import reader
 
 
@@ -247,6 +248,13 @@ def tool_schemas(registry: dict[str, ToolSpec] | None = None) -> dict[str, dict]
 # ---- the safe caller
 def call_tool(name: str, args: dict[str, Any], ctx: ToolContext, registry: dict[str, ToolSpec] | None = None) -> Evidence:
     """Run a tool: validate, run with a timeout, retry once, and always return an evidence record (EC-B1, EC-B2, EC-B6)."""
+    with tool_span(name, args) as done:  # tracing hook (rca.obs): a no-op unless Langfuse is configured
+        evidence = _call_tool(name, args, ctx, registry)
+        done(evidence)
+    return evidence
+
+
+def _call_tool(name: str, args: dict[str, Any], ctx: ToolContext, registry: dict[str, ToolSpec] | None) -> Evidence:
     chosen = registry if registry is not None else REGISTRY
     spec = chosen.get(name)
     if spec is None:
