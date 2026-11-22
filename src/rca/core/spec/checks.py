@@ -446,8 +446,8 @@ def documents(spec: Spec) -> list[str]:
         != c.scripted_records
     ):
         out.append("the mix of scripted records does not add up to scripted_records")
-    if c.scripted_records + c.hand_written_records + len(ids) != 523:
-        out.append("records plus documents do not make the approved 523")
+    if c.scripted_records + c.hand_written_records + len(ids) != 1073:
+        out.append("records plus documents do not make the planned 1,073 (1,000 scripted + 50 hand-written + 23 reference)")
     return out
 
 

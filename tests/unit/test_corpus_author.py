@@ -18,14 +18,14 @@ def test_scenario_card_mix_and_seed():
     spec = get_spec()
     batch = cards(spec)
     assert Counter(card.kind for card in batch) == {
-        "single": 280,
-        "multi": 60,
-        "inconclusive": 60,
-        "transient": 30,
-        "false_lead": 20,
+        "single": 630,
+        "multi": 150,
+        "inconclusive": 120,
+        "transient": 50,
+        "false_lead": 50,
     }
     assert batch == cards(spec)
-    assert len({card.change_ids for card in batch}) == 450
+    assert len({card.change_ids for card in batch}) == 1000
     assert all(card.date < spec.documents.corpus.scoring_not_before for card in batch)
     assert len(spec_hash(ROOT / "spec")) == 64
 
@@ -33,7 +33,7 @@ def test_scenario_card_mix_and_seed():
 def test_authoring_does_not_replace_an_edited_draft(tmp_path):
     spec = get_spec()
     write_drafts(tmp_path, spec)
-    assert len(list((tmp_path / "records/scripted").glob("*.md"))) == 450
+    assert len(list((tmp_path / "records/scripted").glob("*.md"))) == 1000
     target = tmp_path / "records/scripted/inc-0001.md"
     target.write_text("team edit")
     with pytest.raises(FileExistsError, match="refusing to overwrite"):
