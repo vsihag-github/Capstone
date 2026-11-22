@@ -199,12 +199,16 @@ def test_an_index_built_with_the_remote_encoder_records_that(tmp_path):
         assert db.execute("SELECT count(*) FROM vectors").fetchone()[0] == len(server.bodies[0]["input"])
 
 
-def test_auto_uses_the_hosted_service_only_when_it_is_configured():
+def test_auto_uses_the_hosted_service_only_when_it_is_configured(monkeypatch):
+    class LocalStub:  # the real local encoder needs the ONNX model files, which a clean machine does not have
+        name = "local"
+
+    monkeypatch.setattr("rca.rag.embed.BGEEncoder", LocalStub)
     configured = {"EMBEDDINGS_BASE_URL": URL, "EMBEDDINGS_API_KEY": KEY}
     assert isinstance(default_encoder(Settings.from_env(configured)), RemoteEncoder)  # auto + configured -> hosted
     assert isinstance(default_encoder(Settings.from_env({**configured, "RCA_EMBEDDER": "auto"})), RemoteEncoder)
     local = default_encoder(Settings.from_env({**configured, "RCA_EMBEDDER": "local"}))
-    assert not isinstance(local, RemoteEncoder)  # local never touches the network even when the service is configured
+    assert isinstance(local, LocalStub)  # local never touches the network even when the service is configured
 
 
 # ---- the 512-token limit: a clear 422 message and a client-side length guard ----
