@@ -111,7 +111,7 @@ Effort in person-days, owner from the team list. Severity: blocker (cannot submi
 | G-11 | Guardrails missing: injection tests, PII, refusals, approval/undo, cache, per-session rate limit | high | 2.5 | Virendar |
 | G-12 | "10 steps per query" not defined or enforced | medium | 0.25 | Deepak |
 | G-13 | Retrieval: no reranker, no chunking comparison, no precision/MRR, hand-written split unavailable | medium | 1 | Neharika |
-| G-14 | One failing test at HEAD (stale assertion) | low | 0.1 | Deepak |
+| G-14 | One failing test at HEAD (stale assertion) | low | 0.1 | Deepak (**fixed 22 Nov**, commit 081b271) |
 | G-15 | Docs claim "green" while HEAD fails; plan lives outside repo | low | 0.25 | Neha |
 
 ## 7. Where Neha's design is better than the pack (keep it)

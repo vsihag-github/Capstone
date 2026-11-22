@@ -85,7 +85,6 @@ Open the repo in VS Code (or the terminal) with Claude Code, check out this bran
   2. (Decided: hosted embeddings are the default when configured; local is the offline fallback.)
   3. Keep the repo's architecture and add the agent layer on top (recommended), or realign to the design pack?
   4. UI: the template requires Streamlit or React; the repo has an HTMX console.
-- **Known failing test at HEAD:** `tests/integration/test_console_foundation.py::test_read_only_investigations_page_and_escaping`
-  (asserts old page text "step started"; the page now says "Checklist started"). One-line fix, not yet made.
+- **Stale test:** `test_read_only_investigations_page_and_escaping` was fixed on 22 Nov (commit 081b271); the full suite has no known failures.
 - **Rules to keep:** no keys in commits, chat, logs or screenshots; verification of TLS stays on; every departure from the plan goes in
   `docs/deviations.md`; report only measured numbers.
