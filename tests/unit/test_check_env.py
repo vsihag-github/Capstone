@@ -63,7 +63,10 @@ def test_good_file_passes_and_no_value_is_printed(tmp_path, capsys):
 
 def test_wrong_values_are_reported_without_echoing_them(tmp_path, capsys):
     secret_url = "https://user:topsecretpass@bad host/v1"
-    text = f"LLM_BASE_URL={secret_url}\nRCA_WORLD_PORT=99999\nRCA_EMBEDDER=sometimes\nRCA_DISPLAY_TZ=Mars/Base\nLLM_CA_CERT=/no/such/ca.crt\n"
+    text = (
+        f"LLM_BASE_URL={secret_url}\nRCA_WORLD_PORT=99999\nRCA_EMBEDDER=sometimes\n"
+        "RCA_DISPLAY_TZ=Mars/Base\nLLM_CA_CERT=/no/such/ca.crt\n"
+    )
     code, out = run(tmp_path, text, capsys)
     assert code == 1
     for name in ("LLM_BASE_URL", "RCA_WORLD_PORT", "RCA_EMBEDDER", "RCA_DISPLAY_TZ", "LLM_CA_CERT"):
@@ -141,7 +144,7 @@ def test_missing_file_exits_2(tmp_path, capsys):
 
 
 def test_env_example_has_no_unknown_names(capsys):
-    code = check_env.main(["--env", str(ROOT / ".env.example")])
+    check_env.main(["--env", str(ROOT / ".env.example")])
     out = capsys.readouterr().out
     assert "unknown name" not in out, out
 
