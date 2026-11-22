@@ -170,7 +170,7 @@ instead of counting as automatic misses (the current evaluator's behaviour).
 | chance baseline | the expected value under uniform random retrieval, computed per query (as in the table above) and reported beside every number |
 
 Ablations (programme ask): keyword vs vector vs hybrid; chunking A (current: one summary chunk per incident, one chunk per reference section, longest chunk 171
-BGE tokens [M]) vs B (fixed windows of about 128 tokens with overlap [P]); reranker vs none (cross-encoder model not installed, **unmeasured**, first on the cut list).
+BGE tokens [M]) vs B (fixed windows of about 128 tokens with overlap [P]); reranker vs none (**required by the Track B template, section III**; the LLM listwise reranker `rca/rag/rerank.py` is built, its live measurement is pending; not on the cut list).
 **Significance:** paired bootstrap over queries (10,000 resamples, fixed seed) for the difference between two settings; exact McNemar for success@k. The primary comparison is
 declared in advance (hybrid vs the better single mode on MRR); all others are exploratory and carry no p-values. With n = 80 a proportion near 0.5 has a 95% half-width of
 about 0.11 (computed), so **differences under 0.10 are not claimed**. **Threshold [T]:** each mode's recall@5 lower bound must exceed the chance baseline;
@@ -222,7 +222,7 @@ Operational **[T]**: completion within the step cap >= 95%; hard caps (steps, to
 
 **Context ablation ladder.** The repo has no definition of C0-C5, so these are placeholders to align with the design pack: C0 raw tool output truncated, C1 digests only, C2 C1 + situation brief,
 C3 C2 + RAG hints, C4 C3 + `evidence(id)` zoom, C5 C4 + critic and trim ladder. Each at a 4k and an 8k prompt budget, **on the 20 dev incidents only**. Full ladder = 6 x 2 x 20 x 8 = 1,920 calls (about 2.1 h);
-reduced = C0, C2, C5 = 960 calls (about 1.1 h), first thing cut after the reranker.
+reduced = C0, C2, C5 = 960 calls (about 1.1 h), the first thing cut.
 
 ### 2.5 Follow-up, refusal, human review, failure taxonomy, guardrail items
 
@@ -311,8 +311,8 @@ Total about **6.8 h** of exclusive key time for 6,196 calls, plus interactive de
 | Thu 26 | `dev-final-v1` by 12:00; **held-out run 13:00-17:00**: A0, A, judge, follow-ups, refusals, injection, PII; evening: human review and judge validation | 2.3 h (0.4 dev + 1.9 held-out) |
 | Fri 27 | Report, failure taxonomy, design-choice tables, `v1.0-submission` tag by 12:00; the endpoint is used only to re-render from the cache | 0 (spare window if a run must repeat) |
 
-**Fallback cut list, used only if a checkpoint in `TASKS.md` fails, in order:** (1) reranker; (2) chunking B; (3) context ladder: reduced to C0/C2/C5 at 8k, then dropped; (4) hand-written retrieval queries 30 to 20; (5) Shapley, keep alone-effect normalised shares (<= 0.035 apart [M]) and say so;
-(6) judge calibration to 15 items (report the judge as weakly validated); (7) follow-ups 30 to 20 (leaves 80 gold items, still above 60); (8) human review sample 30 to 20. **Never cut:** the freeze, the SYS-R and SYS-P baselines,
+**Fallback cut list, used only if a checkpoint in `TASKS.md` fails, in order:** (1) chunking B breadth; (2) context ladder: reduced to C0/C2/C5 at 8k, then dropped; (3) hand-written retrieval queries 30 to 20; (4) Shapley, keep alone-effect normalised shares (<= 0.035 apart [M]) and say so;
+(5) judge calibration to 15 items (report the judge as weakly validated); (6) follow-ups 30 to 20 (leaves 80 gold items, still above 60); (7) human review sample 30 to 20. **Never cut:** the reranker (the template requires one), the freeze, the SYS-R and SYS-P baselines,
 held-out run once, citation validation, the injection and refusal items (minimum 5 + 8), intervals.
 
 ## 5. Design choices and special settings (for the report)
