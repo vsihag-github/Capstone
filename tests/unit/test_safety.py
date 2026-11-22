@@ -236,7 +236,7 @@ def test_no_tool_schema_takes_sql_or_free_form_arguments():
 
 
 def test_tools_never_build_sql_from_arguments():
-    """Structural: in rca/tools no `execute` statement is built with `+`, `.format` or `.join`, and `executescript` is never used."""
+    """Structural: no `execute` in rca/tools is built with `+`, `.format` or `.join`; `executescript` is never used."""
     offenders = []
     for path in (ROOT / "src/rca/tools").glob("*.py"):
         for node in ast.walk(ast.parse(path.read_text())):
