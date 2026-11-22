@@ -149,7 +149,7 @@ def runs(tmp_path):
     eval_dir, digest = make_eval_dir(tmp_path / "eval")
     config = tmp_path / "config.json"
     reader = tags(digest, make_config(config))
-    runs_dir = tmp_path / "eval" / "runs"
+    runs_dir = tmp_path / "runs"
     for name, function in (("SYS-A", perfect), ("SYS-P", worse)):
         run.register_system(name, function)
         run.evaluate_split(name, "dev", eval_dir, runs_dir)

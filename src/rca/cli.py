@@ -253,7 +253,7 @@ def build_parser() -> argparse.ArgumentParser:
     run = parsers["eval-run"]
     run.add_argument("--split", choices=("dev", "heldout"), default="dev", help="dev (default) or heldout (guarded, runs once)")
     run.add_argument("--system", required=True, help="SYS-R, SYS-P, SYS-A0 or SYS-A")
-    run.add_argument("--eval-dir", default="data/eval", help="the frozen gold folder (default data/eval)")
+    run.add_argument("--eval-dir", default="eval", help="the frozen gold folder (default eval)")
     run.add_argument("--runs-dir", default="data/eval/runs", help="where run folders go (default data/eval/runs)")
     run.add_argument("--config", help="held-out only: the frozen configuration file whose hash must equal the tag dev-final-v1")
     run.add_argument("--confirmed-by", help="held-out only: the human who confirms the start (written to the run log)")
@@ -262,7 +262,7 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--fresh", action="store_true", help="dev only: do not resume; start the run folder again")
     report = parsers["eval-report"]
     report.add_argument("--runs-dir", default="data/eval/runs", help="where run folders are (default data/eval/runs)")
-    report.add_argument("--eval-dir", default="data/eval", help="the gold folder (for the judge and review artifacts)")
+    report.add_argument("--eval-dir", default="eval", help="the gold folder (for the judge and review artifacts)")
     report.add_argument("--out", default="data/eval/RESULTS.md", help="the Markdown report to write")
     pack = parsers["eval-review-pack"]
     pack.add_argument("--run", dest="runs", action="append", required=True, help="a run folder (repeat for several systems)")
