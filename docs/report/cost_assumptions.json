@@ -1,0 +1,6 @@
+{
+  "currency": "USD",
+  "label": "PLACEHOLDER PRICES, NOT REAL: the upGrad endpoint publishes no price. These two numbers only make the arithmetic visible; replace them with a price you can cite, and every notional figure rescales linearly.",
+  "input_per_million_tokens": 1.0,
+  "output_per_million_tokens": 1.0
+}
