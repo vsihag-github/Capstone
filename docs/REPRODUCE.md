@@ -87,7 +87,7 @@ manifest OK, root hash 364c44afd69ed5dea0837a7d4bfa255287d8c7c2b6f6444c55602fd2e
 ```
 
 It recomputes every file's hash and the root. A different number, or "mismatch", means a frozen file changed: do not run any evaluation, restore
-the file with `git checkout -- eval/`. `--verify` regenerates nothing and takes about a second. (`rca eval-freeze` is the same module; `--tag-dry-run` prints the
+the file with `git checkout -- eval/`. `--verify` regenerates nothing and takes about a second. (`rca eval-freeze` is not wired in the CLI yet, so call the module as above; `--tag-dry-run` prints the
 tag command and `--create-tag --confirm-freeze` is the human-only step that creates the tag.)
 
 ## 5. Retrieval check (offline)
@@ -146,8 +146,7 @@ of a silent new call.
 
 ## 9. Regenerating reports from artifacts
 
-`rca eval-report --runs-dir data/eval/runs --eval-dir eval --out data/eval/RESULTS.md` rebuilds the Markdown report from the run folders alone, with no
-model call and no clock. Because there are no run folders yet it has nothing to report, and nothing should be quoted from it. The other generated
+`rca eval-report --runs-dir data/eval/runs --eval-dir eval --out data/eval/RESULTS.md` is meant to rebuild the Markdown report from the run folders alone (not run here: there are none). Because there are no run folders yet it has nothing to report, and nothing should be quoted from it. The other generated
 pages in this repository are rebuilt from committed data and are checked by tests: `uv run python tools/render_api_docs.py --check` (the API page) and
 the variable table (`uv run python tools/check_env.py --table`, compared with the code by `tests/unit/test_check_env.py`). The documentation stream D3 owns the
 tool that fills result blocks from run artifacts; a block with no artifact must say "pending", never a number.
@@ -160,7 +159,7 @@ tool that fills result blocks from run artifacts; a block with no artifact must 
 | `rca build-catalog` | 8.5 s |
 | `rca backfill` (7 days) | 17 s |
 | `rca build-corpus` (local encoder) | 29 s |
-| corpus audit | a few seconds |
+| corpus audit | not timed |
 | `freeze --verify` | about 1 s |
 | `rca.rag.evaluate` | 13 s |
 | unit tests | 6 min 22 s (1,355 passed, while other jobs ran on the same cores) |
