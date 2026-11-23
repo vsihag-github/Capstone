@@ -30,17 +30,46 @@ TARGET_PAGES = 12
 DIAGRAM = re.compile(r"<!--\s*DIAGRAM:\s*([a-z0-9_\-]+)\s*\|\s*(.*?)\s*-->")
 COMMENT = re.compile(r"<!--.*?-->", re.S)
 CSS = """
-@page { size: A4; margin: 0; }
-body { font-family: "DejaVu Sans", Helvetica, Arial, sans-serif; font-size: 9.2pt; line-height: 1.38; color: #111; margin: 0; }
-h1 { font-size: 17pt; margin: 0 0 6pt; } h2 { font-size: 12pt; margin: 13pt 0 4pt; border-bottom: 1px solid #999; padding-bottom: 2pt; }
-h3 { font-size: 10pt; margin: 9pt 0 3pt; } h4, h5, h6 { font-size: 9.4pt; margin: 7pt 0 2pt; }
-p { margin: 0 0 5pt; } ul, ol { margin: 0 0 5pt; padding-left: 15pt; } li { margin: 0 0 1.5pt; }
-code { font-family: "DejaVu Sans Mono", monospace; font-size: 7.9pt; background: #f1f1f1; padding: 0 1.5pt; word-break: break-word; }
-pre { font-size: 7.6pt; background: #f1f1f1; padding: 4pt; white-space: pre-wrap; } pre code { background: none; }
-table { border-collapse: collapse; width: 100%; margin: 3pt 0 6pt; font-size: 7.7pt; page-break-inside: auto; }
-tr { page-break-inside: avoid; } th, td { border: 1px solid #aaa; padding: 2pt 3.5pt; vertical-align: top; } th { background: #e8e8e8; text-align: left; }
-figure { margin: 5pt 0; text-align: center; page-break-inside: avoid; } figure img, figure svg { max-width: 100%; max-height: 190pt; }
-figcaption { font-size: 7.8pt; color: #444; }
+@page { size: A4; margin: 24mm 20mm 22mm 20mm; }
+:root { --ink: #1b1f24; --muted: #5b6573; --accent: #1f4e79; --rule: #d3d9e1; --tint: #f3f6fa; --warn: #fff7e0; --warn-rule: #d9a62e; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { font-family: "Inter", "Segoe UI", "Helvetica Neue", Arial, "DejaVu Sans", sans-serif; font-size: 9.4pt; line-height: 1.52;
+  color: var(--ink); margin: 0; hyphens: manual; font-feature-settings: "kern", "liga"; }
+h1, h2, h3, h4 { font-weight: 650; break-after: avoid; page-break-after: avoid; }
+h1 { font-size: 22pt; line-height: 1.15; margin: 0 0 6pt; letter-spacing: -0.3pt; }
+h2 { font-size: 13.5pt; color: var(--accent); margin: 22pt 0 7pt; padding: 1pt 0 1pt 9pt; border-left: 3.5pt solid var(--accent); line-height: 1.25; }
+h3 { font-size: 10.6pt; margin: 14pt 0 4pt; }
+h4, h5, h6 { font-size: 9.6pt; margin: 10pt 0 3pt; color: var(--muted); }
+p { margin: 0 0 7pt; orphans: 3; widows: 3; }
+a { color: var(--accent); text-decoration: none; }
+ul, ol { margin: 0 0 8pt; padding-left: 17pt; } li { margin: 0 0 3pt; }
+code { font-family: "JetBrains Mono", "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace; font-size: 0.86em;
+  background: #eef1f5; border-radius: 2pt; padding: 0.5pt 3pt; overflow-wrap: anywhere; }
+pre { font-size: 7.8pt; line-height: 1.45; background: var(--tint); border-left: 3pt solid var(--rule); padding: 6pt 9pt;
+  white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 9pt; break-inside: avoid; } pre code { background: none; padding: 0; font-size: 1em; }
+table { border-collapse: separate; border-spacing: 0; width: 100%; margin: 7pt 0 13pt; font-size: 8pt; line-height: 1.4; }
+thead { display: table-header-group; } tr { break-inside: avoid; page-break-inside: avoid; }
+th { background: var(--accent); color: #fff; text-align: left; font-weight: 600; padding: 5pt 7pt; vertical-align: bottom; }
+th:first-child { border-top-left-radius: 3pt; } th:last-child { border-top-right-radius: 3pt; }
+td { padding: 4.5pt 7pt; vertical-align: top; border-bottom: 0.6pt solid var(--rule); overflow-wrap: break-word; }
+table.idcol td:first-child, table.idcol th:first-child { white-space: nowrap; width: 1%; }
+tbody tr:nth-child(even) td { background: var(--tint); } td code, th code { font-size: 0.9em; }
+figure { margin: 12pt 0 14pt; text-align: center; break-inside: avoid; page-break-inside: avoid; }
+figure img, figure svg { width: 100%; height: auto; max-height: 390pt; }
+figcaption { font-size: 8pt; font-style: italic; color: var(--muted); margin-top: 4pt; }
+p.status, p.pending { background: var(--warn); border-left: 3pt solid var(--warn-rule); padding: 6pt 10pt; border-radius: 0 3pt 3pt 0;
+  font-size: 8.6pt; line-height: 1.45; break-inside: avoid; }
+p.pending { margin: 4pt 0 9pt; color: #4a3b10; }
+.titleblock { border-bottom: 2pt solid var(--accent); padding-bottom: 12pt; margin-bottom: 12pt; }
+.kicker { font-size: 8pt; letter-spacing: 1.4pt; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-bottom: 8pt; }
+.subtitle { font-size: 12pt; color: var(--accent); font-weight: 500; margin-bottom: 8pt; }
+.badges span { display: inline-block; font-size: 7.6pt; font-weight: 600; letter-spacing: 0.6pt; text-transform: uppercase; color: var(--accent);
+  border: 0.8pt solid var(--accent); border-radius: 8pt; padding: 1.5pt 7pt; margin-right: 5pt; }
+.badges span.draft { color: #8a5a00; border-color: var(--warn-rule); background: var(--warn); }
+nav.toc { margin: 4pt 0 6pt; break-inside: avoid; }
+nav.toc h2 { font-size: 10pt; margin: 8pt 0 5pt; padding: 0; border: none; color: var(--muted); text-transform: uppercase; letter-spacing: 1.2pt; }
+nav.toc ol { columns: 2; column-gap: 26pt; list-style: none; padding: 0; margin: 0; font-size: 8.8pt; }
+nav.toc li { margin: 0 0 3pt; break-inside: avoid; }
 """
 
 
@@ -143,9 +172,81 @@ def with_diagrams(text: str, root: Path, missing: list[str] | None = None) -> st
     return DIAGRAM.sub(replace, text)
 
 
-def to_html(markdown: str, root: Path, missing: list[str] | None = None) -> str:
+def _plain(fragment: str) -> str:
+    return html.unescape(re.sub(r"<[^>]+>", "", fragment))
+
+
+def _mark_id_columns(body: str) -> str:
+    """A table whose first column holds only short ids (M1, T10, 3) keeps that column on one line instead of wrapping M1 0."""
+
+    def mark(match: re.Match) -> str:
+        firsts = re.findall(r"<tr>\s*<t[dh]>(.*?)</t[dh]>", match[0], flags=re.S)
+        if firsts and all(len(_plain(cell)) <= 6 for cell in firsts):
+            return match[0].replace("<table>", '<table class="idcol">', 1)
+        return match[0]
+
+    return re.sub(r"<table>.*?</table>", mark, body, flags=re.S)
+
+
+def decorate(body: str, *, title_block: bool) -> tuple[str, str]:
+    """Presentation only: ids on the section headings, callout classes, and (optionally) a title block with a contents list.
+    Returns (html, short title for the running header). `markdown_to_html` is left alone so its output stays easy to test."""
+    sections = []
+
+    def add_id(match: re.Match) -> str:
+        sections.append(match[1])
+        return f'<h2 id="sec-{len(sections)}">{match[1]}</h2>'
+
+    body = re.sub(r"<h2>(.*?)</h2>", add_id, body)
+    body = _mark_id_columns(body)
+    body = re.sub(r"<p>(Status:)", r'<p class="status">\1', body, count=1)
+    body = re.sub(r"<p>((?:Results )?[Pp]ending[: ])", r'<p class="pending">\1', body)
+    body = re.sub(
+        r'(<p class="pending">[^<]*?Produce it with: )([^<]+)(</p>)', lambda m: f"{m[1]}<code>{m[2].strip()}</code>{m[3]}", body
+    )
+    running = "Technical report"
+    if title_block and (head := re.match(r"\s*<h1>(.*?)</h1>", body, flags=re.S)):
+        full = _plain(head[1])
+        name, _, rest = full.partition(": ")
+        running = name
+        draft = bool(re.search(r'<p class="status">[^<]*\bdraft\b', body, flags=re.I))
+        badges = '<span class="draft">Draft: results pending</span>' if draft else ""
+        badges += "<span>Synthetic data</span><span>Track B</span>"
+        block = (
+            '<header class="titleblock"><div class="kicker">Capstone project, agentic AI</div>'
+            f"<h1>{html.escape(name)}</h1><div class=\"subtitle\">{html.escape(rest[:1].upper() + rest[1:] or 'Technical report')}</div>"
+            f'<div class="badges">{badges}</div></header>'
+        )
+        toc = (
+            '<nav class="toc"><h2>Contents</h2><ol>'
+            + "".join(f'<li><a href="#sec-{i}">{t}</a></li>' for i, t in enumerate(sections, 1))
+            + "</ol></nav>"
+        )
+        body = body[head.end() :]
+        status = re.search(r'<p class="status">.*?</p>', body, flags=re.S)
+        if status:  # the status box goes straight under the title, the contents after it
+            body = body[: status.start()] + body[status.end() :]
+            block += status[0]
+        body = block + toc + body
+    return body, running
+
+
+def to_html(markdown: str, root: Path, missing: list[str] | None = None, *, title_block: bool = False) -> str:
+    return to_document(markdown, root, missing, title_block=title_block)[0]
+
+
+def to_document(
+    markdown: str, root: Path, missing: list[str] | None = None, *, title_block: bool = False
+) -> tuple[str, str, bool]:
+    """(HTML, short title for the running header, whether the report is a draft)."""
     body = markdown_to_html(COMMENT.sub("", with_diagrams(markdown, root, missing)))
-    return f'<!doctype html><html><head><meta charset="utf-8"><title>Technical report</title><style>{CSS}</style></head><body>{body}</body></html>'
+    body, running = decorate(body, title_block=title_block)
+    draft = bool(re.search(r'<p class="status">[^<]*\bdraft\b', body, flags=re.I))
+    page = (
+        '<!doctype html><html lang="en"><head><meta charset="utf-8">'
+        f"<title>{html.escape(running)}: technical report</title><style>{CSS}</style></head><body>{body}</body></html>"
+    )
+    return page, running, draft
 
 
 def pdf_pages(pdf: bytes) -> int:
@@ -153,12 +254,19 @@ def pdf_pages(pdf: bytes) -> int:
     return len(re.findall(rb"/Type\s*/Page(?![s\w])", pdf))
 
 
-def print_pdf(page_html: str, chromium: Path | None = None) -> bytes:
+def print_pdf(page_html: str, chromium: Path | None = None, *, running: str = "Technical report", draft: bool = False) -> bytes:
+    """Chromium prints on A4 with the margins of the stylesheet's @page rule (a `margin: 0` there would also switch the header and
+    footer off the page margins and print them over the text), a running header and footer, and a PDF outline (bookmarks)."""
     from playwright.sync_api import sync_playwright
 
+    base = "font-family:Inter,Helvetica,Arial,sans-serif;font-size:7.5px;color:#5b6573;width:100%;padding:0 20mm;box-sizing:border-box;"
+    header = (
+        f'<div style="{base}display:flex;justify-content:space-between;border-bottom:0.5px solid #d3d9e1;padding-bottom:3px">'
+        f"<span>{html.escape(running)}: technical report</span><span>{'Draft, results pending' if draft else ''}</span></div>"
+    )
     footer = (
-        '<div style="font-size:7px;width:100%;text-align:center;color:#555">Autonomous RCA Investigator, synthetic data. '
-        'Page <span class="pageNumber"></span> of <span class="totalPages"></span></div>'
+        f'<div style="{base}display:flex;justify-content:space-between;border-top:0.5px solid #d3d9e1;padding-top:3px">'
+        '<span>Synthetic data, demo shop</span><span>Page <span class="pageNumber"></span> of <span class="totalPages"></span></span></div>'
     )
     with sync_playwright() as playwright:
         options = {"executable_path": str(chromium), "args": ["--no-sandbox"]} if chromium else {}
@@ -166,14 +274,19 @@ def print_pdf(page_html: str, chromium: Path | None = None) -> bytes:
         try:
             page = browser.new_page()
             page.set_content(page_html, wait_until="load")
-            return page.pdf(
-                format="A4",
-                print_background=True,
-                display_header_footer=True,
-                footer_template=footer,
-                header_template="<span></span>",
-                margin={"top": "15mm", "bottom": "16mm", "left": "15mm", "right": "15mm"},
-            )
+            page.evaluate("document.fonts.ready")
+            settings = {
+                "format": "A4",
+                "print_background": True,
+                "prefer_css_page_size": True,
+                "display_header_footer": True,
+                "header_template": header,
+                "footer_template": footer,
+            }
+            try:
+                return page.pdf(**settings, outline=True, tagged=True)
+            except TypeError:  # an older Playwright: no outline or tagged options
+                return page.pdf(**settings)
         finally:
             browser.close()
 
@@ -209,14 +322,14 @@ def main(argv: list[str] | None = None) -> int:
     if not args.no_render:
         text = render_docs.render_text(text, Context(args.root, data), warn=lambda m: print(f"warning: {m}", file=sys.stderr))
     missing: list[str] = []
-    page_html = to_html(text, args.root, missing)
+    page_html, running, draft = to_document(text, args.root, missing, title_block=True)
     for key in missing:
         print(f"note: no diagram named '*{key}*' in docs/assets/diagrams/ yet; skipped")
     if args.html:
         args.html.parent.mkdir(parents=True, exist_ok=True)
         args.html.write_text(page_html, encoding="utf-8")
     chromium = args.chromium or (Path(os.environ["RCA_CHROMIUM"]) if os.environ.get("RCA_CHROMIUM") else None)
-    pdf = print_pdf(page_html, chromium)
+    pdf = print_pdf(page_html, chromium, running=running, draft=draft)
     out = args.out or data / "report" / "REPORT.pdf"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_bytes(pdf)
