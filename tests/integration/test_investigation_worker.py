@@ -1,5 +1,6 @@
 """A queued detector incident is investigated once by the rule-based collector and finishes with a checked report."""
 
+import contextlib
 import json
 from datetime import UTC, datetime
 
@@ -74,8 +75,6 @@ def test_demo_mode_does_not_stop_investigations_but_the_collect_switch_does(tmp_
             raise Stop
 
         monkeypatch.setattr(clock, "sleep", stop)
-        try:
+        with contextlib.suppress(Stop):
             asyncio.run(watch_queue(service, store, clock, folder, collect_enabled=enabled))
-        except Stop:
-            pass
         assert store.get(f"INV-{incident_id}")["state"] == ("completed" if enabled else "queued")

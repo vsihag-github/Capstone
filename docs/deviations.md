@@ -339,3 +339,24 @@ preferred to a leak). The remediation admin routes use different parameter names
   Ctrl-C then cannot stop the launcher (it failed once in a full run started that way; reproduced 100%, now fixed in both modes). The
   8-day synthetic history and the 12-day real history are session fixtures shared by every test that needs them.
 
+## 2026-11-23: a rule-based report on the live path before the language-model agent exists (stream S7)
+
+- **What changed.** The live collector (`rca.agent.runner.collect`) no longer stops `incomplete`. When the re-test is no longer
+  `waiting` (or the ten-minute deadline has passed) it runs the SYS-R verdict (`sys_r.checks`, `sys_r.judge`, `verdict.decide`,
+  `attribution.attribute`) over the stored evidence, writes a report of code-written template claims (the `supports_claim` /
+  `contradicts_claim` sentences of `spec/causes.toml`, numbers filled by code, quotes verbatim from a change-log note), runs
+  `validate_report`, stores it (the `report` and `outcome` columns that already existed; no schema change) and completes the
+  investigation. `GET /api/investigations/{id}/report` serves it (404 until it exists); the Approval routes
+  (`/plan`, `/approve`, `/execute`, `/undo`) are now mounted on the investigator.
+- **Why.** The live demo needs a verdict, evidence, a plan and an undo before the language-model agent exists (T23-T26 are gated by
+  the frozen gold set). The report says in its own text that it is rule-based (SYS-R, 0 model calls) and that no language-model
+  explanation is used. Abstentions (`No confirmed drop`, `Inconclusive: ...`) are reported as such, never as a diagnosis.
+- **Replaced later.** The agent's reporter replaces this reporter; the verdict engine, validator, plan builder and routes stay.
+  Follow-up questions answer honestly that they need the language model.
+- **Plans are limited.** A remediation plan needs a target read from the shop's published state; only the ranking cause (ranker
+  rollback, read from the change log) has one so far. Other causes get a report but no plan (404 on `/plan`).
+- **Demo mode no longer stops investigations.** `RCA_DEMO_MODE` only opens the operator routes. `RCA_COLLECT_INVESTIGATIONS=0` is
+  the explicit off switch (investigations stay `queued`).
+- **Replay recordings.** A finished live investigation also writes `<data dir>/replays/<id>.json` for the Replay page.
+- **Evidence taken while the re-test waited is kept.** If the first pass saw `waiting`, the stored evidence (windows ending at that
+  time) is used when the re-test settles; tools are not repeated (the earlier resume contract). Detector constants are untouched.

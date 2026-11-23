@@ -1,6 +1,6 @@
 # Autonomous RCA Investigator
 
-Status: as of 23 Nov 2026 the simulated shop, detector, 13 evidence tools, verdict engine (SYS-R baseline), 1,000-record retrieval corpus, guardrails, approval flow, tracing, evaluation harness and Streamlit screens are **built and unit-tested**. The 80-incident gold set is generated but **not yet frozen** (a pre-screen found 6 fixes; no `eval-frozen-v1` tag). **The language-model agent loop is not built, no live evaluation has been run, and Docker has not been run yet.** All data is synthetic. Numbers appear only where a run artifact exists; "pending" means not measured.
+Status: as of 23 Nov 2026 the simulated shop, detector, 13 evidence tools, verdict engine (SYS-R baseline), 1,000-record retrieval corpus, guardrails, approval flow, tracing, evaluation harness and Streamlit screens are **built and unit-tested**. The 80-incident gold set is generated but **not yet frozen** (a pre-screen found 6 fixes; no `eval-frozen-v1` tag). **The live path runs end to end without a language model**: the detector raises an incident, the rule-based SYS-R investigator re-tests it and writes a validated, cited report (0 model calls) that the Verdict, Evidence and Approval pages show. **The language-model agent loop is not built, no live evaluation has been run, and Docker has not been run yet.** All data is synthetic. Numbers appear only where a run artifact exists; "pending" means not measured.
 
 ## What it is
 

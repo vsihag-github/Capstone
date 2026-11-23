@@ -137,6 +137,7 @@ def _investigation_body(client: ApiClient, chosen: str) -> None:
             elif event.get("data"):
                 st.json(event["data"])
     st.subheader("Ask a follow-up question")
+    st.text_input("Question (maximum 300 characters)", max_chars=300, disabled=True, key="followup")
     st.caption(
         "Follow-up questions are answered by the language model, which the rule-based report does not use. "
         "Open the Follow-up page: it says so plainly rather than inventing an answer."

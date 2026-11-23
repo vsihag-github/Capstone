@@ -1,6 +1,6 @@
 # Problem and use case
 
-Status: verified on 22 Nov 2026 as far as the SYS-R (no language model) path goes: the walk-through in section 4 uses values from a real run of that path on synthetic data. The language-model agent is **not built** and nothing below claims it works; where the page describes it, it is a hypothesis for the evaluation to test. All data is synthetic. No evaluation has been run yet, so there are no accuracy numbers on this page.
+Status: verified on 22 Nov 2026 as far as the SYS-R (no language model) path goes: the walk-through in section 4 uses values from a real run of that path on synthetic data. Since 23 Nov the live demo shows a rule-based SYS-R report (no language model) for each incident, with validated citations. The language-model agent is **not built** and nothing below claims it works; where the page describes it, it is a hypothesis for the evaluation to test. All data is synthetic. No evaluation has been run yet, so there are no accuracy numbers on this page.
 
 ## 1. The business problem
 

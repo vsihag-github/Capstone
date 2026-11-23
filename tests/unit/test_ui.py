@@ -157,6 +157,14 @@ def test_monitors_page_shows_status_counts_and_incidents():
     assert len(at.dataframe) == 2 and "Synthetic data, demo shop" in [c.value for c in at.caption]
 
 
+def test_monitors_page_explains_the_detector_warm_up_and_can_refresh():
+    at = run_page("monitors_view", client_for(FakeShop()))
+    assert any("Detector warm-up" in i.value and "10 to 15 minutes" in i.value for i in at.info)
+    assert [b.label for b in at.button] == ["Refresh now"]
+    at.button[0].click().run()
+    assert not at.exception and len(at.dataframe) == 2
+
+
 def test_monitors_page_when_the_investigator_is_down_shows_one_clear_error():
     at = run_page("monitors_view", client_for(FakeShop(down=True)))
     assert not at.exception and "not reachable" in at.error[0].value

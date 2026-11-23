@@ -50,6 +50,10 @@ def evidence_item(evidence_id: str, evidence: Evidence, quotes: tuple[str, ...] 
     )
 
 
+def quotes_of(report: CheckedReport, evidence_id: str) -> tuple[str, ...]:
+    return tuple(c.quote[:MAX_TEXT_CHARS] for c in report.claims if c.quote and evidence_id in c.evidence_ids)
+
+
 def to_screen(
     report: CheckedReport, evidence: Mapping[str, Evidence], *, incident_id: str, spec: Spec | None = None,
     retest_status: str = "pending", steps_used: int = 0, model_calls: int = 0, incomplete: bool = False,
@@ -80,7 +84,7 @@ def to_screen(
         incident_id=incident_id, investigation_id=report.investigation_id, outcome=SCREEN_OUTCOMES.get(report.outcome, "causes"),
         headline=report.uncertainty or "", causes=causes, claims=claims,
         evidence=[
-            evidence_item(i, evidence[i], tuple(c.quote[:MAX_TEXT_CHARS] for c in report.claims if c.quote and i in c.evidence_ids))
+            evidence_item(i, evidence[i], quotes_of(report, i))
             for i in cited
         ], retest={"status": retest_status},
         validated=not defects, incomplete=incomplete or bool(defects), abstain_reason=report.outcome if abstains else "",

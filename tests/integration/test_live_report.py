@@ -1,7 +1,7 @@
 """The live rule-based report on scripted incidents of the real simulator (synthetic data): CL-01 (a cause), CL-10 (no drop).
 
-The collector stores the evidence, the SYS-R verdict decides, code writes template claims, and the validator checks them. The routes
-then serve the stored report and, for the ranking cause, a remediation plan built from the published change log.
+The collector stores the evidence, the SYS-R verdict decides, code writes template claims, and the validator checks them.
+The routes then serve the stored report and, for the ranking cause, a remediation plan built from the published change log.
 """
 
 import json
