@@ -34,3 +34,10 @@ ruff clean, `rca spec-check` 18/18, `rca.corpus.audit` 0/1000, `freeze --verify`
 * Symptom-form retrieval numbers are stage-level, and compound anchors count their first stage only; structured-form numbers stay cause-level
   (a "click share down" structured query is still shared by ranking and latency; flagged, not changed).
 * Not checked: detection on held-out worlds (still forbidden), human review of cards (EVAL_PLAN 1.4).
+
+## Full test result
+
+`uv run pytest -m 'not owed' --ignore=tests/browser -q`: 1773 passed, 17 skipped, 2 failed (22 min). One failure was mine and is fixed (the new report
+was not linked from `docs/README.md`). The other, `tests/unit/test_render_docs.py::test_the_committed_docs_only_use_known_blocks_and_are_fresh_without_artifacts`,
+**predates this stream**: `README.md` has the block `<!-- AUTO:headline -->`, which `docs/check_docs.py` requires, while `tools/render_docs.py`
+registers it as `readme_headline`. The two tools disagree; renaming either way breaks the other, so it is left for the docs owner.
