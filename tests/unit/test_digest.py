@@ -31,6 +31,11 @@ from tools_fixture import AS_OF, FAULT_START, TODAY, build, context
 T0 = datetime(2026, 1, 1)
 CORPUS = Path(__file__).resolve().parents[2] / "corpus"
 
+needs_exact_tokenizer = pytest.mark.skipif(
+    not exact_available(),
+    reason="needs the pinned Qwen tokenizer (run `rca setup-model`); the fallback count is deliberately pessimistic",
+)
+
 
 def _minutes(start: datetime, n: int):
     return [(start + timedelta(minutes=i)).strftime("%Y-%m-%dT%H:%M") for i in range(n)]
@@ -230,6 +235,7 @@ def test_the_pool_covers_all_13_tools_and_every_status_it_meets(pool):
     assert len(pool) >= 40
 
 
+@needs_exact_tokenizer
 def test_every_digest_is_within_its_budget(pool):
     """80 tokens for every tool but funnel_compare (110): its 7 quotable numbers with the header cost 101 tokens in the pool."""
     over = [(e.tool, d.tokens) for e in pool if (d := digest(e, "I:E1")).tokens > budget_for(e.tool)]
@@ -237,6 +243,7 @@ def test_every_digest_is_within_its_budget(pool):
     assert not any(digest(e, "I:E1").over_budget for e in pool)
 
 
+@needs_exact_tokenizer
 def test_the_budget_holds_in_the_worst_case_not_only_in_the_pool():
     """Every quotable number at its longest spelling (p-value 1.234e-300, change -123.4): the required part still fits."""
     one_call = {  # checkout_diagnostics gives the numbers of one kind per call
@@ -313,6 +320,7 @@ def test_format_number_is_canonical():
     ]
 
 
+@needs_exact_tokenizer
 def test_distribution_is_reported(pool, capsys):
     sizes = sorted(digest(e, "I:E1").tokens for e in pool)
     raw = [count_tokens(e.model_dump_json()) for e in pool]

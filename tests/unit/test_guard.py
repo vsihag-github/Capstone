@@ -14,7 +14,7 @@ from rca.llm.client import ModelClient
 from rca.llm.gateway import CallBudget, CallLog, Gateway, PromptRejected
 from rca.llm.guard import CONTEXT_TOKENS, JOIN, MARGIN_TOKENS, MIN_OUTPUT_TOKENS, PromptTooLarge, prepare
 from rca.llm.prompt import Part
-from rca.llm.tokens import CHAT_OVERHEAD, count_tokens, request_tokens
+from rca.llm.tokens import CHAT_OVERHEAD, count_tokens, exact_available, request_tokens
 
 ROOM = CONTEXT_TOKENS - MARGIN_TOKENS
 WORDS = [
@@ -34,6 +34,11 @@ WORDS = [
     "change",
     "basket",
 ]
+
+needs_exact_tokenizer = pytest.mark.skipif(
+    not exact_available(),
+    reason="needs the pinned Qwen tokenizer (run `rca setup-model`); the fallback count is deliberately pessimistic",
+)
 
 
 def text_of(rng: random.Random, tokens: int) -> str:
@@ -96,6 +101,7 @@ async def test_a_request_that_fits_is_sent_unchanged_without_a_ladder(tmp_path):
         assert db.execute("SELECT ladder, max_tokens FROM llm_calls").fetchall() == [(None, 700)]
 
 
+@needs_exact_tokenizer
 async def test_1000_random_prompt_sets_never_exceed_the_window_and_keep_mandatory_parts(tmp_path):
     rng = random.Random(14)
     fake = FakeLLM(*["ok"] * 1000)
@@ -138,6 +144,7 @@ async def test_1000_random_prompt_sets_never_exceed_the_window_and_keep_mandator
     assert sum(seen.values()) == 1000
 
 
+@needs_exact_tokenizer
 def test_trimming_cuts_the_lowest_priority_first_and_logs_the_rung():
     system = "SYSTEM"
     parts = [
@@ -152,6 +159,7 @@ def test_trimming_cuts_the_lowest_priority_first_and_logs_the_rung():
     assert parts[2].text.startswith(high) and prepared.prompt_tokens + prepared.max_tokens <= ROOM
 
 
+@needs_exact_tokenizer
 def test_a_plain_string_is_one_mandatory_block_and_is_never_cut():
     system, big = "S", text_of(random.Random(4), 5300)
     tokens = request_tokens(system, big)
