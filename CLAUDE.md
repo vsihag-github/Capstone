@@ -14,14 +14,21 @@ Final submission: Fri 27 Nov 2026. Mentor meeting: Tue 24 Nov evening. Branch fo
 - `uv run ruff check src tests tools`, `uv run rca spec-check`, `uv run python -m rca.corpus --check`, `uv run python -m rca.corpus.audit` (must report 0 findings).
 - `uv run rca start` (shop 8100, investigator 8200), then `uv run python -m rca.ui` (Streamlit, 8501).
 
-## State on 23 Nov (streams S1-S5 merged; S6 integration in progress)
+## State on 23 Nov, afternoon (streams S1-S6, review, D1, D3 merged into `feature/upgrad-endpoints`; D2 pending)
 Done and merged: simulator, detector, 13 tools, sealed truth, hybrid retrieval, audited 1,000-record corpus (1,023 documents), gateway with
-pre-flight token guard, response cache and replay, Langfuse tracing hooks, digest reducer, verdict engine and SYS-R, attribution estimator,
-citation validator, gold set generated and frozen into `eval/` (80 incidents, 30 follow-ups, 30 refusals, 80 queries, probes), evaluation
-harness with held-out guards, retrieval eval v2, judge harness, guardrails, human approval with undo, Streamlit screens, Dockerfile/CI (not run).
-The chat and embeddings endpoints were smoke-tested live (22 Nov); a live Langfuse trace was verified on the US cloud (23 Nov, `tools/smoke_langfuse.py`).
-**Not done:** human review of the gold cards and the tag `eval-frozen-v1`; harness-to-gold glue (S6: G1-G7); SYS-R and SYS-P baselines on gold;
-the agent loop (design in `docs/review/AGENT_DESIGN.md`); live eval runs; Docker run; the report and demo.
+pre-flight token guard, response cache and replay, Langfuse hooks (live trace verified), digest reducer, verdict engine and SYS-R,
+attribution, citation validator, gold set generated into `eval/` (80 incidents, 30 follow-ups, 30 refusals, 80 queries, probes), harness with
+held-out guards, S6 glue G1-G7 (SYS-R dev run, retrieval v2), judge harness, guardrails, approval with undo, Streamlit screens, Dockerfile/CI,
+documentation set from D1 and D3 (`docs/*.md`, checker `docs/check_docs.py`). Gates green: ruff, spec-check 18/18, corpus audit 0/1000, freeze --verify.
+Tests that need the pinned Qwen tokenizer skip when `models/qwen3-8b` is absent (`rca setup-model` installs it).
+**Gold set is NOT frozen. No tags exist.** `docs/review/GOLD_PRESCREEN.md` says: freeze after fixing 6 MUST-FIX findings:
+(1) GH-55/56/59/60 are "evidence missing" with a non-critical gap (regenerate or relabel; dependents FU-19/20/22, RQ-31/45/79/80),
+(2) RQ-01..RQ-50 symptom queries come from 12 templates (relevance rule must change), (3) the text-decisive family (GD-06/07/14, GH-06/08/09/10/13/14/20/25)
+does not meet its definition (rename and document, or rebuild). Fixes change the `eval/` hash, so re-freeze (`python -m rca.harness.freeze`), then a human
+reviews the flagged items (`uv run python tools/render_gold_review.py` -> `data/review/gold_review.md`) and creates the tag `eval-frozen-v1`.
+**Not done:** D2 docs (install, Docker, config, API) still being verified by its session (branch `origin/stream/d2`; merge when finished); Docker never run
+(`docker compose up --build`, `tools/clean_machine_test.sh`); the gold fixes and tag; SYS-P baselines; the agent loop (T23-T26, design in `docs/review/AGENT_DESIGN.md`);
+live evals; judge calibration; held-out run; demo video; final report PDF. SYS-R dev result (synthetic, n=20): outcome accuracy 0.80 [0.60,0.95], 0 LLM calls.
 **Held-out truth is committed in `eval/truth/`: sessions that write prompts or agent code must not read it or any held-out gold.**
 
 ## Rules
