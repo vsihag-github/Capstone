@@ -785,7 +785,7 @@
     },
     "investigator GET /api/investigations": {
       "group": "Investigations (JSON for the Streamlit front end)",
-      "purpose": "The stored investigations. Today an investigation is the evidence-only checklist run; it ends `incomplete` because the agent that writes a verdict is not built yet.",
+      "purpose": "The stored investigations. An investigation runs the rule-based SYS-R checks, re-tests the drop and ends `completed` with a checked report and an outcome (no model call). The language-model agent that will replace the reporter is not built yet.",
       "who": "Anything on the same machine (the program listens on 127.0.0.1 only; there is no login). The Streamlit front end is the normal caller.",
       "purpose_short": "List investigations",
       "who_short": "local",
@@ -937,6 +937,116 @@
       ],
       "note": "",
       "body_note": ""
+    },
+    "investigator GET /api/investigations/{investigation_id}/report": {
+      "group": "Investigations (JSON for the Streamlit front end)",
+      "purpose": "The checked, rule-based report (SYS-R, 0 model calls) as the Verdict and Evidence pages read it: outcome, ranked causes, cited template claims, evidence, `validated`. Abstentions (No confirmed drop, Inconclusive) are reported as such.",
+      "who": "Anything on the same machine (the program listens on 127.0.0.1 only; there is no login). The Streamlit front end is the normal caller.",
+      "purpose_short": "The report",
+      "who_short": "local",
+      "errors": [
+        [
+          404,
+          "no such investigation, or it has no report yet"
+        ],
+        [
+          503,
+          "the investigation store is not ready"
+        ]
+      ],
+      "note": "",
+      "body_note": ""
+    },
+    "investigator GET /api/investigations/{investigation_id}/plan": {
+      "group": "Investigations (JSON for the Streamlit front end)",
+      "purpose": "The recorded remediation plan for a confirmed cause with a catalogue action whose target the shop's published state gives (today the ranker rollback): steps, status, the phrases to type and the audit rows.",
+      "who": "Anything on the same machine (the program listens on 127.0.0.1 only; there is no login). The Streamlit front end is the normal caller.",
+      "purpose_short": "The remediation plan",
+      "who_short": "local",
+      "errors": [
+        [
+          404,
+          "no such investigation, no report, or no plan for this outcome"
+        ],
+        [
+          409,
+          "the shop address is not the demo shop"
+        ]
+      ],
+      "note": "",
+      "body_note": ""
+    },
+    "investigator POST /api/investigations/{investigation_id}/approve": {
+      "group": "Investigations (JSON for the Streamlit front end)",
+      "purpose": "Typed approval of the plan: the approver's name and `APPROVE <first 8 hex of the plan hash>`. Refused (409, with a code) when the phrase, the hash or the shop state does not match.",
+      "who": "Anything on the same machine (the program listens on 127.0.0.1 only; there is no login). The Streamlit front end is the normal caller.",
+      "purpose_short": "Approve the plan",
+      "who_short": "local",
+      "errors": [
+        [
+          404,
+          "no plan"
+        ],
+        [
+          409,
+          "a guard refused; the answer carries a safe message and a code"
+        ]
+      ],
+      "note": "",
+      "body_note": ""
+    },
+    "investigator POST /api/investigations/{investigation_id}/execute": {
+      "group": "Investigations (JSON for the Streamlit front end)",
+      "purpose": "Runs only a plan that has a current approval, on the demo shop, through its admin routes. Executing is not the same as recovery.",
+      "who": "Anything on the same machine (the program listens on 127.0.0.1 only; there is no login). The Streamlit front end is the normal caller.",
+      "purpose_short": "Execute the approved plan",
+      "who_short": "local",
+      "errors": [
+        [
+          404,
+          "no plan"
+        ],
+        [
+          409,
+          "no approval, a stale plan, or the shop refused a step"
+        ]
+      ],
+      "note": "",
+      "body_note": ""
+    },
+    "investigator POST /api/investigations/{investigation_id}/undo": {
+      "group": "Investigations (JSON for the Streamlit front end)",
+      "purpose": "Reverses what was executed (its own typed phrase `UNDO <first 8 hex of the plan hash>`).",
+      "who": "Anything on the same machine (the program listens on 127.0.0.1 only; there is no login). The Streamlit front end is the normal caller.",
+      "purpose_short": "Undo the plan",
+      "who_short": "local",
+      "errors": [
+        [
+          404,
+          "no plan"
+        ],
+        [
+          409,
+          "nothing to undo, a wrong phrase, or the shop refused"
+        ]
+      ],
+      "note": "",
+      "body_note": ""
+    },
+    "investigator POST /api/investigations/{investigation_id}/followup": {
+      "group": "Investigations (JSON for the Streamlit front end)",
+      "purpose": "Follow-up answers need the language model, which the rule-based path does not use: the route answers honestly (`abstained: true`, no citations, 0 model calls) and never invents an answer.",
+      "who": "Anything on the same machine (the program listens on 127.0.0.1 only; there is no login). The Streamlit front end is the normal caller.",
+      "purpose_short": "Follow-up question",
+      "who_short": "local",
+      "errors": [
+        [
+          404,
+          "no such investigation"
+        ]
+      ],
+      "note": "",
+      "body_note": ""
     }
   },
   "unserved": "## Routes the Streamlit front end calls that the investigator does not serve yet\n\n`src/rca/ui/client.py` was written ahead of the agent loop. These calls have no route in the investigator today, so the screens that use them\nsay \"not available\" (they never invent an answer):\n\n| Call from the front end | Route it expects | Needs |\n|---|---|---|\n| Start an investigation | `POST /api/investigations` with `{\"incident_id\": ...}` | the agent loop |\n| Read the validated report | `GET /api/investigations/{id}/report` | the agent loop and the citation validator wired in |\n| Ask a follow-up | `POST /api/investigations/{id}/followup` | the follow-up flow |\n| Show, approve, execute, undo a plan | `GET /api/investigations/{id}/plan`, `POST .../approve`, `POST .../execute`, `POST .../undo` | `app.include_router(build_router(remediator, plan_for))` in `src/rca/console/app.py`, with a `plan_for` that reads the stored report |\n\nThe approval routes are documented above from `src/rca/remediation/api.py` (a scratch app with the real router, the real audit log and\nthe real shop admin routes), so the contract is fixed; only the mounting is missing.",
@@ -944,10 +1054,11 @@
   "modules": [
     {
       "package": "rca.agent",
-      "purpose": "The evidence-only investigation today: queue worker, checklist, re-test, the verdict engine, the citation validator, the SYS-R baseline and the digest that keeps prompts small. The LLM agent loop is not built yet.",
+      "purpose": "The rule-based investigation today (SYS-R, no model): queue worker, checks, re-test, a validated report, the verdict engine, the citation validator, the SYS-R baseline and the digest that keeps prompts small. The LLM agent loop is not built yet.",
       "entry_points": [
         "src/rca/agent/queue.py:watch_queue",
         "src/rca/agent/sys_r.py:run",
+      "src/rca/agent/live_report.py:screen_report",
         "src/rca/agent/verdict.py:decide",
         "src/rca/agent/validator.py:validate_report",
         "src/rca/agent/digest.py:digest",
