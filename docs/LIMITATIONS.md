@@ -49,6 +49,7 @@ known limits, stated plainly. Where a number appears it is cited to its file. Wh
 | L29 | **The Medium confidence level is our definition**, because the spec leaves it open | `docs/deviations.md` 23 Nov |
 | L30 | **The first corpus audit found every record inconsistent**; the records were regenerated on 22 Nov. Retrieval numbers from before that are retired | `CORPUS_AUDIT.md` |
 | L31 | **The unit suite is slow** (about 4 minutes, the whole suite about 10) | `streams/s4.md`; CLAUDE.md |
+| L33 | **Detection is not instant: an incident opens about 10 to 15 minutes after a fault** (5-minute bucket + 5 minutes for sessions to finish + 30-second poll), and the monitors "learn" for about 10 minutes after a fresh start. A speed-for-trust trade tuned to about 12 weeks between false alarms; faster event-count signals are the production answer | README "Why an incident appears 10 to 15 minutes after a fault"; `tools/demo_prewarm.py` pre-warms the demo |
 | L32 | **Windows and macOS installs were not tested by this stream** | see INSTALLATION.md for what was verified |
 
 ## What we do not claim

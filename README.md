@@ -14,6 +14,72 @@ A simulated online shop (the *world*) and an *investigator* that watches it, not
 - Analysts do this by hand, often at night, and get it wrong or slow.
 - The project measures whether an agent can do it better than fixed code, on incidents whose true cause is known because the shop is simulated. See [docs/PROBLEM_AND_USE_CASE.md](docs/PROBLEM_AND_USE_CASE.md).
 
+## How the system works, end to end
+
+The system has **two paths that share the same investigator code**: a *live path* (a shop that runs in real time, for the demo) and an *evaluation path* (pre-generated worlds, scored against sealed truth, no waiting). Read the live path first.
+
+### The live path, step by step
+
+| # | Stage | What happens | Who does it | Where it lives |
+|---|---|---|---|---|
+| 0 | Specification and seed | The shop, 7 causes (ranking, inventory, traffic mix, price/promo, latency, delivery fee, payment failure), 6 fix actions, 13 evidence tools, thresholds and 13 scripted incidents (CL-01 to CL-13) are written as data. Public seed data sets the share of real product and query names | people wrote it; code validates it (`rca spec-check`, 18 checks) | `spec/`, `spec/seed/` |
+| 1 | Catalog and history | `rca build-catalog` makes 10,000 products and 5,000 queries with relevance labels; `rca backfill` simulates seven days of shoppers and routine changes (a vectorised engine, about 17 s) | code | `data/catalog.db`, `data/telemetry.db` (git-ignored) |
+| 2 | The world runs | Simulated shoppers search, click, add to cart and check out against the shop service on port 8100. Search ranking, stock, prices and latency are knobs; every change goes through one method that writes a change-log row. Telemetry is stored as one-minute buckets (counts, latency histograms, hourly availability and prices) | code | `src/rca/simulator`, `shop`, `telemetry` |
+| 3 | A fault is injected | The demo "Inject incident" button (or a gold item) turns a knob, for example the ranker weights. The **sealed truth** store records what was injected in a separate database that only the scorer reads | code | `src/rca/shop/operator_api.py`, `src/rca/truth` (`data/truth.db`) |
+| 4 | Detection | 14 monitors (the whole shop, 3 devices, 5 categories, 3 query bands, 2 stage rates) run a CUSUM test on 5-minute buckets of the share of sessions that end in an order. A bucket is only trusted once the sessions in it have finished, so an alert comes about 10 to 15 minutes after a fault (see the next section). Gaps in telemetry mark a monitor unknown or suppressed, never "healthy". Alarms merge into one incident | code | `src/rca/detector`, `src/rca/console` (investigator, port 8200) |
+| 5 | Investigation queue | Every 30 seconds the investigator turns each waiting incident into an investigation | code | `src/rca/agent/queue.py` |
+| 6 | Evidence | A fixed checklist calls the read-only tools: KPI series, funnel compare, segment breakdown, mix versus rate, change log, config diff, price and promo history, inventory stats, latency stats, replay of top queries, checkout diagnostics, search of documents and of evidence text. At most 20 tool calls. Every result is stored with an id | code today; the agent would choose the next tool | `src/rca/tools`, `src/rca/agent/runner.py` |
+| 7 | Re-test | The investigator waits (up to 10 minutes) for final post-trigger data and re-tests whether the drop is real: confirmed, recovered or still waiting | code | `src/rca/agent/retest.py` |
+| 8 | Verdict | Each signal is labelled supports, contradicts, neutral or unavailable by numeric rules. Causes get a confidence level (High, Medium, Low) from a rubric, are ranked with a fixed tie order, and the outcome is one of: a cause list, multi-cause, **no confirmed drop**, **inconclusive** (not yet confirmable, cause unknown, or evidence missing or conflicting). Unavailable evidence is never counted as zero | code | `src/rca/agent/verdict.py`, `verdict_signals.py` |
+| 9 | Attribution | The lost conversion is split among the established causes by funnel stage (Shapley); two causes in the same stage are reported "not determined" | code | `src/rca/agent/attribution.py` |
+| 10 | Retrieval | Past incidents and reference documents are searched (keyword + vector, merged, optionally re-ordered by the model) for a similar case and the fix that worked. They are hints, never evidence about the current alert | code + embeddings endpoint | `src/rca/rag`, `corpus/`, `data/corpus.db` |
+| 11 | Report | Each claim carries evidence ids and a word-for-word quote; numbers are placeholders that code fills. The citation validator rejects any claim whose id, quote or number does not match the evidence | model writes words (agent design); code validates | `src/rca/agent/validator.py`, `src/rca/ui/report_adapter.py` |
+| 12 | Plan and approval | A confirmed cause with a catalogue action becomes a fix plan. A person types an approval phrase; the plan hash is checked twice; it runs on the demo shop only; every step is audited and can be undone | human + code | `src/rca/remediation`, Approval page |
+| 13 | Follow-up and tracing | The user can ask follow-up questions answered from the stored evidence, or refused. Every investigation, model call and tool call is a Langfuse span | model + code | `src/rca/ui`, `src/rca/obs` |
+
+Today steps 0 to 9 and 12 run in code, tested. Step 11's model-written wording and the model-chosen tool order in step 6 are the **agent loop that is not built yet** (design: [docs/review/AGENT_DESIGN.md](docs/review/AGENT_DESIGN.md)); a rule-based report for the live path is being wired in (`stream/s7`, see [docs/deviations.md](docs/deviations.md) when merged). Until then the live Verdict page may say "evidence only, no diagnosis".
+
+### Why an incident appears 10 to 15 minutes after a fault, and is that realistic?
+
+In a measured demo run the fault was injected at 17:17:19, the detector's trigger bucket was 17:20 to 17:25, and the incident opened at 17:30:00, which is 12 minutes 41 seconds later. The pieces:
+
+1. **Waiting for the next bucket (0 to 5 minutes).** The bucket 17:15 to 17:20 held only 2 minutes 40 seconds of fault, so its dip was diluted and did not alarm. The first full faulty bucket is 17:20 to 17:25.
+2. **The bucket itself (5 minutes).** The test needs enough sessions per bucket to tell a real drop from noise (a stage monitor needs at least 30 events per bucket).
+3. **Settling (5 minutes).** The conversion KPI counts a session's order, and a session that started in the bucket can still be open for up to 5 minutes. Reading the bucket earlier would show a fake drop from unfinished sessions. Event-count monitors (the two stage-rate monitors) need no settling.
+4. **The poll (up to 30 seconds).** The detector loop checks every 30 seconds.
+
+So the delay is **a deliberate trade of speed for trust**, tuned so that each monitor has about 12 weeks between false alarms. It is not a slow computer. Is it realistic? For a *conversion* alert, 5 to 15 minutes is in the normal range, and a production shop would also watch faster signals (checkout errors, latency, payment failures, add-to-cart rate, which need no settling) that alert in 1 to 3 minutes, and treat conversion as the confirming signal. With much more traffic the buckets could shrink to one minute. That is a roadmap item ([docs/ROADMAP.md](docs/ROADMAP.md)); we did not change the detector constants because they are tuned and the gold set depends on them.
+
+**It does not affect the evaluation**, which runs on pre-generated worlds with no waiting. **For the demo**, run the pre-warm script about 25 minutes before the meeting: it waits for the detector to leave "learning", injects an incident and waits until it is raised, so the incident is already on screen.
+
+```bash
+uv run python tools/demo_prewarm.py            # CL-01 into the running demo shop; prints a timeline
+```
+
+### The evaluation path
+
+Gold incidents are not run in real time. `src/rca/harness` rebuilds the world of each gold item from its seed (`rca eval-generate`), runs a system on it (`rca eval-run`: SYS-R, SYS-P, SYS-A0 or SYS-A, the same tools and the same 10-step budget), and a scorer compares the answer with the sealed truth. Held-out items run once, behind guards that stop anyone from reading held-out truth while writing prompts. Three layers are measured: **retrieval** (recall, precision, MRR), **reasoning** (a model judges the explanation against a rubric, calibrated against human grades) and **final result** (outcome pass rate, top-1 cause, attribution error, abstention, false-claim rate, with confidence intervals). See [docs/review/EVAL_PLAN.md](docs/review/EVAL_PLAN.md).
+
+## Where is what: data, gold set, evaluation
+
+Everything is **synthetic**. The only real data are public seed lists used to make product and query names look natural ([docs/DATA_AND_LICENSES.md](docs/DATA_AND_LICENSES.md)).
+
+| Thing | What it is | Where | In git? |
+|---|---|---|---|
+| Specification | The shop, causes, tools, actions, thresholds, 13 scripted incidents | `spec/` | yes |
+| Runtime data | Catalog, 7 days of telemetry, world state, sealed truth, investigations, retrieval index, logs. Rebuilt by `rca build-catalog` and `rca backfill` (or by Docker's `init` service) | `data/` (`catalog.db`, `telemetry.db`, `world.db`, `truth.db`, `investigator.db`, `corpus.db`) | no (git-ignored) |
+| Retrieval corpus | 1,000 synthetic past-incident records plus 23 reference documents (runbooks, architecture, config), audited by 17 rules (`python -m rca.corpus.audit`, must report 0 findings) | `corpus/`, audit in `src/rca/corpus/` | yes |
+| **Gold set** | The frozen test: 80 incidents (20 dev for tuning, 60 held-out for one final run), 30 follow-up questions, 30 refusal prompts (15 to refuse, 15 benign controls), 80 retrieval queries, 35 guardrail items | `eval/gold/*.jsonl` | yes |
+| **Gold truth** | The answers: true cause(s), pass rule, counterfactual shares, follow-up answers, relevant documents. Held-out truth is committed here, so **a session that writes prompts or agent code must not read it** | `eval/truth/*.jsonl` | yes |
+| Freeze manifest | Row counts, hashes and a root hash of `eval/`; the tag `eval-frozen-v1` marks the freeze (not created yet) | `eval/MANIFEST.json` | yes |
+| Gold review | A readable checklist of cards for the human review; the pre-screen verdict | `data/review/gold_review.md` (git-ignored), `docs/review/GOLD_PRESCREEN.md` | partly |
+| Eval harness | Builds worlds, runs systems, scores, computes metrics and intervals, judge, failure taxonomy | `src/rca/harness/` | yes |
+| Eval results | Run outputs and reports; the Results page and the docs render only from these | `reports/eval/`, `data/reports/` | not yet produced |
+| Caches and tapes | Model response cache and replay, so a repeat costs no call | `src/rca/llm/cache.py` | no |
+| Tests | Unit and integration tests, including the boundary tests (investigator must not import the truth) | `tests/` | yes |
+
+The three kinds of data must not be confused: **runtime synthetic data** (the shop you see in the app, regenerated at will), the **retrieval corpus** (what the agent may read), and the **gold set** (what a system is graded on; the agent never sees its truth). Gold-set status: generated and pre-screened, **not frozen** until six fixes land and a person reviews the flagged items ([docs/EVALUATION_DATASET.md](docs/EVALUATION_DATASET.md)).
+
 ## Headline result
 
 <!-- AUTO:headline -->
@@ -37,17 +103,6 @@ A simulated online shop (the *world*) and an *investigator* that watches it, not
 | `src/rca/harness`, `eval/` | The evaluation harness, and the generated gold set with its truth and hashes |
 | `src/rca/console`, `ui` | The investigator's HTTP API (port 8200) and the Streamlit front end (port 8501) |
 | `docs/` | Everything written down; start at [docs/README.md](docs/README.md) |
-
-## How it works
-
-1. **The world runs.** Simulated shoppers search, click, add to cart and check out. The shop records minute-level counts, latency, prices, stock and every change made to it.
-2. **A fault is injected** (for a demo or an evaluation item): for example a bad search ranking, wrongly empty stock, a slow service or a wrong price. The truth store records what was injected; the investigator cannot see it.
-3. **The detector notices** that the share of sessions that end in an order has dropped and opens an incident. It marks gaps in telemetry as unknown instead of inventing healthy traffic.
-4. **Evidence is collected** with the 13 read-only tools. A reducer shrinks each result to a line of at most 80 tokens that keeps every number verbatim; the full result stays available by id.
-5. **Code decides.** The verdict engine labels each signal, ranks the causes, sets the confidence and chooses the outcome (including "inconclusive" and "no confirmed drop"). The attribution estimator splits the lost conversion among causes, and says "not determined" when it cannot.
-6. **Past incidents are retrieved** from the corpus (keyword + vector, optionally re-ordered by the model) to suggest the fix that worked before.
-7. **A cited report is written.** Each claim carries evidence ids and a word-for-word quote; the validator rejects anything unsupported, and numbers are filled in by code.
-8. **A person approves.** The fix is a plan from a catalogue of 6 actions; the user types an approval phrase, the plan hash is checked twice, it runs on the demo shop only, and it can be undone. Every step is audited.
 
 ## The four systems compared
 

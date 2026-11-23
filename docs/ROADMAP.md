@@ -21,6 +21,7 @@ limits how far the results can be trusted, then what widens them, then what make
 | 12 | **Multi-tenant and multi-shop**: per-tenant data directories, authentication, per-tenant rate limits, per-tenant approval roles | the demo has one shop and one user | L23 | weeks |
 | 13 | **Real shop integration**: a read-only telemetry adapter first; actions only after a separate review of the approval and undo design against a real system | the approval flow was tested only on the demo shop | L23, L24 | weeks; a new threat model |
 | 14 | **More causes and more tools**: the 13 tools and 7 causes cover one funnel | breadth | L1 | open ended |
+| 16 | **Faster detection**: add event-count monitors for checkout errors, latency and payment failure (no settling, alert in 1 to 3 minutes), and re-tune the conversion monitors on 1-minute buckets when traffic allows; keep the conversion alert as the confirming signal | an incident opens 10 to 15 minutes after a fault today | L33 | days; the detector must be re-tuned and the gold set regenerated |
 | 15 | **A reproducibility pass for graders**: one command from a clean clone to the tables (`docs/REPRODUCE.md` covers the recorded runs) | confidence in the numbers | none | hours |
 
 ## What we would not do next
