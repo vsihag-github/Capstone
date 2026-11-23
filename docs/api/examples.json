@@ -1,0 +1,1520 @@
+{
+  "about": "Real responses captured from the programs running in-process on a scratch folder with synthetic data. Lists are cut to three items and long text to 140 characters. Times and ids change on every capture.",
+  "history_included": true,
+  "examples": [
+    {
+      "service": "shop",
+      "method": "GET",
+      "template": "/healthz",
+      "path": "/healthz",
+      "label": "health",
+      "headers": {},
+      "body": null,
+      "status": 200,
+      "content_type": "application/json",
+      "response": {
+        "status": "ok",
+        "program": "world"
+      },
+      "replayable": true,
+      "note": ""
+    },
+    {
+      "service": "shop",
+      "method": "GET",
+      "template": "/",
+      "path": "/",
+      "label": "home page",
+      "headers": {},
+      "body": null,
+      "status": 200,
+      "content_type": "text/html",
+      "response": "(text/html, 912 bytes)",
+      "replayable": true,
+      "note": ""
+    },
+    {
+      "service": "shop",
+      "method": "GET",
+      "template": "/operator/incidents",
+      "path": "/operator/incidents",
+      "label": "the checklist",
+      "headers": {},
+      "body": null,
+      "status": 200,
+      "content_type": "application/json",
+      "response": [
+        {
+          "id": "CL-01",
+          "title": "Ranker v42 over-weights popularity",
+          "kind": "single",
+          "size": "large",
+          "demo_role": "B"
+        },
+        {
+          "id": "CL-02",
+          "title": "Feed failure leaves apparel items unavailable",
+          "kind": "single",
+          "size": "large",
+          "demo_role": null
+        },
+        {
+          "id": "CL-03",
+          "title": "Campaign shifts traffic to tail queries and Android",
+          "kind": "single",
+          "size": "large",
+          "demo_role": null
+        },
+        "... 10 more"
+      ],
+      "replayable": true,
+      "note": ""
+    },
+    {
+      "service": "shop",
+      "method": "GET",
+      "template": "/operator/preview/{label}",
+      "path": "/operator/preview/CL-01",
+      "label": "what CL-01 would change",
+      "headers": {},
+      "body": null,
+      "status": 200,
+      "content_type": "application/json",
+      "response": {
+        "id": "CL-01",
+        "title": "Ranker v42 over-weights popularity",
+        "changes": [
+          {
+            "when_minutes": 0.0,
+            "what": "Ranker config changes (all categories): popularity_weight 0.3 -> 2.9, title_match_weight 1 -> 0.3"
+          }
+        ],
+        "decoys": [
+          {
+            "when_minutes": -180.0,
+            "what": "change log: promotion: Promotion started: 10% off selected toys"
+          }
+        ],
+        "quirks": [],
+        "artifacts": [
+          {
+            "when_minutes": -291.2,
+            "kind": "release_note",
+            "source": "release notes"
+          },
+          {
+            "when_minutes": -246.4,
+            "kind": "support_ticket",
+            "source": "support desk"
+          },
+          {
+            "when_minutes": -121.1,
+            "kind": "ops_note",
+            "source": "operations log"
+          },
+          "... 2 more"
+        ]
+      },
+      "replayable": true,
+      "note": ""
+    },
+    {
+      "service": "shop",
+      "method": "GET",
+      "template": "/operator/preview/{label}",
+      "path": "/operator/preview/NOPE",
+      "label": "unknown incident",
+      "headers": {},
+      "body": null,
+      "status": 404,
+      "content_type": "application/json",
+      "response": {
+        "detail": {
+          "error": "no incident 'NOPE' in the checklist"
+        }
+      },
+      "replayable": true,
+      "note": ""
+    },
+    {
+      "service": "shop",
+      "method": "GET",
+      "template": "/operator/markers",
+      "path": "/operator/markers",
+      "label": "demo mode, nothing injected yet",
+      "headers": {},
+      "body": null,
+      "status": 200,
+      "content_type": "application/json",
+      "response": [],
+      "replayable": true,
+      "note": ""
+    },
+    {
+      "service": "shop",
+      "method": "GET",
+      "template": "/operator/markers",
+      "path": "/operator/markers",
+      "label": "outside demo mode",
+      "headers": {},
+      "body": null,
+      "status": 404,
+      "content_type": "application/json",
+      "response": {
+        "detail": {
+          "error": "markers are available in demo mode only"
+        }
+      },
+      "replayable": true,
+      "note": ""
+    },
+    {
+      "service": "shop",
+      "method": "POST",
+      "template": "/operator/inject",
+      "path": "/operator/inject",
+      "label": "inject the ranker incident",
+      "headers": {},
+      "body": {
+        "incident": "CL-01"
+      },
+      "status": 200,
+      "content_type": "application/json",
+      "response": {
+        "truth_id": "TRUTH-0001",
+        "label": "CL-01",
+        "artifacts": 5,
+        "scheduled": 2
+      },
+      "replayable": true,
+      "note": ""
+    },
+    {
+      "service": "shop",
+      "method": "POST",
+      "template": "/operator/inject",
+      "path": "/operator/inject",
+      "label": "a second one while CL-01 is open",
+      "headers": {},
+      "body": {
+        "incident": "CL-02"
+      },
+      "status": 409,
+      "content_type": "application/json",
+      "response": {
+        "detail": {
+          "error": "an incident is in progress (1 injections open)"
+        }
+      },
+      "replayable": true,
+      "note": ""
+    },
+    {
+      "service": "shop",
+      "method": "POST",
+      "template": "/operator/inject",
+      "path": "/operator/inject",
+      "label": "unknown incident",
+      "headers": {},
+      "body": {
+        "incident": "NOPE"
+      },
+      "status": 404,
+      "content_type": "application/json",
+      "response": {
+        "detail": {
+          "error": "no incident 'NOPE' in the checklist"
+        }
+      },
+      "replayable": true,
+      "note": ""
+    },
+    {
+      "service": "shop",
+      "method": "GET",
+      "template": "/operator/markers",
+      "path": "/operator/markers",
+      "label": "demo mode, after the injection",
+      "headers": {},
+      "body": null,
+      "status": 200,
+      "content_type": "application/json",
+      "response": [
+        {
+          "id": "TRUTH-0001",
+          "label": "CL-01",
+          "start": "2026-11-22T21:17:43+00:00",
+          "end": null
+        }
+      ],
+      "replayable": true,
+      "note": ""
+    },
+    {
+      "service": "shop",
+      "method": "POST",
+      "template": "/operator/simulator/pause",
+      "path": "/operator/simulator/pause",
+      "label": "simulator is off in this capture",
+      "headers": {},
+      "body": {
+        "paused": true
+      },
+      "status": 409,
+      "content_type": "application/json",
+      "response": {
+        "detail": {
+          "error": "there is no simulator running (it is off, or there is no catalog)"
+        }
+      },
+      "replayable": true,
+      "note": ""
+    },
+    {
+      "service": "shop",
+      "method": "POST",
+      "template": "/admin/ranker/rollback",
+      "path": "/admin/ranker/rollback",
+      "label": "no Idempotency-Key",
+      "headers": {},
+      "body": {
+        "approver": "Asha",
+        "to_version": "v41",
+        "expected_current": "v42"
+      },
+      "status": 400,
+      "content_type": "application/json",
+      "response": {
+        "detail": {
+          "error": "the Idempotency-Key header is required"
+        }
+      },
+      "replayable": true,
+      "note": ""
+    },
+    {
+      "service": "shop",
+      "method": "POST",
+      "template": "/admin/ranker/rollback",
+      "path": "/admin/ranker/rollback",
+      "label": "the shop has changed since the plan was made",
+      "headers": {
+        "Idempotency-Key": "doc-example-1"
+      },
+      "body": {
+        "approver": "Asha",
+        "to_version": "v41",
+        "expected_current": "v99"
+      },
+      "status": 409,
+      "content_type": "application/json",
+      "response": {
+        "detail": {
+          "error": "the shop has changed since the plan was made",
+          "expected": "v99",
+          "current": "v42"
+        }
+      },
+      "replayable": true,
+      "note": ""
+    },
+    {
+      "service": "shop",
+      "method": "POST",
+      "template": "/admin/ranker/rollback",
+      "path": "/admin/ranker/rollback",
+      "label": "applied",
+      "headers": {
+        "Idempotency-Key": "doc-example-1"
+      },
+      "body": {
+        "approver": "Asha",
+        "to_version": "v41",
+        "expected_current": "v42"
+      },
+      "status": 200,
+      "content_type": "application/json",
+      "response": {
+        "status": "applied",
+        "change_id": "CHG-000379"
+      },
+      "replayable": true,
+      "note": ""
+    },
+    {
+      "service": "shop",
+      "method": "POST",
+      "template": "/admin/ranker/rollback",
+      "path": "/admin/ranker/rollback",
+      "label": "the same key again: the stored answer",
+      "headers": {
+        "Idempotency-Key": "doc-example-1"
+      },
+      "body": {
+        "approver": "Asha",
+        "to_version": "v41",
+        "expected_current": "v42"
+      },
+      "status": 200,
+      "content_type": "application/json",
+      "response": {
+        "status": "applied",
+        "change_id": "CHG-000379"
+      },
+      "replayable": true,
+      "note": ""
+    },
+    {
+      "service": "shop",
+      "method": "POST",
+      "template": "/admin/ranker/rollback",
+      "path": "/admin/ranker/rollback",
+      "label": "the same key for a different request",
+      "headers": {
+        "Idempotency-Key": "doc-example-1"
+      },
+      "body": {
+        "approver": "Asha",
+        "to_version": "v40",
+        "expected_current": "v42"
+      },
+      "status": 422,
+      "content_type": "application/json",
+      "response": {
+        "detail": {
+          "error": "this Idempotency-Key was used for a different request"
+        }
+      },
+      "replayable": true,
+      "note": ""
+    },
+    {
+      "service": "shop",
+      "method": "POST",
+      "template": "/admin/ranker/reapply",
+      "path": "/admin/ranker/reapply",
+      "label": "undo: put v42 back",
+      "headers": {
+        "Idempotency-Key": "doc-example-2"
+      },
+      "body": {
+        "approver": "Asha",
+        "to_version": "v42",
+        "expected_current": "v41"
+      },
+      "status": 200,
+      "content_type": "application/json",
+      "response": {
+        "status": "applied",
+        "change_id": "CHG-000380"
+      },
+      "replayable": true,
+      "note": ""
+    },
+    {
+      "service": "shop",
+      "method": "POST",
+      "template": "/admin/inventory/resync",
+      "path": "/admin/inventory/resync",
+      "label": "feed re-sync (no expected_current)",
+      "headers": {
+        "Idempotency-Key": "doc-example-3"
+      },
+      "body": {
+        "approver": "Asha",
+        "categories": [
+          "apparel"
+        ]
+      },
+      "status": 200,
+      "content_type": "application/json",
+      "response": {
+        "status": "applied",
+        "change_id": "CHG-000381"
+      },
+      "replayable": true,
+      "note": ""
+    },
+    {
+      "service": "shop",
+      "method": "POST",
+      "template": "/operator/reset",
+      "path": "/operator/reset",
+      "label": "reset the shop to its baseline",
+      "headers": {},
+      "body": null,
+      "status": 200,
+      "content_type": "application/json",
+      "response": {
+        "reset": true,
+        "ended_injections": 1,
+        "cancelled": 2
+      },
+      "replayable": true,
+      "note": ""
+    },
+    {
+      "service": "shop",
+      "method": "POST",
+      "template": "/shop/search",
+      "path": "/shop/search",
+      "label": "search",
+      "headers": {},
+      "body": {
+        "session_id": "doc-session-1",
+        "query_id": 1,
+        "device": "web"
+      },
+      "status": 200,
+      "content_type": "application/json",
+      "response": {
+        "query_id": 1,
+        "category": "electronics",
+        "elapsed_ms": 521.153,
+        "quality": 1.0,
+        "hits": [
+          {
+            "product_id": 8362,
+            "title": "Zentro white 4k laptop",
+            "price": 56.8,
+            "on_promotion": false,
+            "available": true,
+            "position": 1
+          },
+          {
+            "product_id": 8877,
+            "title": "Zentro blue waterproof laptop",
+            "price": 68.72,
+            "on_promotion": true,
+            "available": true,
+            "position": 2
+          },
+          {
+            "product_id": 9090,
+            "title": "Zentro grey gaming laptop",
+            "price": 112.11,
+            "on_promotion": false,
+            "available": true,
+            "position": 3
+          },
+          "... 7 more"
+        ]
+      },
+      "replayable": true,
+      "note": ""
+    },
+    {
+      "service": "shop",
+      "method": "POST",
+      "template": "/shop/search",
+      "path": "/shop/search",
+      "label": "unknown query",
+      "headers": {},
+      "body": {
+        "session_id": "doc-session-1",
+        "query_id": 99999999,
+        "device": "web"
+      },
+      "status": 404,
+      "content_type": "application/json",
+      "response": {
+        "detail": {
+          "error": "unknown query"
+        }
+      },
+      "replayable": true,
+      "note": ""
+    },
+    {
+      "service": "shop",
+      "method": "POST",
+      "template": "/shop/click",
+      "path": "/shop/click",
+      "label": "click",
+      "headers": {},
+      "body": {
+        "session_id": "doc-session-1",
+        "query_id": 1,
+        "product_id": 8362,
+        "position": 1,
+        "device": "web"
+      },
+      "status": 200,
+      "content_type": "application/json",
+      "response": {
+        "status": "recorded"
+      },
+      "replayable": true,
+      "note": ""
+    },
+    {
+      "service": "shop",
+      "method": "POST",
+      "template": "/shop/cart",
+      "path": "/shop/cart",
+      "label": "add to cart",
+      "headers": {},
+      "body": {
+        "session_id": "doc-session-1",
+        "query_id": 1,
+        "product_id": 8362,
+        "position": 1,
+        "device": "web"
+      },
+      "status": 200,
+      "content_type": "application/json",
+      "response": {
+        "status": "added",
+        "cart": {
+          "items": 1,
+          "value": 56.8,
+          "delivery_fee": 0.0
+        }
+      },
+      "replayable": true,
+      "note": ""
+    },
+    {
+      "service": "shop",
+      "method": "POST",
+      "template": "/shop/promo",
+      "path": "/shop/promo",
+      "label": "invalid promo code",
+      "headers": {},
+      "body": {
+        "session_id": "doc-session-1",
+        "code": "NOPE"
+      },
+      "status": 409,
+      "content_type": "application/json",
+      "response": {
+        "error": "this promo code is not valid"
+      },
+      "replayable": true,
+      "note": ""
+    },
+    {
+      "service": "shop",
+      "method": "POST",
+      "template": "/shop/checkout",
+      "path": "/shop/checkout",
+      "label": "checkout",
+      "headers": {},
+      "body": {
+        "session_id": "doc-session-1"
+      },
+      "status": 200,
+      "content_type": "application/json",
+      "response": {
+        "value": 56.8,
+        "delivery_fee": 0.0,
+        "total": 56.8
+      },
+      "replayable": true,
+      "note": ""
+    },
+    {
+      "service": "shop",
+      "method": "POST",
+      "template": "/shop/pay",
+      "path": "/shop/pay",
+      "label": "pay",
+      "headers": {},
+      "body": {
+        "session_id": "doc-session-1"
+      },
+      "status": 200,
+      "content_type": "application/json",
+      "response": {
+        "status": "paid"
+      },
+      "replayable": true,
+      "note": ""
+    },
+    {
+      "service": "shop",
+      "method": "POST",
+      "template": "/shop/pay",
+      "path": "/shop/pay",
+      "label": "pay with an empty cart",
+      "headers": {},
+      "body": {
+        "session_id": "doc-session-empty"
+      },
+      "status": 409,
+      "content_type": "application/json",
+      "response": {
+        "error": "the cart is empty"
+      },
+      "replayable": true,
+      "note": ""
+    },
+    {
+      "service": "shop",
+      "method": "GET",
+      "template": "/store",
+      "path": "/store",
+      "label": "the storefront page (sets the visit cookie)",
+      "headers": {},
+      "body": null,
+      "status": 200,
+      "content_type": "text/html",
+      "response": "(text/html, 2563 bytes)",
+      "replayable": true,
+      "note": ""
+    },
+    {
+      "service": "shop",
+      "method": "GET",
+      "template": "/store/product/{product_id}",
+      "path": "/store/product/8362",
+      "label": "a product page",
+      "headers": {},
+      "body": null,
+      "status": 200,
+      "content_type": "text/html",
+      "response": "(text/html, 1277 bytes)",
+      "replayable": true,
+      "note": ""
+    },
+    {
+      "service": "shop",
+      "method": "POST",
+      "template": "/shop/event",
+      "path": "/shop/event",
+      "label": "a click from the storefront page",
+      "headers": {},
+      "body": {
+        "type": "click",
+        "query_id": 1,
+        "product_id": 8362,
+        "position": 1,
+        "source": "demo-user"
+      },
+      "status": 200,
+      "content_type": "application/json",
+      "response": {
+        "status": "recorded"
+      },
+      "replayable": true,
+      "note": ""
+    },
+    {
+      "service": "shop",
+      "method": "POST",
+      "template": "/shop/event",
+      "path": "/shop/event",
+      "label": "no visit cookie",
+      "headers": {},
+      "body": {
+        "type": "click",
+        "query_id": 1,
+        "product_id": 8362,
+        "position": 1,
+        "source": "demo-user"
+      },
+      "status": 400,
+      "content_type": "application/json",
+      "response": {
+        "detail": {
+          "error": "no session: open the shop page first"
+        }
+      },
+      "replayable": true,
+      "note": ""
+    },
+    {
+      "service": "shop",
+      "method": "GET",
+      "template": "/shop/funnel/live",
+      "path": "/shop/funnel/live",
+      "label": "the live funnel the storefront shows",
+      "headers": {},
+      "body": null,
+      "status": 200,
+      "content_type": "application/json",
+      "response": {
+        "bucket_minutes": 5,
+        "buckets": [
+          {
+            "start": "2026-11-22T20:20:00+00:00",
+            "end": "2026-11-22T20:25:00+00:00",
+            "sessions": 0,
+            "searches": 0,
+            "clicks": 0,
+            "carts": 0,
+            "kpi": null,
+            "provisional": false
+          },
+          {
+            "start": "2026-11-22T20:25:00+00:00",
+            "end": "2026-11-22T20:30:00+00:00",
+            "sessions": 0,
+            "searches": 0,
+            "clicks": 0,
+            "carts": 0,
+            "kpi": null,
+            "provisional": false
+          },
+          {
+            "start": "2026-11-22T20:30:00+00:00",
+            "end": "2026-11-22T20:35:00+00:00",
+            "sessions": 0,
+            "searches": 0,
+            "clicks": 0,
+            "carts": 0,
+            "kpi": null,
+            "provisional": false
+          },
+          "... 9 more"
+        ],
+        "latest": {
+          "start": "2026-11-22T21:15:00+00:00",
+          "end": "2026-11-22T21:20:00+00:00",
+          "sessions": 1,
+          "searches": 0,
+          "clicks": 1,
+          "carts": 0,
+          "kpi": null,
+          "provisional": true
+        }
+      },
+      "replayable": true,
+      "note": ""
+    },
+    {
+      "service": "remediation",
+      "method": "GET",
+      "template": "/api/investigations/{investigation_id}/plan",
+      "path": "/api/investigations/INV-1/plan",
+      "label": "a proposed plan",
+      "headers": {},
+      "body": null,
+      "status": 200,
+      "content_type": "application/json",
+      "response": {
+        "plan_id": "INC-1:v1",
+        "hash": "8132978f438ccb64f6f34c604c534cc9f4e3b848c9415a4d0be96c573501af93",
+        "status": "proposed",
+        "approve_phrase": "APPROVE 8132978f",
+        "undo_phrase": "UNDO 8132978f",
+        "steps": [
+          {
+            "n": 1,
+            "cause": "ranking",
+            "action": "ranker_config_rollback",
+            "target": "ranker v42 to v41",
+            "expected_effect": "Click share returns toward its baseline within two buckets once the previous ranker is live",
+            "risk": "Medium",
+            "undo": "Re-apply the current version",
+            "rationale": [
+              "C1"
+            ]
+          }
+        ],
+        "audit": [
+          {
+            "time": "2026-11-22T21:17:43.599909+00:00",
+            "actor": "investigator",
+            "event": "proposed"
+          }
+        ]
+      },
+      "replayable": true,
+      "note": ""
+    },
+    {
+      "service": "remediation",
+      "method": "GET",
+      "template": "/api/investigations/{investigation_id}/plan",
+      "path": "/api/investigations/NOPE/plan",
+      "label": "no plan for this investigation",
+      "headers": {},
+      "body": null,
+      "status": 404,
+      "content_type": "application/json",
+      "response": {
+        "detail": {
+          "error": "this investigation has no remediation plan"
+        }
+      },
+      "replayable": true,
+      "note": ""
+    },
+    {
+      "service": "remediation",
+      "method": "POST",
+      "template": "/api/investigations/{investigation_id}/approve",
+      "path": "/api/investigations/INV-1/approve",
+      "label": "wrong phrase is refused",
+      "headers": {},
+      "body": {
+        "approver": "Asha",
+        "typed": "yes"
+      },
+      "status": 409,
+      "content_type": "application/json",
+      "response": {
+        "detail": {
+          "error": "Type exactly: APPROVE 8132978f",
+          "code": "phrase"
+        }
+      },
+      "replayable": true,
+      "note": ""
+    },
+    {
+      "service": "remediation",
+      "method": "POST",
+      "template": "/api/investigations/{investigation_id}/execute",
+      "path": "/api/investigations/INV-1/execute",
+      "label": "execute without approval is refused",
+      "headers": {},
+      "body": null,
+      "status": 409,
+      "content_type": "application/json",
+      "response": {
+        "detail": {
+          "error": "There is no current approval for this plan.",
+          "code": "not_approved"
+        }
+      },
+      "replayable": true,
+      "note": ""
+    },
+    {
+      "service": "remediation",
+      "method": "POST",
+      "template": "/api/investigations/{investigation_id}/approve",
+      "path": "/api/investigations/INV-1/approve",
+      "label": "approved with the typed phrase",
+      "headers": {},
+      "body": {
+        "approver": "Asha",
+        "typed": "APPROVE 8132978f"
+      },
+      "status": 200,
+      "content_type": "application/json",
+      "response": {
+        "plan_id": "INC-1:v1",
+        "hash": "8132978f438ccb64f6f34c604c534cc9f4e3b848c9415a4d0be96c573501af93",
+        "status": "approved",
+        "approve_phrase": "APPROVE 8132978f",
+        "undo_phrase": "UNDO 8132978f",
+        "steps": [
+          {
+            "n": 1,
+            "cause": "ranking",
+            "action": "ranker_config_rollback",
+            "target": "ranker v42 to v41",
+            "expected_effect": "Click share returns toward its baseline within two buckets once the previous ranker is live",
+            "risk": "Medium",
+            "undo": "Re-apply the current version",
+            "rationale": [
+              "C1"
+            ]
+          }
+        ],
+        "audit": [
+          {
+            "time": "2026-11-22T21:17:43.599909+00:00",
+            "actor": "investigator",
+            "event": "proposed"
+          },
+          {
+            "time": "2026-11-22T21:17:43.656682+00:00",
+            "actor": "Asha",
+            "event": "approval_refused"
+          },
+          {
+            "time": "2026-11-22T21:17:43.662932+00:00",
+            "actor": "executor",
+            "event": "execute_refused"
+          },
+          "... 1 more"
+        ]
+      },
+      "replayable": true,
+      "note": ""
+    },
+    {
+      "service": "remediation",
+      "method": "POST",
+      "template": "/api/investigations/{investigation_id}/execute",
+      "path": "/api/investigations/INV-1/execute",
+      "label": "executed on the demo shop",
+      "headers": {},
+      "body": null,
+      "status": 200,
+      "content_type": "application/json",
+      "response": {
+        "plan_id": "INC-1:v1",
+        "hash": "8132978f438ccb64f6f34c604c534cc9f4e3b848c9415a4d0be96c573501af93",
+        "status": "executed",
+        "approve_phrase": "APPROVE 8132978f",
+        "undo_phrase": "UNDO 8132978f",
+        "steps": [
+          {
+            "n": 1,
+            "cause": "ranking",
+            "action": "ranker_config_rollback",
+            "target": "ranker v42 to v41",
+            "expected_effect": "Click share returns toward its baseline within two buckets once the previous ranker is live",
+            "risk": "Medium",
+            "undo": "Re-apply the current version",
+            "rationale": [
+              "C1"
+            ]
+          }
+        ],
+        "audit": [
+          {
+            "time": "2026-11-22T21:17:43.599909+00:00",
+            "actor": "investigator",
+            "event": "proposed"
+          },
+          {
+            "time": "2026-11-22T21:17:43.656682+00:00",
+            "actor": "Asha",
+            "event": "approval_refused"
+          },
+          {
+            "time": "2026-11-22T21:17:43.662932+00:00",
+            "actor": "executor",
+            "event": "execute_refused"
+          },
+          "... 2 more"
+        ]
+      },
+      "replayable": true,
+      "note": ""
+    },
+    {
+      "service": "remediation",
+      "method": "POST",
+      "template": "/api/investigations/{investigation_id}/undo",
+      "path": "/api/investigations/INV-1/undo",
+      "label": "undone with the typed undo phrase",
+      "headers": {},
+      "body": {
+        "approver": "Asha",
+        "typed": "UNDO 8132978f"
+      },
+      "status": 200,
+      "content_type": "application/json",
+      "response": {
+        "plan_id": "INC-1:v1",
+        "hash": "8132978f438ccb64f6f34c604c534cc9f4e3b848c9415a4d0be96c573501af93",
+        "status": "undone",
+        "approve_phrase": "APPROVE 8132978f",
+        "undo_phrase": "UNDO 8132978f",
+        "steps": [
+          {
+            "n": 1,
+            "cause": "ranking",
+            "action": "ranker_config_rollback",
+            "target": "ranker v42 to v41",
+            "expected_effect": "Click share returns toward its baseline within two buckets once the previous ranker is live",
+            "risk": "Medium",
+            "undo": "Re-apply the current version",
+            "rationale": [
+              "C1"
+            ]
+          }
+        ],
+        "audit": [
+          {
+            "time": "2026-11-22T21:17:43.599909+00:00",
+            "actor": "investigator",
+            "event": "proposed"
+          },
+          {
+            "time": "2026-11-22T21:17:43.656682+00:00",
+            "actor": "Asha",
+            "event": "approval_refused"
+          },
+          {
+            "time": "2026-11-22T21:17:43.662932+00:00",
+            "actor": "executor",
+            "event": "execute_refused"
+          },
+          "... 3 more"
+        ]
+      },
+      "replayable": true,
+      "note": ""
+    },
+    {
+      "service": "investigator",
+      "method": "GET",
+      "template": "/healthz",
+      "path": "/healthz",
+      "label": "health",
+      "headers": {},
+      "body": null,
+      "status": 200,
+      "content_type": "application/json",
+      "response": {
+        "status": "ok",
+        "program": "investigator"
+      },
+      "replayable": true,
+      "note": ""
+    },
+    {
+      "service": "investigator",
+      "method": "GET",
+      "template": "/",
+      "path": "/",
+      "label": "home page",
+      "headers": {},
+      "body": null,
+      "status": 200,
+      "content_type": "text/html",
+      "response": "(text/html, 1161 bytes)",
+      "replayable": true,
+      "note": ""
+    },
+    {
+      "service": "investigator",
+      "method": "GET",
+      "template": "/api/monitors",
+      "path": "/api/monitors",
+      "label": "the monitors",
+      "headers": {},
+      "body": null,
+      "status": 200,
+      "content_type": "application/json",
+      "response": {
+        "detector_running": true,
+        "monitors": [
+          {
+            "name": "all",
+            "slice": "the whole shop",
+            "metric": "kpi",
+            "status": "learning",
+            "detail": "learning, no alerts yet",
+            "last_bucket": null
+          },
+          {
+            "name": "device:web",
+            "slice": "device web",
+            "metric": "kpi",
+            "status": "learning",
+            "detail": "learning, no alerts yet",
+            "last_bucket": null
+          },
+          {
+            "name": "device:ios",
+            "slice": "device ios",
+            "metric": "kpi",
+            "status": "learning",
+            "detail": "learning, no alerts yet",
+            "last_bucket": null
+          },
+          "... 11 more"
+        ]
+      },
+      "replayable": false,
+      "note": "status text depends on the history held"
+    },
+    {
+      "service": "investigator",
+      "method": "GET",
+      "template": "/api/incidents",
+      "path": "/api/incidents",
+      "label": "no incident yet",
+      "headers": {},
+      "body": null,
+      "status": 200,
+      "content_type": "application/json",
+      "response": [],
+      "replayable": true,
+      "note": ""
+    },
+    {
+      "service": "investigator",
+      "method": "GET",
+      "template": "/api/events",
+      "path": "/api/events",
+      "label": "no event yet",
+      "headers": {},
+      "body": null,
+      "status": 200,
+      "content_type": "application/json",
+      "response": [],
+      "replayable": true,
+      "note": ""
+    },
+    {
+      "service": "investigator",
+      "method": "GET",
+      "template": "/api/incidents/{incident_id}",
+      "path": "/api/incidents/1",
+      "label": "unknown incident",
+      "headers": {},
+      "body": null,
+      "status": 404,
+      "content_type": "application/json",
+      "response": {
+        "detail": "There is no incident 1."
+      },
+      "replayable": true,
+      "note": ""
+    },
+    {
+      "service": "investigator",
+      "method": "POST",
+      "template": "/api/reports",
+      "path": "/api/reports",
+      "label": "a form with mistakes (nothing is created)",
+      "headers": {},
+      "body": {
+        "name": "A",
+        "noticed": "x"
+      },
+      "status": 422,
+      "content_type": "application/json",
+      "response": {
+        "errors": [
+          {
+            "field": "name",
+            "message": "The name must be at least 2 characters."
+          },
+          {
+            "field": "started_at",
+            "message": "Choose when the drop started."
+          },
+          {
+            "field": "noticed",
+            "message": "Choose what you noticed: fewer add-to-carts, fewer clicks on results, search slow or failing, results look wrong or missing, something else."
+          },
+          "... 1 more"
+        ]
+      },
+      "replayable": true,
+      "note": ""
+    },
+    {
+      "service": "investigator",
+      "method": "POST",
+      "template": "/api/reports",
+      "path": "/api/reports",
+      "label": "a human report: a new incident",
+      "headers": {},
+      "body": {
+        "name": "Asha",
+        "category": "all",
+        "device": "all",
+        "query": "all",
+        "started_at": "2026-11-22T20:32:44",
+        "noticed": "fewer add-to-carts",
+        "idempotency_key": "doc-report-1"
+      },
+      "status": 201,
+      "content_type": "application/json",
+      "response": {
+        "action": "opened",
+        "incident": {
+          "id": 1,
+          "state": "waiting",
+          "source": "human",
+          "title": "Reported: fewer add-to-carts",
+          "metric": "kpi",
+          "metrics": [
+            "kpi"
+          ],
+          "opened_at": "2026-11-22T21:17:44",
+          "closed_at": null,
+          "related_to": null,
+          "estimated_onset": "2026-11-22T20:32:44",
+          "alert_time": null,
+          "slices": {
+            "shown": [
+              "the whole shop"
+            ],
+            "hidden": 0,
+            "total": 1
+          },
+          "reported_by": [
+            "Asha"
+          ],
+          "queue_position": 1
+        }
+      },
+      "replayable": false,
+      "note": "needs a week of history and a start time within 24 hours of now"
+    },
+    {
+      "service": "investigator",
+      "method": "POST",
+      "template": "/api/reports",
+      "path": "/api/reports",
+      "label": "the same key again: a duplicate",
+      "headers": {},
+      "body": {
+        "name": "Asha",
+        "category": "all",
+        "device": "all",
+        "query": "all",
+        "started_at": "2026-11-22T20:32:44",
+        "noticed": "fewer add-to-carts",
+        "idempotency_key": "doc-report-1"
+      },
+      "status": 200,
+      "content_type": "application/json",
+      "response": {
+        "action": "duplicate",
+        "incident": {
+          "id": 1,
+          "state": "waiting",
+          "source": "human",
+          "title": "Reported: fewer add-to-carts",
+          "metric": "kpi",
+          "metrics": [
+            "kpi"
+          ],
+          "opened_at": "2026-11-22T21:17:44",
+          "closed_at": null,
+          "related_to": null,
+          "estimated_onset": "2026-11-22T20:32:44",
+          "alert_time": null,
+          "slices": {
+            "shown": [
+              "the whole shop"
+            ],
+            "hidden": 0,
+            "total": 1
+          },
+          "reported_by": [
+            "Asha"
+          ],
+          "queue_position": 1
+        }
+      },
+      "replayable": false,
+      "note": ""
+    },
+    {
+      "service": "investigator",
+      "method": "GET",
+      "template": "/api/incidents",
+      "path": "/api/incidents",
+      "label": "the incident list after the report",
+      "headers": {},
+      "body": null,
+      "status": 200,
+      "content_type": "application/json",
+      "response": [
+        {
+          "id": 1,
+          "state": "waiting",
+          "source": "human",
+          "title": "Reported: fewer add-to-carts",
+          "metric": "kpi",
+          "metrics": [
+            "kpi"
+          ],
+          "opened_at": "2026-11-22T21:17:44",
+          "closed_at": null,
+          "related_to": null,
+          "estimated_onset": "2026-11-22T20:32:44",
+          "alert_time": null,
+          "slices": {
+            "shown": [
+              "the whole shop"
+            ],
+            "hidden": 0,
+            "total": 1
+          },
+          "reported_by": [
+            "Asha"
+          ],
+          "queue_position": 1
+        }
+      ],
+      "replayable": false,
+      "note": ""
+    },
+    {
+      "service": "investigator",
+      "method": "GET",
+      "template": "/api/incidents/{incident_id}",
+      "path": "/api/incidents/1",
+      "label": "one incident",
+      "headers": {},
+      "body": null,
+      "status": 200,
+      "content_type": "application/json",
+      "response": {
+        "id": 1,
+        "state": "waiting",
+        "source": "human",
+        "title": "Reported: fewer add-to-carts",
+        "metric": "kpi",
+        "metrics": [
+          "kpi"
+        ],
+        "opened_at": "2026-11-22T21:17:44",
+        "closed_at": null,
+        "related_to": null,
+        "estimated_onset": "2026-11-22T20:32:44",
+        "alert_time": null,
+        "slices": {
+          "shown": [
+            "the whole shop"
+          ],
+          "hidden": 0,
+          "total": 1
+        },
+        "reported_by": [
+          "Asha"
+        ],
+        "queue_position": 1,
+        "all_slices": [
+          {
+            "category": "all",
+            "device": "all",
+            "kind": "area",
+            "query": "all",
+            "reporter": "Asha"
+          }
+        ],
+        "alarms": [],
+        "reports": [
+          {
+            "id": 1,
+            "incident_id": 1,
+            "idempotency_key": "doc-report-1",
+            "reporter_name": "Asha",
+            "area": {
+              "category": "all",
+              "device": "all",
+              "query": "all"
+            },
+            "started_at": "2026-11-22T20:32:44",
+            "noticed": "fewer add-to-carts",
+            "received_at": "2026-11-22T21:17:44"
+          }
+        ],
+        "events": [
+          {
+            "id": 1,
+            "ts": "2026-11-22T21:17:44",
+            "incident_id": 1,
+            "kind": "report_received",
+            "detail": {
+              "noticed": "fewer add-to-carts",
+              "reporter": "Asha"
+            }
+          }
+        ]
+      },
+      "replayable": false,
+      "note": ""
+    },
+    {
+      "service": "investigator",
+      "method": "GET",
+      "template": "/api/events",
+      "path": "/api/events",
+      "label": "the event log",
+      "headers": {},
+      "body": null,
+      "status": 200,
+      "content_type": "application/json",
+      "response": [
+        {
+          "id": 1,
+          "ts": "2026-11-22T21:17:44",
+          "incident_id": 1,
+          "kind": "report_received",
+          "detail": {
+            "noticed": "fewer add-to-carts",
+            "reporter": "Asha"
+          }
+        }
+      ],
+      "replayable": false,
+      "note": ""
+    },
+    {
+      "service": "investigator",
+      "method": "GET",
+      "template": "/api/investigations",
+      "path": "/api/investigations",
+      "label": "no investigation yet",
+      "headers": {},
+      "body": null,
+      "status": 200,
+      "content_type": "application/json",
+      "response": {
+        "investigations": []
+      },
+      "replayable": true,
+      "note": ""
+    },
+    {
+      "service": "investigator",
+      "method": "GET",
+      "template": "/api/investigations/{investigation_id}",
+      "path": "/api/investigations/NOPE",
+      "label": "unknown",
+      "headers": {},
+      "body": null,
+      "status": 404,
+      "content_type": "application/json",
+      "response": {
+        "detail": "Investigation not found"
+      },
+      "replayable": true,
+      "note": ""
+    },
+    {
+      "service": "investigator",
+      "method": "GET",
+      "template": "/investigations",
+      "path": "/investigations",
+      "label": "the HTML list",
+      "headers": {},
+      "body": null,
+      "status": 200,
+      "content_type": "text/html",
+      "response": "(text/html, 1286 bytes)",
+      "replayable": true,
+      "note": ""
+    },
+    {
+      "service": "investigator",
+      "method": "GET",
+      "template": "/investigations/{investigation_id}",
+      "path": "/investigations/NOPE",
+      "label": "unknown",
+      "headers": {},
+      "body": null,
+      "status": 404,
+      "content_type": "application/json",
+      "response": {
+        "detail": "Investigation not found"
+      },
+      "replayable": true,
+      "note": ""
+    },
+    {
+      "service": "investigator",
+      "method": "GET",
+      "template": "/events/investigation/{investigation_id}",
+      "path": "/events/investigation/NOPE",
+      "label": "unknown",
+      "headers": {},
+      "body": null,
+      "status": 404,
+      "content_type": "application/json",
+      "response": {
+        "detail": "Investigation not found"
+      },
+      "replayable": true,
+      "note": ""
+    }
+  ]
+}
