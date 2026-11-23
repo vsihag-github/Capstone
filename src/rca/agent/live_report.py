@@ -10,6 +10,7 @@ An abstention (No confirmed drop, Inconclusive: ...) is reported as that label w
 
 import json
 from pathlib import Path
+from string import Formatter
 
 from rca.agent.sys_r import SysRResult
 from rca.agent.validator import Claim, RankedCause, Report, validate_claim, validate_report
@@ -27,42 +28,59 @@ NO_MODEL = (
 )
 
 
-def _quote(evidence: Evidence) -> str | None:
-    """The note of the change closest to the onset, verbatim, when the evidence is a change log."""
-    changes = [c for c in evidence.data.get("changes", []) if isinstance(c, dict) and c.get("aligned") and c.get("note")]
+def _change_note(evidence: Evidence, types: tuple[str, ...]) -> str | None:
+    """The note of the logged change of one of `types` closest to the onset, verbatim (None when there is none)."""
+    changes = [c for c in evidence.data.get("changes", []) if isinstance(c, dict) and c.get("type") in types and c.get("note")]
     if evidence.tool != "change_log" or not changes:
         return None
     return str(min(changes, key=lambda c: abs(c.get("minutes_before_onset") or 0))["note"])
 
 
-def _claims(spec: Spec, result: SysRResult, ids: list[str], evidence: dict[str, Evidence]) -> tuple[list[Claim], int]:
+def _text(spec: Spec, signal, supports: bool, evidence: Evidence) -> str:
+    """The spec's template, unless it needs a number this evidence does not hold: then a plain sentence without a number."""
+    text = signal.supports_claim if supports else signal.contradicts_claim
+    names = {name for _, name, _, _ in Formatter().parse(text or "") if name}
+    if names <= set(evidence.numbers):
+        return text
+    types = spec.thresholds.signals.get(signal.id, {}).get("change_types")
+    if supports and types:
+        return f"A {' or '.join(types)} change is logged in the alignment window around the drop's onset."
+    return ""
+
+
+def _claims(spec: Spec, result: SysRResult, ids: list[str], evidence: dict[str, Evidence]) -> tuple[list[Claim], list[str]]:
     signals = {s.id: s for cause in spec.causes.cause.values() for s in cause.signals}
     claims: list[Claim] = []
-    dropped = 0
+    dropped: list[str] = []
     for cause in result.verdict.established:
         for label in result.verdict.labels:
             if label.cause != cause or label.label not in (SUPPORTS, CONTRADICTS) or label.evidence_index is None:
                 continue
             signal = signals[label.signal]
-            text = signal.supports_claim if label.label == SUPPORTS else signal.contradicts_claim
-            if not text:
-                continue
             evidence_id = ids[label.evidence_index]
-            quote = _quote(evidence[evidence_id]) if label.label == SUPPORTS else None
+            text = _text(spec, signal, label.label == SUPPORTS, evidence[evidence_id])
+            if not text:
+                dropped.append(f"{cause}:{label.signal}: no sentence can be written from the numbers this evidence holds")
+                continue
+            types = tuple(spec.thresholds.signals.get(label.signal, {}).get("change_types", ()))
+            quote = _change_note(evidence[evidence_id], types) if label.label == SUPPORTS and types else None
             claim = Claim(
                 id=f"{cause}:{label.signal}", text=text, evidence_ids=[evidence_id], quote=quote, signal=label.signal
             )
             if quote and validate_claim(claim, evidence, spec):
                 claim = claim.model_copy(update={"quote": None})
-            if validate_claim(claim, evidence, spec):
-                dropped += 1
+            problems = validate_claim(claim, evidence, spec)
+            if problems:
+                dropped += [f"{claim.id}: {d.code} ({d.detail})" for d in problems]
             else:
                 claims.append(claim)
     return claims, dropped
 
 
-def build_report(investigation_id: str, result: SysRResult, ids: list[str], evidence: dict[str, Evidence], spec: Spec) -> Report:
-    """The checked report. `ids[i]` is the stored id of `result.evidence[i]`; `evidence` maps those ids to the records."""
+def build_report(
+    investigation_id: str, result: SysRResult, ids: list[str], evidence: dict[str, Evidence], spec: Spec
+) -> tuple[Report, list[str]]:
+    """The checked report and the claims that were left out. `ids[i]` is the stored id of `result.evidence[i]`."""
     outcome = result.outcome
     established = list(result.verdict.established) if outcome == OUTCOME_MULTI_CAUSE or outcome in spec.causes.cause else []
     shares = result.attribution.shares if result.attribution else {}
@@ -71,28 +89,29 @@ def build_report(investigation_id: str, result: SysRResult, ids: list[str], evid
         for c in result.verdict.causes
         if c.cause in established
     ]
-    claims, dropped = _claims(spec, result, ids, evidence) if causes else ([], 0)
+    claims, dropped = _claims(spec, result, ids, evidence) if causes else ([], [])
     notes = [*result.verdict.notes, result.retest.reason] if not causes else []
     if causes and dropped:
-        notes.append(f"{dropped} claim(s) failed the citation check and are not shown")
+        notes.append(f"{len(dropped)} claim(s) failed the citation check and are not shown")
     notes = [n for n in dict.fromkeys(n for n in notes if n)]
-    return Report(
+    report = Report(
         investigation_id=investigation_id, outcome=outcome, causes=causes, claims=claims,
         uncertainty=" ".join([NO_MODEL, *notes]),
     )  # fmt: skip
+    return report, dropped
 
 
 def screen_report(
     investigation_id: str, incident_id: str, result: SysRResult, ids: list[str], evidence: dict[str, Evidence], spec: Spec
 ) -> tuple[ScreenReport, list[str]]:
-    """(the screen's report, the defects found). A report with a defect is served as incomplete and never as validated."""
-    checked = build_report(investigation_id, result, ids, evidence, spec)
+    """(the screen's report, the defects found and the claims left out). A report with a defect is never served as validated."""
+    checked, dropped = build_report(investigation_id, result, ids, evidence, spec)
     defects = [f"{d.code}({d.claim_id})" for d in validate_report(checked, evidence, spec)]
     screen = report_adapter.to_screen(
         checked, evidence, incident_id=incident_id, spec=spec, retest_status=result.retest.status,
         steps_used=len(ids), model_calls=0,
     )  # fmt: skip
-    return screen, defects
+    return screen, [*defects, *dropped]
 
 
 def write_replay(replay_dir: Path, investigation_id: str, screen: ScreenReport) -> Path:
