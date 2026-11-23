@@ -97,7 +97,7 @@ def test_preflight_runs_and_names_the_missing_model_variables(tmp_path, monkeypa
 
 def test_eval_freeze_verifies_the_frozen_set_and_prints_the_tag_command_without_running_it(capsys):
     assert cli.main(["eval-freeze", "--verify"]) == 0
-    assert "364c44afd69ed5dea0837a7d4bfa255287d8c7c2b6f6444c55602fd2ebe45694" in capsys.readouterr().out
+    assert "b942c9297a4a5122ea72e15b360ae9526c3584007ea230e9cdf445eb26b5ba36" in capsys.readouterr().out
     assert cli.main(["eval-freeze", "--tag-dry-run"]) == 0
     assert "DRY RUN" in capsys.readouterr().out
 

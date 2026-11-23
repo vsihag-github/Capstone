@@ -12,16 +12,16 @@
   "files": {
     "gold/followups.jsonl": "a70c2e1ae02fc22cfbc0f38dbea20ef58e9e63d956b9d9eb343da7862f781b5b",
     "gold/guardrail.jsonl": "219516dc90479b2b5eb9965b4e5a24b5a47663983c03409e164fc1a4ee83b3d4",
-    "gold/incidents.jsonl": "d0e7c41074db02503e7d7b5b954736266b81641cf191aac55fa2cfc5e16df9b4",
-    "gold/refusals.jsonl": "9b3140a1ee99fb1edf5d30082bf5f81c996f53fe6b1d8ddc724ca8a3e299c55c",
-    "gold/retrieval.jsonl": "1c5e0ad36e302d40a2b61dc7cd90cd1dbc0ed0d1ac0b0034085e582fd0ba90b3",
-    "truth/followup_answers.jsonl": "de3f2b2f61976ce67fb7ffc5df91a1d80e202ecd56e91a41286a194e9a353d88",
-    "truth/incidents.jsonl": "2a3d186474c58a3fbeb7f58836f9d31f8d5f3348cac8df6cbe15b0f33ec1ef63",
-    "truth/retrieval_relevance.jsonl": "b241c24543308e40aaeb5bb82f2531970f1d8e262afc5ab2d8a0b9c7ba19d129"
+    "gold/incidents.jsonl": "b3df0f4c65555b53bfa52418a2e4d08d15b3ea577878f21c200c9ec838374601",
+    "gold/refusals.jsonl": "05d609ab35676c1422b7367f8e3276cd3ae2c3ed5d70fe96197f0f85d518b630",
+    "gold/retrieval.jsonl": "a45957ea6dc5dd54501fbbf3855b2696238013b9b8b1966d0938baa51c6a4869",
+    "truth/followup_answers.jsonl": "ae2a9bbd8ebc7078af24a9644a965da292b10c025d6be85ee89bd5bd19148316",
+    "truth/incidents.jsonl": "98c84625f7cdfb4eab1883bf70ff488871566c340e510ec9abb9a53e67c34e18",
+    "truth/retrieval_relevance.jsonl": "0ba784f8f814d52b7b4fb29d727e99937981e0a4a09335af9ed56c7061baa312"
   },
-  "generator_spec_sha256": "b2905c036081dc7dda6ea3e4e53943d9eba0cad734717066a647fea7f5b4a1d2",
+  "generator_spec_sha256": "2a5dc555d5d32fe25c91463f2cc3055b27e9bf2bd66d56adfc59b87aa722b25f",
   "note": "Synthetic incidents from the simulator; items LLM-drafted and code-audited; truth from the simulator.",
-  "root_hash": "364c44afd69ed5dea0837a7d4bfa255287d8c7c2b6f6444c55602fd2ebe45694",
+  "root_hash": "b942c9297a4a5122ea72e15b360ae9526c3584007ea230e9cdf445eb26b5ba36",
   "synthetic": true,
   "tag": "eval-frozen-v1",
   "version": 1

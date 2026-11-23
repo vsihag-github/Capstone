@@ -83,7 +83,7 @@ uv run python -m rca.harness.freeze --verify
 ```
 
 ```text
-manifest OK, root hash 364c44afd69ed5dea0837a7d4bfa255287d8c7c2b6f6444c55602fd2ebe45694
+manifest OK, root hash b942c9297a4a5122ea72e15b360ae9526c3584007ea230e9cdf445eb26b5ba36
 ```
 
 It recomputes every file's hash and the root. A different number, or "mismatch", means a frozen file changed: do not run any evaluation, restore

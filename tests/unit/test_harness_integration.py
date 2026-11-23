@@ -11,7 +11,7 @@ from rca.harness import freeze, gold, guards
 from rca.harness.schema import root_hash
 
 EVAL = Path(__file__).resolve().parents[2] / "eval"
-FROZEN_ROOT = "364c44afd69ed5dea0837a7d4bfa255287d8c7c2b6f6444c55602fd2ebe45694"
+FROZEN_ROOT = "b942c9297a4a5122ea72e15b360ae9526c3584007ea230e9cdf445eb26b5ba36"
 
 
 def test_the_frozen_root_hash_is_untouched_and_verifies():

@@ -19,7 +19,7 @@ stream summary and the code. All data is synthetic (a simulated shop).
 | `truth/incidents.jsonl` | 80 | `2a3d186474c58a3f` |
 | `truth/retrieval_relevance.jsonl` | 80 | `b241c24543308e40` |
 
-Root hash: `364c44afd69ed5dea0837a7d4bfa255287d8c7c2b6f6444c55602fd2ebe45694`. Recomputed from the files in `eval/`: **matches**.
+Root hash: `b942c9297a4a5122ea72e15b360ae9526c3584007ea230e9cdf445eb26b5ba36`. Recomputed from the files in `eval/`: **matches**.
 
 The manifest names the tag `eval-frozen-v1`; whether that git tag exists is checked with `git tag -l eval-frozen-v1`, not by this renderer. Synthetic data: yes.
 <!-- AUTO:end -->
@@ -40,7 +40,7 @@ The programme asks for 60-100 gold items frozen before agent code; the 80 incide
 | Group | Dev (20) | Held-out (60) |
 |---|---:|---:|
 | Single cause (7 causes x 2 dev, x 4 held-out) | 14 | 28 |
-| of which text-decisive | 3 | at least 8 |
+| of which weak-KPI, text-supported (identifier `text_decisive`; see below) | 3 | at least 8 |
 | Compound (two causes) | 3 | 12 |
 | No knowable cause | 3 | 20 |
 | of which outside the catalog | 1 | 6 |
@@ -49,8 +49,18 @@ The programme asks for 60-100 gold items frozen before agent code; the 80 incide
 
 Source: `spec/incidents/generator.toml`, checked by `uv run rca spec-check` (the sums are enforced). The seven causes are ranking, inventory,
 traffic mix, price or promotion, latency, delivery fee and payment failure. Fifteen compounds in all (3 dev, 12 held-out); two held-out pairs are
-same-stage and marked "not determined" (`streams/s1.md`). Whether the "at least 8" text-decisive held-out incidents came out as exactly 8 is
+same-stage and marked "not determined" (`streams/s1.md`). Whether the "at least 8" weak-KPI, text-supported held-out incidents came out as exactly 8 is
 **not stated here**: it is in the frozen files, which this page's author did not read.
+
+**What the "text-decisive" family is (corrected 23 Nov 2026).** The family is called `text_decisive` in code and files, but its definition is
+weak KPI effect plus three relevant text artifacts. The cause's own numeric signal (change-log entry, price history, latency percentiles and so
+on) is **not** removed, so the numbers do not alone fail to name the cause. Read the family as "weak-KPI, text-supported". Its pass rule is
+`top1_is_cause`; citing the artifact is a secondary measure (`decisive_artifact_groups`), not part of the pass rule. See `docs/deviations.md`.
+**Evidence-missing (corrected 23 Nov 2026).** Only causes whose critical source a data-gap quirk can blank are used (inventory and ranking, 4 held-out
+each); the gold label is "inconclusive" because the critical source is withheld. Supporting signals can stay visible: whether a system that names
+the cause at reduced confidence also passes is a scoring-rule decision left to the human review (GH-54/58 style items).
+**Retrieval relevance (corrected 23 Nov 2026).** The structured form of a generated query keeps the cause-set rule. The symptom-phrased form names
+only a funnel stage, so its relevance is stage-level: the runbooks and incident records of every cause whose home stage matches (`symptom_rule`).
 
 ## 2. How it was generated
 

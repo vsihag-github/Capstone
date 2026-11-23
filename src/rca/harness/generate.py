@@ -21,6 +21,7 @@ from rca.core.spec.base import Frozen
 from rca.core.spec.incidents import Card, Decoy, Fault, Incident, Quirk, Slice, Truth
 
 CAUSES = ("ranking", "inventory", "traffic_mix", "price_promo", "latency", "delivery_fee", "payment_failure")
+FAMILY_LABEL = {"text_decisive": "weak-KPI, text-supported"}  # honest display name; id stays (deviations 2026-11-23)
 Family = Literal["single", "text_decisive", "compound", "outside", "transient", "evidence_missing"]
 STAGE = {  # the home stage of each cause (spec/causes.toml); traffic_mix has none
     "ranking": "click",
@@ -257,7 +258,7 @@ def make_incident(
             "evidence_missing": "no_knowable_cause",
             "outside": "no_knowable_cause",
         }.get(family, family),
-        title=f"{gid}: {family.replace('_', ' ')} ({', '.join(f.kind for f in faults)})",
+        title=f"{gid}: {FAMILY_LABEL.get(family, family.replace('_', ' '))} ({', '.join(f.kind for f in faults)})",
         size="large",
         change_id=change_id,
         target_kpi_drop=target,
@@ -369,7 +370,9 @@ def generate(spec: Spec, split: str) -> list[GoldSpec]:
         Quirk(kind="change_log_empty_window", start_offset_minutes=-360, duration_minutes=400),
     )
     for i in range(plan.missing):
-        c = ("inventory", "ranking", "latency", "price_promo")[i % 4]
+        # only these two causes have a critical source that a data-gap quirk can blank (inventory_stats; the change log); the
+        # others' critical tools cannot be blanked, so "inconclusive" would punish a correct answer (GOLD_PRESCREEN 2.1).
+        c = ("inventory", "ranking")[i % 2]
         e = effect(c)
         quirks = list(gaps) if c == "inventory" else [gaps[1]]
         add("evidence_missing", [fault_for(c, e, rng)], {c: e}, trail="none", quirks=quirks)

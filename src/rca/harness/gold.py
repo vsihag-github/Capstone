@@ -107,6 +107,8 @@ class GoldQuery(BaseModel):
     runbooks: list[str] = Field(default_factory=list)  # reference documents that are relevant
     cause_set: list[str] = Field(default_factory=list)  # an incident record is relevant when its causes equal this set
     cause_less: bool = False
+    symptom_runbooks: list[str] = Field(default_factory=list)  # symptom text names a stage only: its causes' runbooks
+    symptom_cause_any: list[str] = Field(default_factory=list)  # ... an incident record is relevant if it shares any
     pending_labels: bool = False  # the 30 free-written queries wait for pooled human judging: no rule-based relevance
 
 
@@ -116,7 +118,10 @@ def query_from_rows(row: dict, relevance_row: dict) -> GoldQuery:
     return GoldQuery(
         query_id=row["id"], incident=row["incident"], subtype=row["subtype"], text=row["text"],
         structured=(row.get("data") or {}).get("structured"), runbooks=list(rule.get("runbooks", [])),
-        cause_set=list(rule.get("cause_set", [])), cause_less=bool(rule.get("cohort") == "cause_less"),
+        cause_set=list(rule.get("cause_set", [])),
+        symptom_runbooks=list((relevance.get("symptom_rule") or {}).get("runbooks", [])),
+        symptom_cause_any=list((relevance.get("symptom_rule") or {}).get("cause_any", [])),
+        cause_less=bool(rule.get("cohort") == "cause_less"),
         pending_labels=relevance.get("relevance") == "pending_pooled_judging",
         prior_cause_set=list((relevance.get("prior_rule") or {}).get("cause_set", [])),
     )
@@ -144,19 +149,24 @@ def _facts(gold_row: dict) -> set[str]:
     return found
 
 
-def resolve_relevant(index_path: Path, query: GoldQuery, facts: set[str], as_of: str = AS_OF, cap: int = CAP) -> list[str]:
+def resolve_relevant(
+    index_path: Path, query: GoldQuery, facts: set[str], as_of: str = AS_OF, cap: int = CAP, symptom: bool = False
+) -> list[str]:
     """The query's relevant records: its runbook(s), then up to ``cap`` minus those incident records whose cause set equals the
     rule's, nearest first by overlap of categories, devices and query types with the incident's facts, newer first on ties."""
-    wanted = set(query.cause_set)
+    wanted, books = set(query.cause_set), query.runbooks
+    if symptom and query.symptom_cause_any:  # the stage-level rule of the symptom phrasing (GOLD_PRESCREEN 2.1)
+        wanted, books = set(query.symptom_cause_any), query.symptom_runbooks
     with sqlite3.connect(f"file:{Path(index_path).resolve()}?mode=ro", uri=True) as db:
         rows = db.execute(
             "SELECT id, type, date, causes, categories, devices, query_types FROM docs WHERE date < ?", [as_of]
         ).fetchall()
     present = {row[0] for row in rows}
-    runbooks = sorted(doc for doc in query.runbooks if doc in present)
+    runbooks = sorted(doc for doc in books if doc in present)
     near = []
     for doc, kind, day, causes, categories, devices, query_types in rows:
-        if kind != "incident" or set(json.loads(causes)) != wanted:
+        have_causes = set(json.loads(causes))
+        if kind != "incident" or not (have_causes & wanted if symptom and query.symptom_cause_any else have_causes == wanted):
             continue
         have = {*json.loads(categories), *json.loads(devices), *json.loads(query_types)}
         score = len(have & facts) / len(have | facts) if have | facts else 0.0
@@ -173,8 +183,9 @@ def retrieval_queries(eval_dir: Path, index_path: Path, only: str = "generated")
     for query in load_queries(eval_dir):
         if query.subtype != only:
             continue
-        relevant = [] if query.cause_less else resolve_relevant(index_path, query, facts[query.incident])
         for cohort, text in (("structured", query.structured), ("symptom", query.text)):
+            is_symptom = cohort == "symptom"
+            relevant = [] if query.cause_less else resolve_relevant(index_path, query, facts[query.incident], symptom=is_symptom)
             out.append(RetrievalQuery(
                 query_id=f"{query.query_id}-{cohort[:3]}", text=text or "", as_of=AS_OF, cohort=cohort,  # type: ignore[arg-type]
                 relevant_ids=relevant, cause_less=query.cause_less,
