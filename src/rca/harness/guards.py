@@ -15,10 +15,11 @@ from collections.abc import Callable
 from pathlib import Path
 
 from rca.core.clock import Clock, RealClock
-from rca.harness.schema import MANIFEST_FILE, root_hash, sha256_file
+from rca.harness.schema import MANIFEST_FILE
 
 FREEZE_TAG, CONFIG_TAG = "eval-frozen-v1", "dev-final-v1"
-HASH = re.compile(r"(root_hash|config_hash)\s*[:=]\s*([0-9a-f]{64})")
+# "root_hash: <hex>" (our own tags) and "Root hash <hex>" (the text S1's freeze writes into the tag message)
+HASH = re.compile(r"\b(root[_ ]hash|config[_ ]hash)(?:\s*[:=]\s*|\s+)([0-9a-f]{64})\b", re.IGNORECASE)
 TagReader = Callable[[str], str | None]
 
 
@@ -41,7 +42,7 @@ def git_tag_reader(repo: Path | None = None) -> TagReader:
 
 def tag_value(message: str | None, key: str) -> str | None:
     for found_key, value in HASH.findall(message or ""):
-        if found_key == key:
+        if found_key.lower().replace(" ", "_") == key:
             return value
     return None
 
@@ -53,19 +54,15 @@ def config_hash(path: Path) -> str:
 
 
 def verify_manifest(eval_dir: Path) -> str:
-    """Recompute every file hash and the root; return the root hash or raise HeldOutRefused."""
-    path = Path(eval_dir) / MANIFEST_FILE
-    if not path.is_file():
+    """Recompute every file hash and the root with S1's `freeze.verify` (the one convention); return the root or refuse."""
+    from rca.harness import freeze
+
+    if not (Path(eval_dir) / MANIFEST_FILE).is_file():
         raise HeldOutRefused(f"no {MANIFEST_FILE} in {eval_dir}: the gold set is not frozen")
-    manifest = json.loads(path.read_text(encoding="utf-8"))
-    files = manifest.get("files", {})
-    for name, digest in files.items():
-        target = Path(eval_dir) / name
-        if not target.is_file() or sha256_file(target) != digest:
-            raise HeldOutRefused(f"{name} does not match the manifest: the frozen set was changed")
-    if root_hash(files) != manifest.get("root_hash"):
-        raise HeldOutRefused("the manifest root hash does not match its own file list")
-    return manifest["root_hash"]
+    try:
+        return freeze.verify(Path(eval_dir))
+    except (freeze.FreezeError, KeyError, ValueError) as error:
+        raise HeldOutRefused(f"the frozen set was changed or its manifest is invalid: {error}") from None
 
 
 def lock_path(run_root: Path, system: str, index: int = 1) -> Path:

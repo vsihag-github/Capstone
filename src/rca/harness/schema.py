@@ -49,6 +49,7 @@ class TruthRow(BaseModel):
     shares: dict[str, float] | None = None
     same_stage: bool = False  # same-stage pairs are "not determined": scored on abstention, never on share error
     decisive_artifact: str | None = None  # text-decisive items: the artifact the system must cite
+    decisive_artifact_groups: list[str] = Field(default_factory=list)  # S1 names groups; the runner resolves them to artifact ids
     decisive_evidence: list[str] = Field(default_factory=list)  # evidence ids the labeler must read as supporting the cause
     critical_tools: list[str] = Field(default_factory=list)  # tools that bear on a critical signal (for the F1 pre-label)
 
@@ -86,9 +87,8 @@ def sha256_file(path: Path) -> str:
 
 
 def root_hash(files: dict[str, str]) -> str:
-    """The manifest root: SHA-256 over the sorted ``path:sha256`` lines. The freeze tag carries this value."""
-    text = "".join(f"{name}:{digest}\n" for name, digest in sorted(files.items()))
-    return hashlib.sha256(text.encode()).hexdigest()
+    """The manifest root in S1's convention (`freeze.manifest_of`): SHA-256 of sorted ``path digest`` lines."""
+    return hashlib.sha256("\n".join(f"{name} {digest}" for name, digest in sorted(files.items())).encode()).hexdigest()
 
 
 def read_jsonl(path: Path) -> list[dict]:
@@ -112,9 +112,13 @@ def append_jsonl(path: Path, row: dict) -> None:
 
 
 def load_items(eval_dir: Path, split: Split) -> list[IncidentItem]:
-    items = [IncidentItem.model_validate(row) for row in read_jsonl(Path(eval_dir) / GOLD_FILE)]
-    return [item for item in items if item.split == split]
+    """The gold incidents of one split; S1's frozen format and the plain format are both read (see `rca.harness.gold`)."""
+    from rca.harness import gold
+
+    return gold.load_items(eval_dir, split)
 
 
 def load_truth(eval_dir: Path) -> dict[str, TruthRow]:
-    return {row["item_id"]: TruthRow.model_validate(row) for row in read_jsonl(Path(eval_dir) / TRUTH_FILE)}
+    from rca.harness import gold
+
+    return gold.load_truth(eval_dir)

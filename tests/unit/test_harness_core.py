@@ -225,7 +225,7 @@ def test_heldout_refuses_when_the_manifest_hash_differs_from_the_tag(frozen):
 def test_heldout_refuses_a_tampered_gold_file(frozen):
     gold = frozen[0] / "gold/incidents.jsonl"
     gold.write_text(gold.read_text().replace("h1", "h9"), encoding="utf-8")
-    with pytest.raises(guards.HeldOutRefused, match="does not match the manifest"):
+    with pytest.raises(guards.HeldOutRefused, match="differs from its manifest"):
         _acquire(frozen)
 
 
@@ -234,7 +234,7 @@ def test_heldout_refuses_a_tampered_manifest_root(frozen):
     manifest = json.loads(path.read_text())
     manifest["root_hash"] = "1" * 64
     path.write_text(json.dumps(manifest))
-    with pytest.raises(guards.HeldOutRefused, match="own file list"):
+    with pytest.raises(guards.HeldOutRefused, match="differs from its manifest"):
         _acquire(frozen, tag_reader=tags("1" * 64, frozen[4]))
 
 
@@ -349,5 +349,5 @@ def test_cli_eval_run_dev_writes_metrics_and_heldout_exits_3(frozen, registered,
     assert (runs / "dev" / "SYS-T" / "metrics.json").is_file() and "metrics.json" in capsys.readouterr().out
     assert cli.main([*base, "--split", "heldout"]) == 3
     assert "held-out refused" in capsys.readouterr().err
-    assert cli.main(["eval-run", "--system", "SYS-R", "--eval-dir", str(eval_dir), "--runs-dir", str(runs)]) == 2
+    assert cli.main(["eval-run", "--system", "SYS-A", "--eval-dir", str(eval_dir), "--runs-dir", str(runs)]) == 2
     assert [item.item_id for item in load_items(eval_dir, "dev")] == ["d1", "d2", "d3"]

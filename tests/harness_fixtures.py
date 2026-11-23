@@ -31,7 +31,8 @@ def make_eval_dir(root: Path) -> tuple[Path, str]:
     write_jsonl(root / "truth/incidents.jsonl", truth)
     files = {name: sha256_file(root / name) for name in ("gold/incidents.jsonl", "truth/incidents.jsonl")}
     digest = root_hash(files)
-    (root / MANIFEST_FILE).write_text(json.dumps({"files": files, "root_hash": digest}), encoding="utf-8")
+    manifest = {"files": files, "root_hash": digest, "generator_spec_sha256": "0" * 64, "counts": {}}
+    (root / MANIFEST_FILE).write_text(json.dumps(manifest), encoding="utf-8")
     return root, digest
 
 

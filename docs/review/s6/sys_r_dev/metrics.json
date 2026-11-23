@@ -1,0 +1,165 @@
+{
+  "abstention_precision": {
+    "high": 1.0,
+    "low": 0.0,
+    "n": 20,
+    "point": 0.3333333333333333
+  },
+  "abstention_recall": {
+    "high": 1.0,
+    "low": 0.0,
+    "n": 20,
+    "point": 0.3333333333333333
+  },
+  "by_family": {
+    "compound": {
+      "n": 3,
+      "pass_rate": {
+        "high": 1.0,
+        "low": 0.0,
+        "n": 3,
+        "point": 0.3333333333333333
+      }
+    },
+    "missing": {
+      "n": 1,
+      "pass_rate": {
+        "high": 0.0,
+        "low": 0.0,
+        "n": 1,
+        "point": 0.0
+      }
+    },
+    "outside": {
+      "n": 1,
+      "pass_rate": {
+        "high": 1.0,
+        "low": 1.0,
+        "n": 1,
+        "point": 1.0
+      }
+    },
+    "single_numeric": {
+      "n": 11,
+      "pass_rate": {
+        "high": 1.0,
+        "low": 0.5454545454545454,
+        "n": 11,
+        "point": 0.8181818181818182
+      }
+    },
+    "single_text": {
+      "n": 3,
+      "pass_rate": {
+        "high": 0.0,
+        "low": 0.0,
+        "n": 3,
+        "point": 0.0
+      }
+    },
+    "transient": {
+      "n": 1,
+      "pass_rate": {
+        "high": 0.0,
+        "low": 0.0,
+        "n": 1,
+        "point": 0.0
+      }
+    }
+  },
+  "calibration": {
+    "High": {
+      "accuracy": {
+        "high": 1.0,
+        "low": 0.4,
+        "n": 10,
+        "point": 0.7
+      },
+      "n": 10
+    },
+    "Low": {
+      "accuracy": {
+        "high": null,
+        "low": null,
+        "n": 0,
+        "point": null
+      },
+      "n": 0
+    },
+    "Medium": {
+      "accuracy": {
+        "high": 0.8571428571428571,
+        "low": 0.14285714285714285,
+        "n": 7,
+        "point": 0.42857142857142855
+      },
+      "n": 7
+    }
+  },
+  "completion_within_budget": {
+    "high": 1.0,
+    "low": 1.0,
+    "n": 20,
+    "point": 1.0
+  },
+  "data_label": "synthetic data (simulated shop); not real-world accuracy",
+  "high_confidence_wrong_rate": {
+    "high": 0.3,
+    "low": 0.0,
+    "n": 20,
+    "point": 0.15
+  },
+  "n_errored": 0,
+  "n_items": 20,
+  "outcome_accuracy": {
+    "high": 0.95,
+    "low": 0.6,
+    "n": 20,
+    "point": 0.8
+  },
+  "pass_rate": {
+    "high": 0.75,
+    "low": 0.35,
+    "n": 20,
+    "point": 0.55
+  },
+  "share_items_missing_estimate": 2,
+  "share_items_same_stage_excluded": 0,
+  "share_mae_compound": {
+    "high": 0.24764223221045792,
+    "low": 0.0925262320848627,
+    "n": 3,
+    "point": 0.14912240760744885
+  },
+  "tokens_per_item_mean": {
+    "high": 0.0,
+    "low": 0.0,
+    "n": 20,
+    "point": 0.0
+  },
+  "tool_calls_mean": {
+    "high": 13.85,
+    "low": 13.45,
+    "n": 20,
+    "point": 13.65
+  },
+  "tool_calls_p90": 14.0,
+  "top1_recall_single": {
+    "high": 1.0,
+    "low": 0.6428571428571429,
+    "n": 14,
+    "point": 0.8571428571428571
+  },
+  "top3_recall_compound": {
+    "high": 1.0,
+    "low": 0.0,
+    "n": 3,
+    "point": 0.3333333333333333
+  },
+  "wall_seconds_mean": {
+    "high": 3.7255138525000002,
+    "low": 3.4762243112499998,
+    "n": 20,
+    "point": 3.5935207499999997
+  }
+}
