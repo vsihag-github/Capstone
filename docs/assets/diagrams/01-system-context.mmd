@@ -1,0 +1,41 @@
+flowchart TB
+  subgraph WORLD["World program (port 8100): synthetic data only"]
+    SIM["Shopper simulator<br/>(live and 7-day backfill)"]
+    SHOP["Shop<br/>search, cart, checkout,<br/>admin and operator routes"]
+    TEL[("telemetry.db<br/>buckets, change log,<br/>hourly snapshots")]
+    TRUTH[("truth.db<br/>SEALED TRUTH")]
+  end
+  subgraph INV["Investigator program (port 8200)"]
+    DET["Detector<br/>CUSUM, 14 monitors"]
+    AGENT["SYS-R checklist (built)<br/>agent loop (designed, not built)"]
+    TOOLS["13 read-only tools<br/>evidence with ids"]
+    VER["Verdict engine, attribution,<br/>citation validator (all code)"]
+    GW["Model gateway<br/>token guard, cache, call log"]
+    RAG[("Retrieval corpus<br/>1,023 documents<br/>FTS5 + vectors")]
+    STORE[("investigator.db<br/>incidents, events, state")]
+  end
+  UI["Streamlit UI (port 8501)<br/>thin client, never opens a database"]
+  HAR["Evaluation harness<br/>gold set, scoring, reports"]
+  LLM{{"Chat endpoint<br/>Qwen3-8B, port 1034"}}
+  EMB{{"Embeddings endpoint<br/>bge-small, port 1035"}}
+  LF{{"Langfuse<br/>trace dashboard"}}
+  SIM --> SHOP
+  SHOP --> TEL
+  TEL -- read only --> DET
+  DET --> STORE
+  DET -- incident --> AGENT
+  AGENT --> TOOLS
+  TOOLS -- read only --> TEL
+  TOOLS --> RAG
+  AGENT --> VER
+  AGENT --> GW
+  GW --> LLM
+  RAG -. query vectors .-> EMB
+  AGENT -. spans .-> LF
+  GW -. spans .-> LF
+  UI -- HTTP --> INV
+  UI -- "demo controls: inject or reset" --> SHOP
+  INV -- "approved fix, demo shop only" --> SHOP
+  HAR -- builds worlds, scores --> WORLD
+  HAR -- reads for scoring only --> TRUTH
+  SHOP -- "operator routes write" --> TRUTH
