@@ -27,7 +27,7 @@ tracing context, demo-mode queue fix, monitors warm-up text) still running. Gold
 | P5 | Agent loop T23-T26 (planner, labeler, critic, reporter) with the fallback "planner-only agent" if late | the missing core deliverable | design in `AGENT_DESIGN.md`; no model-written node before P2 and P3 |
 | P6 | Live evaluations: reasoning judge (calibrate against human grades), retrieval ablations on the live embeddings endpoint, held-out single run | the evaluation report and the failure taxonomy are empty without them | endpoint budget in `EVAL_PLAN.md` |
 | P7 | Live `llm:` traces in Langfuse and the dashboard screenshots (slots S1-S5 in `OBSERVABILITY.md`) | deliverable "trace dashboard showing real query executions" | needs P5 |
-| P8 | 12-page report from `docs/report/REPORT.md` (about 3,900 words, results pending) and a 10-minute demo script and recording (`docs/DEMO_SCRIPT.md` is a first draft) | deliverables | numbers only from run artifacts (`tools/render_docs.py`) |
+| P8 | 12-page report: `uv run python tools/build_report.py` builds `data/report/REPORT.pdf` from `docs/report/REPORT.md` (6 of 12 pages on 23 Nov, results pending, not padded; it fills only as the run artifacts exist; needs `uv run playwright install chromium` or `RCA_CHROMIUM`) and a 10-minute demo script and recording (`docs/DEMO_SCRIPT.md` is a first draft) | deliverables | numbers only from run artifacts (`tools/render_docs.py`) |
 | P9 | Clean-machine test (`tools/clean_machine_test.sh`) and a full-suite run on a fast machine | D2's `DEPLOYMENT.md` results are placeholders | two tests that need `models/` skip without it |
 | P10 | Tag `v1.0-submission` (human confirms) | final submission, Fri 27 Nov 12:00 | |
 

@@ -48,7 +48,7 @@ must point at a commit that contains the files); independence rests on an import
 
 ## 2. System design
 
-<!-- DIAGRAM: system_context | System context -->
+<!-- DIAGRAM: system-context | System context -->
 
 | Component | Role | Code |
 |---|---|---|
@@ -108,7 +108,7 @@ pending: `data/eval/retrieval_ablation.json` is missing. Produce it with: uv run
 
 **Design only: the loop is not built** (it is blocked by the freeze tag). Nodes are stateless, each given a code-written brief (incident facts, hypothesis table, digests, remaining budget):
 
-<!-- DIAGRAM: investigation_loop | The investigation loop -->
+<!-- DIAGRAM: investigation-loop | The investigation loop -->
 
 | Node | Who | Output |
 |---|---|---|
