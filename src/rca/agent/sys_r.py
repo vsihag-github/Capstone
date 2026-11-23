@@ -100,6 +100,14 @@ def run(ctx: ToolContext, corpus: Path) -> SysRResult:
     if len(calls) > MAX_TOOLS:
         raise ValueError("checklist exceeds the tool budget")
     evidence = tuple(call_tool(check.tool, check.args, ctx) for check in calls)
+    return judge(ctx, evidence, seen)
+
+
+def judge(ctx: ToolContext, evidence: tuple[Evidence, ...], seen: Retest) -> SysRResult:
+    """The verdict step alone: labels, ranking, outcome and attribution over evidence that is already collected.
+
+    `run` calls it, and so does the live collector (`rca.agent.runner`), which stores each tool result as it goes and may
+    finish the investigation in a later pass once the re-test has settled."""
     situation = Situation(ctx.incident.onset, ctx.incident.trigger_bucket, seen.status)
     verdict = decide(ctx.spec, evidence, situation)
     shop = next((e for e in evidence if e.tool == "funnel_compare" and e.args.get("slice") == "all"), None)

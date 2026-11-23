@@ -131,7 +131,7 @@ async def run(
         for program in programs:
             out(f"  {program.name:<13} {program.url}")
         if settings.demo_mode:
-            out("Demo mode: investigations wait for the presenter to press Start.")
+            out("Demo mode: the presenter can inject and reset incidents on the Demo controls page.")
         if not settings.llm_configured:
             out(
                 "No model variables: " + " and ".join(settings.missing_llm_variables()) + " not set. "

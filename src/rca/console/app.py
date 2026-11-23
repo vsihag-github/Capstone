@@ -11,7 +11,7 @@ from fastapi import FastAPI
 
 from rca.agent.queue import watch_queue
 from rca.agent.store import InvestigationStore
-from rca.console import incident_api, investigations
+from rca.console import incident_api, investigations, plans
 from rca.core.clock import RealClock
 from rca.core.config import get_settings
 from rca.core.spec import load_spec
@@ -35,7 +35,7 @@ async def run(app: FastAPI):
     service = app.state.incidents = IncidentService.open(get_settings().data_dir, clock, load_spec())
     task = asyncio.create_task(service.loop.run()) if service.loop else None
     queue_task = asyncio.create_task(
-        watch_queue(service, investigations_store, clock, settings.data_dir, demo_mode=settings.demo_mode)
+        watch_queue(service, investigations_store, clock, settings.data_dir, collect_enabled=settings.collect_investigations)
     )
     try:
         yield
@@ -57,3 +57,4 @@ app.state.incidents = None  # until the program has started
 app.state.investigations = None
 app.include_router(incident_api.router)
 app.include_router(investigations.router)
+app.include_router(plans.router)

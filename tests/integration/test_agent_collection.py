@@ -1,4 +1,4 @@
-"""Collect evidence through actual read-only tools without inventing a verdict."""
+"""The live rule-based collector: real read-only tools, a re-test, and a checked report that never invents a cause."""
 
 import json
 from datetime import UTC, timedelta
@@ -12,23 +12,27 @@ from tools_fixture import FAULT_START, build, context
 CORPUS = Path(__file__).resolve().parents[2] / "corpus"
 
 
-def test_collection_persists_tool_evidence_but_never_claims_a_cause(tmp_path):
+def test_collection_persists_tool_evidence_and_abstains_when_the_evidence_cannot_name_a_cause(tmp_path):
+    """The hand-made world has a click-stage drop and no change log, so nothing may be named: the report says so."""
     folder = build(tmp_path)
     ctx = context(folder)
     store = InvestigationStore(folder / "investigator.db")
     try:
         result = collect("investigation-1", "incident-1", ctx, store, CORPUS, without_rag=True)
-        assert result.incomplete
+        assert result.outcome is not None and result.outcome.startswith("Inconclusive")
         assert "re-test" in result.reason
         row = store.get("investigation-1")
-        assert row["report"] is None and row["outcome"] is None
+        assert row["outcome"] == result.outcome and row["state"] == "completed"
         assert row["tool_calls"] == len(result.evidence_ids) <= 20
         assert json.loads(row["checkpoint"])["steps"] == ["checks"]
+        report = store.report_for("investigation-1")
+        assert report["outcome"] == "inconclusive" and report["causes"] == [] and report["validated"] is True
+        assert report["abstain_reason"] == result.outcome and report["model_calls"] == 0
+        assert "SYS-R" in report["headline"] and "no language model" in report["headline"]
         events = store.events_after(0, "investigation-1")
         assert sum(event["type"] == "tool_result" for event in events) == row["tool_calls"]
         assert any(event["type"] == "retest_result" for event in events)
-        assert events[-1]["type"] == "incomplete"
-        assert row["state"] == "incomplete"
+        assert events[-1]["type"] == "investigation_completed"
     finally:
         ctx.telemetry.close()
 
@@ -52,7 +56,7 @@ def test_wait_for_final_bucket_resumes_without_repeating_tools(tmp_path):
             with_result.telemetry.close()
         assert resumed.evidence_ids == result.evidence_ids
         assert store.get("INV-wait")["tool_calls"] == count
-        assert store.get("INV-wait")["state"] == "incomplete"
+        assert store.get("INV-wait")["state"] == "completed" and store.report_for("INV-wait") is not None
         events = [event["type"] for event in store.events_after(0, "INV-wait")]
         assert events.count("tool_result") == count
         assert "waiting_for_retest" in events and events.count("retest_result") == 2
