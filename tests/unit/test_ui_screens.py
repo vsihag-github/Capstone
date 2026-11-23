@@ -32,7 +32,7 @@ class FakeInvestigator:
         if path == "/api/investigations" and request.method == "POST":
             return httpx.Response(200, json={"id": "INV-DEMO"})
         if path == "/api/investigations":
-            return httpx.Response(200, json={"investigations": [{"id": "INV-DEMO"}]})
+            return httpx.Response(200, json={"investigations": [{"id": "INV-DEMO", "incident_id": "7", "state": "running"}]})
         if path.endswith("/report"):
             return httpx.Response(200, json=self.report) if self.report is not None else httpx.Response(404, json={})
         if path.endswith("/followup"):
@@ -109,12 +109,13 @@ def test_a_report_that_is_not_validated_is_not_a_plan_input():
 
 
 # ---- start -------------------------------------------------------------------------------------------------------------------------
-def test_start_page_lists_open_incidents_only_and_starts_one():
+def test_start_page_lists_open_incidents_only_and_opens_the_investigation_the_detector_started():
     fake = FakeInvestigator()
     at = run("start_view", client_for(fake), limiter())
     assert not at.exception and at.selectbox[0].options == ["7"]
     at.button[0].click().run()
-    assert ("POST", "/api/investigations", {"incident_id": "7"}) in fake.calls and any("started" in s.value for s in at.success)
+    assert not [c for c in fake.calls if c[0] == "POST"]  # the investigator has no route to start one: it opens them by itself
+    assert any("INV-DEMO" in s.value and "selected" in s.value for s in at.success)
 
 
 def test_start_page_is_rate_limited():

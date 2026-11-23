@@ -14,7 +14,7 @@ from rca.safety import pii, refusal, secrets
 from rca.ui.client import ApiClient, Unavailable
 from rca.ui.limiter import RateLimiter
 from rca.ui.report import Report
-from rca.ui.views import _limited, footer
+from rca.ui.views import STATE_TEXT, _limited, footer
 
 NOT_VALIDATED = "This report has not passed the citation check. It is shown for inspection only and is not a verdict."
 
@@ -72,12 +72,20 @@ def start_view(client: ApiClient, limiter: RateLimiter) -> None:
         footer()
         return
     chosen = st.selectbox("Incident", [str(row["id"]) for row in open_ones])
-    st.caption("The investigator reads recorded data only. It never changes the shop; any fix needs a separate, typed approval.")
-    if st.button("Start investigation") and not _limited(limiter):
+    st.caption(
+        "The investigator opens an investigation by itself when the detector raises an incident. It reads recorded data only and "
+        "never changes the shop; any fix needs a separate, typed approval."
+    )
+    if st.button("Open the investigation for this incident") and not _limited(limiter):
         try:
-            started = client.start_investigation(chosen)
-            st.session_state["investigation_id"] = started.get("id")
-            st.success(f"Investigation {clean(started.get('id', ''))} started. Open the Verdict page when it finishes.")
+            rows = client.investigations()
+            match = next((row for row in rows if str(row.get("incident_id")) == chosen), None)
+            if match is None:
+                st.info("No investigation has opened for this incident yet. It queues within a minute of the alert; try again.")
+            else:
+                st.session_state["investigation_id"] = match["id"]
+                state = STATE_TEXT.get(match.get("state"), clean(match.get("state") or "unknown"))
+                st.success(f"Investigation {clean(match['id'])} selected ({state}). Open the Investigation page to follow it.")
         except Unavailable as error:
             st.error(str(error))
     footer()
