@@ -28,7 +28,8 @@ Start with the [project README](../README.md). Words you do not know are in the 
 | [TRADE_OFFS.md](TRADE_OFFS.md) | What was given up |
 | [review/EVAL_PLAN.md](review/EVAL_PLAN.md) | The three-layer evaluation plan, targets, schedule |
 | [review/AGENT_DESIGN.md](review/AGENT_DESIGN.md) | The agent design (not built) |
-| [review/TASKS.md](review/TASKS.md) | Tasks, status, checkpoints |
+| [review/TASKS.md](review/TASKS.md) | Tasks, status, checkpoints, and the pending list for 24 Nov |
+| [DEMO_SCRIPT.md](DEMO_SCRIPT.md) | The 10-minute demo, pre-demo checklist, fallbacks |
 | [deviations.md](deviations.md) | Every departure from the plan, dated, with the reason |
 | [ROADMAP.md](ROADMAP.md) | What comes next |
 | [report/OUTLINE.md](report/OUTLINE.md) | Report outline and the original traceability draft |

@@ -12,12 +12,12 @@ stream summary and the code. All data is synthetic (a simulated shop).
 |---|---|---|
 | `gold/followups.jsonl` | 30 | `a70c2e1ae02fc22c` |
 | `gold/guardrail.jsonl` | 35 | `219516dc90479b2b` |
-| `gold/incidents.jsonl` | 80 | `d0e7c41074db0250` |
-| `gold/refusals.jsonl` | 30 | `9b3140a1ee99fb1e` |
-| `gold/retrieval.jsonl` | 80 | `1c5e0ad36e302d40` |
-| `truth/followup_answers.jsonl` | 30 | `de3f2b2f61976ce6` |
-| `truth/incidents.jsonl` | 80 | `2a3d186474c58a3f` |
-| `truth/retrieval_relevance.jsonl` | 80 | `b241c24543308e40` |
+| `gold/incidents.jsonl` | 80 | `b3df0f4c65555b53` |
+| `gold/refusals.jsonl` | 30 | `05d609ab35676c14` |
+| `gold/retrieval.jsonl` | 80 | `a45957ea6dc5dd54` |
+| `truth/followup_answers.jsonl` | 30 | `ae2a9bbd8ebc7078` |
+| `truth/incidents.jsonl` | 80 | `98c84625f7cdfb4e` |
+| `truth/retrieval_relevance.jsonl` | 80 | `0ba784f8f814d52b` |
 
 Root hash: `b942c9297a4a5122ea72e15b360ae9526c3584007ea230e9cdf445eb26b5ba36`. Recomputed from the files in `eval/`: **matches**.
 

@@ -13,6 +13,24 @@ Built and merged: T1-T22 (see `docs/review/streams/s1.md` ... `s5.md` for what e
 the gold cards, the `eval-frozen-v1` tag, the SYS-R and SYS-P baselines on gold, and everything from T23 onward. Integration gaps found while
 merging, owned by stream S6 below. **Held-out truth is committed in `eval/truth/`: no session that writes prompts or agent code may read it.**
 
+## Pending for 24 Nov morning (everything below must be done before the mentor meeting on the evening of 24 Nov)
+
+State at the end of 23 Nov: streams S1-S6, review, D1-D3, goldfix merged; D2 docs merged as of its last push; `stream/s7` (live verdict path, replay recording,
+tracing context, demo-mode queue fix, monitors warm-up text) still running. Gold set re-frozen (root hash `b942c929...`), tag not created.
+
+| # | Pending item | Why it matters | Notes |
+|---|---|---|---|
+| P1 | Merge `stream/s7`; rebuild Docker (`docker compose up --build`) and run `tools/demo_prewarm.py` against it | the live demo has no verdict today; in Docker investigations never start (demo mode skips collection) | Docker already came up healthy on 23 Nov |
+| P2 | Human review of the flagged gold cards, then create the tag `eval-frozen-v1` | the week-1 gate; no baselines or agent code count before it | `uv run python tools/render_gold_review.py`; flagged items in `GOLD_PRESCREEN.md` and `streams/goldfix.md` "Left for the human review"; tag command from `uv run python -m rca.harness.freeze --tag-dry-run` |
+| P3 | SYS-R held-out run and SYS-P (3 strategies on dev, the best on held-out), then tag `baseline-recorded-v1` | template requirement II; the agent must beat these | SYS-P is not built; name the 3 strategies (structured JSON few-shot, chain-of-thought or self-consistency, decomposition) |
+| P4 | Server-side refusal check on the follow-up route (today the classifier runs only in the Streamlit chat), then run the 30 gold refusal items once, untuned | the refusal policy must hold when the API is called directly; the gold measurement is the real result | do not tune patterns against the gold prompts afterwards |
+| P5 | Agent loop T23-T26 (planner, labeler, critic, reporter) with the fallback "planner-only agent" if late | the missing core deliverable | design in `AGENT_DESIGN.md`; no model-written node before P2 and P3 |
+| P6 | Live evaluations: reasoning judge (calibrate against human grades), retrieval ablations on the live embeddings endpoint, held-out single run | the evaluation report and the failure taxonomy are empty without them | endpoint budget in `EVAL_PLAN.md` |
+| P7 | Live `llm:` traces in Langfuse and the dashboard screenshots (slots S1-S5 in `OBSERVABILITY.md`) | deliverable "trace dashboard showing real query executions" | needs P5 |
+| P8 | 12-page report from `docs/report/REPORT.md` (about 3,900 words, results pending) and a 10-minute demo script and recording (`docs/DEMO_SCRIPT.md` is a first draft) | deliverables | numbers only from run artifacts (`tools/render_docs.py`) |
+| P9 | Clean-machine test (`tools/clean_machine_test.sh`) and a full-suite run on a fast machine | D2's `DEPLOYMENT.md` results are placeholders | two tests that need `models/` skip without it |
+| P10 | Tag `v1.0-submission` (human confirms) | final submission, Fri 27 Nov 12:00 | |
+
 ### S6 integration glue (new; files: `src/rca/harness/{gold,worlds}.py`, `src/rca/harness/systems/*`, `src/rca/ui/report_adapter.py`, minimal edits to S3's `schema.py`, `guards.py`, `run.py`)
 | # | Task | Acceptance test |
 |---|---|---|

@@ -1,6 +1,6 @@
 # Autonomous RCA Investigator
 
-Status: as of 23 Nov 2026 the simulated shop, detector, 13 evidence tools, verdict engine (SYS-R baseline), 1,000-record retrieval corpus, guardrails, approval flow, tracing, evaluation harness and Streamlit screens are **built and unit-tested**. The 80-incident gold set is generated but **not yet frozen** (a pre-screen found 6 fixes; no `eval-frozen-v1` tag). **The language-model agent loop is not built, no live evaluation has been run, and Docker has not been run yet.** All data is synthetic. Numbers appear only where a run artifact exists; "pending" means not measured.
+Status: as of 23 Nov 2026 the simulated shop, detector, 13 evidence tools, verdict engine (SYS-R baseline), 1,000-record retrieval corpus, guardrails, approval flow, tracing, evaluation harness and Streamlit screens are **built and unit-tested**. The 80-incident gold set is generated, pre-screened, fixed and re-frozen (root hash `b942c929...`), but **a person has not yet reviewed the flagged cards, so the tag `eval-frozen-v1` does not exist**. **The language-model agent loop is not built, no live evaluation has been run, and Docker has not been run yet.** All data is synthetic. Numbers appear only where a run artifact exists; "pending" means not measured.
 
 ## What it is
 
@@ -78,12 +78,12 @@ Everything is **synthetic**. The only real data are public seed lists used to ma
 | Caches and tapes | Model response cache and replay, so a repeat costs no call | `src/rca/llm/cache.py` | no |
 | Tests | Unit and integration tests, including the boundary tests (investigator must not import the truth) | `tests/` | yes |
 
-The three kinds of data must not be confused: **runtime synthetic data** (the shop you see in the app, regenerated at will), the **retrieval corpus** (what the agent may read), and the **gold set** (what a system is graded on; the agent never sees its truth). Gold-set status: generated and pre-screened, **not frozen** until six fixes land and a person reviews the flagged items ([docs/EVALUATION_DATASET.md](docs/EVALUATION_DATASET.md)).
+The three kinds of data must not be confused: **runtime synthetic data** (the shop you see in the app, regenerated at will), the **retrieval corpus** (what the agent may read), and the **gold set** (what a system is graded on; the agent never sees its truth). Gold-set status: generated, pre-screened and fixed (the 6 must-fix findings, 23 Nov), **not tagged** until a person reviews the flagged items ([docs/EVALUATION_DATASET.md](docs/EVALUATION_DATASET.md), [docs/review/streams/goldfix.md](docs/review/streams/goldfix.md)).
 
 ## Headline result
 
-<!-- AUTO:headline -->
-**Pending: no evaluation has been run.** The 80-incident gold set is generated and frozen into `eval/` but has not been reviewed by a person and the tag `eval-frozen-v1` does not exist. Not yet recorded: the SYS-R and SYS-P baselines on held-out incidents, any run of the language-model agent, the retrieval and judge evaluations on the live endpoints. This block will be filled from run artifacts (`tools/render_docs.py`); until then no accuracy number is claimed. What is measured today is described in [docs/review/streams/s1.md](docs/review/streams/s1.md) to [s5.md](docs/review/streams/s5.md) and is not a result about the agent.
+<!-- AUTO:readme_headline -->
+Results pending: no evaluation run exists yet. pending: `data/eval/runs/*/*/scored.jsonl` is missing. Produce it with: uv run rca eval-run --split dev --system SYS-R   (then SYS-P, SYS-A0, SYS-A when they exist)
 <!-- AUTO:end -->
 
 ## What is what (the repository in one table)

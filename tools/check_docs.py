@@ -350,7 +350,7 @@ def check_auto(root: Path, files: list[Path], config: Config, report: Report) ->
                     body.append(AUTO_ANY.sub("", line))
         if open_name is not None:
             report.error(f"{name}:{open_line}", "auto", f"AUTO block {open_name!r} is never closed")
-        if name == "README.md" and config.require_readme_headline and "headline" not in names:
+        if name == "README.md" and config.require_readme_headline and not ({"headline", "readme_headline"} & set(names)):
             report.error(name, "auto", "the headline AUTO block is missing")
 
 

@@ -21,13 +21,11 @@ attribution, citation validator, gold set generated into `eval/` (80 incidents, 
 held-out guards, S6 glue G1-G7 (SYS-R dev run, retrieval v2), judge harness, guardrails, approval with undo, Streamlit screens, Dockerfile/CI,
 documentation set from D1 and D3 (`docs/*.md`, checker `docs/check_docs.py`). Gates green: ruff, spec-check 18/18, corpus audit 0/1000, freeze --verify.
 Tests that need the pinned Qwen tokenizer skip when `models/qwen3-8b` is absent (`rca setup-model` installs it).
-**Gold set is NOT frozen. No tags exist.** `docs/review/GOLD_PRESCREEN.md` says: freeze after fixing 6 MUST-FIX findings:
-(1) GH-55/56/59/60 are "evidence missing" with a non-critical gap (regenerate or relabel; dependents FU-19/20/22, RQ-31/45/79/80),
-(2) RQ-01..RQ-50 symptom queries come from 12 templates (relevance rule must change), (3) the text-decisive family (GD-06/07/14, GH-06/08/09/10/13/14/20/25)
-does not meet its definition (rename and document, or rebuild). Fixes change the `eval/` hash, so re-freeze (`python -m rca.harness.freeze`), then a human
-reviews the flagged items (`uv run python tools/render_gold_review.py` -> `data/review/gold_review.md`) and creates the tag `eval-frozen-v1`.
-**Not done:** D2 docs (install, Docker, config, API) still being verified by its session (branch `origin/stream/d2`; merge when finished); Docker never run
-(`docker compose up --build`, `tools/clean_machine_test.sh`); the gold fixes and tag; SYS-P baselines; the agent loop (T23-T26, design in `docs/review/AGENT_DESIGN.md`);
+**Gold set: re-frozen after the 6 MUST-FIX fixes (`stream/goldfix`, root hash `b942c9297a4a5122ea72e15b360ae9526c3584007ea230e9cdf445eb26b5ba36`); the tag `eval-frozen-v1` is NOT created.**
+A person must first review the flagged cards (`uv run python tools/render_gold_review.py` -> `data/review/gold_review.md`; flagged items are in
+`docs/review/GOLD_PRESCREEN.md` and "Left for the human review" in `docs/review/streams/goldfix.md`), then run `uv run python -m rca.harness.freeze --tag-dry-run` and create the tag.
+Live demo path (SYS-R verdict, report, plan, tracing context, replay recording) is being built in `stream/s7`; see `docs/review/TASKS.md` "Pending for 24 Nov morning".
+**Not done:** D2 docs (install, Docker, config, API) still being verified by its session (branch `origin/stream/d2`; merge when finished); Docker ran on the user's Mac on 23 Nov (init, shop, investigator, ui healthy); `tools/clean_machine_test.sh` not run; the tag; SYS-P baselines; the agent loop (T23-T26, design in `docs/review/AGENT_DESIGN.md`);
 live evals; judge calibration; held-out run; demo video; final report PDF. SYS-R dev result (synthetic, n=20): outcome accuracy 0.80 [0.60,0.95], 0 LLM calls.
 **Held-out truth is committed in `eval/truth/`: sessions that write prompts or agent code must not read it or any held-out gold.**
 

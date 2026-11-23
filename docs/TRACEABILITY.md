@@ -11,8 +11,8 @@ Source of the requirements: "Capstone Project Templates.pdf", Track B. The templ
 | Git repository with the full agent stack | in progress; the agent loop is missing | [../README.md](../README.md), [ARCHITECTURE.md](ARCHITECTURE.md) |
 | Trace dashboard showing real query executions | tracing built; a live smoke trace was verified on the Langfuse cloud (`tools/smoke_langfuse.py`); a trace of a real SYS-R or agent run does not exist yet | [../src/rca/obs/tracing.py](../src/rca/obs/tracing.py) |
 | Evaluation report with failure taxonomy | harness built; no results | [../src/rca/harness/taxonomy.py](../src/rca/harness/taxonomy.py) |
-| 12-page technical report | outline only | [report/OUTLINE.md](report/OUTLINE.md) |
-| 10-minute live demo | not started; replay and recording code exists | [../src/rca/llm/cache.py](../src/rca/llm/cache.py) |
+| 12-page technical report | draft with results pending (about 3,900 words) | [report/REPORT.md](report/REPORT.md), [report/OUTLINE.md](report/OUTLINE.md) |
+| 10-minute live demo | first-draft script, not rehearsed; the live verdict path is in `stream/s7`; replay and recording code exists | [DEMO_SCRIPT.md](DEMO_SCRIPT.md); | [../src/rca/llm/cache.py](../src/rca/llm/cache.py) |
 
 Grading weights: technical depth and rigour 30%, punctuality and consistent progress 25%, working deployed system 20%, report and demo 25%. Graded section: "What did we do to compensate for a small model?"
 
