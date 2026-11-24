@@ -97,10 +97,9 @@ def test_rule_baseline_runs_on_a_gold_world_twice_with_the_same_answer(provider,
 
 
 def test_the_scorer_uses_the_sealed_artifact_ids_not_what_the_system_claims(dev):
+    from rca.harness.policy import ScoringPolicy
     from rca.harness.schema import SystemOutput, TruthRow
     from rca.harness.score import score_item
-
-    from rca.harness.policy import ScoringPolicy
 
     item = dev["GD-06"]  # text-supported: citing a decisive artifact is required only under the strict switch
     strict = ScoringPolicy(text_supported={"text_supported_requires_artifact": True})
