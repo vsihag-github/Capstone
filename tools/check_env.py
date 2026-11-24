@@ -222,6 +222,28 @@ VARIABLES: tuple[Var, ...] = (
         "0",
     ),
     Var(
+        "RCA_AGENT_CONFIG",
+        "programs",
+        "path",
+        "The agent's JSON config file (prompts, node budgets, planner rule, strategies; `tools/agent_config.py`). Unset: the "
+        "defaults in `rca.agent.prompts`. A held-out agent run requires it (the frozen `dev-final-v1` file).",
+        "unset (defaults)",
+        "never",
+        False,
+        "data/agent/agent.json",
+    ),
+    Var(
+        "RCA_LLM_CACHE_MODE",
+        "programs",
+        "choice",
+        "The agent's response cache in the evaluation harness: `readwrite` (default), `replay` (no endpoint call; a miss "
+        "fails) or `off`.",
+        "readwrite",
+        "never",
+        False,
+        "replay",
+    ),
+    Var(
         "RCA_SIMULATOR",
         "programs",
         "switch",
