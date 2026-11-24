@@ -25,7 +25,7 @@ Tests that need the pinned Qwen tokenizer skip when `models/qwen3-8b` is absent 
 A person must first review the flagged cards (`uv run python tools/render_gold_review.py` -> `data/review/gold_review.md`; flagged items are in
 `docs/review/GOLD_PRESCREEN.md` and "Left for the human review" in `docs/review/streams/goldfix.md`), then run `uv run python -m rca.harness.freeze --tag-dry-run` and create the tag.
 Live demo path (Rule-based baseline verdict, report, plan, tracing context, replay recording) is being built in `stream/s7`; see `docs/review/TASKS.md` "Pending for 24 Nov morning".
-**Not done:** D2 docs (install, Docker, config, API) still being verified by its session (branch `origin/stream/d2`; merge when finished); Docker ran on the user's Mac on 23 Nov (init, shop, investigator, ui healthy); `tools/clean_machine_test.sh` not run; the tag; Single-prompt baseline baselines; the agent loop (T23-T26, design in `docs/review/AGENT_DESIGN.md`);
+**Not done:** D2 docs (install, Docker, config, API) still being verified by its session (branch `origin/stream/d2`; merge when finished); Docker ran on the user's Mac on 23 Nov (init, shop, investigator, ui healthy); `tools/clean_machine_test.sh` not run; the tag; single-prompt baseline; the agent loop (T23-T26, design in `docs/review/AGENT_DESIGN.md`);
 live evals; judge calibration; held-out run; demo video; final report PDF. Rule-based baseline dev result (synthetic, n=20): outcome accuracy 0.80 [0.60,0.95], 0 LLM calls.
 **Held-out truth is committed in `eval/truth/`: sessions that write prompts or agent code must not read it or any held-out gold.**
 
@@ -43,7 +43,7 @@ live evals; judge calibration; held-out run; demo video; final report PDF. Rule-
 ## Work is organised as tasks and streams
 `docs/review/TASKS.md` is the source of truth: the full scope of `docs/review/EVAL_PLAN.md` at its original sizes plus a 1,000-record
 corpus, split into streams (S1-S5, corpus, agent, report) with the files each owns. Take only your stream's tasks and edit only its files.
-No LLM agent node is written before the tag `eval-frozen-v1` and the recorded Rule-based baseline and Single-prompt baseline baselines.
+No LLM agent node is written before the tag `eval-frozen-v1` and the recorded the recorded rule-based and single-prompt baselines.
 
 ## Next, in order
 1. Run the smoke test; fix gateway/embeddings problems it shows (a 400 on `seed`, `chat_template_kwargs` or `response_format` means

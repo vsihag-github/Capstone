@@ -29,6 +29,7 @@ Start with the [project README](../README.md). Words you do not know are in the 
 | [review/EVAL_PLAN.md](review/EVAL_PLAN.md) | The three-layer evaluation plan, targets, schedule |
 | [review/AGENT_DESIGN.md](review/AGENT_DESIGN.md) | The agent design (not built) |
 | [review/TASKS.md](review/TASKS.md) | Tasks, status, checkpoints, and the pending list for 24 Nov |
+| [MENTOR_MEETING.md](MENTOR_MEETING.md) | The mentor meeting: what to say, show, ask and expect; the agent plan in brief ([PDF](MENTOR_MEETING.pdf)) |
 | [TERMINOLOGY.md](TERMINOLOGY.md) | Project-specific words, the standard terms they stand for, and what was renamed |
 | [PROJECT_GUIDE.md](PROJECT_GUIDE.md) | New to the project? The whole story in plain words: problem, system, synthetic and gold data, metrics, ablations, status, template alignment, glossary ([PDF](PROJECT_GUIDE.pdf)) |
 | [EVAL_METRICS.md](EVAL_METRICS.md) | Every evaluation metric: definition, threshold, what is measured today |

@@ -1,7 +1,7 @@
 # Agent design (specification for T23 and T24; no agent code exists yet)
 
 Written 23 Nov 2026 from the stream summaries (`docs/review/streams/s1.md` ... `s5.md`). This is a **design**: the week-1 gate forbids agent LLM
-nodes before the tag `eval-frozen-v1` and the recorded Rule-based baseline and Single-prompt baseline baselines. Everything below uses modules that already exist.
+nodes before the tag `eval-frozen-v1` and the recorded the recorded rule-based and single-prompt baselines. Everything below uses modules that already exist.
 
 ## 1. What the agent adds over Rule-based baseline (the measured claim, not an assertion)
 
