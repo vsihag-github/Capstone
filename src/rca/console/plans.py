@@ -165,7 +165,7 @@ def undo(request: Request, investigation_id: str, body: Typed):
 
 @router.post("/followup")
 def followup(request: Request, investigation_id: str, body: Question) -> dict:
-    """A refused question gets the fixed message here, on the server, and goes to no model (the Streamlit check is only a convenience).
+    """A refused question gets the fixed message here, on the server, and goes to no model (the Streamlit check is a convenience).
 
     Otherwise follow-ups are answered by the language model, which the rule-based path does not use: say so, never fake an answer.
     """

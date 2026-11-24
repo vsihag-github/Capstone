@@ -4,7 +4,7 @@
 Input formats (JSON lines or JSON, written by the harness; every field not listed is ignored):
 
 failures.jsonl   one row per failed held-out or dev item:
-    {"item_id": "H-014", "system": "agent", "split": "heldout", "class": "F1".."F6" | "F2c", "summary": "one line, no secrets",
+    {"item_id": "H-014", "system": "agent", "split": "heldout", "class": "F1".."F7" | "F2c", "summary": "one line, no secrets",
      "evidence_id": "E3" | null, "confirmed": true|false}      # confirmed: a human confirmed the code's pre-label
 prompting.json   {"strategies": [{"name": "zero-shot", "n_items": 20, "calls": 160, "tokens": 120000, "synthetic": true,
      "metrics": {"top1": {"value": 0.55, "ci_low": 0.33, "ci_high": 0.75, "n": 20}, ...}}, ...]}
@@ -25,6 +25,7 @@ CLASSES = {
     "F4": "invalid output",
     "F5": "unsupported claim",
     "F6": "budget or loop",
+    "F7": "retrieval miss (a cited or needed document was not in the top-k)",
 }
 
 

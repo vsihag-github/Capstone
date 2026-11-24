@@ -1,13 +1,21 @@
-"""Failure taxonomy (EVAL_PLAN 2.5): code pre-labels every failed item F1-F6 (and F2c) from its trace; a human confirms.
+"""Failure taxonomy (EVAL_PLAN 2.5): code pre-labels every failed item F1-F7 (and F2c) from its trace; a human confirms.
 
 Proposed class names, to align with the design pack: F1 wrong tool or plan, F2 misread evidence (labeler), F2c context lost
-(trim or digest dropped it), F3 wrong ranking or attribution, F4 invalid output, F5 unsupported claim, F6 budget or loop.
+(trim or digest dropped it), F3 wrong ranking or attribution, F4 invalid output, F5 unsupported claim, F6 budget or loop,
+F7 retrieval miss (a document the answer cites or needs is not in the retrieved top-k). `ROLLUP` and `rollup` map the eight
+classes to the template's four: retrieval miss, reasoning error, tool-call error, hallucination.
 
 Trace fields the classifier reads (all optional; a missing field means that class cannot be decided from the trace)::
 
     trace = {"tools_called": [str], "steps": [{"kind": "tool", "tool": str, "args": {...}}],
              "digest_dropped": [evidence id], "labeler": [{"evidence_id": str, "label": "supports|contradicts|neutral"}],
-             "claims": [{"id": str, "valid": bool}], "invalid_output": bool}
+             "claims": [{"id": str, "valid": bool}], "invalid_output": bool,
+             "retrieved": [document id, as returned in the top-k], "cited_documents": [document id the answer cites],
+             "needed_documents": [document id the item needs, optional]}
+
+F7 needs ``retrieved`` in the trace (without it retrieval cannot be judged). It fires when a cited or needed document, or the
+item's decisive artifact when the truth names one, is missing from ``retrieved``. Only the system's own trace and the truth row
+the scorer already holds are read; a system never sees the truth.
 
 An item can carry several labels; ``primary`` is the first in PRECEDENCE, which goes from the most mechanical cause (a cap was
 hit) to the most interpretive. Items that passed are not classified. Items whose trace shows no cause stay ``unclassified``.
@@ -19,13 +27,42 @@ from pathlib import Path
 
 from rca.harness.schema import STEP_CAP, TruthRow, read_jsonl
 
-PRECEDENCE = ("F6", "F4", "F5", "F2c", "F2", "F1", "F3")
+PRECEDENCE = ("F6", "F4", "F5", "F2c", "F7", "F2", "F1", "F3")
 NAMES = {
     "F1": "wrong tool or plan", "F2": "misread evidence", "F2c": "context lost", "F3": "wrong ranking or attribution",
-    "F4": "invalid output", "F5": "unsupported claim", "F6": "budget or loop", "unclassified": "no cause in the trace",
+    "F4": "invalid output", "F5": "unsupported claim", "F6": "budget or loop", "F7": "retrieval miss",
+    "unclassified": "no cause in the trace",
 }
+ROLLUP = (  # the template's four classes and the F-classes that roll up into each (docs/EVAL_METRICS.md section 6)
+    ("retrieval miss", ("F7", "F2c")),
+    ("reasoning error", ("F2", "F3")),
+    ("tool-call error", ("F1", "F4", "F6")),
+    ("hallucination", ("F5",)),
+)
 SHARE_ERROR_LIMIT = 0.10  # [T] a compound share error above this is an attribution failure
 REPEAT_LIMIT = 3  # the same tool with the same arguments this many times is a loop
+
+
+def rollup_class(label: str) -> str | None:
+    """The template class of one F-class, or None for ``unclassified`` and unknown labels."""
+    return next((name for name, members in ROLLUP if label in members), None)
+
+
+def rollup(counts: dict[str, int]) -> dict[str, int]:
+    """Counts per F-class (a missing class counts 0) summed into the four template classes; plus ``unclassified``."""
+    total = {name: sum(counts.get(label, 0) for label in members) for name, members in ROLLUP}
+    total["unclassified"] = counts.get("unclassified", 0)
+    return total
+
+
+def retrieval_missed(trace: dict, truth: TruthRow) -> bool:
+    """F7: something the answer cites or needs is not among the retrieved top-k. Undecidable (False) without ``retrieved``."""
+    if "retrieved" not in trace:
+        return False
+    wanted = set(trace.get("cited_documents", [])) | set(trace.get("needed_documents", []))
+    if truth.decisive_artifact:
+        wanted.add(truth.decisive_artifact)
+    return bool(wanted - set(trace["retrieved"]))
 
 
 def _repeated_calls(trace: dict) -> bool:
@@ -50,6 +87,8 @@ def classify_failure(output: dict, truth: TruthRow, scored: dict) -> dict:
     decisive = set(truth.decisive_evidence)
     if decisive & set(trace.get("digest_dropped", [])):
         found.add("F2c")
+    if retrieval_missed(trace, truth):
+        found.add("F7")
     labels = {entry.get("evidence_id"): entry.get("label") for entry in trace.get("labeler", [])}
     if any(labels.get(evidence) in ("neutral", "contradicts") for evidence in decisive):
         found.add("F2")
@@ -83,6 +122,7 @@ def classify_run(run_dir: Path, truth: dict[str, TruthRow]) -> dict:
         "n_items": len(rows),
         "n_failures": len(failures),
         "primary_counts": {key: counts.get(key, 0) for key in (*PRECEDENCE, "unclassified")},
+        "rollup_counts": rollup({key: counts.get(key, 0) for key in (*PRECEDENCE, "unclassified")}),
         "any_label_counts": {key: sum(key in row["labels"] for row in failures) for key in PRECEDENCE},
         "names": NAMES,
     }

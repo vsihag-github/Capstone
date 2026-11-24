@@ -113,7 +113,18 @@ By family, pass rate: single numeric cause 9 of 11, two causes 1 of 3, text-supp
 
 ## 6. Failure taxonomy
 
-Every failed held-out Full agent item is pre-labelled by code and confirmed by a person into the template's four classes: **retrieval miss** (F7, F2c), **reasoning error** (F2 misread evidence, F3 wrong ranking), **tool-call error** (F1 wrong tool or plan, F4 invalid output, F6 budget or loop) and **hallucination** (F5 unsupported claim). Code: `src/rca/harness/taxonomy.py`; the log and table are rendered from runs by `tools/render_failure_log.py`. The F7 class is not yet in the classifier. It fills only when runs exist.
+Every failed held-out Full agent item is pre-labelled by code and confirmed by a person into the template's four classes: **retrieval miss** (F7, F2c), **reasoning error** (F2 misread evidence, F3 wrong ranking), **tool-call error** (F1 wrong tool or plan, F4 invalid output, F6 budget or loop) and **hallucination** (F5 unsupported claim). Code: `src/rca/harness/taxonomy.py`; the log and table are rendered from runs by `tools/render_failure_log.py`. 
+
+**F7 pre-label rule (code, from the system output trace).** A failed item gets F7 when the trace lists the retrieved top-k (`retrieved`) and a document the answer cites (`cited_documents`), a document the item needs (`needed_documents`), or the item's decisive artifact is not among them. A trace without `retrieved` cannot be judged, so F7 is never guessed. Precedence when an item has several labels: F6, F4, F5, F2c, F7, F2, F1, F3. The roll-up is one function (`taxonomy.rollup`), and each run's `taxonomy.json` carries it as `rollup_counts`:
+
+| Template class | F-classes |
+|---|---|
+| retrieval miss | F7, F2c |
+| reasoning error | F2, F3 |
+| tool-call error | F1, F4, F6 |
+| hallucination | F5 |
+
+The class F7 and the roll-up are built and unit-tested on synthetic traces; the table fills only when runs exist, and a person confirms every label.
 
 ## 7. Why these and not only accuracy
 
