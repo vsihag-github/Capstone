@@ -76,6 +76,7 @@ def truth_from_row(row: dict) -> TruthRow:
     return TruthRow(
         item_id=row["id"], causes=list(row.get("causes", [])), expected_outcome=expected_outcome(row), shares=shares,
         same_stage=bool(counterfactual.get("same_stage", False)),
+        share_spread=(counterfactual.get("spread") or {}).get("shapley") if shares else None,
         decisive_artifact_groups=list(row.get("decisive_artifact_groups", [])),
     )
 
@@ -174,29 +175,43 @@ def resolve_relevant(
     return runbooks[:cap] + [doc for _, _, doc in sorted(near)][: max(0, cap - len(runbooks))]
 
 
-def retrieval_queries(eval_dir: Path, index_path: Path, only: str = "generated") -> list:
-    """The generated queries as `RetrievalQuery` objects, one per phrasing (structured and symptom), relevance rules resolved."""
+def retrieval_queries(eval_dir: Path, index_path: Path, only: str = "generated", stage_level: bool = False) -> list:
+    """The generated queries as `RetrievalQuery` objects, one per phrasing (structured and symptom), relevance rules resolved.
+
+    With ``stage_level`` only the structured form is returned (id suffix ``-stg``), scored against the stage-level rule
+    (``symptom_rule``) instead of its cause set (scoring policy rule 9). Every query carries its anchor's split."""
     from rca.rag.eval_v2 import RetrievalQuery
 
-    facts = {row["id"]: _facts(row) for row in read_jsonl(Path(eval_dir) / GOLD_INCIDENTS)}
+    rows = read_jsonl(Path(eval_dir) / GOLD_INCIDENTS)
+    facts = {row["id"]: _facts(row) for row in rows}
+    split = {row["id"]: row["split"] for row in rows}
     out = []
     for query in load_queries(eval_dir):
         if query.subtype != only:
             continue
-        for cohort, text in (("structured", query.structured), ("symptom", query.text)):
-            is_symptom = cohort == "symptom"
-            relevant = [] if query.cause_less else resolve_relevant(index_path, query, facts[query.incident], symptom=is_symptom)
+        forms = (("structured", query.structured, True),) if stage_level else (
+            ("structured", query.structured, False), ("symptom", query.text, True))
+        for cohort, text, by_stage in forms:
+            suffix = "stg" if stage_level else cohort[:3]
+            relevant = [] if query.cause_less else resolve_relevant(index_path, query, facts[query.incident], symptom=by_stage)
             out.append(RetrievalQuery(
-                query_id=f"{query.query_id}-{cohort[:3]}", text=text or "", as_of=AS_OF, cohort=cohort,  # type: ignore[arg-type]
-                relevant_ids=relevant, cause_less=query.cause_less,
+                query_id=f"{query.query_id}-{suffix}", text=text or "", as_of=AS_OF, cohort=cohort,  # type: ignore[arg-type]
+                relevant_ids=relevant, cause_less=query.cause_less, anchor_split=split.get(query.incident),
             ))
     return out
+
+
+def lookalike_groups(eval_dir: Path) -> dict[str, str]:
+    """RQ id -> its look-alike group: the causes that share its home stage (the symptom rule's ``cause_any``)."""
+    return {q.query_id: ",".join(sorted(q.symptom_cause_any)) for q in load_queries(eval_dir) if q.symptom_cause_any}
 
 
 def main(argv: list[str] | None = None) -> int:
     """`python -m rca.harness.gold --index data/corpus.db`: retrieval evaluation v2 on the frozen generated queries (G5)."""
     import argparse
 
+    from rca.harness import retrieval_policy
+    from rca.harness.policy import file_sha256 as policy_sha
     from rca.rag import eval_v2
     from rca.rag.embed import default_encoder
 
@@ -205,18 +220,28 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--index", type=Path, required=True, help="a corpus index built with the same encoder")
     parser.add_argument("--out", type=Path, default=Path("data/eval/retrieval_v2.json"))
     args = parser.parse_args(argv)
-    queries = retrieval_queries(args.eval_dir, args.index)
-    dev_ids = {row["id"] for row in read_jsonl(args.eval_dir / GOLD_INCIDENTS) if row["split"] == "dev"}
-    owner = {q.query_id: q.incident for q in load_queries(args.eval_dir)}
+    queries, excluded = retrieval_policy.apply_exclusions(retrieval_queries(args.eval_dir, args.index))
+    stage, _ = retrieval_policy.apply_exclusions(retrieval_queries(args.eval_dir, args.index, stage_level=True))
+    groups = lookalike_groups(args.eval_dir)
+    structured = [q for q in queries if q.cohort == "structured"]
+    chance = retrieval_policy.lookalike_chance(structured, groups)
+    dev_ids = {q.query_id for q in queries if q.anchor_split == "dev"}
     encoder = default_encoder()
     report: dict = {
         "data_label": "synthetic corpus and queries (rule-based relevance, capped at 5 per query); no human label",
         "n_queries": len(queries), "relevant_per_query": sorted({len(q.relevant_ids) for q in queries}), "modes": {},
+        "excluded": {"n": len(excluded), "ids": excluded, "policy_sha256": policy_sha()},
+        "heldout_anchored": "report only: no tuning command accepts these queries (scoring policy rule 9)",
     }
     for mode in ("keyword", "vector", "hybrid"):
         rows = eval_v2.evaluate_config(args.index, queries, mode, encoder=encoder)
-        dev = [r for r in rows if owner[r["query_id"].rsplit("-", 1)[0]] in dev_ids]
-        report["modes"][mode] = {"all_generated": eval_v2.summarise(rows), "dev_incidents_only": eval_v2.summarise(dev)}
+        dev = [r for r in rows if r["query_id"] in dev_ids]
+        stage_rows = eval_v2.evaluate_config(args.index, stage, mode, encoder=encoder)
+        report["modes"][mode] = {
+            "all_generated": eval_v2.summarise(rows), "dev_incidents_only": eval_v2.summarise(dev),
+            "structured_stage_level": eval_v2.summarise(stage_rows),
+            "structured_lookalike_chance": retrieval_policy.lookalike_summary(rows, chance, groups),
+        }
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(f"wrote {args.out}")

@@ -2,6 +2,7 @@
   "causes_sha256": "d2f1f9849b063b0e3958bf6ad00d79fd1df908d951431be96563bab24ce63bbb",
   "checklist_sha256": "937b64819c875cd3b045c53a5542925fcdf9b7ece6b85b663f2010d8f37a477c",
   "gold_root_hash": "b942c9297a4a5122ea72e15b360ae9526c3584007ea230e9cdf445eb26b5ba36",
+  "scoring_policy_sha256": "70775bb940c21cc9f49794ed92d1fd19e47b1b382e164b3df9082ae30b79c8e4",
   "system": "rules",
   "thresholds_sha256": "c43909cd22fc271b65444dae7db1fe1a2d3235281cfbccfda89a1db193ebd13c"
 }

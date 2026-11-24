@@ -30,7 +30,10 @@ def run_ablation(
     indexes: dict[str, Path], queries: Sequence[RetrievalQuery], *, encoder: BGEEncoder | RemoteEncoder | None = None,
     reranker: Reranker | None = None, modes: Sequence[str] = MODES,
 ) -> dict:
-    """Evaluate every cell; `indexes` maps a chunking ("A", "B") to its index file. A cell without index or reranker is absent."""
+    """Evaluate every cell; `indexes` maps a chunking ("A", "B") to its index file. A cell without index or reranker is absent.
+
+    The ablation chooses settings, so it is a tuning command: held-out-anchored gold queries are refused (policy rule 9)."""
+    eval_v2.refuse_heldout_for_tuning(queries)
     rows: dict[str, list[dict]] = {}
     for chunking, index_path in sorted(indexes.items()):
         for mode in modes:

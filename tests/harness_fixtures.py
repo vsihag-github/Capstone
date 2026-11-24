@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 
+from rca.harness import policy
 from rca.harness.guards import config_hash
 from rca.harness.schema import MANIFEST_FILE, root_hash, sha256_file, write_jsonl
 
@@ -37,7 +38,9 @@ def make_eval_dir(root: Path) -> tuple[Path, str]:
 
 
 def make_config(path: Path, value: int = 1) -> str:
-    path.write_text(json.dumps({"prompt": "frozen", "n": value}), encoding="utf-8")
+    """A frozen config as `tools/make_baseline_config.py` writes it: it records the scoring policy's sha256."""
+    config = {"prompt": "frozen", "n": value, policy.CONFIG_KEY: policy.file_sha256()}
+    path.write_text(json.dumps(config), encoding="utf-8")
     return config_hash(path)
 
 

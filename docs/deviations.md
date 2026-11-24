@@ -475,3 +475,24 @@ Recorded for the report; details and tests in `docs/review/streams/agent.md`. No
   `AgentConfig.model_calls` (10), and the config refuses any value above 10.
 - **Follow-ups are built but not wired into the live route** (`console/plans.py` still answers that follow-ups need the model), and the
   live collector (`agent/runner.py`) still runs the rule-based path. The agent runs through the harness only.
+
+## 2026-11-24 (late): scoring policy written into the scorer before any tag (stream `stream/scoring-policy`)
+
+- **One hashed scoring policy, `spec/scoring_policy.toml`.** The independent gold review (`docs/review/GOLD_REVIEW_LOG.md` sections 2-4) found no
+  item that forces a regeneration *if* its scoring decisions are in the scorer and frozen with the run configs. They are now nine groups of named
+  switches, each set to the recommended value, loaded by `rca.harness.policy` and applied in `score.py`, `metrics.py`, `score_text.py`,
+  `score_guard.py` and `retrieval_policy.py`. Reason: the scoring code is frozen at the tags (`rules-frozen-v1`, `prompt-frozen-v1`, `dev-final-v1`),
+  so the decisions had to land before them; one file is easier to review and to flip than code. No file under `eval/` changed.
+- **The policy hash is part of every frozen config.** `tools/make_baseline_config.py` writes `scoring_policy_sha256`; the held-out guard refuses a
+  config without it or with another hash. `docs/review/configs/rules-frozen-v1.json` was re-written (no tag existed yet). Reason: a run must not be
+  scored under a policy other than the one frozen with it.
+- **Text-supported pass rule (contested, decision 10).** Until now the code required a decisive artifact citation, while the frozen `pass_rule`
+  (`top1_is_cause`), `docs/EVALUATION_DATASET.md` and the 23 Nov entry above said it is secondary. Default now: pass iff top-1 is the cause; the
+  artifact rates are reported beside it, and `text_supported_requires_artifact = true` restores the old rule. Effect on the Rule-based baseline
+  (dev, synthetic): pass rate 0.55 to 0.70 (11 to 14 of 20); high-confidence-wrong unchanged (3 of 20). A person must confirm this before the tags.
+- **Evidence-missing, change-log-only items (GH-54, 56, 58, 60) also pass on a true cause named below High** (decision 1, where the reviewer
+  disagrees with `docs/GOLD_REVIEW_GUIDE.md`); reported as their own row.
+- **Exclusions, not regeneration:** RQ-62, 74, 78, 79, 80, the symptom form of RQ-26 and RQ-40, FU-14, FU-24, and GH-38 for "dominant cause
+  correct" only. Each is reported with a count. Same-stage compounds keep `multi_top3` and skip only the share error (the docs said "abstention
+  only"; reworded).
+- **`rca.rag.eval_v2` reads the policy file directly** for the tuning guard, because `rca.rag` may not import the harness (boundary test).

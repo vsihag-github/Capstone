@@ -11,6 +11,7 @@ Query file (JSONL, one RetrievalQuery per line)::
 
 import json
 import sqlite3
+import tomllib
 from collections.abc import Callable, Sequence
 from math import comb
 from pathlib import Path
@@ -37,6 +38,31 @@ class RetrievalQuery(BaseModel):
     cause_less: bool = False  # the incident has no cause in the catalog: there is no relevance set
     exclude_id: str | None = None  # leave-one-out
     document_type: str | None = None  # None searches every document type
+    anchor_split: Literal["dev", "heldout"] | None = None  # the gold incident's split; held-out anchors are report-only
+
+
+POLICY_FILE = Path(__file__).resolve().parents[3] / "spec" / "scoring_policy.toml"
+
+
+class TuningRefused(ValueError):
+    """A tuning command was given held-out-anchored queries (scoring policy rule 9: those numbers are report-only)."""
+
+
+def heldout_report_only(policy_file: Path = POLICY_FILE) -> bool:
+    """The switch ``[retrieval] heldout_report_only`` of the scoring policy (read here: `rca.rag` may not import the harness)."""
+    if not Path(policy_file).is_file():
+        return True
+    switches = tomllib.loads(Path(policy_file).read_text(encoding="utf-8")).get("retrieval", {})
+    return bool(switches.get("heldout_report_only", True))
+
+
+def refuse_heldout_for_tuning(queries: Sequence[RetrievalQuery], policy_file: Path = POLICY_FILE) -> None:
+    """Refuse held-out-anchored queries in any command that chooses settings (the ablation, any tuning loop)."""
+    if not heldout_report_only(policy_file):
+        return
+    held = sorted(q.query_id for q in queries if q.anchor_split == "heldout")
+    if held:
+        raise TuningRefused(f"{len(held)} held-out-anchored queries (e.g. {held[0]}) may not be used for tuning; use dev anchors")
 
 
 def load_queries(path: Path) -> list[RetrievalQuery]:
