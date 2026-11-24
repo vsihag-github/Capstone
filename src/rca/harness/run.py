@@ -117,12 +117,34 @@ def score_and_write(items: list[IncidentItem], outputs: list[SystemOutput], eval
     return metrics
 
 
+def _prompt_settings(function: SystemFn, split: str, config: Path | None, strategy: str | None, prompt_config: Path | None):
+    """The single-prompt configuration of this run (None for any other system). Held-out reads only the frozen file."""
+    if not getattr(function, "takes_prompt_config", False):
+        if strategy or prompt_config:
+            raise ValueError("--strategy and --prompt-config belong to --system prompt")
+        return None
+    from rca.harness.systems.single_prompt_prompts import load_config
+
+    if split == "dev":
+        return load_config(prompt_config, strategy)
+    if prompt_config:
+        raise guards.HeldOutRefused("held-out uses the frozen --config file; --prompt-config is for dev")
+    frozen = load_config(config)
+    if strategy and strategy != frozen.strategy:
+        raise guards.HeldOutRefused(f"--strategy {strategy} differs from the frozen configuration ({frozen.strategy})")
+    return frozen
+
+
 def evaluate_split(
     system: str, split: str, eval_dir: Path, runs_dir: Path, *, config: Path | None = None, confirmed_by: str | None = None,
     rerun: bool = False, limit: int | None = None, resume: bool = True, tag_reader: guards.TagReader | None = None,
-    clock: Clock | None = None, base: Path | None = None,
+    clock: Clock | None = None, base: Path | None = None, strategy: str | None = None, prompt_config: Path | None = None,
 ) -> Path:
-    """Run one system on one split and write items, scored rows and metrics; return the run folder."""
+    """Run one system on one split and write items, scored rows and metrics; return the run folder.
+
+    ``strategy`` and ``prompt_config`` belong to the single-prompt baseline. On dev a strategy gets its own folder
+    (``dev/prompt-<strategy>``) so the three strategies can be compared; on the held-out split the frozen ``--config`` file
+    alone decides, and a strategy or prompt file that disagrees with it is refused before the run lock is taken."""
     if split not in ("dev", "heldout"):
         raise ValueError("split must be dev or heldout")
     function = load_system(system)
@@ -131,6 +153,7 @@ def evaluate_split(
         items = items[:limit]
     if not items:
         raise SystemUnavailable(f"no {split} items in {eval_dir}/gold: the gold set is not generated yet")
+    prompt_settings = _prompt_settings(function, split, config, strategy, prompt_config)
     if split == "heldout":
         if limit is not None:
             raise guards.HeldOutRefused("--limit is for dev tries; the held-out split always runs in full")
@@ -140,14 +163,20 @@ def evaluate_split(
         )
         out_dir, resume = guards.result_dir(runs_dir, system, number), False
     else:
-        out_dir = Path(runs_dir) / "dev" / system
+        out_dir = Path(runs_dir) / "dev" / (f"{system}-{strategy}" if strategy and system == "prompt" else system)
     out_dir.mkdir(parents=True, exist_ok=True)
+    if prompt_settings is not None:
+        from rca.harness.systems import single_prompt
+
+        single_prompt.configure(prompt_settings, out_dir=out_dir)
     provider = WorldProvider(base) if getattr(function, "needs_world", False) else None
     try:
         outputs = run_items(items, function, system, out_dir, clock=clock, resume=resume, provider=provider)
     finally:
         if provider:
             provider.close()
+        if prompt_settings is not None:
+            single_prompt.finish()
     score_and_write(items, outputs, eval_dir, out_dir)
     return out_dir
 
@@ -158,11 +187,15 @@ def main(args) -> int:
             args.system, args.split, Path(args.eval_dir), Path(args.runs_dir),
             config=Path(args.config) if args.config else None, confirmed_by=args.confirmed_by, rerun=args.rerun,
             limit=args.limit, resume=not args.fresh,
-            base=Path(args.base) if args.base else None,
+            base=Path(args.base) if args.base else None, strategy=getattr(args, "strategy", None),
+            prompt_config=Path(args.prompt_config) if getattr(args, "prompt_config", None) else None,
         )
     except guards.HeldOutRefused as refusal:
         print(f"rca eval-run: held-out refused: {refusal}", file=sys.stderr)
         return 3
+    except ValueError as problem:  # a bad option or an unreadable prompt configuration
+        print(f"rca eval-run: {problem}", file=sys.stderr)
+        return 2
     except SystemUnavailable as problem:
         print(f"rca eval-run: {problem}", file=sys.stderr)
         return 2
