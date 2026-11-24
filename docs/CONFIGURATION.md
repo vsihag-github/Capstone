@@ -72,6 +72,8 @@ by name and by value: `src/rca/safety/secrets.py`, `src/rca/obs/sanitize.py`).
 | `RCA_INVESTIGATOR_PORT` | Port of the investigator program. | `8200` | never (optional) | no | `8200` |
 | `RCA_DEMO_MODE` | `1`, `true` or `yes`: the presenter's operator routes (inject, reset, the markers route) answer. It does **not** stop investigations. Any other value is off. | off (on in `docker-compose.yml`) | never (optional) | no | `1` |
 | `RCA_COLLECT_INVESTIGATIONS` | `0`, `false` or `no` stops the investigator from running queued investigations (they stay `queued`). Anything else runs them: Rule-based baseline checks, re-test, then a checked rule-based report with no model call. | on | never (optional) | no | `0` |
+| `RCA_AGENT_CONFIG` | The agent's JSON config file (prompts, node budgets, planner rule, strategies; `tools/agent_config.py`). Unset: the defaults in `rca.agent.prompts`. A held-out agent run requires it (the frozen `dev-final-v1` file). | unset (defaults) | never (optional) | no | `data/agent/agent.json` |
+| `RCA_LLM_CACHE_MODE` | The agent's response cache in the evaluation harness: `readwrite` (default), `replay` (no endpoint call; a miss fails) or `off`. | readwrite | never (optional) | no | `replay` |
 | `RCA_SIMULATOR` | `0`, `false` or `no` starts the shop with no simulated shoppers. | on | never (optional) | no | `0` |
 | `RCA_DISPLAY_TZ` | IANA time zone used to display times. Stored times stay UTC. | `UTC` | never (optional) | no | `Asia/Kolkata` |
 

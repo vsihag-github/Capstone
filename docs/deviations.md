@@ -447,3 +447,31 @@ Built offline against `tests/doubles/fake_llm.py` only; no endpoint, no `.env`, 
 - **A dev strategy run has its own folder** `<runs>/dev/prompt-<strategy>/` (`rca eval-run --system prompt --strategy b`), so that the three strategies can be compared and resumed separately; the rows still say `system = prompt`, and `rca eval-report` lists the folder by its name. The held-out split keeps `<runs>/heldout/prompt/heldout-run-N/`.
 - **Held-out takes its prompts only from the frozen `--config` file.** `--prompt-config` is refused on `--split heldout`, and a `--strategy` that differs from the frozen file is refused, both before the run lock is taken (`rca.harness.run._prompt_settings`). `tools/make_baseline_config.py --system prompt --prompts-file <dev JSON>` embeds that JSON under `prompts`; the loader reads either shape.
 - **Few-shot digests are illustrative.** The example evidence lines are written by hand in the digest format from the cards of the scripted incidents (CL-01, 02, 06, 08, 09, 10); their numbers agree with the cards but are not measured values of a simulator run. Default few-shot: CL-01, CL-06, CL-08, CL-10.
+
+## 2026-11-24: agent loop (stream `stream/agent`): departures from AGENT_DESIGN.md, built offline against the fake model
+
+Recorded for the report; details and tests in `docs/review/streams/agent.md`. No real model and no gold item were used.
+
+- **A blocked repeat.** The design says a repeated tool call "costs no step". Built: the repeated call runs no tool and uses none of the
+  planner's three steps, but the model call that proposed it still counts toward the hard cap of 10, and only two repeat-only replies are
+  allowed. Reason: refunding the call would let a looping model exceed 10 real calls (Track B), so the cap holds by construction.
+- **First round.** "Re-test + first evidence (the rule-based windows)" is built as the whole rule-based checklist first (14 tool calls),
+  leaving 6 for the planner, text search, documents and zooms. Reason: a small model then cannot do worse than the baseline on numeric
+  evidence (tested on the 13 scripted incidents). `first_round = "core"` (funnel, change log, cell mix only) is a config knob for dev.
+- **The planner picks menu ids, not arguments.** Windows and arguments are written by code (the rule-based windows are mandatory); a custom
+  text query is cut to letters. Reason: model-written windows dilute signals, and fewer free fields means fewer invalid outputs.
+- **Text labels enter the verdict engine.** `verdict.decide(..., text=)` accepts text labels the agent's code has gated (stage gate,
+  two-call agreement, verbatim quote, dated in window), and `grade` now applies `text.text_only_cap` (Medium) to a cause supported by text
+  alone. The rule-based baseline passes no text labels, so its results are unchanged (its unit and scripted tests pass).
+- **Labeler budget.** One cause per investigation (the top cause whose home stage fell), one agreement pair: 2 calls by default
+  (`labeler_calls`). The design's "at most 3 labeler calls" with two-call agreement allows only one cause anyway.
+- **Stage-gate threshold in the agent config**, not `spec/thresholds.toml` (`stage_gate_min_drop_pct = 5.0`, hashed with the agent
+  config). Reason: the spec files are hashed into the baselines' frozen configs; adding a key there now would change them.
+- **One repair.** `Gateway.chat_json` allows two re-asks; the agent uses the new `Gateway.chat_guided` (one guided-JSON call, unvalidated)
+  and validates with `jsonfix` itself, allowing exactly one re-ask per node call. The reporter's citation check also gets one repair.
+- **Budget exhausted.** The investigation ends `incomplete`; the harness scores it `completed: false`, `cap_hit: true`, outcome
+  `inconclusive`, no ranked cause. The verdict over the partial evidence is not reported (never a guess).
+- **`LIMITS.llm_calls` stays 12.** The design says it changes to 10; nothing reads it and a constants test pins it. The agent's cap is
+  `AgentConfig.model_calls` (10), and the config refuses any value above 10.
+- **Follow-ups are built but not wired into the live route** (`console/plans.py` still answers that follow-ups need the model), and the
+  live collector (`agent/runner.py`) still runs the rule-based path. The agent runs through the harness only.

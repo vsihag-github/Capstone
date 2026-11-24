@@ -346,6 +346,16 @@ class Gateway:
             await self._attempt(system, user, purpose, investigation_id, 1, budget, structured=False, stream=False, **kwargs)
         ).text
 
+    async def chat_guided(
+        self, system: str, user: "str | Sequence[Part]", purpose: str, investigation_id: str, budget: CallBudget, *,
+        attempt: int = 1, max_tokens: int | None = None,
+    ) -> Reply:  # fmt: skip
+        """One guided-JSON request (`response_format` json_object), returned unvalidated: the agent validates it with
+        `rca.safety.jsonfix` and decides itself whether to spend its single repair (`chat_json` allows two re-asks)."""
+        return await self._attempt(
+            system, user, purpose, investigation_id, attempt, budget, structured=True, stream=False, max_tokens=max_tokens
+        )
+
     async def chat_json(
         self,
         system: str,

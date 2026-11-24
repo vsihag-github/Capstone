@@ -118,6 +118,9 @@ def grade(spec: Spec, cause_id: str, labels: Sequence[Label]) -> CauseVerdict:
         level = "Medium"
     else:
         level = "Low"
+    if sup and all(lab.signal.startswith(TEXT_PREFIX) for lab in sup):  # text alone caps a cause (UC2 safeguard 3)
+        cap = spec.thresholds.text.text_only_cap
+        level = cap if LEVEL_RANK[level] > LEVEL_RANK[cap] else level
     assert level in CONFIDENCE_LEVELS
     return CauseVerdict(
         cause_id, level, score, len(sup), len(con), aligned_supports, crit_missing, crit_against,
@@ -159,11 +162,16 @@ def outcome_of(
     return OUTCOME_CAUSE_UNKNOWN, established, ("no cause reaches Medium",)
 
 
-def decide(spec: Spec, evidence: Sequence[Evidence], situation: Situation) -> Verdict:
-    """Label every signal, grade every cause, rank them and say what the outcome is."""
+def decide(
+    spec: Spec, evidence: Sequence[Evidence], situation: Situation, *, text: dict[str, tuple[str, str, int | None]] | None = None
+) -> Verdict:
+    """Label every signal, grade every cause, rank them and say what the outcome is.
+
+    `text` is for the agent: text findings its code has gated (see `verdict_signals.label_signal`). Without it (the rule-based
+    baseline) every text signal is unavailable, exactly as before."""
     box = Box(spec, evidence, situation)
     labels = tuple(
-        label_signal(box, cause_id, signal) for cause_id, cause in spec.causes.cause.items() for signal in cause.signals
+        label_signal(box, cause_id, signal, text) for cause_id, cause in spec.causes.cause.items() for signal in cause.signals
     )
     ranked = rank(spec, [grade(spec, cause_id, labels) for cause_id in spec.causes.cause])
     outcome, established, notes = outcome_of(situation.retest, ranked, labels)

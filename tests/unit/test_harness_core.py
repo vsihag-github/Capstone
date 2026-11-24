@@ -337,23 +337,25 @@ def test_heldout_runs_once_with_hashes_and_refuses_without(frozen, registered):
     assert second.name == "heldout-run-2" and folder.exists()
 
 
-def test_heldout_never_takes_a_limit_and_unknown_systems_are_reported(frozen, registered):
+def test_heldout_never_takes_a_limit_and_unknown_systems_are_reported(frozen, registered, monkeypatch):
+    monkeypatch.setitem(run.BUILTIN_SYSTEMS, "unbuilt", "rca.harness.systems.unbuilt:run_item")
     with pytest.raises(guards.HeldOutRefused, match="always runs in full"):
         run.evaluate_split("stub-system", "heldout", frozen[0], frozen[1], limit=1)
     with pytest.raises(run.SystemUnavailable, match="unknown system"):
         run.load_system("NOPE")
     with pytest.raises(run.SystemUnavailable, match="not built yet"):
-        run.load_system("agent")
+        run.load_system("unbuilt")
 
 
-def test_cli_eval_run_dev_writes_metrics_and_heldout_exits_3(frozen, registered, capsys):
+def test_cli_eval_run_dev_writes_metrics_and_heldout_exits_3(frozen, registered, capsys, monkeypatch):
+    monkeypatch.setitem(run.BUILTIN_SYSTEMS, "unbuilt", "rca.harness.systems.unbuilt:run_item")
     eval_dir, runs, *_ = frozen
     base = ["eval-run", "--system", "stub-system", "--eval-dir", str(eval_dir), "--runs-dir", str(runs)]
     assert cli.main([*base, "--split", "dev"]) == 0
     assert (runs / "dev" / "stub-system" / "metrics.json").is_file() and "metrics.json" in capsys.readouterr().out
     assert cli.main([*base, "--split", "heldout"]) == 3
     assert "held-out refused" in capsys.readouterr().err
-    assert cli.main(["eval-run", "--system", "agent", "--eval-dir", str(eval_dir), "--runs-dir", str(runs)]) == 2
+    assert cli.main(["eval-run", "--system", "unbuilt", "--eval-dir", str(eval_dir), "--runs-dir", str(runs)]) == 2
     assert [item.item_id for item in load_items(eval_dir, "dev")] == ["d1", "d2", "d3"]
 
 
