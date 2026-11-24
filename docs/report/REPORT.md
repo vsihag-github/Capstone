@@ -100,9 +100,11 @@ text marked untrusted, and a fallback to retrieval order. Answers cite evidence 
 2 points, chance not subtracted and one generator, so **hybrid is not claimed better** (`docs/review/CORPUS_AUDIT.md`). The old metric had a high chance level (0.30 and 0.43 on the earlier 50 queries), so the v2
 evaluation reports precision, recall, MRR, success@k and a per-query chance baseline beside every number, 80 queries, with cause-less queries as a separate cohort. **Recall is reported apart from answer quality.**
 
-<!-- AUTO:retrieval_layer -->
-pending: `data/eval/retrieval_ablation.json` is missing. Produce it with: uv run python -m rca.rag.ablation --queries <retrieval queries> --out data/eval/retrieval_ablation.json
+<!-- AUTO:retrieval_modes -->
+pending: `docs/review/results/retrieval_v2_hosted.json` is missing. Produce it with: uv run python -m rca.harness.gold --index data/corpus.db --out docs/review/results/retrieval_v2_hosted.json (RCA_EMBEDDER=auto), or uv run python -m rca.rag.ablation --queries <retrieval queries> --out data/eval/retrieval_ablation.json
 <!-- AUTO:end -->
+
+<!-- CHART: retrieval | Retrieval per mode: MRR, success@5 and recall@5 with 95% intervals; dashes mark the chance level of each metric -->
 
 ## 5. Agent layer
 
@@ -132,8 +134,16 @@ Agent without retrieval (agent without retrieval) and Full agent. Dev first, the
 exact McNemar; claims are pre-declared (H1 Full agent beats Single-prompt baseline and Rule-based baseline on top-1 recall; H2 retrieval helps; H3 Full agent abstains better), and "not supported" is an accepted result. With 60 incidents an interval half-width
 is about 0.13 at p = 0.5, so we do not claim system differences under about 0.15.
 
-<!-- AUTO:final_results -->
+<!-- AUTO:systems_table -->
 pending: `data/eval/runs/*/*/scored.jsonl` is missing. Produce it with: uv run rca eval-run --split dev --system rules   (then prompt, agent-no-rag, agent when they exist)
+<!-- AUTO:end -->
+
+<!-- CHART: systems | The four systems compared: pass rate, outcome accuracy and top-1 recall with 95% intervals -->
+
+**Pre-declared claims.** The verdict follows one rule, fixed before any run: a claim is supported only if the lower bound of the paired difference is above zero.
+
+<!-- AUTO:hypotheses -->
+pending: `data/eval/runs/heldout/<system>/heldout-run-1/scored.jsonl` is missing. Produce it with: the guarded held-out run (task T26): uv run rca eval-run --split heldout --system <SYS> --confirmed-by <name>
 <!-- AUTO:end -->
 
 **Context ablation ladder** (dev only; C0 raw output, C1 digests, C2 + brief, C3 + retrieval hints, C4 + zoom, C5 + critic and trim ladder):
@@ -223,6 +233,14 @@ UI) plus an init step; non-root, read-only filesystem, capabilities dropped, por
 **Rate limiting** per session (20 actions a minute) and the endpoint's one-request queue; **caching and replay** make the demo safe. **Tracing.** Langfuse spans for each model and tool call with token counts and no keys or prompt text;
 a smoke trace reached the dashboard on 23 Nov (auth, one model call, one tool span). **Traces of real investigations do not exist yet.** Performance and cost are reported as latency, tokens, calls and exclusive key-hours,
 with no price because the endpoint publishes none (`docs/PERFORMANCE.md`, `docs/COST_ANALYSIS.md`):
+
+<!-- FIGURE: langfuse-trace-list | Langfuse trace list: one trace per real investigation -->
+
+<!-- FIGURE: langfuse-span-tree | Langfuse span tree of one investigation: a span per tool call and per model call -->
+
+<!-- FIGURE: langfuse-llm-span | One `llm:` span: token counts, latency and the call purpose, no prompt text -->
+
+<!-- FIGURE: langfuse-guard-trimmed | A call the token guard trimmed before sending -->
 
 <!-- AUTO:latency -->
 pending: `data/investigator.db (table llm_calls)` is missing. Produce it with: an investigation or eval run that uses the gateway (the table is written by rca.llm.gateway.CallLog)
