@@ -73,7 +73,7 @@ Start with the [project README](../README.md). Words you do not know are in the 
 
 ## Stream summaries
 
-What each build stream made, measured and left undone: [S1 gold data](review/streams/s1.md), [S2 decision engine](review/streams/s2.md), [S3 harness and retrieval](review/streams/s3.md), [S4 infrastructure](review/streams/s4.md), [S5 safety and delivery](review/streams/s5.md), [D1 documentation](review/streams/d1.md), [D2](review/streams/d2.md), [D3](review/streams/d3.md), [S6 integration](review/streams/s6.md), [goldfix](review/streams/goldfix.md), [goldfix](review/streams/goldfix.md). The pre-screen of the gold set is [review/GOLD_PRESCREEN.md](review/GOLD_PRESCREEN.md). The gap report for the first review is [review/PHASE1_GAP_REPORT.md](review/PHASE1_GAP_REPORT.md).
+What each build stream made, measured and left undone: [S1 gold data](review/streams/s1.md), [S2 decision engine](review/streams/s2.md), [S3 harness and retrieval](review/streams/s3.md), [S4 infrastructure](review/streams/s4.md), [S5 safety and delivery](review/streams/s5.md), [D1 documentation](review/streams/d1.md), [D2](review/streams/d2.md), [D3](review/streams/d3.md), [S6 integration](review/streams/s6.md), [goldfix](review/streams/goldfix.md), [report](review/streams/report.md) (W13: report blocks, charts, page check; slots in [assets/screenshots](assets/screenshots/README.md)). The pre-screen of the gold set is [review/GOLD_PRESCREEN.md](review/GOLD_PRESCREEN.md). The gap report for the first review is [review/PHASE1_GAP_REPORT.md](review/PHASE1_GAP_REPORT.md).
 
 ## Conventions for every page
 
