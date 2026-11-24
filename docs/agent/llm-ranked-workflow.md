@@ -8,6 +8,15 @@ is accepted and post-report questions are in scope. The current runner collects 
 re-tests detector data, and stops `incomplete` without labels, ranking or a report. Existing investigations
 remain historical records.
 
+## Capstone guardrails approved by Neha (2026-11-24)
+
+- **Successful diagnosis:** accept a cause only when current-incident evidence is verified, cited, and passes the code-owned validation gate (including the fresh-data re-test and applicable contradiction/confidence checks). If that gate cannot pass, the outcome is **inconclusive** regardless of model confidence. A retrieved similar incident is context, never proof; reviewer input cannot bypass the evidence gate.
+- **Autonomy:** investigation tools are read-only. Recommendations are drafts for engineer review; the investigator does not execute fixes, rollbacks, or other production changes.
+- **Evaluation time boundary:** pin each approach to the information available at the incident's as-of time. Any later final data used for the explicitly permitted re-test must be time-stamped and kept separate from initial evidence. Sealed injected-fault truth is available only to the offline scorer, never to retrieval, prompts, tools, report generation, or the investigator's runtime inputs. Apply the same cutoff to fixed-context LLM, single-pass RAG, and agentic runs.
+- **MVP scope:** e-commerce conversion incidents first; cross-industry support is a future extension, not a delivery gate.
+
+These are acceptance criteria, **not claims that the report, review, and evaluation paths already implement them**.
+
 ## Ownership and sequence
 
 | Step | Owner | Work and persisted output | Exit condition |
