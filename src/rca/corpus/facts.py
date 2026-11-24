@@ -1,4 +1,8 @@
-"""Deterministic, explicitly synthetic scenario cards; not measurements from live telemetry."""
+"""Deterministic, explicitly synthetic scenario cards; not measurements from live telemetry.
+
+Every derived value (stage, baseline, drop range, severity, action) comes from the spec via ``rules`` so a card cannot
+contradict the cause it names (corpus/AUDIT_GUIDELINES.md, rules G1-G6 and G11).
+"""
 
 import hashlib
 import random
@@ -6,8 +10,12 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 
 from rca.core.spec import Spec
+from rca.corpus import rules
 
 SEED = 61026
+FLAVORS = ("outside_catalog", "missing_evidence")  # the two ways an incident ends inconclusive (spec/documents.toml)
+TRANSIENT_ACTION = "monitor recovery; do not intervene"
+INCONCLUSIVE_ACTION = "request additional evidence; do not execute a catalog action"
 
 
 @dataclass(frozen=True)
@@ -23,10 +31,23 @@ class Card:
     outcome: str
     severity: str
     facts: dict[str, str]
-    why: str
-    ruled_out: str
     corrective_action: str
-    decoy: str
+    other: str  # a catalog cause that was checked and ruled out; empty when the record has nothing to rule out
+    flavor: str  # inconclusive records only: which of FLAVORS applies
+
+
+def _fit(value: int, low: int, high: int) -> int:
+    """Keep an already-valid draw untouched; fold an out-of-range one back into range deterministically."""
+    return value if low <= value <= high else low + (value - low) % (high - low + 1)
+
+
+def _figures(spec: Spec, stage: str, percent: int, rng: random.Random) -> tuple[str, str]:
+    baseline = round(rules.stage_baseline_percent(spec, stage) * rng.uniform(0.92, 1.08), 1)
+    return f"{baseline:.1f}", f"{round(baseline * (100 - percent) / 100, 2):.2f}"
+
+
+def _action(spec: Spec, cause: str) -> str:
+    return spec.causes.cause[cause].action or rules.TRAFFIC_MIX_NOTE
 
 
 def cards(spec: Spec) -> list[Card]:
@@ -48,46 +69,65 @@ def cards(spec: Spec) -> list[Card]:
     low, high = settings.change_ids["scripted"]
     if len(labels) > high - low + 1:
         raise ValueError("scripted change-id range exhausted")
+    corpus_cap = round(settings.magnitude_max * 100)
     result = []
     for index, (kind, selected) in enumerate(labels):
+        # These draws keep their original order so dates, slices, detection lag and settings stay stable across regeneration.
         when = (first + timedelta(days=rng.randrange((last - first).days + 1))).isoformat()
         category = rng.choice(list(spec.shop.mix.category))
         device = rng.choice(list(spec.shop.mix.device))
         query = rng.choice(list(spec.shop.mix.query))
-        magnitude = rng.randint(round(settings.magnitude_min * 100), round(settings.magnitude_max * 100))
-        if "traffic_mix" in selected:
-            magnitude = min(magnitude, round(settings.traffic_mix_magnitude_max * 100))
-        baseline = rng.randint(75, 115) / 10
-        after = round(baseline * (100 - magnitude) / 100, 2)
-        lead = selected[0] if selected else "unattributed"
-        stage = {
-            "ranking": "click_share",
-            "latency": "click_share",
-            "inventory": "cart_per_click",
-            "price_promo": "cart_per_click",
-            "traffic_mix": "mix_share",
-            "delivery_fee": "checkout_start",
-            "payment_failure": "checkout_completion",
-        }.get(lead, "observed_rate")
-        facts = {
-            "baseline_rate": f"{baseline:.1f}",
-            "observed_rate": f"{after:.2f}",
-            "change_percent": str(magnitude),
-            "detect_minutes": str(rng.randint(15, 135)),
-            "stage": stage,
-            "setting": _setting(spec, lead, rng),
-        }
-        why = {
-            "ranking": "a relevance setting shipped without a canary and less useful results reached shoppers",
-            "inventory": "a feed update failed and stale availability flags were served",
-            "traffic_mix": "a campaign brought in a different population while within-segment rates stayed stable",
-            "price_promo": "a price or promotion schedule changed before the decline",
-            "latency": "a search deployment increased request time and shoppers abandoned the results",
-            "delivery_fee": "a shipping policy increased the cost shown before checkout",
-            "payment_failure": "the primary payment route rejected attempts while backup capacity remained available",
-            "unattributed": "the available evidence did not identify a supported catalog mechanism",
-        }[lead]
+        raw_percent = rng.randint(round(settings.magnitude_min * 100), corpus_cap)
+        rng.randint(75, 115)  # legacy baseline draw, unused: baselines now follow the named stage's real scale
+        detect = rng.randint(15, 135)
+        setting = rng.choice(list(spec.causes.cause[selected[0]].knobs)) if selected else "none"
         other = rng.choice([name for name in causes if name not in selected])
+        own = random.Random(f"{SEED}:{index}")  # new decisions get their own stream so they cannot shift the ones above
+        legs = [(selected[0], setting)] if selected else []
+        if len(selected) == 2:
+            legs.append((selected[1], own.choice(list(spec.causes.cause[selected[1]].knobs))))
+        slice_ = {"devices": device, "query_types": query}
+        for _, knob in legs:  # a campaign that pulled in Android sessions cannot have been observed on an iOS slice
+            if knob in rules.KNOB_SLICE:
+                field, value = rules.KNOB_SLICE[knob]
+                slice_[field] = value
+        stages = [rules.cause_stage(spec, cause, knob) for cause, knob in legs] or [rules.NO_STAGE]
+        caps = [rules.cause_cap(spec, cause) for cause, _ in legs] or [corpus_cap]
+        shared = len(stages) == 2 and stages[0] == stages[1]
+        if kind == "transient":
+            percents = [_fit(raw_percent, 10, rules.TRANSIENT_MAX_PERCENT)]
+        elif shared:
+            percents = [_fit(raw_percent, 10, max(caps))]
+        else:
+            percents = [_fit(raw_percent, 10, caps[0])]
+            if len(stages) == 2:
+                percents.append(own.randint(10, max(10, min(caps[1], percents[0]))))
+        baseline, observed = _figures(spec, stages[0], percents[0], own)
+        facts = {
+            "baseline_rate": baseline,
+            "observed_rate": observed,
+            "change_percent": str(percents[0]),
+            "detect_minutes": str(detect),
+            "stage": stages[0],
+            "setting": setting,
+        }
+        if len(stages) == 2 and not shared:
+            second_baseline, second_observed = _figures(spec, stages[1], percents[1], own)
+            facts |= {
+                "second_baseline_rate": second_baseline,
+                "second_observed_rate": second_observed,
+                "second_change_percent": str(percents[1]),
+                "second_stage": stages[1],
+                "second_setting": legs[1][1],
+            }
+        outcome = "no_confirmed_drop" if kind == "transient" else "inconclusive" if kind == "inconclusive" else "resolved"
+        action = (
+            TRANSIENT_ACTION
+            if kind == "transient"
+            else INCONCLUSIVE_ACTION
+            if kind == "inconclusive"
+            else " then ".join(_action(spec, cause) for cause, _ in legs)
+        )
         result.append(
             Card(
                 f"inc-{index + 1:04d}",
@@ -95,30 +135,18 @@ def cards(spec: Spec) -> list[Card]:
                 kind,
                 selected,
                 (category,),
-                (device,),
-                (query,),
+                (slice_["devices"],),
+                (slice_["query_types"],),
                 (f"RC-{low + index}",),
-                "no_confirmed_drop" if kind == "transient" else "inconclusive" if kind == "inconclusive" else "resolved",
-                "critical" if magnitude >= 35 else "major" if magnitude >= 20 else "minor",
+                outcome,
+                "minor" if kind == "transient" else rules.severity_for(max(percents)),
                 facts,
-                why,
-                f"{other}: its expected stage or aligned change was absent in this scenario",
-                "monitor recovery; do not intervene"
-                if kind == "transient"
-                else "request additional evidence; do not execute a catalog action"
-                if kind == "inconclusive"
-                else spec.causes.cause[lead].action or "document the shifted campaign audience; no shop rollback",
-                f"A suspected {other} change was checked but did not explain the aligned stage",
+                action,
+                "" if kind == "transient" else other,
+                own.choice(FLAVORS) if kind == "inconclusive" else "",
             )
         )
     return result
-
-
-def _setting(spec: Spec, cause: str, rng: random.Random) -> str:
-    if cause not in spec.causes.cause:
-        return "unknown"
-    knob = rng.choice(list(spec.causes.cause[cause].knobs))
-    return knob
 
 
 def spec_hash(spec_dir) -> str:

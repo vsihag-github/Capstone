@@ -4,6 +4,7 @@ import argparse
 from pathlib import Path
 
 from rca.core.spec import REPO_ROOT, get_spec
+from rca.corpus.audit import audit, summarize, write_log
 from rca.corpus.author import write_drafts
 from rca.corpus.check import check
 from rca.corpus.review import write_review_pack
@@ -14,14 +15,22 @@ def main() -> int:
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--author", action="store_true", help="write deterministic synthetic drafts without overwriting edits")
     group.add_argument("--check", action="store_true", help="check draft corpus")
+    group.add_argument("--audit", action="store_true", help="semantic audit of scripted records (corpus/AUDIT_GUIDELINES.md)")
     group.add_argument("--review-pack", type=Path, metavar="OUTPUT", help="write an unsigned human review pack")
     parser.add_argument("--root", type=Path, default=REPO_ROOT / "corpus")
+    parser.add_argument("--audit-log", type=Path, help="with --audit: write per-record findings as JSON")
     parser.add_argument("--require-handwritten", action="store_true", help="require all 50 team-written records")
     args = parser.parse_args()
     spec = get_spec()
     if args.author:
         write_drafts(args.root, spec)
         return 0
+    if args.audit:
+        results = audit(args.root, spec)
+        print(summarize(results))
+        if args.audit_log:
+            write_log(results, args.audit_log)
+        return int(any(f.severity == "B" for findings in results.values() for f in findings))
     if args.review_pack:
         try:
             write_review_pack(args.root, spec, args.review_pack, spec_dir=REPO_ROOT / "spec")

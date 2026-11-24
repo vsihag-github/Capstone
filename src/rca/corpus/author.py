@@ -1,11 +1,11 @@
 """Offline deterministic drafts; all records and reference notes are synthetic, pending human review."""
 
 import json
-import random
 from pathlib import Path
 
 from rca.core.spec import Spec
 from rca.corpus.facts import Card, cards
+from rca.corpus.narrative import body, stage_text
 
 
 def front(fields: dict, facts: dict | None = None) -> str:
@@ -20,19 +20,10 @@ def front(fields: dict, facts: dict | None = None) -> str:
 
 
 def record(card: Card, spec: Spec) -> str:
-    rng = random.Random(int(card.id[-4:]))
-    lead = card.causes[0] if card.causes else "unknown"
-    stage = card.facts["stage"].replace("_", " ")
-    summary = (
-        f"An earlier {card.kind.replace('_', ' ')} shop episode affected {card.categories[0]} on {card.devices[0]} "
-        f"for {card.query_types[0]} searches. {stage.capitalize()} moved after a local change; "
-        f"{lead.replace('_', ' ')} was {'not established' if not card.causes else 'considered'}. "
-        "This prior incident is a similarity hint, not evidence about a current alert."
-    )
     fields = dict(
         id=card.id,
         type="incident",
-        title=f"Past {stage} investigation in {card.categories[0]}",
+        title=f"Past {stage_text(card.facts['stage'])} investigation in {card.categories[0]}",
         date=card.date,
         source="scripted",
         causes=list(card.causes) or ["none"],
@@ -44,169 +35,7 @@ def record(card: Card, spec: Spec) -> str:
         change_ids=list(card.change_ids),
         kind=card.kind,
     )
-    evidence = (
-        f"The synthetic comparison gives a baseline rate of {card.facts['baseline_rate']} and a later "
-        f"rate of {card.facts['observed_rate']}; the relative change is {card.facts['change_percent']}%. "
-        f"The first detection took {card.facts['detect_minutes']} minutes. The affected stage is "
-        f"{card.facts['stage']} and the setting under inspection is {card.facts['setting']}. "
-        f"We checked a competing explanation: {card.ruled_out}. {card.decoy}."
-    )
-    options = [
-        "The figures describe this synthetic past case only; they must not be carried over to a new alert.",
-        "A coincident change alone was not sufficient: timing and stage-specific comparisons were needed.",
-        "Investigators compared the slice with the unaffected population before assigning a cause.",
-        "The historical label is not a substitute for checking current telemetry and the change log.",
-    ]
-    rng.shuffle(options)
-    timeline = (
-        f"- {card.date}: the scenario started when {card.why}.\n"
-        f"- {card.date}: investigators compared the affected slice with the earlier baseline.\n"
-        f"- {card.date}: the signal at {stage} was reviewed against a competing hypothesis.\n"
-        f"- {card.date}: the team recorded the result and follow-up without treating the change alone as proof."
-    )
-    resolution = (
-        f"The recorded outcome was {card.outcome.replace('_', ' ')}. The corrective action was "
-        f"{card.corrective_action}. Confirm recovery against the same slice and the same stage; "
-        "if confirming telemetry is absent, retain an inconclusive label rather than invent a diagnosis."
-    )
-    padding = rng.choice(options) + " " + rng.choice(options)
-    if len(card.causes) > 1:
-        padding += (
-            f" Another aligned mechanism involved {card.causes[1].replace('_', ' ')}; "
-            "each stage needs separate corroboration before treating the combination as resolved."
-        )
-    if card.kind == "inconclusive":
-        padding += " An unclassified failure or missing telemetry cannot establish one of the catalog causes."
-    elif card.kind == "transient":
-        padding += " The retest recovered, so no durable decline was confirmed."
-    elif card.kind == "false_lead":
-        padding += " The suspected change was a false lead; the stage signature pointed elsewhere."
-    body = (
-        f"## Summary\n{summary}\n\n## Timeline\n{timeline}\n\n## Evidence\n{evidence} {padding}\n\n## Resolution\n{resolution}\n"
-    )
-    # Seeded register changes across the entire body, not just a token swap in the title.
-    alternatives = {
-        "the scenario started when": ("onset followed:", "initial observation:", "the trigger was:", "onset reflected:"),
-        "investigators compared the affected slice with the earlier baseline": (
-            "the team checked the selected cohort against baseline",
-            "analysts inspected historical cohort rates",
-            "an earlier comparison was made for the affected slice",
-            "the cohort baseline was inspected",
-        ),
-        "the signal at": ("the footprint at", "the measurement at", "the stage comparison at", "the trajectory at"),
-        "was reviewed against a competing hypothesis": (
-            "was checked against a competing explanation",
-            "was contrasted with an alternate cause",
-            "was audited alongside a second theory",
-            "was weighed against an unrelated change",
-        ),
-        "the team recorded the result and follow-up without treating the change alone as proof": (
-            "the finding was documented after checks rather than inferred from timing",
-            "analysts recorded the outcome after comparing the independent signals",
-            "the final note distinguished correlation from a supported mechanism",
-            "the historical investigation closed with explicit evidence gaps",
-        ),
-        "The synthetic comparison gives a baseline rate of": (
-            "The prior case measured baseline rate",
-            "In the synthetic history, baseline rate was",
-            "The reference cohort's baseline rate was",
-            "Historical baseline rate measured",
-        ),
-        "and a later rate of": ("and subsequent rate", "followed by rate", "versus later rate", "against observed rate"),
-        "We checked a competing explanation:": (
-            "An alternative hypothesis was examined:",
-            "Investigators ruled out this lead:",
-            "A rival explanation failed checks:",
-            "Another theory was tested:",
-        ),
-        "The recorded outcome was": (
-            "Final disposition:",
-            "This case ended as",
-            "The historical label was",
-            "The decision remained",
-        ),
-    }
-    for original, choices in alternatives.items():
-        body = body.replace(original, rng.choice(choices))
-    variants = {
-        "An earlier": ("A prior", "One archived", "A historical", "The earlier", "An older", "An archived"),
-        "shop episode affected": (
-            "store investigation involved",
-            "retail case covered",
-            "shop decline concerned",
-            "cohort incident involved",
-            "past episode touched",
-            "retail issue affected",
-        ),
-        "moved after a local change": (
-            "shifted around an update",
-            "dropped after a rollout",
-            "deviated after a change",
-            "moved with the new setting",
-            "changed near onset",
-            "shifted when settings changed",
-        ),
-        "This prior incident is a similarity hint, not evidence about a current alert": (
-            "A past example cannot establish today's cause",
-            "Similarity does not establish today's cause",
-            "Current telemetry must support any new diagnosis",
-            "Old cases are context rather than current evidence",
-            "Use the earlier event as a hint, never as proof",
-            "Today's alert needs independently measured evidence",
-        ),
-        "The first detection took": (
-            "Detection lag was",
-            "The alert came after",
-            "It took",
-            "Time until detection was",
-            "Monitoring flagged it after",
-            "The detector saw it after",
-        ),
-        "The affected stage is": (
-            "The focal stage was",
-            "The funnel stage was",
-            "Inspect the stage called",
-            "The footprint concerns",
-            "The stage being checked is",
-            "The observed stage was",
-        ),
-        "and the setting under inspection is": (
-            "with configuration field",
-            "alongside the setting",
-            "and relevant setting",
-            "next to the knob",
-            "with setting",
-            "paired with field",
-        ),
-        "Confirm recovery against the same slice and the same stage": (
-            "Verify restoration within this cohort",
-            "Check the original stage for recovery",
-            "Measure the cohort again after intervention",
-            "Use the original funnel stage to verify improvement",
-            "Revisit baseline behavior in the affected population",
-            "Compare the recovery window with the original slice",
-        ),
-        "if confirming telemetry is absent, retain an inconclusive label rather than invent a diagnosis": (
-            "missing measurements mean the answer remains uncertain",
-            "without confirming data the case remains unresolved",
-            "do not infer a result from a missing observation",
-            "uncertain evidence calls for an inconclusive outcome",
-            "absent telemetry does not justify confidence",
-            "request missing signals before closing the case",
-        ),
-    }
-    for original, choices in variants.items():
-        body = body.replace(original, rng.choice(choices))
-    if len(body) / 3.2 > 500:
-        body = body.replace(
-            "The figures describe this synthetic past case only; they must not be carried over to a new alert.", ""
-        )
-        body = body.replace("The historical label is not a substitute for checking current telemetry and the change log.", "")
-    if card.id in {"inc-0370", "inc-0390"}:
-        body = body.replace("A suspected", "An unrelated")
-        body = body.replace("the relative change is", "the proportional difference is")
-        body = body.replace("the recorded result", "the documented outcome")
-    return front(fields, card.facts) + body
+    return front(fields, card.facts) + body(card, spec)
 
 
 def reference(row, spec: Spec) -> str:
