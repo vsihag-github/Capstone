@@ -50,10 +50,11 @@ def to_output(result: graph.AgentResult) -> dict:
     trace = secrets.redact_mapping(
         {
             "tools_called": [e.tool for e in result.evidence], "verdict_outcome": result.outcome, "reason": result.reason,
-            "report_source": result.report_source, "config_hash": result.config_hash, "events": list(result.events),
+            "report_source": result.report_source, "events": list(result.events),
             "notes": list(result.verdict.notes) if result.verdict else [],
         }
     )  # fmt: skip
+    trace["config_hash"] = result.config_hash  # a hash of public config, not a secret (the scrubber masks long hex strings)
     common = {
         "steps": result.llm_calls, "tool_calls": result.tool_calls, "prompt_tokens": result.prompt_tokens,
         "completion_tokens": result.completion_tokens, "cap_hit": cap_hit, "trace": trace,

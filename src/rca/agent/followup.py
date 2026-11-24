@@ -127,6 +127,8 @@ async def answer(
         zoom = ""
         wanted = (plan.lookup or "").strip() if plan else ""
         chosen = next((o for o in options if o.id == wanted), None)
+        if chosen is None and menu is not None and wanted not in done:  # any menu check, not only the ones shown
+            chosen = menu.get(wanted)
         if chosen is not None and chosen.tool == "zoom":
             evidence_id = f"{state.investigation_id}:{wanted.split(':', 1)[1]}"
             zoom = f"ZOOM {wanted}:\n" + brief.wrap(state.records[evidence_id].model_dump_json()[:1500], wanted)

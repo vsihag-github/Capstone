@@ -309,13 +309,14 @@ async def investigate(
 ) -> AgentResult:  # fmt: skip
     """One investigation. Deterministic for a given telemetry, config and sequence of model replies."""
     cfg = cfg or load_config()
+    frozen = config_hash(cfg)  # the hash of the config as loaded (the file frozen at dev-final-v1), for both systems
     system = SYSTEM if rag else SYSTEM_NO_RAG
     if not rag:
         cfg = without_rag(cfg)
     caller = nodes.Caller(gateway, budget or CallBudget(limit=cfg.model_calls), investigation_id, cfg)
     allowed = whitelist.registered_tools() - (set() if rag else {"search_docs"})
     run = Executor(ctx, EvidenceBook(investigation_id), frozenset(allowed), cfg.tool_calls, caller.events)
-    with get_tracer().investigation(investigation_id, system=system, config_hash=config_hash(cfg)):
+    with get_tracer().investigation(investigation_id, system=system, config_hash=frozen, rag=rag):
         seen = retest(ctx)
         menu = build_menu(ctx, corpus, cfg.text_queries, with_docs=rag and ctx.corpus_path is not None)
         state = State(ctx, cfg, menu, run, caller, seen, rag)
@@ -357,5 +358,5 @@ async def investigate(
         return AgentResult(
             system, outcome, incomplete, reason, None if incomplete else judged.verdict, attribution, seen, tuple(run.evidence),
             tuple(run.ids), report, source, sentences, cited, caller.budget.used, run.used, caller.prompt_tokens,
-            caller.completion_tokens, tuple(caller.events), config_hash(cfg),
+            caller.completion_tokens, tuple(caller.events), frozen,
         )  # fmt: skip
