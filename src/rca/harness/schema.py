@@ -47,7 +47,8 @@ class TruthRow(BaseModel):
     causes: list[str] = Field(default_factory=list)
     expected_outcome: Outcome
     shares: dict[str, float] | None = None
-    same_stage: bool = False  # same-stage pairs are "not determined": scored on abstention, never on share error
+    same_stage: bool = False  # same-stage pairs are "not determined": multi_top3 still applies; the share error is not scored
+    share_spread: float | None = None  # compounds: the Shapley share's spread across the three Lab seeds (the noise floor)
     decisive_artifact: str | None = None  # text-decisive items: the artifact the system must cite
     decisive_artifact_groups: list[str] = Field(default_factory=list)  # S1 names groups; the runner resolves them to artifact ids
     decisive_evidence: list[str] = Field(default_factory=list)  # evidence ids the labeler must read as supporting the cause

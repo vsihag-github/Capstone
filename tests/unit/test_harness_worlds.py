@@ -100,15 +100,19 @@ def test_the_scorer_uses_the_sealed_artifact_ids_not_what_the_system_claims(dev)
     from rca.harness.schema import SystemOutput, TruthRow
     from rca.harness.score import score_item
 
-    item = dev["GD-06"]  # text-decisive: needs a decisive artifact cited
+    from rca.harness.policy import ScoringPolicy
+
+    item = dev["GD-06"]  # text-supported: citing a decisive artifact is required only under the strict switch
+    strict = ScoringPolicy(text_supported={"text_supported_requires_artifact": True})
     truth = TruthRow(item_id="GD-06", causes=["traffic_mix"], expected_outcome="cause_list", decisive_artifact_groups=["g"])
     ranked = [{"cause": "traffic_mix"}]
     base = {"item_id": "GD-06", "system": "S", "outcome": "cause_list", "ranked": ranked}
     cited = SystemOutput(**base, cited_artifacts=["t7"], decisive_artifacts=["t7"])
     uncited = SystemOutput(**base, cited_artifacts=["t9"], decisive_artifacts=["t7"])
     nothing = SystemOutput(item_id="GD-06", system="S", outcome="cause_list", ranked=ranked)
-    assert score_item(item, cited, truth)["passed"] is True
-    assert score_item(item, uncited, truth)["passed"] is False and score_item(item, nothing, truth)["top1"] is True
+    assert score_item(item, cited, truth, strict)["passed"] is True
+    assert score_item(item, uncited, truth, strict)["passed"] is False and score_item(item, nothing, truth)["top1"] is True
+    assert score_item(item, uncited, truth)["artifact_cited"] is False  # judged by the sealed ids under either switch
 
 
 def test_the_world_reports_detection_and_delay_from_its_incident_record(provider, dev):

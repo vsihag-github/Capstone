@@ -1,7 +1,8 @@
 """Held-out guards (EVAL_PLAN section 3): the held-out split runs once, and only when the frozen inputs are the frozen inputs.
 
 A held-out run is refused unless (1) the manifest verifies against the files and its root hash equals the one in the annotated
-tag ``eval-frozen-v1``, (2) the config hash equals the one in the system's config tag, (3) no run lock exists for this system, and
+tag ``eval-frozen-v1``, (2) the config hash equals the one in the system's config tag and the scoring policy file
+(`spec/scoring_policy.toml`) has the sha256 the config records, (3) no run lock exists for this system, and
 (4) a human confirmation is given and written to the run log. The config tag is ``dev-final-v1`` for the agents; the baselines
 ``rules`` and ``prompt`` have their own (``rules-frozen-v1``, ``prompt-frozen-v1``) so they can be recorded after the freeze,
 before any agent code exists. The lock is created at the start. A second run needs ``--rerun``, writes ``heldout-run-2`` and the
@@ -74,6 +75,16 @@ def verify_manifest(eval_dir: Path) -> str:
         raise HeldOutRefused(f"the frozen set was changed or its manifest is invalid: {error}") from None
 
 
+def check_policy(config_file: Path, policy_file: Path | None = None) -> str:
+    """Rule (2b): the scoring policy on disk is the one whose sha256 the frozen config records (`rca.harness.policy`)."""
+    from rca.harness import policy
+
+    try:
+        return policy.check_against_config(json.loads(Path(config_file).read_text(encoding="utf-8")), policy_file)
+    except policy.PolicyRefused as refusal:
+        raise HeldOutRefused(str(refusal)) from None
+
+
 def lock_path(run_root: Path, system: str, index: int = 1) -> Path:
     return Path(run_root) / "heldout" / system / (f"heldout-run{'' if index == 1 else f'-{index}'}.lock")
 
@@ -92,6 +103,7 @@ def acquire_heldout(
     rerun: bool = False,
     tag_reader: TagReader | None = None,
     clock: Clock | None = None,
+    policy_file: Path | None = None,
 ) -> int:
     """Check every rule and create the lock. Returns the run number (1, or 2 and up with ``rerun``)."""
     read = tag_reader or git_tag_reader()
@@ -111,6 +123,7 @@ def acquire_heldout(
         raise HeldOutRefused("a held-out run needs --config, the frozen configuration file")
     if config_hash(config_file) != wanted:
         raise HeldOutRefused(f"the configuration hash is not the one in the tag {config_tag_name}")
+    check_policy(config_file, policy_file)
     first = lock_path(run_root, system)
     if first.exists() and not rerun:
         raise HeldOutRefused(f"{first} exists: the held-out run for {system} already happened (a second run needs --rerun)")

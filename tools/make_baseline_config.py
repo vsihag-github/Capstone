@@ -7,7 +7,8 @@
 
 The held-out guard (`rca.harness.guards`) compares the hash of this file with the `config_hash` in the tag
 `<system>-frozen-v1`, so a baseline can only be run on the held-out set with exactly the settings that were frozen. The file holds
-hashes (and, for the prompt baseline, the chosen prompts, which are written on dev), never anything from the held-out set. It is
+hashes (and, for the prompt baseline, the chosen prompts, which are written on dev), never anything from the held-out set. One of
+them is `scoring_policy_sha256`, the hash of `spec/scoring_policy.toml`: a held-out run refuses a policy with another hash. It is
 committed under `docs/review/configs/`. This script does not create the tag: a person does, after reading the file.
 """
 
@@ -35,6 +36,7 @@ def build(system: str, prompts_file: Path | None) -> dict:
         "thresholds_sha256": sha(ROOT / "spec" / "thresholds.toml"),
         "checklist_sha256": sha(ROOT / "spec" / "incidents" / "checklist.toml"),
         "causes_sha256": sha(ROOT / "spec" / "causes.toml"),
+        "scoring_policy_sha256": sha(ROOT / "spec" / "scoring_policy.toml"),  # a held-out run refuses any other policy
     }
     if system != "rules":
         if prompts_file is None or not prompts_file.is_file():

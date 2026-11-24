@@ -18,7 +18,9 @@ from pathlib import Path
 
 from rca.core.clock import Clock, RealClock
 from rca.harness import guards
+from rca.harness import policy as scoring_policy
 from rca.harness.metrics import compute_metrics
+from rca.harness.policy import ScoringPolicy
 from rca.harness.schema import IncidentItem, SystemOutput, append_jsonl, load_items, load_truth, read_jsonl
 from rca.harness.score import score_run
 from rca.harness.worlds import Opened, WorldProvider
@@ -108,11 +110,15 @@ def run_items(
     return [SystemOutput.model_validate(row) for row in read_jsonl(path) if row["item_id"] in wanted]
 
 
-def score_and_write(items: list[IncidentItem], outputs: list[SystemOutput], eval_dir: Path, out_dir: Path) -> dict:
-    scored = score_run(items, outputs, load_truth(eval_dir))
+def score_and_write(
+    items: list[IncidentItem], outputs: list[SystemOutput], eval_dir: Path, out_dir: Path, policy: ScoringPolicy | None = None,
+) -> dict:
+    """Score under the scoring policy (default `spec/scoring_policy.toml`) and write the rows and the metrics with its hash."""
+    policy = policy or scoring_policy.default()
+    scored = score_run(items, outputs, load_truth(eval_dir), policy)
     out_dir = Path(out_dir)
     (out_dir / "scored.jsonl").write_text("".join(json.dumps(row, sort_keys=True) + "\n" for row in scored), encoding="utf-8")
-    metrics = compute_metrics(scored)
+    metrics = compute_metrics(scored, policy)
     (out_dir / "metrics.json").write_text(json.dumps(metrics, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     return metrics
 

@@ -9,6 +9,7 @@ from rca import cli
 from rca.core.clock import Clock
 from rca.harness import guards, run, stats
 from rca.harness.metrics import compare_systems, compute_metrics
+from rca.harness.policy import ScoringPolicy
 from rca.harness.schema import IncidentItem, SystemOutput, TruthRow, load_items, read_jsonl
 from rca.harness.score import score_item, score_run
 
@@ -110,8 +111,11 @@ def test_label_rule_and_text_decisive_artifact():
     assert not score_item(_item("missing", "label"), _out("no_confirmed_drop"), truth)["passed"]
     text = TruthRow(item_id="x", causes=["a"], expected_outcome="cause_list", decisive_artifact="t1")
     item = _item("single_text", "top1_is_cause")
-    assert not score_item(item, _out(ranked=[("a", None)]), text)["passed"]
-    assert score_item(item, _out(ranked=[("a", None)], cited_artifacts=["t1"]), text)["passed"]
+    strict = ScoringPolicy(text_supported={"text_supported_requires_artifact": True})
+    assert not score_item(item, _out(ranked=[("a", None)]), text, strict)["passed"]
+    assert score_item(item, _out(ranked=[("a", None)], cited_artifacts=["t1"]), text, strict)["passed"]
+    default_row = score_item(item, _out(ranked=[("a", None)]), text)  # the policy default: pass iff top-1 is the cause
+    assert default_row["passed"] and default_row["artifact_cited"] is False and not default_row["passed_before_policy"]
 
 
 def test_high_confidence_wrong_and_budget_flags():
