@@ -14,6 +14,7 @@ PLAN_COMMANDS = {
     "calibrate",
     "tune-detector",
     "inject",
+    "close-incident",  # local demo operator command, added after the plan
     "build-corpus",
     "eval-generate",
     "eval-run",
@@ -34,6 +35,7 @@ BUILT = {
     "spec-check",
     "build-catalog",
     "inject",
+    "close-incident",
     "kpi",
     "backfill",
     "calibrate",

@@ -6,6 +6,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from incident_fixture import MONITORS, SPEC, make_loop
+from rca.core.constants import LIMITS
 from rca.detector.loop import INTERVAL_SECONDS, DetectorLoop
 from rca.telemetry import reader
 from telemetry_fixture import START, Fault, copy_of, replace_from
@@ -82,7 +83,7 @@ def test_after_a_restart_the_incidents_the_queue_and_the_events_are_exactly_as_t
 
 
 # ------------------------------------------------------------------------------------------------------------ closing
-def test_an_incident_closes_by_itself_thirty_minutes_after_the_monitors_come_out_of_alarm(clean, tmp_path):
+def test_an_incident_closes_after_the_configured_quiet_period(clean, tmp_path):
     ten_minutes = Fault(start=FAULT_AT, end=FAULT_AT + timedelta(minutes=10), cart=0.5)
     loop = make_loop(faulted(clean, tmp_path, fault=ten_minutes), tmp_path, moment(12, 10, 5))
     run_until(loop, moment(12, 50))
@@ -90,9 +91,8 @@ def test_an_incident_closes_by_itself_thirty_minutes_after_the_monitors_come_out
     run_until(loop, moment(18, 0))
     (incident,) = loop.manager.store.incidents()
     cleared = max(s.cleared_at for s in loop.detector.view().values() if s.cleared_at)
-    assert incident["state"] == "closed" and incident["closed_at"] == (cleared + timedelta(minutes=30)).strftime(
-        "%Y-%m-%dT%H:%M:%S"
-    )
+    expected_close = (cleared + timedelta(minutes=LIMITS.close_after_quiet_minutes)).strftime("%Y-%m-%dT%H:%M:%S")
+    assert incident["state"] == "closed" and incident["closed_at"] == expected_close
     assert [e["kind"] for e in loop.manager.store.events(incident["id"])][-1] == "closed"
 
 
