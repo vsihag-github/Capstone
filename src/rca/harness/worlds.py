@@ -21,7 +21,7 @@ import tempfile
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from rca.core.spec import Spec, load_spec
@@ -30,7 +30,7 @@ from rca.detector.monitors import build_monitors
 from rca.detector.store import Store
 from rca.harness.generate import GoldSpec
 from rca.harness.schema import IncidentItem
-from rca.harness.snapshot import BuiltWorld, build_base, build_world
+from rca.harness.snapshot import FAULT_HOUR, BuiltWorld, build_base, build_world
 from rca.tools import IncidentContext, ToolContext
 
 SEALED_FILES = ("truth.db", "truth.db-wal", "truth.db-shm", "world.db", "world.db-wal", "world.db-shm")
@@ -74,6 +74,18 @@ def decisive_artifact_ids(truth_db: Path, incident_label: str, groups: list[str]
     finally:
         db.close()
     return [artifact_id for artifact_id, group in rows if group in groups]
+
+
+def detection_record(incidents: list[dict], fault_onset: datetime) -> dict:
+    """Whether the detector raised an incident in this world, and the minutes from the fault onset to the first one's opening.
+
+    Read from the world's own incident records (the detector's output), never from the sealed truth; only the scorer sees it.
+    The onset is the simulator's fixed fault time (`snapshot.FAULT_HOUR` after the history), the same for every gold world.
+    """
+    if not incidents:
+        return {"detected": False, "alert_delay_minutes": None}
+    opened = min(datetime.fromisoformat(row["opened_at"]).replace(tzinfo=None) for row in incidents)
+    return {"detected": True, "alert_delay_minutes": (opened - fault_onset.replace(tzinfo=None)).total_seconds() / 60.0}
 
 
 @dataclass
@@ -126,4 +138,5 @@ class WorldProvider:
         manager = IncidentManager(Store(built.folder / "investigator.db"), cells, monitors)
         handle = WorldHandle(built.folder, self.spec, built.end, manager.excluded)
         request = {"item_id": item.item_id, "split": item.split, "world": handle, "context": context}
-        return Opened(request, {"decisive_artifacts": decisive, "world_digest": built.digest})
+        detection = detection_record(built.incidents, built.start + timedelta(hours=FAULT_HOUR))
+        return Opened(request, {"decisive_artifacts": decisive, "world_digest": built.digest, **detection})

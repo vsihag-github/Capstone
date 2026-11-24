@@ -25,6 +25,7 @@ def compute_metrics(rows: list[dict]) -> dict:
     should = [1.0 if row["should_abstain"] else 0.0 for row in rows]
     tool_calls = [float(row["tool_calls"]) for row in rows]
     tokens = [float(row["prompt_tokens"] + row["completion_tokens"]) for row in rows]
+    delays = [float(row["alert_delay_minutes"]) for row in rows if row.get("alert_delay_minutes") is not None]
     calibration = {}
     for level in LEVELS:
         answered = [row for row in rows if row["confidence"] == level and not row["abstained"]]
@@ -33,6 +34,11 @@ def compute_metrics(rows: list[dict]) -> dict:
         "data_label": LABEL,
         "n_items": len(rows),
         "n_errored": sum(row["errored"] for row in rows),
+        "detection_rate": stats.bootstrap_mean(_flags([r for r in rows if r.get("detected") is not None], "detected")).as_dict(),
+        "alert_delay_minutes_mean": stats.bootstrap_mean(delays).as_dict(),
+        "alert_delay_median": stats.percentile(delays, 50),
+        "alert_delay_p90": stats.percentile(delays, 90),
+        "alert_delay_n": len(delays),
         "pass_rate": _mean(rows, "passed"),
         "outcome_accuracy": _mean(rows, "outcome_correct"),
         "top1_recall_single": _mean(singles, "top1"),

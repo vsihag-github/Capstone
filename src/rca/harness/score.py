@@ -41,7 +41,9 @@ def score_item(item: IncidentItem, output: SystemOutput, truth: TruthRow) -> dic
         estimates = {entry.cause: entry.share for entry in output.ranked if entry.share is not None}
         share_missing = any(cause not in estimates for cause in truth.shares)
         share_error = sum(abs(estimates.get(cause, 0.0) - share) for cause, share in truth.shares.items()) / len(truth.shares)
+    extra = output.model_extra or {}  # detection comes from the world's incident record, added by the runner (sealed)
     return {
+        "detected": extra.get("detected"), "alert_delay_minutes": extra.get("alert_delay_minutes"),
         "item_id": item.item_id, "system": output.system, "family": item.family, "pass_rule": item.pass_rule,
         "outcome": output.outcome, "expected_outcome": truth.expected_outcome, "outcome_correct": outcome_correct,
         "passed": passed, "top1": top1, "top3_both": top3_both, "artifact_cited": artifact_cited,

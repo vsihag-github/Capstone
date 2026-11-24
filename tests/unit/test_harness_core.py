@@ -370,3 +370,47 @@ def test_a_baseline_uses_its_own_config_tag_and_an_agent_uses_dev_final(frozen):
     with pytest.raises(guards.HeldOutRefused, match="dev-final-v1"):
         guards.acquire_heldout(eval_dir, runs, "agent", tag_reader=only_baseline, **common)  # an agent needs dev-final-v1
     assert guards.acquire_heldout(eval_dir, runs, "agent", tag_reader=only_final, **common) == 1
+
+
+# --- W16a: detection per item and alert delay -------------------------------------------
+
+
+def _detection_rows(records):
+    truth = TruthRow(item_id="x", causes=["a"], expected_outcome="cause_list")
+    rows = []
+    for number, (detected, delay) in enumerate(records):
+        extra = {} if detected is None else {"detected": detected, "alert_delay_minutes": delay}
+        output = _out(ranked=[("a", None)], **extra)
+        rows.append(score_item(_item("single_numeric", "top1_is_cause", f"i{number}"), output, truth))
+    return rows
+
+
+def test_the_scorer_carries_detection_from_the_runner_and_none_when_absent():
+    rows = _detection_rows([(True, 12.5), (False, None), (None, None)])
+    assert [(r["detected"], r["alert_delay_minutes"]) for r in rows] == [(True, 12.5), (False, None), (None, None)]
+
+
+def test_detection_rate_and_alert_delay_metrics():
+    rows = _detection_rows([(True, 10.0), (True, 20.0), (True, 30.0), (False, None)])
+    metrics = compute_metrics(rows)
+    assert metrics["detection_rate"]["point"] == 0.75 and metrics["detection_rate"]["n"] == 4
+    assert metrics["alert_delay_median"] == 20.0 and metrics["alert_delay_n"] == 3
+    assert metrics["alert_delay_p90"] == pytest.approx(28.0)  # numpy linear interpolation over 10, 20, 30
+    assert metrics["alert_delay_minutes_mean"]["point"] == 20.0
+
+
+def test_detection_metrics_are_empty_not_invented_without_detection_data():
+    metrics = compute_metrics(_rows([True, False]))  # rows with no detection record at all
+    assert metrics["detection_rate"]["point"] is None and metrics["alert_delay_median"] is None
+    assert metrics["alert_delay_p90"] is None and metrics["alert_delay_n"] == 0
+
+
+def test_detection_record_from_incident_rows():
+    from datetime import datetime
+
+    from rca.harness.worlds import detection_record
+
+    onset = datetime(2026, 1, 2, 1, 0)
+    assert detection_record([], onset) == {"detected": False, "alert_delay_minutes": None}
+    rows = [{"opened_at": "2026-01-02T01:45:00"}, {"opened_at": "2026-01-02T01:20:00"}]
+    assert detection_record(rows, onset) == {"detected": True, "alert_delay_minutes": 20.0}
