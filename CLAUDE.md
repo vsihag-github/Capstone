@@ -28,8 +28,12 @@ Live demo path (rule-based verdict, report, plan, tracing context, replay record
 (`rules-frozen-v1`, `prompt-frozen-v1`), agents use `dev-final-v1` (`docs/deviations.md` 24 Nov; `tools/make_baseline_config.py`).
 **Live evaluation runs on the user's machine** (cloud cannot reach the endpoints): read `docs/HANDOFF.md`; next steps and where each runs: `docs/review/TASKS.md`
 ("Remaining work", "Where each work item runs"). Branch prompts for the gated sessions: `docs/review/NEXT_SESSIONS.md`.
-**Not done:** Docker ran on the user's Mac on 23 Nov (before the live path); `tools/clean_machine_test.sh` not run; the tag `eval-frozen-v1`; single-prompt baseline; the agent loop (T23-T26, design in `docs/review/AGENT_DESIGN.md`);
-live evals; judge calibration; held-out run; demo video; final report PDF. Rule-based baseline dev result (synthetic, n=20): outcome accuracy 0.80 [0.60,0.95], 0 LLM calls.
+**Also merged on 24 Nov night:** the agent loop and the agent harness systems (`stream/agent`, offline, never run against a real model), the single-prompt baseline with three strategies
+(`stream/single-prompt`, offline), server-side refusal, failure class F7 and per-item detection (`stream/refusal-and-taxonomy`), report tooling (`stream/report`), and an independent model review of the
+whole gold set (`stream/gold-review`, `docs/review/GOLD_REVIEW_LOG.md`: nothing forces a regeneration if its exclusions and rules are adopted). In progress: `stream/scoring-policy` (the review's
+decisions written into a hashed `spec/scoring_policy.toml`; must land before any tag). Unit and meta tests: 1,630 pass.
+**Not done:** a person's decisions on four contested review items and the tag `eval-frozen-v1`; the rule-based and single-prompt baselines on held-out; every run that needs the model (dev tuning of the
+single prompt and the agent, judge calibration, held-out run); Docker re-run with the live path; `tools/clean_machine_test.sh`; demo video; final report PDF. Rule-based baseline dev result (synthetic, n=20): outcome accuracy 0.80 [0.60,0.95], 0 LLM calls.
 **Held-out truth is committed in `eval/truth/`: sessions that write prompts or agent code must not read it, `eval/gold/incidents.jsonl` (full answers, not sealed) or any held-out gold.**
 
 ## Rules
