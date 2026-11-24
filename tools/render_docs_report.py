@@ -146,34 +146,40 @@ def hypotheses(ctx: Context) -> str:
     return "\n\n".join(parts)
 
 
-def _retrieval_rows(data: dict, shape: str) -> list[list[str]]:
-    rows = []
+def retrieval_cells(data: dict, shape: str) -> list[tuple[str, dict]]:
+    """(name, pooled cohort) for every mode or cell that has queries with a cause."""
     items = (
         [(mode, v["all_generated"]["cohorts"].get("all_with_cause")) for mode, v in sorted(data.get("modes", {}).items())]
         if shape == "modes"
         else [(name, cell["cohorts"].get("all_with_cause")) for name, cell in sorted(data.get("cells", {}).items())]
     )
-    for name, pooled in items:
-        if not pooled:
-            continue
-        m = pooled["metrics"]
-        rows.append(
-            [name, str(pooled["n"])]
-            + [
-                f"{hreport.interval(m[k])} (chance {hreport.fmt(m[k]['chance'])})"
-                for k in ("precision@5", "recall@5", "success@5", "mrr")
-            ]
-        )
-    return rows
+    return [(name, pooled) for name, pooled in items if pooled]
+
+
+def retrieval_sources(ctx: Context) -> list[tuple[str, dict, str, list[tuple[str, dict]]]]:
+    """(label, data, shape, cells) for each retrieval artifact that exists and has rows, hosted results first."""
+    found = []
+    for label, candidates, shape in RETRIEVAL_FILES:
+        data = ctx.artifact(*candidates)
+        cells = retrieval_cells(data, shape) if data else []
+        if cells:
+            found.append((label, data, shape, cells))
+    return found
+
+
+def _retrieval_rows(cells: list[tuple[str, dict]]) -> list[list[str]]:
+    keys = ("precision@5", "recall@5", "success@5", "mrr")
+    return [
+        [name, str(pooled["n"])]
+        + [f"{hreport.interval(pooled['metrics'][k])} (chance {hreport.fmt(pooled['metrics'][k]['chance'])})" for k in keys]
+        for name, pooled in cells
+    ]
 
 
 def retrieval_modes(ctx: Context) -> str:
     """Precision, recall, success and MRR at 5 per retrieval mode, each beside its chance baseline."""
     parts = []
-    for label, candidates, shape in RETRIEVAL_FILES:
-        data = ctx.artifact(*candidates)
-        rows = _retrieval_rows(data, shape) if data else []
-        if rows:
-            head = ["mode" if shape == "modes" else "cell", "queries", "precision@5", "recall@5", "success@5", "MRR"]
-            parts += [f"{label} ({data.get('data_label', LABEL)}):", table(head, rows)]
+    for label, data, shape, cells in retrieval_sources(ctx):
+        head = ["mode" if shape == "modes" else "cell", "queries", "precision@5", "recall@5", "success@5", "MRR"]
+        parts += [f"{label} ({data.get('data_label', LABEL)}):", table(head, _retrieval_rows(cells))]
     return "\n\n".join(parts) if parts else pending("docs/review/results/retrieval_v2_hosted.json", RETRIEVAL_COMMAND)

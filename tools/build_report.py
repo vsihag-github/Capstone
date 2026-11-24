@@ -24,10 +24,14 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import render_docs  # noqa: E402
+import report_charts  # noqa: E402
+import report_check  # noqa: E402
 from render_docs_core import ROOT, Context  # noqa: E402
 
 TARGET_PAGES = 12
 DIAGRAM = re.compile(r"<!--\s*DIAGRAM:\s*([a-z0-9_\-]+)\s*\|\s*(.*?)\s*-->")
+FIGURE = re.compile(r"<!--\s*FIGURE:\s*([a-z0-9_\-]+)\s*\|\s*(.*?)\s*-->")  # a screenshot in docs/assets/screenshots/
+CHART = re.compile(r"<!--\s*CHART:\s*([a-z0-9_\-]+)\s*\|\s*(.*?)\s*-->")  # an SVG chart drawn from the run artifacts
 COMMENT = re.compile(r"<!--.*?-->", re.S)
 CSS = """
 @page { size: A4; margin: 24mm 20mm 22mm 20mm; }
@@ -141,9 +145,9 @@ def markdown_to_html(text: str) -> str:
     return "\n".join(out)
 
 
-def find_diagram(root: Path, key: str) -> Path | None:
-    folder = Path(root) / "docs" / "assets" / "diagrams"
-    for suffix in (".svg", ".png"):
+def find_diagram(root: Path, key: str, folder_name: str = "diagrams") -> Path | None:
+    folder = Path(root) / "docs" / "assets" / folder_name
+    for suffix in (".svg", ".png", ".jpg", ".jpeg"):
         found = sorted(folder.glob(f"*{key}*{suffix}")) if folder.is_dir() else []
         if found:
             return found[0]
@@ -153,23 +157,44 @@ def find_diagram(root: Path, key: str) -> Path | None:
 def figure(path: Path, caption: str) -> str:
     if path.suffix == ".svg":
         body = re.sub(r"<\?xml.*?\?>", "", path.read_text(encoding="utf-8"), flags=re.S)
+        body = " ".join(line.strip() for line in body.splitlines())  # one line, so the converter keeps the whole figure
     else:
-        body = f'<img src="data:image/png;base64,{base64.b64encode(path.read_bytes()).decode()}" alt="{html.escape(caption)}">'
+        mime = "jpeg" if path.suffix in (".jpg", ".jpeg") else "png"
+        body = f'<img src="data:image/{mime};base64,{base64.b64encode(path.read_bytes()).decode()}" alt="{html.escape(caption)}">'
     return f"<figure>{body}<figcaption>{html.escape(caption)}</figcaption></figure>"
 
 
 def with_diagrams(text: str, root: Path, missing: list[str] | None = None) -> str:
-    """Replace each DIAGRAM directive by its figure; a directive with no file yet vanishes and is listed in ``missing``."""
+    """Replace each DIAGRAM (docs/assets/diagrams) and FIGURE (docs/assets/screenshots) directive by its figure; one with no file
+    yet vanishes and is listed in ``missing``."""
+
+    def replacer(folder: str):
+        def replace(match: re.Match) -> str:
+            path = find_diagram(root, match[1], folder)
+            if path is None:
+                if missing is not None:
+                    missing.append(match[1] if folder == "diagrams" else f"{folder}/{match[1]}")
+                return ""
+            return "\n" + figure(path, match[2]) + "\n"
+
+        return replace
+
+    return FIGURE.sub(replacer("screenshots"), DIAGRAM.sub(replacer("diagrams"), text))
+
+
+def with_charts(text: str, ctx: Context, missing: list[str] | None = None) -> str:
+    """Replace each CHART directive by an inline SVG figure drawn from the artifacts; with no artifact it vanishes."""
 
     def replace(match: re.Match) -> str:
-        path = find_diagram(root, match[1])
-        if path is None:
+        chart = report_charts.CHARTS.get(match[1])
+        svg = chart(ctx) if chart else None
+        if svg is None:
             if missing is not None:
-                missing.append(match[1])
+                missing.append(f"chart:{match[1]}")
             return ""
-        return "\n" + figure(path, match[2]) + "\n"
+        return f"\n<figure>{svg}<figcaption>{html.escape(match[2])}</figcaption></figure>\n"
 
-    return DIAGRAM.sub(replace, text)
+    return CHART.sub(replace, text)
 
 
 def _plain(fragment: str) -> str:
@@ -214,7 +239,7 @@ def decorate(body: str, *, title_block: bool) -> tuple[str, str]:
         badges += "<span>Synthetic data</span><span>Track B</span>"
         block = (
             '<header class="titleblock"><div class="kicker">Capstone project, agentic AI</div>'
-            f"<h1>{html.escape(name)}</h1><div class=\"subtitle\">{html.escape(rest[:1].upper() + rest[1:] or 'Technical report')}</div>"
+            f'<h1>{html.escape(name)}</h1><div class="subtitle">{html.escape(rest[:1].upper() + rest[1:] or "Technical report")}</div>'
             f'<div class="badges">{badges}</div></header>'
         )
         toc = (
@@ -232,15 +257,32 @@ def decorate(body: str, *, title_block: bool) -> tuple[str, str]:
 
 
 def to_html(
-    markdown: str, root: Path, missing: list[str] | None = None, *, title_block: bool = False, label: str = "technical report"
+    markdown: str,
+    root: Path,
+    missing: list[str] | None = None,
+    *,
+    title_block: bool = False,
+    label: str = "technical report",
+    ctx: Context | None = None,
 ) -> str:
-    return to_document(markdown, root, missing, title_block=title_block, label=label)[0]
+    return to_document(markdown, root, missing, title_block=title_block, label=label, ctx=ctx)[0]
 
 
 def to_document(
-    markdown: str, root: Path, missing: list[str] | None = None, *, title_block: bool = False, label: str = "technical report"
+    markdown: str,
+    root: Path,
+    missing: list[str] | None = None,
+    *,
+    title_block: bool = False,
+    label: str = "technical report",
+    ctx: Context | None = None,
+    sentinel: bool = False,
 ) -> tuple[str, str, bool]:
-    """(HTML, short title for the running header, whether the report is a draft)."""
+    """(HTML, short title for the running header, whether the report is a draft). ``ctx`` enables the CHART directives;
+    ``sentinel`` ends the page with a marker heading that --report-check reads."""
+    markdown = with_charts(markdown, ctx, missing) if ctx else markdown
+    if sentinel:
+        markdown += f"\n\n###### {report_check.SENTINEL}\n"
     body = markdown_to_html(COMMENT.sub("", with_diagrams(markdown, root, missing)))
     body, running = decorate(body, title_block=title_block)
     draft = bool(re.search(r'<p class="status">[^<]*\bdraft\b', body, flags=re.I))
@@ -257,7 +299,12 @@ def pdf_pages(pdf: bytes) -> int:
 
 
 def print_pdf(
-    page_html: str, chromium: Path | None = None, *, running: str = "Technical report", draft: bool = False, label: str = "technical report"
+    page_html: str,
+    chromium: Path | None = None,
+    *,
+    running: str = "Technical report",
+    draft: bool = False,
+    label: str = "technical report",
 ) -> bytes:
     """Chromium prints on A4 with the margins of the stylesheet's @page rule (a `margin: 0` there would also switch the header and
     footer off the page margins and print them over the text), a running header and footer, and a PDF outline (bookmarks)."""
@@ -304,6 +351,14 @@ def verdict(pages: int, draft: bool, target: int = TARGET_PAGES) -> tuple[int, s
     return 1, f"FAIL: the report is {pages} pages, the template needs exactly {target}. Use --draft while results are pending."
 
 
+def run_report_check(pdf: bytes, text: str, draft: bool) -> int:
+    """Print the page budget table and the advice; exit 0 only on exactly 12 pages (or with --draft)."""
+    rows, pages = report_check.layout(pdf), pdf_pages(pdf)
+    print(report_check.render(rows))
+    print("\n".join(report_check.advice(rows, pages, len(re.findall(r"^pending: ", text, flags=re.M)))))
+    return 0 if pages == TARGET_PAGES or draft else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Build the technical report PDF and check its page count")
     parser.add_argument("--root", type=Path, default=ROOT)
@@ -311,7 +366,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--source", type=Path, default=None, help="Markdown source (default docs/report/REPORT.md)")
     parser.add_argument("--out", type=Path, default=None, help="PDF to write (default <data>/report/REPORT.pdf)")
     parser.add_argument("--html", type=Path, default=None, help="also write the HTML here")
-    parser.add_argument("--label", default="technical report", help="the kind of document, shown in the running header and the title")
+    parser.add_argument(
+        "--label", default="technical report", help="the kind of document, shown in the running header and the title"
+    )
     parser.add_argument("--draft", action="store_true", help="do not fail when the page count is not 12")
     parser.add_argument(
         "--chromium",
@@ -319,22 +376,32 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="a Chromium binary, if Playwright's own download is not installed (or set RCA_CHROMIUM)",
     )
+    parser.add_argument(
+        "--report-check",
+        action="store_true",
+        help="print each section's pages against the budget in docs/report/OUTLINE.md and what to expand or trim; writes no PDF",
+    )
     parser.add_argument("--no-render", action="store_true", help="do not re-render the AUTO blocks before building")
     args = parser.parse_args(argv)
     data = args.data or args.root / "data"
     source = args.source or args.root / "docs" / "report" / "REPORT.md"
     text = source.read_text(encoding="utf-8")
+    ctx = Context(args.root, data)
     if not args.no_render:
-        text = render_docs.render_text(text, Context(args.root, data), warn=lambda m: print(f"warning: {m}", file=sys.stderr))
+        text = render_docs.render_text(text, ctx, warn=lambda m: print(f"warning: {m}", file=sys.stderr))
     missing: list[str] = []
-    page_html, running, draft = to_document(text, args.root, missing, title_block=True, label=args.label)
+    page_html, running, draft = to_document(
+        text, args.root, missing, title_block=True, label=args.label, ctx=ctx, sentinel=args.report_check
+    )
     for key in missing:
-        print(f"note: no diagram named '*{key}*' in docs/assets/diagrams/ yet; skipped")
+        print(f"note: no artifact for '{key}' yet (docs/assets/ or a run artifact); directive skipped")
     if args.html:
         args.html.parent.mkdir(parents=True, exist_ok=True)
         args.html.write_text(page_html, encoding="utf-8")
     chromium = args.chromium or (Path(os.environ["RCA_CHROMIUM"]) if os.environ.get("RCA_CHROMIUM") else None)
     pdf = print_pdf(page_html, chromium, running=running, draft=draft, label=args.label)
+    if args.report_check:
+        return run_report_check(pdf, text, args.draft)
     out = args.out or data / "report" / "REPORT.pdf"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_bytes(pdf)
