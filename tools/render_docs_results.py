@@ -7,7 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from render_docs_core import COMMANDS, Context, demote, pending, table, ui_cell  # noqa: E402
 
-from rca.harness import freeze
+from rca.harness import freeze, taxonomy
 from rca.harness import report as hreport  # noqa: E402
 from rca.harness.metrics import LABEL  # noqa: E402
 from rca.harness.schema import read_jsonl  # noqa: E402
@@ -76,12 +76,7 @@ def failure_taxonomy(ctx: Context) -> str:
     return demote(text) if text else pending("<run folder>/taxonomy.json", "the taxonomy pass of the run (rca.harness.taxonomy)")
 
 
-ROLLUP = (  # docs/report/OUTLINE.md R3: the four classes the template names, and the F-classes that roll up into each
-    ("retrieval miss", ("F7", "F2c")),
-    ("reasoning error", ("F2", "F3")),
-    ("tool-call error", ("F1", "F4", "F6")),
-    ("hallucination", ("F5",)),
-)
+ROLLUP = taxonomy.ROLLUP  # docs/report/OUTLINE.md R3; defined once in rca.harness.taxonomy
 
 
 def failure_rollup(ctx: Context) -> str:

@@ -1792,7 +1792,7 @@ Reverses what was executed (its own typed phrase `UNDO <first 8 hex of the plan 
 
 #### `POST /api/investigations/{investigation_id}/followup`
 
-Follow-up answers need the language model, which the rule-based path does not use: the route answers honestly (`abstained: true`, no citations, 0 model calls) and never invents an answer.
+A question the refusal policy refuses gets the fixed refusal message from the server (HTTP 200, `refused: true`, `category`, 0 model calls, never sent to a model). Otherwise follow-up answers need the language model, which the rule-based path does not use: the route answers honestly (`abstained: true`, no citations, 0 model calls) and never invents an answer.
 
 **Who may call it:** Anything on the same machine (the program listens on 127.0.0.1 only; there is no login). The Streamlit front end is the normal caller.
 

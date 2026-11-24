@@ -275,6 +275,8 @@ def judge_section(path: Path) -> str | None:
         ]
     )
 
+CLASS_COLUMNS = ("F1", "F2", "F2c", "F3", "F4", "F5", "F6", "F7", "unclassified")
+
 
 def taxonomy_section(runs: list[dict]) -> str | None:
     rows = []
@@ -287,12 +289,12 @@ def taxonomy_section(runs: list[dict]) -> str | None:
                     run["split"],
                     _label(run),
                     str(data["n_failures"]),
-                    *(str(data["primary_counts"][k]) for k in ("F1", "F2", "F2c", "F3", "F4", "F5", "F6", "unclassified")),
+                    *(str(data["primary_counts"].get(k, 0)) for k in CLASS_COLUMNS),
                 ]
             )
     if not rows:
         return None
-    header = ["split", "system (run)", "failures", "F1", "F2", "F2c", "F3", "F4", "F5", "F6", "unclassified"]
+    header = ["split", "system (run)", "failures", "F1", "F2", "F2c", "F3", "F4", "F5", "F6", "F7", "unclassified"]
     return "\n\n".join(["## Failure taxonomy (code pre-labels; a human confirms)", table(header, rows)])
 
 

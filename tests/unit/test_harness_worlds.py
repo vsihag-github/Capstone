@@ -60,7 +60,8 @@ def test_the_request_has_exactly_the_four_keys_and_a_nosy_system_finds_nothing(p
         assert not any("truth" in t.lower() or "gold" in t.lower() or "scenario" in t.lower() for t in found["tables"])
         assert "truth.db" not in found["files"] and "world.db" not in found["files"] and "truth.db" not in found["parent_files"]
         assert found["files"] and "telemetry.db" in found["files"]
-        assert set(opened.sealed) == {"decisive_artifacts", "world_digest"}  # what the scorer may know stays out of the request
+        # what only the scorer may know stays out of the request
+        assert set(opened.sealed) == {"decisive_artifacts", "world_digest", "detected", "alert_delay_minutes"}
 
 
 def test_the_runner_hands_a_system_the_request_and_never_the_item(provider, dev, tmp_path):
@@ -108,3 +109,13 @@ def test_the_scorer_uses_the_sealed_artifact_ids_not_what_the_system_claims(dev)
     nothing = SystemOutput(item_id="GD-06", system="S", outcome="cause_list", ranked=ranked)
     assert score_item(item, cited, truth)["passed"] is True
     assert score_item(item, uncited, truth)["passed"] is False and score_item(item, nothing, truth)["top1"] is True
+
+
+def test_the_world_reports_detection_and_delay_from_its_incident_record(provider, dev):
+    with provider.open(dev["GD-01"]) as opened:
+        sealed = opened.sealed
+        assert isinstance(sealed["detected"], bool)
+        assert (sealed["alert_delay_minutes"] is not None) == sealed["detected"]
+        assert sealed["detected"] == (opened.request["context"] is not None)
+        if sealed["detected"]:
+            assert sealed["alert_delay_minutes"] >= 0

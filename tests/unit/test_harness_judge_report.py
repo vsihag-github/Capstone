@@ -390,3 +390,76 @@ def test_cli_report_and_review_pack_commands(runs, tmp_path, capsys):
         == 0
     )
     assert (pack / "rater_a.csv").is_file() and "wrote review pack" in capsys.readouterr().out
+
+
+# --- F7 retrieval miss and the roll-up (W11) --------------------------------------------
+
+
+def test_f7_fires_when_a_cited_or_needed_document_is_not_in_the_top_k():
+    missed = _output(trace={"retrieved": ["d1", "d2"], "cited_documents": ["d9"]})
+    assert taxonomy.classify_failure(missed, _truth(), _scored(top1=True))["labels"] == ["F7"]
+    needed = _output(trace={"retrieved": ["d1"], "needed_documents": ["d2"]})
+    assert taxonomy.classify_failure(needed, _truth(), _scored(top1=True))["primary"] == "F7"
+    artifact = _output(trace={"retrieved": ["d1"]})
+    assert taxonomy.classify_failure(artifact, _truth(decisive_artifact="t7"), _scored(top1=True))["primary"] == "F7"
+
+
+def test_f7_stays_quiet_when_everything_was_retrieved_or_the_trace_has_no_retrieval():
+    found = _output(trace={"retrieved": ["d1", "d2"], "cited_documents": ["d2"]})
+    assert "F7" not in taxonomy.classify_failure(found, _truth(), _scored())["labels"]
+    silent = _output(trace={"cited_documents": ["d9"]})  # no "retrieved": retrieval cannot be judged
+    assert "F7" not in taxonomy.classify_failure(silent, _truth(decisive_artifact="t7"), _scored())["labels"]
+    assert (
+        taxonomy.classify_failure(missed := _output(trace={"retrieved": []}), _truth(), _scored(passed=True))["primary"] is None
+    )
+    assert missed is not None
+
+
+def test_f7_ranks_after_context_lost_and_before_misread_evidence():
+    assert taxonomy.PRECEDENCE.index("F2c") < taxonomy.PRECEDENCE.index("F7") < taxonomy.PRECEDENCE.index("F2")
+
+
+def test_rollup_maps_the_eight_classes_to_the_templates_four():
+    counts = {"F1": 1, "F2": 2, "F2c": 3, "F3": 4, "F4": 5, "F5": 6, "F6": 7, "F7": 8, "unclassified": 9}
+    assert taxonomy.rollup(counts) == {
+        "retrieval miss": 11,
+        "reasoning error": 6,
+        "tool-call error": 13,
+        "hallucination": 6,
+        "unclassified": 9,
+    }
+    assert taxonomy.rollup({}) == {
+        "retrieval miss": 0,
+        "reasoning error": 0,
+        "tool-call error": 0,
+        "hallucination": 0,
+        "unclassified": 0,
+    }
+    assert [taxonomy.rollup_class(c) for c in ("F7", "F2c", "F3", "F6", "F5", "unclassified")] == [
+        "retrieval miss",
+        "retrieval miss",
+        "reasoning error",
+        "tool-call error",
+        "hallucination",
+        None,
+    ]
+    every = {label for _, members in taxonomy.ROLLUP for label in members}
+    assert every == {"F1", "F2", "F2c", "F3", "F4", "F5", "F6", "F7"} == set(taxonomy.NAMES) - {"unclassified"}
+
+
+def test_the_failure_log_tool_renders_f7_and_the_four_classes(tmp_path):
+    import json
+    import subprocess
+    import sys
+
+    rows = [
+        {"item_id": "H-1", "system": "agent", "split": "heldout", "class": c, "summary": "s", "confirmed": True}
+        for c in ("F7", "F2c", "F5")
+    ]
+    source = tmp_path / "failures.jsonl"
+    source.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+    root = Path(__file__).resolve().parents[2]
+    text = subprocess.run(
+        [sys.executable, str(root / "tools/render_failure_log.py"), str(source)], capture_output=True, text=True, check=True
+    ).stdout
+    assert "| F7 | retrieval miss" in text and "| retrieval miss | 2 |" in text and "| hallucination | 1 |" in text
