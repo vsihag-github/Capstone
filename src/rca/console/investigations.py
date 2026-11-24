@@ -1,4 +1,4 @@
-"""Read-only investigation pages and resumable event stream; no approval routes yet."""
+"""Investigation pages, the stored report and the resumable event stream. Approval routes are in `rca.console.plans`."""
 
 import json
 from collections import deque
@@ -34,8 +34,8 @@ def list_investigations(request: Request):
             "selected": None,
             "events": [],
             "evidence": {},
-            "notice": "The checklist worker collects read-only evidence; re-test, evidence labels, diagnosis, "
-            "approval and remediation are not implemented.",
+            "notice": "The rule-based worker (SYS-R, no language model) collects read-only evidence, re-tests the drop, writes a "
+            "checked report. Approval is on the Approval page.",
         },
     )
 
@@ -83,7 +83,7 @@ def detail(request: Request, investigation_id: str):
             "selected": row,
             "events": trace_rows(events, evidence),
             "evidence": evidence,
-            "notice": "Evidence collection is not a diagnosis. No validated verdict or remediation is available.",
+            "notice": "Rule-based report (SYS-R, 0 model calls): see the Verdict page. Below is what the tools returned.",
         },
     )
 
@@ -119,6 +119,18 @@ def api_investigation(request: Request, investigation_id: str) -> dict:
     evidence = {item["id"]: json.loads(item["record"]) for item in store.evidence_for(investigation_id)}
     trace = [{key: value for key, value in event.items() if key != "payload"} for event in trace_rows(events, evidence)]
     return {"investigation": row, "trace": trace, "evidence": evidence, "llm": llm_call_summary(store, investigation_id)}
+
+
+@router.get("/api/investigations/{investigation_id}/report")
+def api_report(request: Request, investigation_id: str) -> dict:
+    """The checked, rule-based report as the screens expect it; 404 until the investigation has finished and has one."""
+    store = store_of(request)
+    if store.get(investigation_id) is None:
+        raise HTTPException(404, "Investigation not found")
+    report = store.report_for(investigation_id)
+    if report is None:
+        raise HTTPException(404, "This investigation has no report yet")
+    return report
 
 
 @router.get("/events/investigation/{investigation_id}")

@@ -22,9 +22,16 @@ STATE_TEXT = {
     "queued": "Queued, not yet running",
     "awaiting_retest": "Waiting for final post-trigger data",
     "running": "Collecting evidence",
+    "completed": "Completed: rule-based report (SYS-R)",
 }
+REFRESH_SECONDS = 15
+WARM_UP = (
+    "Detector warm-up: after a start, monitors show 'learning' until they have enough buckets to compare (about 10 minutes). "
+    "Once the shop has a fault, an alert takes about 10 to 15 minutes by design (a 5-minute bucket, 5 minutes of settling for "
+    "session-based measures, and a 30-second poll). Nothing is wrong while a monitor learns; this page refreshes by itself."
+)
 NOT_A_DIAGNOSIS = (
-    "Evidence collection is not a diagnosis. No validated verdict, ranked cause or fix is available for this investigation."
+    "No report yet: the investigation is still queued, running or waiting for the re-test. Evidence alone is not a diagnosis."
 )
 DOC_TYPES = ("any", "incident", "runbook", "architecture", "config")
 
@@ -43,8 +50,21 @@ def _limited(limiter: RateLimiter) -> bool:
 
 
 # ---- 1. monitors and incidents ---------------------------------------------------------------------------------------------
+def auto_refresh(render: Callable[[], None], key: str) -> None:
+    """Draw a page body that reloads itself every `REFRESH_SECONDS`, with a button to reload at once."""
+    if st.button("Refresh now", key=f"refresh_{key}"):
+        st.rerun()
+    st.fragment(run_every=REFRESH_SECONDS)(render)()
+
+
 def monitors_view(client: ApiClient) -> None:
     st.header("Monitors and incidents")
+    st.info(WARM_UP)
+    auto_refresh(lambda: _monitors_body(client), "monitors")
+    footer()
+
+
+def _monitors_body(client: ApiClient) -> None:
     try:
         monitors, incidents = client.monitors(), client.incidents()
     except Unavailable as error:
@@ -53,6 +73,8 @@ def monitors_view(client: ApiClient) -> None:
     rows = monitors.get("monitors", [])
     st.caption("Detector running" if monitors.get("detector_running") else "Detector not running")
     counts = Counter(row["status"] for row in rows)
+    if counts.get("learning"):
+        st.caption(f"{counts['learning']} monitor(s) are still learning their baseline; see the note above.")
     for column, (status, number) in zip(st.columns(max(len(counts), 1)), sorted(counts.items()), strict=False):
         column.metric(status, number)
     st.dataframe(rows, hide_index=True, width="stretch")
@@ -64,7 +86,6 @@ def monitors_view(client: ApiClient) -> None:
     else:
         keys = ("id", "state", "source", "title", "alert_time", "estimated_onset", "closed_at")
         st.dataframe([{key: row.get(key) for key in keys} for row in incidents], hide_index=True, width="stretch")
-    footer()
 
 
 # ---- 2. one investigation: trace and evidence -------------------------------------------------------------------------------
@@ -80,6 +101,11 @@ def investigation_view(client: ApiClient) -> None:
         footer()
         return
     chosen = st.selectbox("Investigation", [row["id"] for row in rows])
+    auto_refresh(lambda: _investigation_body(client, chosen), "investigation")
+    footer()
+
+
+def _investigation_body(client: ApiClient, chosen: str) -> None:
     try:
         detail = client.investigation(chosen)
     except Unavailable as error:
@@ -92,7 +118,12 @@ def investigation_view(client: ApiClient) -> None:
     two.metric("Tool calls", investigation["tool_calls"])
     three.metric("Model calls", llm["calls"])
     four.metric("Model tokens", llm["prompt_tokens"] + llm["completion_tokens"])
-    if not investigation.get("outcome"):
+    if investigation.get("outcome"):
+        st.success(
+            f"Outcome: {investigation['outcome']}. Rule-based report (SYS-R, no language model); "
+            "see the Verdict and Evidence pages."
+        )
+    else:
         st.warning(NOT_A_DIAGNOSIS)
     st.subheader("Trace")
     for event in detail["trace"]:
@@ -108,9 +139,9 @@ def investigation_view(client: ApiClient) -> None:
     st.subheader("Ask a follow-up question")
     st.text_input("Question (maximum 300 characters)", max_chars=300, disabled=True, key="followup")
     st.caption(
-        "Follow-up questions open after a validated investigation report. This run has none, so an answer could not be checked."
+        "Follow-up questions are answered by the language model, which the rule-based report does not use. "
+        "Open the Follow-up page: it says so plainly rather than inventing an answer."
     )
-    footer()
 
 
 # ---- 3. the knowledge base (retrieval) ---------------------------------------------------------------------------------------

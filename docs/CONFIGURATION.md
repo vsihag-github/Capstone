@@ -70,7 +70,8 @@ by name and by value: `src/rca/safety/secrets.py`, `src/rca/obs/sanitize.py`).
 | `RCA_DATA_DIR` | Folder for the databases (catalog, telemetry, corpus index, investigator store) and logs. | `./data` | never (`/app/data` in Docker) | no | `./data` |
 | `RCA_WORLD_PORT` | Port of the shop (the world program). | `8100` | never (optional) | no | `8100` |
 | `RCA_INVESTIGATOR_PORT` | Port of the investigator program. | `8200` | never (optional) | no | `8200` |
-| `RCA_DEMO_MODE` | `1`, `true` or `yes`: investigations wait for the presenter to press Start, and the operator markers route answers. Any other value is off. | off | never (optional) | no | `1` |
+| `RCA_DEMO_MODE` | `1`, `true` or `yes`: the presenter's operator routes (inject, reset, the markers route) answer. It does **not** stop investigations. Any other value is off. | off (on in `docker-compose.yml`) | never (optional) | no | `1` |
+| `RCA_COLLECT_INVESTIGATIONS` | `0`, `false` or `no` stops the investigator from running queued investigations (they stay `queued`). Anything else runs them: SYS-R checks, re-test, then a checked rule-based report with no model call. | on | never (optional) | no | `0` |
 | `RCA_SIMULATOR` | `0`, `false` or `no` starts the shop with no simulated shoppers. | on | never (optional) | no | `0` |
 | `RCA_DISPLAY_TZ` | IANA time zone used to display times. Stored times stay UTC. | `UTC` | never (optional) | no | `Asia/Kolkata` |
 
@@ -163,7 +164,7 @@ whether a key is valid: only `tools/smoke_endpoints.py` (a live call, from a mac
 | Offline: shop, detector, tools, UI, tests, no AI explanation | nothing (`RCA_EMBEDDER=local` if you want to be explicit) |
 | Hosted chat and hosted embeddings (the graded setup) | `LLM_*` and `EMBEDDINGS_*` as in `.env.example`, plus the two certificates |
 | Local encoder with hosted chat | `LLM_*`, and `RCA_EMBEDDER=local` |
-| Presenter demo | `RCA_DEMO_MODE=1` (or `rca start --demo-mode`); the operator markers route then answers, the investigator waits for Start |
+| Presenter demo | `RCA_DEMO_MODE=1` (or `rca start --demo-mode`); the operator inject, reset and markers routes then answer, and investigations still run |
 | Quiet shop (no shoppers), for debugging | `RCA_SIMULATOR=0` |
 | Traces in Langfuse | the three `LANGFUSE_*` variables; `RCA_TRACE_CONTENT=1` only if you accept prompt text in the trace (see `docs/OBSERVABILITY.md`) |
 | Different ports (a port is busy) | `RCA_WORLD_PORT`, `RCA_INVESTIGATOR_PORT`, `RCA_UI_PORT`; the front end finds the programs through `RCA_WORLD_URL` and `RCA_INVESTIGATOR_URL`, so change them too if the programs are not on the defaults |

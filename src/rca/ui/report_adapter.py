@@ -41,12 +41,17 @@ def _texts(value: object) -> list[str]:
     return [text for item in items for text in _texts(item)]
 
 
-def evidence_item(evidence_id: str, evidence: Evidence) -> EvidenceItem:
-    texts = list(dict.fromkeys(_texts(evidence.data)))[:MAX_TEXTS]
+def evidence_item(evidence_id: str, evidence: Evidence, quotes: tuple[str, ...] = ()) -> EvidenceItem:
+    """`quotes` (what claims quote from this evidence) always come first, so the list cap never cuts off a quoted text."""
+    texts = list(dict.fromkeys([*quotes, *_texts(evidence.data)]))[:MAX_TEXTS]
     return EvidenceItem(
         id=evidence_id, tool=evidence.tool, summary=evidence.summary, numbers=dict(evidence.numbers), untrusted_text=texts,
         provisional=evidence.provisional,
     )
+
+
+def quotes_of(report: CheckedReport, evidence_id: str) -> tuple[str, ...]:
+    return tuple(c.quote[:MAX_TEXT_CHARS] for c in report.claims if c.quote and evidence_id in c.evidence_ids)
 
 
 def to_screen(
@@ -78,7 +83,10 @@ def to_screen(
     return Report(
         incident_id=incident_id, investigation_id=report.investigation_id, outcome=SCREEN_OUTCOMES.get(report.outcome, "causes"),
         headline=report.uncertainty or "", causes=causes, claims=claims,
-        evidence=[evidence_item(i, evidence[i]) for i in cited], retest={"status": retest_status},
+        evidence=[
+            evidence_item(i, evidence[i], quotes_of(report, i))
+            for i in cited
+        ], retest={"status": retest_status},
         validated=not defects, incomplete=incomplete or bool(defects), abstain_reason=report.outcome if abstains else "",
         steps_used=steps_used, model_calls=model_calls,
     )

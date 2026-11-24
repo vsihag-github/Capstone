@@ -126,6 +126,23 @@ class InvestigationStore:
             db.execute("UPDATE investigations SET state='incomplete' WHERE id=?", (investigation_id,))
             self._event(db, "investigation", investigation_id, "incomplete", {"reason": reason})
 
+    def finish(self, investigation_id: str, outcome: str, report: str) -> None:
+        """Store the checked report (the screen's JSON) and the outcome label; the investigation is complete."""
+        with self._open() as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT state FROM investigations WHERE id=?", (investigation_id,)).fetchone()
+            if row is None or row[0] != "running":
+                raise ValueError("investigation must be running")
+            db.execute(
+                "UPDATE investigations SET state='completed',outcome=?,report=? WHERE id=?", (outcome, report, investigation_id)
+            )
+            self._event(db, "investigation", investigation_id, "investigation_completed", {"outcome": outcome})
+
+    def report_for(self, investigation_id: str) -> dict | None:
+        """The stored screen report as a dict, or None while there is none."""
+        row = self.get(investigation_id)
+        return json.loads(row["report"]) if row and row["report"] else None
+
     def await_retest(self, investigation_id: str) -> None:
         """Release the worker while the post-trigger bucket settles; keep evidence and checkpoint."""
         with self._open() as db:

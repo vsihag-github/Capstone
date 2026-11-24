@@ -55,6 +55,7 @@ class Settings:
     display_tz: str = "UTC"
     demo_mode: bool = False
     simulator: bool = True  # RCA_SIMULATOR=0 starts the shop with no shoppers
+    collect_investigations: bool = True  # RCA_COLLECT_INVESTIGATIONS=0 stops the investigator from running queued investigations
 
     @classmethod
     def from_env(cls, environ: Mapping[str, str] | None = None) -> "Settings":
@@ -83,6 +84,7 @@ class Settings:
             display_tz=tz,
             demo_mode=env.get("RCA_DEMO_MODE", "").strip().lower() in {"1", "true", "yes"},
             simulator=env.get("RCA_SIMULATOR", "").strip().lower() not in {"0", "false", "no"},
+            collect_investigations=env.get("RCA_COLLECT_INVESTIGATIONS", "").strip().lower() not in {"0", "false", "no"},
         )
 
     @property

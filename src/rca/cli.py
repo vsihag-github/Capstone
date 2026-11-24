@@ -216,7 +216,7 @@ def build_parser() -> argparse.ArgumentParser:
     parsers = {name: sub.add_parser(name, help=f"{purpose} (step {step})") for name, step, purpose in COMMANDS}
 
     parsers["start"].add_argument("--data-dir", help="where databases and logs go (default ./data)")
-    parsers["start"].add_argument("--demo-mode", action="store_true", help="investigations wait for the presenter to press Start")
+    parsers["start"].add_argument("--demo-mode", action="store_true", help="open the presenter's inject and reset routes")
     for name in ("setup-model", "preflight"):
         parsers[name].add_argument("--models-dir", default="models", help="where the embedding model lives (default ./models)")
     parsers["build-catalog"].add_argument("--out", help="where to write the catalog (default <data dir>/catalog.db)")

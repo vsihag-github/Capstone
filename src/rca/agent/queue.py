@@ -1,7 +1,8 @@
-"""Durably expose waiting incidents to the investigation queue.
+"""Durably expose waiting incidents to the investigation queue and run them one at a time.
 
-No executor is wired yet. A queued record means *waiting for implementation*, not
-that evidence has been collected or that a cause was established.
+Each queued investigation is run by `rca.agent.runner.collect`: the SYS-R checks, the re-test and, once the re-test has settled,
+a validated rule-based report (0 model calls). Demo mode (`RCA_DEMO_MODE`) does not stop this: it only opens the presenter's
+inject and reset routes. Set `RCA_COLLECT_INVESTIGATIONS=0` to leave investigations queued.
 """
 
 import asyncio
@@ -9,11 +10,13 @@ import logging
 from datetime import datetime
 from pathlib import Path
 
+from rca.agent import live_report
 from rca.agent.runner import collect
 from rca.agent.store import InvestigationStore
 from rca.core.clock import Clock
 from rca.detector.service import IncidentService
 from rca.tools import IncidentContext, ToolContext
+from rca.ui.report import Report as ScreenReport
 
 LOGGER = logging.getLogger(__name__)
 INTERVAL_SECONDS = 30
@@ -31,7 +34,7 @@ def enqueue_waiting(service: IncidentService, investigations: InvestigationStore
 
 
 def collect_pending(service: IncidentService, investigations: InvestigationStore, data_dir: Path, clock: Clock) -> str | None:
-    """Run one oldest queued checklist; never claim a diagnosis from its results."""
+    """Run one oldest queued investigation; a finished one also gets a replay recording for the Replay page."""
     pending = investigations.next_pending()
     if pending is None:
         return None
@@ -52,18 +55,21 @@ def collect_pending(service: IncidentService, investigations: InvestigationStore
         collect(pending["id"], str(incident["id"]), tool_context, investigations, CORPUS)
     finally:
         tool_context.telemetry.close()
+    report = investigations.report_for(pending["id"])
+    if report is not None:
+        live_report.write_replay(data_dir / "replays", pending["id"], ScreenReport.model_validate(report))
     return pending["id"]
 
 
 async def watch_queue(
-    service: IncidentService, investigations: InvestigationStore, clock: Clock, data_dir: Path, *, demo_mode: bool = False
+    service: IncidentService, investigations: InvestigationStore, clock: Clock, data_dir: Path, *, collect_enabled: bool = True
 ) -> None:
-    """Pick up existing incidents; run read-only evidence checks sequentially outside the event loop."""
+    """Pick up existing incidents; run the read-only investigation sequentially outside the event loop."""
     investigations.interrupt_running()
     while True:
         try:
             enqueue_waiting(service, investigations)
-            if not demo_mode:
+            if collect_enabled:
                 await asyncio.to_thread(collect_pending, service, investigations, data_dir, clock)
         except Exception:
             LOGGER.exception("investigation collection failed; checkpoint retained for restart")

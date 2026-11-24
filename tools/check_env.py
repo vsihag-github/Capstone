@@ -203,12 +203,23 @@ VARIABLES: tuple[Var, ...] = (
         "RCA_DEMO_MODE",
         "programs",
         "switch",
-        "`1`, `true` or `yes`: investigations wait for the presenter to press Start, and the "
-        "operator markers route answers. Any other value is off.",
-        "off",
+        "`1`, `true` or `yes`: the presenter's operator routes (inject, reset, the markers route) answer. It does "
+        "**not** stop investigations. Any other value is off.",
+        "off (on in `docker-compose.yml`)",
         "never",
         False,
         "1",
+    ),
+    Var(
+        "RCA_COLLECT_INVESTIGATIONS",
+        "programs",
+        "switch",
+        "`0`, `false` or `no` stops the investigator from running queued investigations (they stay `queued`). "
+        "Anything else runs them: SYS-R checks, re-test, then a checked rule-based report with no model call.",
+        "on",
+        "never",
+        False,
+        "0",
     ),
     Var(
         "RCA_SIMULATOR",
