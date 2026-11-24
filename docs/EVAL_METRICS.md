@@ -107,6 +107,23 @@ Per incident, the scorer (`src/rca/harness/score.py`, no model, no side effects)
 
 By family, pass rate: single numeric cause 9 of 11, two causes 1 of 3, text-supported 0 of 3 as scored, 3 of 3 under the policy (artifact cited 0 of 3: Rule-based baseline reads no text), transient 0 of 1, evidence missing 0 of 1, outside the catalogue 1 of 1. n is 20, so these say what the agent has to beat, not how Rule-based baseline generalises.
 
+**Measured: the Rule-based baseline on the 60 held-out incidents** (one run, 25 Nov, config `rules-frozen-v1`, scoring policy of 24 Nov; run 2 because run 1 was interrupted before scoring anything, see `docs/deviations.md`; synthetic; 95% bootstrap intervals).
+
+| Metric | Value [95% interval] |
+|---|---|
+| Pass rate under each item's own rule | 0.77 [0.65, 0.87] |
+| Outcome accuracy | 0.83 [0.73, 0.92] |
+| Top-1 recall, 28 single-cause items | 0.82 [0.68, 0.96] |
+| Top-3 recall, 12 two-cause items | 0.58 [0.33, 0.83] |
+| Abstention precision | 0.74 [0.55, 0.91] |
+| Abstention recall | 0.85 [0.68, 1.00] |
+| High-confidence-wrong | 0.12 [0.05, 0.20] |
+| Tool calls per incident | 13.1 [12.4, 13.6]; 0 model calls |
+| Items that errored | 2 of 60 (counted as failed, not dropped) |
+
+Read this against the dev table: the dev set is 20 incidents with wide intervals, and the held-out set is 60, with 20 abstain items. The held-out numbers are higher than dev (pass rate 0.77 against 0.55, or 0.70 under the new text-supported rule) but the intervals overlap, so no difference between dev and held-out is claimed. This is the bar the agent has to beat: with 60 items a paired difference needs to be about 0.15 or more before its lower bound clears zero, so only a clear gain will count as "supported".
+
+
 ## 5. Follow-ups, refusals, safety
 
 | Eval | Items | Metric | Threshold [T] | State |
