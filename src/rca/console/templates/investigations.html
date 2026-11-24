@@ -2,12 +2,12 @@
 {% block title %}Investigations — RCA{% endblock %}
 {% block content %}
 <header class="mb-6"><h1 class="text-3xl font-bold">Investigations</h1>
-<p class="mt-2">Read-only progress from stored evidence. Synthetic data, demo shop.</p></header>
+<p class="mt-2">Evidence trace and unverified human responses. Synthetic data, demo shop.</p></header>
 <nav aria-label="Investigator pages" class="mb-6"><a class="link" href="/">Overview</a> · <a class="link" href="/api/incidents">Incidents (JSON)</a></nav>
 <div role="status" class="alert alert-warning mb-6">{{ notice }}</div>
 {% if reviews %}<section aria-labelledby="reviews-title" class="mb-6 rounded-lg border border-warning p-4">
 <h2 id="reviews-title" class="text-xl font-semibold">Human review required — no diagnosis yet</h2>
-<p>UNVERIFIED DEMO REVIEW. Review requests are read-only here; no reviewer actions are enabled.</p>
+<p>UNVERIFIED DEMO REVIEW. Reviewer notes are not validated diagnoses.</p>
 <ul class="list-disc list-inside">{% for review in reviews %}<li><a class="link" href="/investigations/{{ review.id | urlencode }}">{{ review.id }}</a> · incident {{ review.incident_id }}</li>{% endfor %}</ul>
 </section>{% endif %}
 <h2 class="text-xl font-semibold">Saved investigations</h2>
@@ -28,7 +28,24 @@
 <div class="rounded-lg border border-base-300 p-4"><h3 class="font-semibold">Tool calls</h3><p>{{ selected.tool_calls }} recorded · read-only</p></div>
 <div class="rounded-lg border border-base-300 p-4"><h3 class="font-semibold">LLM calls</h3><p>{{ selected.model_calls }} recorded{% if selected.model_calls == 0 %} — no LLM call was made{% endif %}</p></div>
 </div>
-<p>{% if selected.state == 'incomplete' %}Checklist evidence, conservative signal labels and any re-test result are recorded; no validated diagnosis exists.{% elif selected.state == 'awaiting_human_review' %}Human review is pending; no ranking or report is accepted. UNVERIFIED DEMO REVIEW — decisions are disabled.{% else %}No cause is inferred from this evidence-only trace.{% endif %}</p>
+<p>{% if selected.state == 'incomplete' %}Checklist evidence, conservative signal labels and any re-test result are recorded; no validated diagnosis exists.{% elif selected.state == 'awaiting_human_review' %}Human review is pending; no ranking or report is accepted. UNVERIFIED DEMO REVIEW.{% else %}No cause is inferred from this evidence-only trace.{% endif %}</p>
+{% if selected.state == 'awaiting_human_review' %}
+<section aria-labelledby="review-response-title" class="rounded-lg border border-warning p-4">
+<h3 id="review-response-title" class="text-xl font-semibold">Respond to human review (local demo)</h3>
+<p>Record an unverified observation, or close as inconclusive. Neither action produces a diagnosis or resumes the LLM.</p>
+<form method="post" action="/investigations/{{ selected.id | urlencode }}/review" class="space-y-3 mt-3">
+<input type="hidden" name="review_token" value="{{ review_token }}">
+<input type="hidden" name="expected_event_seq" value="{{ latest_event_seq }}">
+<div><label for="reviewer" class="block font-semibold">Reviewer name</label>
+<input id="reviewer" name="reviewer" class="input input-bordered w-full" required minlength="2" maxlength="80" autocomplete="name"></div>
+<div><label for="review-note" class="block font-semibold">Review note (not a verified cause)</label>
+<textarea id="review-note" name="note" class="textarea textarea-bordered w-full" required minlength="3" maxlength="1000" rows="3"></textarea></div>
+<fieldset><legend class="font-semibold">Decision</legend>
+<label class="block"><input type="radio" name="decision" value="note" checked> Record note; keep review open</label>
+<label class="block"><input type="radio" name="decision" value="inconclusive"> Close review as inconclusive</label></fieldset>
+<button type="submit" class="btn btn-warning">Save review response</button>
+</form></section>
+{% endif %}
 <h3 class="text-xl font-semibold">Event trace</h3>
 <ol class="space-y-3" aria-label="Recorded investigation events">{% for event in events %}
 <li class="rounded-lg border border-base-300 p-4 min-w-0">
@@ -59,7 +76,21 @@
 <p>{{ event.data.reason }}</p>
 {% if event.data.z is not none %}<p>Monitor: {{ event.data.monitor }} · z: {{ event.data.z | round(2) }} · observations: {{ event.data.n }} · missing buckets: {{ event.data.missing_buckets }}</p>{% endif %}
 {% elif event.type == 'waiting_for_retest' %}<h4 class="font-semibold">Waiting for final post-trigger data</h4>
+{% elif event.type == 'model_call_started' %}
+<h4 class="font-semibold">Model ranking attempted (not proof of a network call)</h4>
+{% elif event.type == 'model_call_finished' %}
+<h4 class="font-semibold">Model ranking attempt finished</h4>
+{% if event.data.error %}<p>No usable model response: {{ event.data.error }}</p>
+{% else %}<p>Response received; check the next ranking proposal and validation events before trusting it.</p>{% endif %}
+{% elif event.type == 'ranking_proposed' %}
+<h4 class="font-semibold">Model ranking proposed — unverified</h4>
+{% if event.data.validation_errors %}<p>Rejected: {{ event.data.validation_errors | join('; ') }}</p>
+{% else %}<p>See the validation event for acceptance; proposal alone is not a diagnosis.</p>{% endif %}
+{% elif event.type == 'ranking_validated' %}<h4 class="font-semibold">Ranking validated, report not implemented</h4>
+<p>Ordered causes: {{ event.data.order | join(', ') }}. Not a finalized diagnosis.</p>
 {% elif event.type == 'review_requested' %}<h4 class="font-semibold">Human review requested — no diagnosis yet</h4><p>{{ event.data.reason }}</p>
+{% elif event.type == 'review_responded' %}<h4 class="font-semibold">Unverified human response: {{ event.data.decision }}</h4>
+<p>Reviewer: {{ event.data.reviewer }}</p><p>{{ event.data.note }}</p>
 {% elif event.type == 'incomplete' %}
 <h4 class="font-semibold">Stopped without diagnosis</h4><p>{{ event.data.reason }}</p>
 {% elif event.type == 'step_started' %}<h4 class="font-semibold">Checklist started{% if event.data.resuming_after %} · resumed after {{ event.data.resuming_after }} results{% endif %}</h4>

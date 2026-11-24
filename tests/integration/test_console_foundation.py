@@ -22,7 +22,7 @@ def test_read_only_investigations_page_and_escaping(tmp_path):
         client = TestClient(app)
         response = client.get("/investigations")
         assert response.status_code == 200
-        assert "Read-only progress" in response.text
+        assert "Evidence trace and unverified human responses" in response.text
         assert "<script>" not in response.text
         detail = client.get("/investigations/INV-%3Cscript%3E")
         assert detail.status_code == 200 and "Checklist started" in detail.text

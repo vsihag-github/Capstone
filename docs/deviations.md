@@ -1,5 +1,9 @@
 Every time the build departs from the plan, add a dated entry with the reason.
 
+## 2026-11-24, step 8 (local unverified reviewer response)
+
+- **Respond to review without pretending to approve a diagnosis.** Until validated reports and signed-off evidence exist, a local reviewer may record a named note or close review as inconclusive, never assert a verified cause. Writes are append-only, event-version and per-process CSRF guarded, loopback-only and unavailable on shared hosting. No retry of the failed model request or alteration of prior INV-5 events is performed.
+
 ## 2026-11-22, step 4 (manual closure for a selected incident)
 
 - **An explicit local operator may manually close one waiting detector incident.** The plan closes incidents only after quiet; the user requested a way to end a selected long-running demo incident without rewriting SQLite or resetting all shop faults. `rca close-incident <id> --reason '...' --confirm` closes only the selected row, writes an append-only `manually_closed` audit event, and checks its last activity/event version to reject stale decisions. The route is loopback-only with a CLI-specific header and rejects browser Origin. This does **not** clear monitor CUSUM state, recover faults, replay past alerts, or create a new investigation; previously merged alarms remain with the old incident. It is a local demo operator escape hatch, not a production authorization mechanism.

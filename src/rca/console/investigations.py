@@ -1,11 +1,13 @@
-"""Read-only investigation pages and resumable event stream; no approval routes yet."""
+"""Investigation trace, resumable event stream, and explicit unverified local human response."""
 
 import json
+import secrets
 from collections import deque
+from ipaddress import ip_address
 from pathlib import Path
 
-from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import HTMLResponse, StreamingResponse
+from fastapi import APIRouter, Form, HTTPException, Request
+from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse
 
 from rca.agent.store import InvestigationStore
 from rca.core.clock import RealClock
@@ -13,6 +15,7 @@ from rca.core.web import make_templates
 
 router = APIRouter()
 templates = make_templates(Path(__file__).parent / "templates")
+REVIEW_TOKEN = secrets.token_urlsafe(32)  # per-process form nonce; no external browser can submit a blind POST
 
 
 def store_of(request: Request) -> InvestigationStore:
@@ -35,8 +38,8 @@ def list_investigations(request: Request):
             "selected": None,
             "events": [],
             "evidence": {},
-            "notice": "The checklist worker collects read-only evidence, labels signals and re-tests detector data; "
-            "diagnosis, human decisions and remediation are not implemented.",
+            "notice": "The checklist collects evidence and re-tests detector data. Reviewer notes are unverified; "
+            "a validated diagnosis and remediation are not implemented.",
         },
     )
 
@@ -85,10 +88,40 @@ def detail(request: Request, investigation_id: str):
             "selected": row,
             "events": trace_rows(events, evidence),
             "evidence": evidence,
-            "notice": "Evidence collection is not a diagnosis. No validated verdict or remediation is available. "
-            "Human review requests are read-only until the demo decision controls are built.",
+            "review_token": REVIEW_TOKEN,
+            "latest_event_seq": events[-1]["seq"] if events else 0,
+            "notice": "Evidence collection is not a diagnosis. Reviewer notes are unverified; "
+            "there is no validated verdict or remediation.",
         },
     )
+
+
+@router.post("/investigations/{investigation_id}/review")
+def respond_to_review(
+    request: Request, investigation_id: str, reviewer: str = Form(...), note: str = Form(...),
+    decision: str = Form(...), expected_event_seq: int = Form(...), review_token: str = Form(...),
+):
+    """Local demo review: preserve the human response, not an unvalidated cause."""
+    try:
+        local = (
+            request.client is not None and ip_address(request.client.host).is_loopback
+            and ip_address(request.url.hostname or "").is_loopback
+        )
+    except ValueError:
+        local = False
+    origin = request.headers.get("origin")
+    if not local or not secrets.compare_digest(review_token, REVIEW_TOKEN) or (
+        origin is not None and origin.rstrip("/") != str(request.base_url).rstrip("/")
+    ):
+        raise HTTPException(403, "Local reviewer form required")
+    store = store_of(request)
+    try:
+        accepted = store.respond_to_review(investigation_id, reviewer, note, decision, expected_event_seq)
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from None
+    if not accepted:
+        raise HTTPException(409, "Review no longer pending or trace changed; refresh before responding")
+    return RedirectResponse(request.url_for("detail", investigation_id=investigation_id), status_code=303)
 
 
 @router.get("/events/investigation/{investigation_id}")

@@ -42,6 +42,10 @@ The world now serves `/store/metrics` and `/shop/metrics/history?hours=2|3` for 
 | 12 | Proof of the 92 edge cases | not started |
 | 13 | Demo readiness | not started |
 
+## Unverified human review response (2026-11-24)
+
+The local `/investigations/{id}` page now shows a response form for pending reviews: a named note keeps review open, or an explicit inconclusive decision closes it without asserting a cause. Each response is append-only and concurrency-guarded; the route requires a per-process CSRF token, loopback peer and host, and same-origin header when supplied. It is **not** an authenticated approval or an automated retry, and it must not be used on shared hosting. The trace distinguishes a model attempt from a sent/received call and shows validation events. Live INV-5 remains unmodified: confirmed re-test, `model_call_finished` error `language model not configured`, zero HTTP model calls, review pending and no verdict/report. See [agent/README.md](agent/README.md).
+
 ## Confirmed re-test → validated ranking handoff (2026-11-21)
 
 The live queue now hands confirmed, final-data re-tests to `propose_ranking` with the saved checklist evidence and signal labels. Model unavailable/invalid/abstain moves the investigation to the read-only human-review queue; interrupted ranking attempts are not silently retried after restart. Validated rankings retain their order and audit events but stop `incomplete` because report/accepted diagnosis is not implemented. Unconfirmed re-tests never call the model. Direct evidence-only callers retain their former `collect` behavior. No live incident was altered or app restarted for this slice. Focused ranking/worker tests pass; see `docs/agent/README.md`.

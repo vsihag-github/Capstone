@@ -153,8 +153,34 @@ class InvestigationStore:
             )
         return True
 
+    def respond_to_review(
+        self, investigation_id: str, reviewer: str, note: str, decision: str, expected_event_seq: int
+    ) -> bool:
+        """Record a human response, never convert an unvalidated model attempt into a diagnosis."""
+        if decision not in ("note", "inconclusive"):
+            raise ValueError("decision must be note or inconclusive")
+        if not 2 <= len(reviewer.strip()) <= 80 or not 3 <= len(note.strip()) <= 1000:
+            raise ValueError("reviewer (2–80) and note (3–1000) are required")
+        with self._open() as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT state FROM investigations WHERE id=?", (investigation_id,)).fetchone()
+            if row is None or row["state"] != "awaiting_human_review":
+                return False
+            latest = db.execute(
+                "SELECT COALESCE(MAX(seq), 0) FROM investigation_events WHERE scope='investigation' AND scope_id=?",
+                (investigation_id,),
+            ).fetchone()[0]
+            if latest != expected_event_seq:
+                return False
+            self._event(db, "investigation", investigation_id, "review_responded", {
+                "reviewer": reviewer.strip(), "note": note.strip(), "decision": decision,
+            })
+            if decision == "inconclusive":
+                db.execute("UPDATE investigations SET state='incomplete' WHERE id=?", (investigation_id,))
+        return True
+
     def reviews_pending(self) -> list[dict]:
-        """Read-only in-app handoff queue, oldest first; no unauthenticated approval route."""
+        """Pending human decisions, oldest first."""
         with self._open() as db:
             return [
                 dict(row)
