@@ -15,6 +15,7 @@ PLAN_COMMANDS = {
     "tune-detector",
     "inject",
     "close-incident",  # local demo operator command, added after the plan
+    "configure-model",  # private model setup, added after the plan
     "build-corpus",
     "eval-generate",
     "eval-run",
@@ -36,6 +37,7 @@ BUILT = {
     "build-catalog",
     "inject",
     "close-incident",
+    "configure-model",
     "kpi",
     "backfill",
     "calibrate",

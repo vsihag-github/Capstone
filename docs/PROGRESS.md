@@ -42,6 +42,10 @@ The world now serves `/store/metrics` and `/shop/metrics/history?hours=2|3` for 
 | 12 | Proof of the 92 edge cases | not started |
 | 13 | Demo readiness | not started |
 
+## Local model setup and dead-end recovery (2026-11-24)
+
+Model settings can be entered with `uv run rca configure-model` (interactive hidden key), checked with `uv run rca configure-model --check`, and are stored mode 600 in git-ignored `data/model-settings.json`. Environment variables override local settings. The retry worker checks settings each poll, so no restart is needed after the *new* code is loaded. Invalid settings leave the retry queued with an error instead of silently dropping it. The UI names the exact setup/check steps and differentiates missing configuration, attempted calls, review, and validated rankings with no report. INV-5's previously submitted settings were copied into the private file after strict validation, without printing values; the key also remains in an old append-only review event, so it needs rotation.
+
 ## Reviewer-triggered model continuation (2026-11-24)
 
 For the narrow case of a confirmed re-test followed by a **pre-network** `language model not configured` error and zero model calls, a saved human note now schedules one continuation, or an older saved note can be continued with a local button. The durable `awaiting_model_configuration` state waits for settings from the process environment (never from a reviewer note); the worker retries ranking from saved evidence, validates any returned proposal, and still never claims a diagnosis/report. Other review causes are not auto-retried. Existing INV-5 was not replayed from reviewer text; any credentials pasted into its note may be compromised and should be rotated. The UI and event stream mask key-like review notes.

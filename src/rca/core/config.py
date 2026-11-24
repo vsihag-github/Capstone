@@ -81,5 +81,16 @@ class Settings:
 
 
 def get_settings() -> Settings:
-    """Read the environment afresh each time, so tests and launchers see current values."""
-    return Settings.from_env()
+    """Read environment and private local model settings afresh; never inspect reviewer text."""
+    from rca.core.model_settings import ModelSettingsError, read
+
+    data_dir = Path(os.environ.get("RCA_DATA_DIR", "").strip() or "./data")
+    try:
+        local = read(data_dir)
+        if local:
+            from rca.core.model_settings import validate
+
+            validate(local)
+    except ModelSettingsError as exc:
+        raise ConfigError(str(exc)) from exc
+    return Settings.from_env({**local, **os.environ})

@@ -90,6 +90,11 @@ def detail(request: Request, investigation_id: str):
         if event["type"] == "review_responded":
             event["data"]["note"] = safe_review_note(event["data"]["note"])
     evidence = {item["id"]: json.loads(item["record"]) for item in store.evidence_for(investigation_id)}
+    try:
+        settings = get_settings()
+        model_configured, model_config_error = settings.llm_configured, None
+    except ValueError as exc:
+        model_configured, model_config_error = False, str(exc)
     return templates.TemplateResponse(
         request,
         "investigations.html",
@@ -107,7 +112,8 @@ def detail(request: Request, investigation_id: str):
             and not any(event["type"] in ("model_retry_requested", "ranking_proposed") for event in events)
             and [event["data"].get("error") for event in events if event["type"] == "model_call_finished"]
             == ["language model not configured"],
-            "model_configured": get_settings().llm_configured,
+            "model_configured": model_configured,
+            "model_config_error": model_config_error,
             "notice": "Evidence collection is not a diagnosis. Reviewer notes are unverified; "
             "there is no validated verdict or remediation.",
         },

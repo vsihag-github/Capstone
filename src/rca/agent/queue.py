@@ -32,11 +32,15 @@ def retry_pending_ranking(
     service: IncidentService, investigations: InvestigationStore, gateway: Gateway | None = None
 ) -> str | None:
     """Resume a reviewer-requested config retry from saved evidence, never from the note body."""
-    settings = get_settings()
-    if not settings.llm_configured:
-        return None
     pending = investigations.next_model_retry()
-    if pending is None or not investigations.claim_model_retry(pending["id"]):
+    if pending is None:
+        return None
+    try:
+        settings = get_settings()
+    except ValueError as exc:
+        LOGGER.warning("model settings invalid; retry remains queued: %s", exc)
+        return None
+    if not settings.llm_configured or not investigations.claim_model_retry(pending["id"]):
         return None
     model = gateway or Gateway(settings, log=CallLog(investigations.path))
     asyncio.run(rank_collected(pending["id"], service.spec, investigations, model, retry_pre_network=True))

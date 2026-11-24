@@ -22,6 +22,7 @@ COMMANDS = (
     ("kpi", "3", "print the last final buckets of the KPI and its stage rates"),
     ("tune-detector", "4", "tune the detector on the history"),
     ("inject", "2", "inject a fault into the running shop"),
+    ("configure-model", "7", "set up a private local model connection"),
     ("close-incident", "4", "manually close one detector incident (local demo operator)"),
     ("build-corpus", "6", "build the retrieval corpus and index"),
     ("eval-generate", "11", "generate the evaluation incident sets"),
@@ -100,6 +101,12 @@ def _inject(args: argparse.Namespace) -> int:
     from rca import inject
 
     return inject.run(args.incident, args.list, args.preview, args.reset, args.port)
+
+
+def _configure_model(args: argparse.Namespace) -> int:
+    from rca.configure_model import run
+
+    return run(args.check, args.data_dir)
 
 
 def _close_incident(args: argparse.Namespace) -> int:
@@ -204,6 +211,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     inject_parser.add_argument("--reset", action="store_true", help="put the shop back to its baseline")
     inject_parser.add_argument("--port", type=int, help="the shop's port (default RCA_WORLD_PORT)")
+    configure_parser = parsers["configure-model"]
+    configure_parser.add_argument("--check", action="store_true", help="validate private settings without showing the key")
+    configure_parser.add_argument("--data-dir", help="where private settings go (default RCA_DATA_DIR or ./data)")
     close_parser = parsers["close-incident"]
     close_parser.add_argument("incident_id", type=int, help="numeric detector incident ID (not a CL- label)")
     close_parser.add_argument("--reason", help="why this incident should be closed (recorded in the audit trail)")
@@ -251,6 +261,7 @@ def build_parser() -> argparse.ArgumentParser:
         "spec-check": _spec_check,
         "build-catalog": _build_catalog,
         "inject": _inject,
+        "configure-model": _configure_model,
         "close-incident": _close_incident,
         "backfill": _backfill,
         "calibrate": _calibrate,

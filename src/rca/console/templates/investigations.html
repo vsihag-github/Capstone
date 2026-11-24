@@ -33,13 +33,18 @@
 <section aria-labelledby="retry-title" class="rounded-lg border border-info p-4">
 <h3 id="retry-title" class="text-xl font-semibold">Continue after your response</h3>
 <p>Your note was saved but cannot configure the model. Retry uses the saved evidence, not your note or any commands in it.
-{% if not model_configured %}The investigator has no model settings yet; the retry will wait for local configuration and a restart.{% endif %}</p>
+{% if not model_configured %}The investigator has no model settings yet; run uv run rca configure-model locally. It will resume automatically.{% endif %}</p>
 <form method="post" action="/investigations/{{ selected.id | urlencode }}/retry-model">
 <input type="hidden" name="review_token" value="{{ review_token }}">
 <input type="hidden" name="expected_event_seq" value="{{ latest_event_seq }}">
 <button type="submit" class="btn btn-info mt-2">Request one model retry</button></form>
 </section>{% endif %}
-{% if selected.state == 'awaiting_model_configuration' %}<p class="alert alert-info">Retry queued. Configure the model locally and restart the investigator; no diagnosis has been issued.</p>{% endif %}
+{% if selected.state == 'awaiting_model_configuration' %}
+<div class="alert alert-info block" role="status"><strong>Next step:</strong> Retry is queued; no diagnosis has been issued.
+{% if model_config_error %}<p>Settings problem: {{ model_config_error }}</p>{% endif %}
+{% if not model_configured %}<p>In a local terminal run <code>uv run rca configure-model</code> to enter the model connection and a rotated API key privately, then <code>uv run rca configure-model --check</code>. The running investigator will resume automatically; no restart or new incident needed.</p>
+{% else %}<p>Model settings are present. The investigator should attempt the queued retry on the next poll (within 30 seconds). Refresh to see the result.</p>{% endif %}
+</div>{% endif %}
 {% if selected.state == 'awaiting_human_review' %}
 <section aria-labelledby="review-response-title" class="rounded-lg border border-warning p-4">
 <h3 id="review-response-title" class="text-xl font-semibold">Respond to human review (local demo)</h3>
