@@ -63,7 +63,7 @@ By family (pass rate): single numeric cause 9 of 11, two causes 1 of 3, text-sup
 | vector | 0.21 [0.13, 0.30] | 0.11 [0.07, 0.17] | 0.024 |
 | hybrid | 0.38 [0.29, 0.49] | 0.19 [0.13, 0.25] | 0.024 |
 
-Every mode is well above chance. **Hybrid does not beat keyword here**, so we do not claim it does. The corpus is synthetic and records of one cause read alike, which hurts a meaning-based search; relevance is "same cause set". These are pilot numbers on a rule-based relevance, not a human-judged result.
+Re-run with the hosted embeddings endpoint on 25 Nov: the same numbers (keyword 0.270, hybrid 0.187, vector 0.111). Every mode is well above chance. **Hybrid does not beat keyword here**, so we do not claim it does. The corpus is synthetic and records of one cause read alike, which hurts a meaning-based search; relevance is "same cause set". These are pilot numbers on a rule-based relevance, not a human-judged result.
 
 ### Other measured checks (tests and fixtures, named)
 
