@@ -461,10 +461,17 @@ EVALUATORS: dict[str, Callable[[Box, str], Outcome]] = {
 }
 
 
-def label_signal(box: Box, cause_id: str, signal) -> Label:
-    """One label for one signal. Text signals are not read by the code-only system: they are unavailable (`not_run`)."""
+def label_signal(box: Box, cause_id: str, signal, text: dict[str, tuple[str, str, int | None]] | None = None) -> Label:
+    """One label for one signal. Text signals are not read by the code-only system: they are unavailable (`not_run`).
+
+    `text` (the agent only) maps a text signal id to (label, reason, evidence index): a finding the agent's code has already
+    gated (stage gate, two-call agreement, verbatim quote; `rca.agent.nodes.label`). A text signal never contradicts."""
     common = {"signal": signal.id, "cause": cause_id, "critical": signal.critical, "aligned": signal.aligned}
     if signal.id.startswith(TEXT_PREFIX):
+        if text and signal.id in text:
+            label, reason, index = text[signal.id]
+            label = SUPPORTS if label == SUPPORTS else NEUTRAL
+            return Label(label=label, reason=reason, evidence_index=index, **common)
         return Label(label=UNAVAILABLE, reason="not_run", **common)
     label, reason, index = EVALUATORS[signal.id](box, signal.id)
     if label == CONTRADICTS and not signal.contradicts:
