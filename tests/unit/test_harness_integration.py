@@ -92,7 +92,7 @@ def copy(tmp_path):
 def _acquire(eval_dir, tmp_path, tag_root=FROZEN_ROOT):
     config = tmp_path / "config.json"
     cfg = make_config(config)
-    reader = {"eval-frozen-v1": freeze.tag_command(tag_root)[5], "dev-final-v1": f"config_hash: {cfg}"}.get
+    reader = {"eval-frozen-v1": freeze.tag_command(tag_root)[5], "rules-frozen-v1": f"config_hash: {cfg}"}.get
     return guards.acquire_heldout(eval_dir, tmp_path / "runs", "rules", config_file=config, confirmed_by="me", tag_reader=reader)
 
 

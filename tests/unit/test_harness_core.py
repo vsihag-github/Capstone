@@ -355,3 +355,18 @@ def test_cli_eval_run_dev_writes_metrics_and_heldout_exits_3(frozen, registered,
     assert "held-out refused" in capsys.readouterr().err
     assert cli.main(["eval-run", "--system", "agent", "--eval-dir", str(eval_dir), "--runs-dir", str(runs)]) == 2
     assert [item.item_id for item in load_items(eval_dir, "dev")] == ["d1", "d2", "d3"]
+
+
+def test_a_baseline_uses_its_own_config_tag_and_an_agent_uses_dev_final(frozen):
+    eval_dir, runs, config, digest, cfg = frozen
+    assert guards.config_tag("rules") == "rules-frozen-v1" and guards.config_tag("prompt") == "prompt-frozen-v1"
+    assert guards.config_tag("agent") == guards.config_tag("agent-no-rag") == "dev-final-v1"
+    only_baseline = {"eval-frozen-v1": f"freeze\nroot_hash: {digest}", "rules-frozen-v1": f"x\nconfig_hash: {cfg}"}.get
+    only_final = {"eval-frozen-v1": f"freeze\nroot_hash: {digest}", "dev-final-v1": f"x\nconfig_hash: {cfg}"}.get
+    common = {"config_file": config, "confirmed_by": "reviewer", "clock": StepClock()}
+    assert guards.acquire_heldout(eval_dir, runs, "rules", tag_reader=only_baseline, **common) == 1  # no dev-final tag needed
+    with pytest.raises(guards.HeldOutRefused, match="prompt-frozen-v1"):
+        guards.acquire_heldout(eval_dir, runs, "prompt", tag_reader=only_final, **common)  # a baseline needs its own tag
+    with pytest.raises(guards.HeldOutRefused, match="dev-final-v1"):
+        guards.acquire_heldout(eval_dir, runs, "agent", tag_reader=only_baseline, **common)  # an agent needs dev-final-v1
+    assert guards.acquire_heldout(eval_dir, runs, "agent", tag_reader=only_final, **common) == 1

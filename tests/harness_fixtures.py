@@ -42,7 +42,12 @@ def make_config(path: Path, value: int = 1) -> str:
 
 
 def tags(root: str, config: str):
-    messages = {"eval-frozen-v1": f"freeze\nroot_hash: {root}", "dev-final-v1": f"final\nconfig_hash: {config}"}
+    messages = {
+        "eval-frozen-v1": f"freeze\nroot_hash: {root}",
+        "dev-final-v1": f"final\nconfig_hash: {config}",
+        "rules-frozen-v1": f"baseline\nconfig_hash: {config}",
+        "prompt-frozen-v1": f"baseline\nconfig_hash: {config}",
+    }
     return messages.get
 
 

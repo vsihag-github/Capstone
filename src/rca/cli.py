@@ -268,7 +268,7 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--system", required=True, help="rules, prompt, agent-no-rag or agent")
     run.add_argument("--eval-dir", default="eval", help="the frozen gold folder (default eval)")
     run.add_argument("--runs-dir", default="data/eval/runs", help="where run folders go (default data/eval/runs)")
-    run.add_argument("--config", help="held-out only: the frozen configuration file whose hash must equal the tag dev-final-v1")
+    run.add_argument("--config", help="held-out only: the frozen configuration file; its hash must equal the system's config tag")
     run.add_argument("--confirmed-by", help="held-out only: the human who confirms the start (written to the run log)")
     run.add_argument("--rerun", action="store_true", help="held-out only: a second run (heldout-run-2)")
     run.add_argument("--limit", type=int, help="dev only: run the first N items")

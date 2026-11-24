@@ -377,3 +377,20 @@ preferred to a leak). The remediation admin routes use different parameter names
 - **Replay recordings.** A finished live investigation also writes `<data dir>/replays/<id>.json` for the Replay page.
 - **Evidence taken while the re-test waited is kept.** If the first pass saw `waiting`, the stored evidence (windows ending at that
   time) is used when the re-test settles; tools are not repeated (the earlier resume contract). Detector constants are untouched.
+
+## 2026-11-24: the baselines get their own config tags; agent code may start before the prompt baseline's held-out run
+
+- **What the plan said.** `EVAL_PLAN.md` section 3: the rule-based and single-prompt baselines are recorded on the held-out set right
+  after the freeze, before any agent code. **What the code did.** `rca.harness.guards.acquire_heldout` required the tag `dev-final-v1` for every
+  system, and that tag is created at the end of agent tuning (Thu 26 12:00). So no baseline could have been recorded on held-out before the agent.
+- **Change.** The guard now takes the config tag from the system: `rules-frozen-v1` and `prompt-frozen-v1` for the two baselines,
+  `dev-final-v1` for `agent` and `agent-no-rag` (`guards.config_tag`). All other rules are unchanged: the manifest must equal the tag
+  `eval-frozen-v1`, the config hash must equal the tag's, one run per system (a lock), a named human confirmation. A test covers both
+  directions (a baseline needs its own tag, an agent needs `dev-final-v1`). `tools/make_baseline_config.py` writes the config file and
+  prints the tag command; a person creates the tag.
+- **Order that results.** Tag `eval-frozen-v1`; rule-based baseline held-out run; single-prompt baseline (dev, then held-out); tag
+  `baseline-recorded-v1`; agent dev iterations; tag `dev-final-v1`; agent held-out run. The gate is kept for the baselines.
+- **Timing departure.** Because the evaluation window ends on Thursday, cloud sessions may write the agent's code (offline, against the fake
+  model, no endpoint, no held-out access) as soon as `eval-frozen-v1` exists and the rule-based baseline is recorded, while the single-prompt
+  baseline is still being tuned and recorded locally. No agent prompt is tuned against the endpoint before `baseline-recorded-v1`. This
+  weakens the original "no agent code before both baselines" wording and is recorded here for the report.

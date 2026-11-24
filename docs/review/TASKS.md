@@ -59,6 +59,23 @@ Estimates are judgement, not measurements. **Build** = elapsed time for a sessio
 
 **Critical path:** W1 (tag) then W2 and W3 (baselines) then W5 (agent end to end on at least 5 dev incidents by Wed 25 18:00) then dev-final on Thu 26 12:00, then W10 (Thu 13:00 to 17:00) then W11 and W13 (Fri morning) then W17 by Fri 27 12:00. W4, W6, W7, W8, W9, W12 and W15 run beside it. If W5 slips, the planner-only fallback keeps the held-out window; if the endpoint is unavailable, W9 and W16 are cut first (see the cut list in `EVAL_PLAN.md` section 4).
 
+### Where each work item runs (24 Nov; no names, only where)
+
+The cloud sandbox cannot reach the upGrad endpoints and cannot see `.env`, so work splits by what it needs. **Local** = a Claude Code session on the
+user's machine with `.env` and certificates (`docs/HANDOFF.md`); **cloud** = an offline branch tested against the fake model; **human** = a person.
+
+| Items | Where |
+|---|---|
+| W1 card review and tags, W2 rule-based baseline held-out run (needs the new `rules-frozen-v1` tag, see `docs/deviations.md` 24 Nov), W10 held-out run, W17 submission | human starts them; local runs them |
+| W3 single-prompt baseline | cloud builds (branch `stream/single-prompt`), local tunes on dev, records and tags |
+| W4 server-side refusal, W11 failure taxonomy F7, W16a detection per item | cloud (branch `stream/refusal-and-taxonomy`) |
+| W5 agent loop | cloud builds offline (branch `stream/agent`), local runs the dev iterations (W6, W9) |
+| W7 retrieval with hosted embeddings, W8 judge calibration, W12 Langfuse screenshots, W14 demo, W15 clean-machine test | local and human |
+| W13 report | cloud tooling (branch `stream/report`), local builds the final PDF after the runs |
+
+Branch prompts for the sessions that are gated by the freeze tag (single-prompt and agent) are in `docs/review/NEXT_SESSIONS.md`; launch them when the tag
+and the rule-based baseline record exist.
+
 ### S6 integration glue (new; files: `src/rca/harness/{gold,worlds}.py`, `src/rca/harness/systems/*`, `src/rca/ui/report_adapter.py`, minimal edits to S3's `schema.py`, `guards.py`, `run.py`)
 | # | Task | Acceptance test |
 |---|---|---|

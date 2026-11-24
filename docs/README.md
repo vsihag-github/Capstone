@@ -28,6 +28,7 @@ Start with the [project README](../README.md). Words you do not know are in the 
 | [TRADE_OFFS.md](TRADE_OFFS.md) | What was given up |
 | [review/EVAL_PLAN.md](review/EVAL_PLAN.md) | The three-layer evaluation plan, targets, schedule |
 | [review/AGENT_DESIGN.md](review/AGENT_DESIGN.md) | The agent design (not built) |
+| [review/NEXT_SESSIONS.md](review/NEXT_SESSIONS.md) | Paste-ready prompts for the build sessions gated by the freeze tag |
 | [review/TASKS.md](review/TASKS.md) | Tasks, status, checkpoints, and the pending list for 24 Nov |
 | [MENTOR_MEETING.md](MENTOR_MEETING.md) | The mentor meeting: what to say, show, ask and expect; the agent plan in brief ([PDF](MENTOR_MEETING.pdf)) |
 | [TERMINOLOGY.md](TERMINOLOGY.md) | Project-specific words, the standard terms they stand for, and what was renamed |

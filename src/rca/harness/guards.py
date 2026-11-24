@@ -1,9 +1,11 @@
 """Held-out guards (EVAL_PLAN section 3): the held-out split runs once, and only when the frozen inputs are the frozen inputs.
 
-A held-out run is refused unless (1) the manifest verifies against the files and its root hash equals the one in the annotated tag
-``eval-frozen-v1``, (2) the config hash equals the one in the tag ``dev-final-v1``, (3) no run lock exists for this system, and
-(4) a human confirmation is given and written to the run log. The lock is created at the start. A second run needs ``--rerun``,
-writes ``heldout-run-2`` and the report shows both.
+A held-out run is refused unless (1) the manifest verifies against the files and its root hash equals the one in the annotated
+tag ``eval-frozen-v1``, (2) the config hash equals the one in the system's config tag, (3) no run lock exists for this system, and
+(4) a human confirmation is given and written to the run log. The config tag is ``dev-final-v1`` for the agents; the baselines
+``rules`` and ``prompt`` have their own (``rules-frozen-v1``, ``prompt-frozen-v1``) so they can be recorded after the freeze,
+before any agent code exists. The lock is created at the start. A second run needs ``--rerun``, writes ``heldout-run-2`` and the
+report shows both.
 """
 
 import hashlib
@@ -18,6 +20,13 @@ from rca.core.clock import Clock, RealClock
 from rca.harness.schema import MANIFEST_FILE
 
 FREEZE_TAG, CONFIG_TAG = "eval-frozen-v1", "dev-final-v1"
+BASELINE_SYSTEMS = ("rules", "prompt")
+
+
+def config_tag(system: str) -> str:
+    """The tag with the frozen configuration hash for a system: its own for a baseline, else `dev-final-v1`."""
+    return f"{system}-frozen-v1" if system in BASELINE_SYSTEMS else CONFIG_TAG
+
 # "root_hash: <hex>" (our own tags) and "Root hash <hex>" (the text S1's freeze writes into the tag message)
 HASH = re.compile(r"\b(root[_ ]hash|config[_ ]hash)(?:\s*[:=]\s*|\s+)([0-9a-f]{64})\b", re.IGNORECASE)
 TagReader = Callable[[str], str | None]
@@ -94,13 +103,14 @@ def acquire_heldout(
         raise HeldOutRefused(f"the tag {FREEZE_TAG} does not exist or carries no root_hash")
     if verify_manifest(eval_dir) != frozen:
         raise HeldOutRefused(f"the manifest hash is not the one in the tag {FREEZE_TAG}")
-    wanted = tag_value(read(CONFIG_TAG), "config_hash")
+    config_tag_name = config_tag(system)
+    wanted = tag_value(read(config_tag_name), "config_hash")
     if wanted is None:
-        raise HeldOutRefused(f"the tag {CONFIG_TAG} does not exist or carries no config_hash")
+        raise HeldOutRefused(f"the tag {config_tag_name} does not exist or carries no config_hash")
     if config_file is None or not Path(config_file).is_file():
         raise HeldOutRefused("a held-out run needs --config, the frozen configuration file")
     if config_hash(config_file) != wanted:
-        raise HeldOutRefused(f"the configuration hash is not the one in the tag {CONFIG_TAG}")
+        raise HeldOutRefused(f"the configuration hash is not the one in the tag {config_tag_name}")
     first = lock_path(run_root, system)
     if first.exists() and not rerun:
         raise HeldOutRefused(f"{first} exists: the held-out run for {system} already happened (a second run needs --rerun)")

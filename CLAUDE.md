@@ -14,7 +14,7 @@ Final submission: Fri 27 Nov 2026. Mentor meeting: Tue 24 Nov evening. Branch fo
 - `uv run ruff check src tests tools`, `uv run rca spec-check`, `uv run python -m rca.corpus --check`, `uv run python -m rca.corpus.audit` (must report 0 findings).
 - `uv run rca start` (shop 8100, investigator 8200), then `uv run python -m rca.ui` (Streamlit, 8501).
 
-## State on 23 Nov, afternoon (streams S1-S6, review, D1, D3 merged into `feature/upgrad-endpoints`; D2 pending)
+## State on 24 Nov, night (all build streams and the documentation streams are merged into `feature/upgrad-endpoints`)
 Done and merged: simulator, detector, 13 tools, sealed truth, hybrid retrieval, audited 1,000-record corpus (1,023 documents), gateway with
 pre-flight token guard, response cache and replay, Langfuse hooks (live trace verified), digest reducer, verdict engine and Rule-based baseline,
 attribution, citation validator, gold set generated into `eval/` (80 incidents, 30 follow-ups, 30 refusals, 80 queries, probes), harness with
@@ -24,8 +24,11 @@ Tests that need the pinned Qwen tokenizer skip when `models/qwen3-8b` is absent 
 **Gold set: re-frozen after the 6 MUST-FIX fixes (`stream/goldfix`, root hash `b942c9297a4a5122ea72e15b360ae9526c3584007ea230e9cdf445eb26b5ba36`); the tag `eval-frozen-v1` is NOT created.**
 A person must first review the flagged cards (`uv run python tools/render_gold_review.py` -> `data/review/gold_review.md`; flagged items are in
 `docs/review/GOLD_PRESCREEN.md` and "Left for the human review" in `docs/review/streams/goldfix.md`), then run `uv run python -m rca.harness.freeze --tag-dry-run` and create the tag.
-Live demo path (Rule-based baseline verdict, report, plan, tracing context, replay recording) is being built in `stream/s7`; see `docs/review/TASKS.md` "Pending for 24 Nov morning".
-**Not done:** D2 docs (install, Docker, config, API) still being verified by its session (branch `origin/stream/d2`; merge when finished); Docker ran on the user's Mac on 23 Nov (init, shop, investigator, ui healthy); `tools/clean_machine_test.sh` not run; the tag; single-prompt baseline; the agent loop (T23-T26, design in `docs/review/AGENT_DESIGN.md`);
+Live demo path (rule-based verdict, report, plan, tracing context, replay recording) is merged (`stream/s7`). Held-out guard: baselines have their own config tags
+(`rules-frozen-v1`, `prompt-frozen-v1`), agents use `dev-final-v1` (`docs/deviations.md` 24 Nov; `tools/make_baseline_config.py`).
+**Live evaluation runs on the user's machine** (cloud cannot reach the endpoints): read `docs/HANDOFF.md`; next steps and where each runs: `docs/review/TASKS.md`
+("Remaining work", "Where each work item runs"). Branch prompts for the gated sessions: `docs/review/NEXT_SESSIONS.md`.
+**Not done:** Docker ran on the user's Mac on 23 Nov (before the live path); `tools/clean_machine_test.sh` not run; the tag `eval-frozen-v1`; single-prompt baseline; the agent loop (T23-T26, design in `docs/review/AGENT_DESIGN.md`);
 live evals; judge calibration; held-out run; demo video; final report PDF. Rule-based baseline dev result (synthetic, n=20): outcome accuracy 0.80 [0.60,0.95], 0 LLM calls.
 **Held-out truth is committed in `eval/truth/`: sessions that write prompts or agent code must not read it or any held-out gold.**
 

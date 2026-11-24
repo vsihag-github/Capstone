@@ -1,90 +1,98 @@
-# Handoff: verify the upGrad endpoints from VS Code, then continue the review
+# Handoff: run the live evaluation on your own machine
 
-Branch: `feature/upgrad-endpoints` on the fork (`main` is untouched). Written 22 Nov 2026. Submission: Fri 27 Nov 2026.
-Nothing here contains a key. Keys live only in your local `.env` (git-ignored).
+Status: rewritten on 24 Nov 2026. It replaces the 22 Nov smoke-test handoff (the endpoints and Langfuse have since been verified once). Everything in the repository that needs no key is built and pushed; **everything that calls the language model needs your local `.env`, and the cloud sandbox cannot reach the upGrad endpoints.** This page tells a Claude Code session on your machine how to set up, what to run, in what order and which rules to keep. Nothing here contains a key. All data is synthetic.
 
-## 1. Why this has to run on your machine
+## 1. Why local, and how the work is split
 
-The two upGrad services are on a raw IP and a non-443 port (`103.42.50.41:1034` chat, `:1035` embeddings). The cloud sandbox this
-was written in blocks those, so the code is tested against mocked servers only. **Nobody has yet called the real services.** The
-smoke test below is that first real call.
+| Where | What runs there |
+|---|---|
+| **Your machine (Claude Code in VS Code)** | everything that calls the chat or embeddings endpoint, Langfuse, Docker, the held-out run, tags, the final report build, the demo recording |
+| **Cloud sessions** (branches `stream/*`) | code that can be built and tested offline against the fake model (`tests/doubles/fake_llm.py`): the single-prompt baseline, the agent nodes, the server-side refusal check, taxonomy, report tooling. The local session merges their branches into `feature/upgrad-endpoints` |
 
-## 2. Set up in VS Code (about 5 minutes)
+Keys live only in `.env`, certificates only in `data/certs/` (both git-ignored). The project setting `.claude/settings.json` denies reading `.env`; use `tools/check_env.py` and the smoke tests, which read it for you.
 
-1. Clone the fork and open the folder:
-   ```bash
-   git clone https://github.com/deepak-m1shra/agentic-ai-capstone.git
-   cd agentic-ai-capstone
-   git checkout feature/upgrad-endpoints
-   code .
-   ```
-2. Create the environment with uv (install it once: https://docs.astral.sh/uv/). The lock file now points at public PyPI, so this
-   works anywhere:
-   ```bash
-   uv sync --group ui        # creates .venv with the pinned dependencies, the dev tools and Streamlit
-   ```
-   On an office network or company laptop, read `docs/OFFICE_NETWORK.md` first. Then in VS Code: Command Palette,
-   "Python: Select Interpreter", pick `.venv`. If you cannot use uv, plain pip also works:
-   `python3.12 -m venv .venv`, activate it, then `pip install -e . pytest pytest-asyncio ruff` (add `-r requirements-ui.txt` for the UI).
-3. Put the two certificates in `data/certs/` (create the folder; git ignores it):
-   - `vm04-ca.crt` (chat): the "CA Certificate" link in the 6 Nov upGrad email.
-   - `vm02-ca.crt` (embeddings): inside `VM02_Embeddings_Access.zip`, from the link in the 13 Nov upGrad email.
-   The two files are different. Using one for both fails the TLS check, and verification must stay on.
-4. Create `.env`: copy `.env.example` to `.env` and fill in only the two keys: `LLM_API_KEY` (the 6 Nov email) and
-   `EMBEDDINGS_API_KEY` (the file in the zip). The URLs, model names and certificate paths are already filled in for groups 046-065.
-5. Optional, for the parity check against the local model: `rca setup-model` (downloads about 130 MB once from Hugging Face).
+## 2. Set up (about 15 minutes)
 
-## 3. Run the check
+```bash
+git clone https://github.com/deepak-m1shra/agentic-ai-capstone.git     # or: git pull in your existing clone
+cd agentic-ai-capstone
+git checkout feature/upgrad-endpoints && git pull origin feature/upgrad-endpoints
+uv sync --group ui                       # Python 3.12 is pinned by .python-version
+code .                                   # VS Code; Python: Select Interpreter -> .venv
+```
 
-Run and Debug (F5), choose **"Smoke test: upGrad chat + embeddings"**. Or in a terminal: `python tools/smoke_endpoints.py`.
-Add `--context-probe` (or pick that configuration) once, to spend about 7k tokens calibrating the token estimator.
+1. **Certificates** in `data/certs/` (create the folder): `vm04-ca.crt` for chat, `vm02-ca.crt` for embeddings. They are different files; TLS verification stays on.
+2. **`.env`**: copy `.env.example` to `.env` and fill `LLM_API_KEY` and `EMBEDDINGS_API_KEY` (URLs, model names and certificate paths are already filled). For tracing add `LANGFUSE_BASE_URL=https://us.cloud.langfuse.com`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`. Programs do not read `.env` themselves: run them as `uv run --env-file .env <command>`, or export the variables in the terminal.
+3. **Models**: `uv run rca setup-model` (the local embedding model and the Qwen tokenizer, hashes verified, once). Without the Qwen tokenizer the token-exact tests skip.
+4. **Office network**: read `docs/OFFICE_NETWORK.md` if PyPI or the endpoints are blocked.
 
-Pass looks like: `RESULT: chat PASS, embeddings PASS`. Paste the output (never `.env`) into the team channel.
+Checks, in this order (all must pass before any evaluation):
 
-| Output | Meaning | Fix |
-|---|---|---|
-| `certificate file not found` | Wrong path in `.env` | Check `data/certs/` names |
-| `onnxruntime ... doesn't have a source distribution or wheel for the current platform` (CPython 3.15) | uv picked a Python newer than the libraries support | Pull the latest (`.python-version` pins 3.12), `rm -rf .venv`, `uv sync --group ui`; or `uv sync --python 3.12 --group ui` |
-| TLS / `SSLError` | Wrong certificate for that service | chat = vm04, embeddings = vm02 |
-| `key rejected` / HTTP 401 | Wrong key, or wrong URL for your group | Re-copy the key; groups 046-065 use port 1034 |
-| `cannot reach the endpoint` / timeout | Not on a network that can reach the IP | Try another network or VPN; ask upGrad support |
-| HTTP 429 | A teammate is using the shared key right now (1 active request per key) | Wait and rerun |
-| `parameter ...: HTTP 400` | The server rejects that optional setting | Tell us which one: the gateway must stop sending it |
-| `ESTIMATOR UNDERCOUNTS` | Real tokens exceed our estimate | Lower the prompt limit in `rca/llm/prompt.py` |
-| parity cosine below 0.98 | Hosted and local vectors differ | Keep `RCA_EMBEDDER=local` and tell us |
+```bash
+uv run python tools/check_env.py --require tracing         # names and shapes only, never values
+uv run python tools/smoke_endpoints.py                     # chat and embeddings: RESULT: chat PASS, embeddings PASS
+uv run python tools/smoke_langfuse.py                      # RESULT: PASS and a trace link
+uv run ruff check src tests tools && uv run rca spec-check
+uv run python -m rca.corpus.audit                          # 0 findings
+uv run python -m rca.harness.freeze --verify               # root hash b942c929... (the frozen gold set)
+uv run pytest tests/unit -m "not owed" -q                  # about 7 minutes
+```
 
-With the `EMBEDDINGS_*` settings present, `rca build-corpus --allow-incomplete` builds the index with the hosted embeddings
-(`RCA_EMBEDDER=auto`, the default; `local` forces the offline model).
-Unit tests (no network): `pytest tests/unit -m "not owed" -q`, or the VS Code Testing panel.
+| Symptom | Fix |
+|---|---|
+| `certificate file not found` | check the file names in `data/certs/` and the paths in `.env` |
+| TLS or `SSLError` | wrong certificate for that service: chat = vm04, embeddings = vm02 |
+| HTTP 401 | wrong key or URL for your group |
+| HTTP 429 | a teammate is using the shared key (one active request per key); wait and rerun |
+| `parameter ...: HTTP 400` | the server rejects that optional setting; stop sending it |
+| `ESTIMATOR UNDERCOUNTS` | lower the prompt limit in `rca/llm/prompt.py` |
+| cannot reach the endpoint | not on a network that can reach `103.42.50.41:1034/1035`; try another network or VPN |
 
-## 4. Context for a fresh Claude session on your machine
+## 3. Rules for every session on this machine
 
-Open the repo in VS Code (or the terminal) with Claude Code, check out this branch, and say: "Read `docs/HANDOFF.md` and
-`docs/review/PHASE1_GAP_REPORT.md`, then continue." What it needs to know:
+- **The gate.** No model-written agent node before the tag `eval-frozen-v1` and the recorded baselines. Prompts and settings are tuned on the 20 **dev** incidents only.
+- **Held-out is sealed.** `eval/truth/` is committed, so **a session that writes prompts or agent code must not open `eval/truth/`, held-out gold, or any per-item held-out result.** The human starts held-out runs; prompt authors see aggregates afterwards.
+- **Secrets.** Never print, paste, log or commit a key. Do not read `.env`. TLS verification stays on.
+- **No frontier model** in the evaluated system. At most 10 model calls per query. Code computes every number.
+- **One request at a time** on the shared key. Check no teammate is running before a long run.
+- **Git.** Push only to `feature/upgrad-endpoints` (or a `stream/*` branch). Never push to `main`, never force-push. Small commits with clear messages and no attribution trailers.
+- **Files** under 600 lines, ruff line length 130, no system clock outside `core/clock.py`, investigator packages and `rca/ui` never import `rca.truth` or `rca.harness`.
+- **Record every departure** in `docs/deviations.md` with a date and a reason.
 
-- **Project:** Autonomous RCA Investigator, Track B (hosted Qwen3-8B), upGrad capstone. Repo = a simulated shop, a CUSUM detector,
-  13 read-only evidence tools, a hybrid-retrieval corpus, a careful model gateway. Honest state: **no LLM agent yet**; the
-  investigator collects evidence and ends "incomplete". See `docs/review/PHASE1_GAP_REPORT.md` (gaps, severities, owners, cut list).
-- **Track B rules (from the programme template):** at most 10 agent steps per query; corpus 500-2,000 documents; 60-100 gold items
-  frozen before agent code; Streamlit or React front end; Docker; tracing (LangSmith, Langfuse or OpenTelemetry); rate limiting and
-  caching; prompt-injection tests against the corpus; PII handling; refusals; human-in-the-loop for consequential actions; no
-  frontier model in the evaluated system. "What did we do to compensate for a small model?" is a graded section.
-- **Endpoint facts:** chat limits are 1 active request per key across the team, 60 requests/minute, 8,192 tokens in plus out,
-  `max_tokens` 1-1,024. Embeddings: 16 texts per request, 512 tokens per chunk. Details and how the code meets them:
-  `docs/llm/README.md`.
-- **Mentor's latest notes (from the team):** think about guardrails and evals. Evals have three layers: **retrieval** (recall,
-  precision), **reasoning** (LLM-as-judge) and **final result**, each with its own metrics. Improve the gold data with a guided
-  round and a critique round. The report must give **design choices with the alternatives and why one was chosen**, and call out any
-  special setting or data point and why it was used.
-- **Phases still to do:** 2 evaluation plan by stage, 3 guardrails, 4 day-by-day plan (full wording in the original handoff prompt the
-  team holds). Phase 1 is done.
-- **Open decisions (need the team):**
-  1. Does "gold dataset" mean the 450 corpus records, or the 60-100 frozen evaluation set? (Preview finding: the 450 are generated
-     from one script; 289 distinct fingerprints, 38% of sentences are repeated boilerplate, every record names its corrective
-     action, and the corpus change-id range RC-1000..1599 caps the generator at 600 records, so 1,000 needs a wider range.)
-  2. (Decided: hosted embeddings are the default when configured; local is the offline fallback.)
-  3. Keep the repo's architecture and add the agent layer on top (recommended), or realign to the design pack?
-  4. UI: the template requires Streamlit or React; the repo has an HTMX console.
-- **Stale test:** `test_read_only_investigations_page_and_escaping` was fixed on 22 Nov (commit 081b271); the full suite has no known failures.
-- **Rules to keep:** no keys in commits, chat, logs or screenshots; verification of TLS stays on; every departure from the plan goes in
-  `docs/deviations.md`; report only measured numbers.
+## 4. First prompt for Claude Code on your machine
+
+Paste this into Claude Code opened in the repository:
+
+> Read `docs/HANDOFF.md`, `CLAUDE.md`, `docs/review/TASKS.md` (sections "Pending for 24 Nov morning" and "Remaining work: method and estimates") and `docs/review/EVAL_PLAN.md` section 4. Run the checks in `docs/HANDOFF.md` section 2 and report the results. Then continue with the next unfinished stage in section 5 of the handoff. Obey the rules in section 3: do not read `.env`, `eval/truth/` or held-out files. Stop and ask me before any held-out run or tag.
+
+## 5. The live-evaluation runbook
+
+Order matters: the gate decides it. Key time is exclusive endpoint time from `docs/review/EVAL_PLAN.md` section 4.
+
+| Stage | What | Commands (all `uv run --env-file .env ...` where a key is needed) | Key time | Artifact | Done when |
+|---|---|---|---|---|---|
+| **0. Gate** (you) | review the gold cards, freeze tag | `python tools/render_gold_review.py`, review `data/review/gold_review.md`; `python -m rca.harness.freeze --tag-dry-run`, then run the printed `git tag -a eval-frozen-v1 ...` | 0 | tag `eval-frozen-v1` | `git tag -l eval-frozen-v1` shows it |
+| **1. Rule-based baseline, held-out** (you) | record the baseline that needs no key, after the freeze and before any agent code | `python tools/make_baseline_config.py --system rules`, commit the file, create the printed tag `rules-frozen-v1`, then `rca eval-run --split heldout --system rules --config docs/review/configs/rules-frozen-v1.json --confirmed-by "<your name>"` | 0 (about 15 min CPU) | `data/eval/runs/heldout/rules/heldout-run-1/` | lock file exists; `metrics.json` written |
+| **A. Single-prompt baseline** | three strategies on dev, choose the best, then one held-out run | `rca eval-run --split dev --system prompt` per strategy (strategy selected by the branch's option); write the chosen prompt file; `python tools/make_baseline_config.py --system prompt --prompts-file <file>`; tag `prompt-frozen-v1`; `rca eval-run --split heldout --system prompt --config docs/review/configs/prompt-frozen-v1.json --confirmed-by "<your name>"`; then tag `baseline-recorded-v1` | about 0.7 h | dev and held-out run folders | both baselines recorded and the tag exists |
+| **B. Agent dev iterations** | at most about 12 runs on the 20 dev incidents, tuning prompts only on dev; planner snapshots (50), labeler micro-eval (100), determinism check (5 incidents twice), Agent without retrieval on dev | `rca eval-run --split dev --system agent` and `--system agent-no-rag`; the component evals from `EVAL_PLAN.md` 2.3 | about 2.6 h | `data/eval/runs/dev/agent/` | the agent runs end to end on at least 5 dev incidents by **Wed 25 18:00**, else switch to the planner-only mode and record it |
+| **C. Retrieval live** | hosted embeddings, reranker and chunking comparisons, paired bootstrap | `python -m rca.harness.gold --index data/corpus.db --out docs/review/results/retrieval_v2_hosted.json` with `RCA_EMBEDDER=auto`, plus the ablation runs (`python -m rca.rag.ablation ...`) | small | `docs/review/results/` | numbers with chance baselines |
+| **D. Judge and freeze** | two people label 30 dev outputs, tune the judge prompt (at most 3 rounds), context ladder (reduced), guardrail dry runs; then freeze the agent config | `rca eval-judge-pack`, `rca eval-judge-collect`; `python tools/make_baseline_config.py --system agent --prompts-file <agent config>`; tag `dev-final-v1` | about 1.3 h | `docs/review/configs/dev-final-v1.json` | tag exists, hash recorded |
+| **E. Held-out run** (you start it) | once, in the window **Thu 26, 13:00 to 17:00** | `rca eval-run --split heldout --system agent-no-rag ...` then `--system agent ...` (both with `--config docs/review/configs/dev-final-v1.json --confirmed-by "<your name>"`), then the judge over the three systems, follow-ups, refusals, injection and personal-data runs | about 1.9 h | `data/eval/runs/heldout/` | lock files exist for each system; no rerun |
+| **F. After the run** | human review (30 outputs) and judge validation, failure taxonomy, Langfuse screenshots, results rendered into the docs, 12-page report, demo recording, clean-machine test, tag `v1.0-submission` (you confirm) | `rca eval-review-pack`, `rca eval-report`, `python tools/render_docs.py`, `python tools/build_report.py`, `tools/clean_machine_test.sh` | 0 | `docs/review/results/`, `data/report/REPORT.pdf` | report is exactly 12 pages; docs checker passes |
+
+If a held-out command is refused, read the message: it names the rule (tag missing, hash different, lock exists, no confirmation). Never edit a frozen file to get past it.
+
+## 6. What to commit and what to hand back
+
+- Commit metrics and aggregate results under `docs/review/results/` (outside `eval/`: a run folder inside `eval/` would break the freeze check) and the small config files under `docs/review/configs/`.
+- Do not commit `data/` (git-ignored), keys, certificates, per-item held-out outputs, or screenshots containing keys.
+- After each stage, run `uv run python tools/render_docs.py`, `uv run python tools/check_docs.py` and push to `feature/upgrad-endpoints`.
+- Share aggregates (tables, intervals) with the cloud sessions and the mentor; never paste held-out per-item results into a session that edits prompts.
+
+## 7. What a cloud session needs from you
+
+Cloud sessions build branches `stream/*`. When one finishes, merge it: `git fetch origin && git merge --no-ff origin/stream/<name>`, run ruff, spec-check, the audit, the freeze check and the unit tests, then push. They never have your keys.
+
+## 8. Reference
+
+The live demo path, the guide and the metrics: `README.md`, `docs/PROJECT_GUIDE.md`, `docs/EVAL_METRICS.md`, `docs/MENTOR_MEETING.md`, `docs/DEMO_SCRIPT.md`. The plan and estimates: `docs/review/EVAL_PLAN.md`, `docs/review/TASKS.md`. The agent design: `docs/review/AGENT_DESIGN.md`. Endpoint facts: `docs/review/ENDPOINT_CHECK.md`, `docs/llm/README.md`. Word meanings: `docs/TERMINOLOGY.md`, `docs/GLOSSARY.md`.
