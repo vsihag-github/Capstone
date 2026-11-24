@@ -394,3 +394,19 @@ preferred to a leak). The remediation admin routes use different parameter names
   model, no endpoint, no held-out access) as soon as `eval-frozen-v1` exists and the rule-based baseline is recorded, while the single-prompt
   baseline is still being tuned and recorded locally. No agent prompt is tuned against the endpoint before `baseline-recorded-v1`. This
   weakens the original "no agent code before both baselines" wording and is recorded here for the report.
+
+## 2026-11-24: server-side refusal, failure class F7 and per-item detection (stream `stream/refusal-and-taxonomy`)
+
+- **Refusal on the server (W4).** The follow-up route now calls `refusal.classify` before anything else and answers a refused question
+  itself (HTTP 200, fixed message, `abstained` and `refused` true, `model_calls` 0). The earlier design checked only in Streamlit. The
+  response has two new keys (`refused`, `category`); the Streamlit check stays. The route answers 404 for an unknown investigation before it
+  classifies. The 30 gold refusals were not run and the classifier was not tuned; that single run is still owed.
+- **F7 retrieval miss (W11).** The old taxonomy had no retrieval-miss class (the template needs one). F7 fires from the system's own trace
+  (`retrieved`, `cited_documents`, `needed_documents`) and from the truth row's `decisive_artifact` that the scorer already holds. This assumes the
+  decisive artifact's id can appear in the retrieved list; if a system keys retrieval by corpus document ids that differ, F7 for that
+  case needs `needed_documents`. F7 sits in the precedence after F2c and before F2. `F2c` rolls up into retrieval miss with F7 (as in
+  `docs/report/OUTLINE.md` R3); the roll-up is now defined once in `taxonomy.ROLLUP`.
+- **Detection per item (W16a).** The fault onset is the simulator's fixed time (`snapshot.FAULT_HOUR` hours after the history), taken from the
+  harness constant, not read from the sealed truth. The delay runs to the opening time of the first incident the detector raised
+  (`opened_at`), not to the trigger bucket. The numbers are the same for every system on an item (the detector does not depend on the
+  system); they are reported per item for completeness. Recovery after the approved fix (W16b) is not part of this stream.

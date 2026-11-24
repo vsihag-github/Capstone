@@ -614,7 +614,7 @@
     "/api/investigations/{investigation_id}/followup": {
       "post": {
         "summary": "Followup",
-        "description": "Follow-ups are answered by the language model, which the rule-based path does not use: say so, never fake an answer.",
+        "description": "A refused question gets the fixed message here, on the server, and goes to no model (the Streamlit check is a convenience).\n\nOtherwise follow-ups are answered by the language model, which the rule-based path does not use: say so, never fake an answer.",
         "operationId": "followup_api_investigations__investigation_id__followup_post",
         "parameters": [
           {

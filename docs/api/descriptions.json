@@ -1035,7 +1035,7 @@
     },
     "investigator POST /api/investigations/{investigation_id}/followup": {
       "group": "Investigations (JSON for the Streamlit front end)",
-      "purpose": "Follow-up answers need the language model, which the rule-based path does not use: the route answers honestly (`abstained: true`, no citations, 0 model calls) and never invents an answer.",
+      "purpose": "A question the refusal policy refuses gets the fixed refusal message from the server (HTTP 200, `refused: true`, `category`, 0 model calls, never sent to a model). Otherwise follow-up answers need the language model, which the rule-based path does not use: the route answers honestly (`abstained: true`, no citations, 0 model calls) and never invents an answer.",
       "who": "Anything on the same machine (the program listens on 127.0.0.1 only; there is no login). The Streamlit front end is the normal caller.",
       "purpose_short": "Follow-up question",
       "who_short": "local",
