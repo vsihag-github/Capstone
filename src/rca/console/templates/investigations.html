@@ -19,11 +19,11 @@
 <section aria-labelledby="trace-title" class="mt-8 space-y-5">
 <h2 id="trace-title" class="text-2xl font-semibold">Investigation {{ selected.id }}</h2>
 <div class="grid gap-3 md:grid-cols-3">
-<div class="rounded-lg border border-base-300 p-4"><h3 class="font-semibold">Outcome</h3><p>{% if selected.state == 'incomplete' %}Evidence only — no diagnosis{% elif selected.state == 'queued' %}Queued — not yet running{% elif selected.state == 'awaiting_retest' %}Waiting for final post-trigger data{% elif selected.state == 'completed' %}{{ selected.outcome }} (rule-based, SYS-R){% else %}{{ selected.state | replace('_', ' ') }}{% endif %}</p></div>
+<div class="rounded-lg border border-base-300 p-4"><h3 class="font-semibold">Outcome</h3><p>{% if selected.state == 'incomplete' %}Evidence only — no diagnosis{% elif selected.state == 'queued' %}Queued — not yet running{% elif selected.state == 'awaiting_retest' %}Waiting for final post-trigger data{% elif selected.state == 'completed' %}{{ selected.outcome }} (rule-based, Rule-based baseline){% else %}{{ selected.state | replace('_', ' ') }}{% endif %}</p></div>
 <div class="rounded-lg border border-base-300 p-4"><h3 class="font-semibold">Tool calls</h3><p>{{ selected.tool_calls }} recorded · read-only</p></div>
 <div class="rounded-lg border border-base-300 p-4"><h3 class="font-semibold">LLM calls</h3><p>{{ selected.model_calls }} recorded{% if selected.model_calls == 0 %} — no LLM call was made{% endif %}</p></div>
 </div>
-<p>{% if selected.state == 'incomplete' %}Checklist evidence was collected; re-test, evidence labels and diagnosis are not implemented.{% elif selected.state == 'completed' %}A rule-based report (SYS-R, no language model) was written from this evidence; see the Verdict page.{% else %}No cause is inferred from this evidence-only trace.{% endif %}</p>
+<p>{% if selected.state == 'incomplete' %}Checklist evidence was collected; re-test, evidence labels and diagnosis are not implemented.{% elif selected.state == 'completed' %}A rule-based report (rule-based baseline, no language model) was written from this evidence; see the Verdict page.{% else %}No cause is inferred from this evidence-only trace.{% endif %}</p>
 <h3 class="text-xl font-semibold">Event trace</h3>
 <ol class="space-y-3" aria-label="Recorded investigation events">{% for event in events %}
 <li class="rounded-lg border border-base-300 p-4 min-w-0">

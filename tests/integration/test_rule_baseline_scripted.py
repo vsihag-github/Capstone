@@ -1,4 +1,4 @@
-"""SYS-R on the 13 scripted incidents, on the real simulator and operator (T6 + T7 acceptance).
+"""Rule-based baseline on the 13 scripted incidents, on the real simulator and operator (T6 + T7 acceptance).
 
 Synthetic data. Each incident is injected 60 minutes into a continued simulation; the real detector raises it and the tools read
 what the shop would have published (see tests/s2_world.py). The as-of time is 70 minutes after the onset, so the hourly snapshots
@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 import s2_world as world
-from rca.agent import sys_r
+from rca.agent import rule_baseline
 from rca.core.constants import OUTCOME_CAUSE_UNKNOWN, OUTCOME_EVIDENCE_MISSING, OUTCOME_MULTI_CAUSE, OUTCOME_NO_CONFIRMED_DROP
 from rca.core.spec import load_spec
 
@@ -31,14 +31,14 @@ def results(real_history_folder, tmp_path_factory):
         data = world.build(real_history_folder, work, label, 60, 3, 1)
         opened = world.open_incident(data, AS_OF)
         try:
-            out[label] = sys_r.run(opened.ctx, CORPUS), sys_r.run(opened.ctx, CORPUS)
+            out[label] = rule_baseline.run(opened.ctx, CORPUS), rule_baseline.run(opened.ctx, CORPUS)
         finally:
             opened.ctx.telemetry.close()
         shutil.rmtree(work, ignore_errors=True)
     return out
 
 
-def check(label: str, result: sys_r.SysRResult) -> None:
+def check(label: str, result: rule_baseline.RuleBaselineResult) -> None:
     truth = INCIDENTS[label].truth
     top3 = [c for c, _, _ in result.ranked[:3]]
     if truth.pass_rule == "top1_is_cause":

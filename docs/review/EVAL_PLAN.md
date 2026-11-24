@@ -16,7 +16,7 @@ Appendix A; their throwaway scripts are not committed, only the method is descri
 | Generator *spec* for the eval sets | [E] spec only (no generator code): tuning 40, held-out 50, id ranges 9100-9199 / 9200-9299 | `spec/incidents/generator.toml`; checked by `generator` in `rca/core/spec/checks.py:396`, pinned by `tests/unit/test_spec_checks.py:186` ("size = 50") |
 | Scripted incidents with truth + scenario cards | [E] 13: 7 single, 3 multi, 2 no-knowable, 1 transient; `pass_rule` = `top1_is_cause` (7), `multi_top3` (3), `label` (3) | `spec/incidents/checklist.toml` |
 | Counterfactual machinery | [E] `Lab.simulate/measure/window` run a same-seed control and a faulty run; noise mostly cancels | `rca/calibration/measure.py` |
-| LLM nodes (planner, labeler, critic, reporter), SYS-R verdict, SYS-P | **none**. `agent/runner.py:collect` gathers evidence and ends "incomplete"; it has a `without_rag` flag (a hook for SYS-A0) | `rca/agent/runner.py` |
+| LLM nodes (planner, labeler, critic, reporter), Rule-based baseline verdict, Single-prompt baseline | **none**. `agent/runner.py:collect` gathers evidence and ends "incomplete"; it has a `without_rag` flag (a hook for Agent without retrieval) | `rca/agent/runner.py` |
 | Gateway | [E] FIFO in-process lock, bounded 429 retries, `CallBudget`, `CallLog` (tokens + ms, no text), `chat_json` (3 attempts). **No cache, no cross-process lock, no pre-flight token guard** | `rca/llm/gateway.py` (`_attempt` :131, `CallLog.write` :72); grep for "cache" in `rca/llm` is empty |
 | Exact token count | [E] `count_tokens`, `request_tokens`; matched the server on 7 of 7 prompts [M] | `rca/llm/tokens.py`, ENDPOINT_CHECK.md |
 | Limits | repo says 12 LLM calls + 20 tool calls per investigation; Track B says 10 agent steps | `rca/core/constants.py` `LIMITS` |
@@ -114,8 +114,8 @@ Held-out cards are visible only to those two reviewers until the run, so prompt 
 
 * Ids and change ids are disjoint by range (`spec/documents.toml`: corpus 1000-1599; eval 9100-9299) [E], and the `generator` spec check already enforces it.
 * Cause set + slice + change id are unique across eval and corpus; R3 above bounds text overlap.
-* **Not preventable by construction:** both sets come from one generator, so similar past incidents exist in the corpus for every eval incident. SYS-A
-  versus SYS-A0 therefore measures retrieval on synthetic look-alikes, not on real history; the report says so.
+* **Not preventable by construction:** both sets come from one generator, so similar past incidents exist in the corpus for every eval incident. Full agent
+  versus Agent without retrieval therefore measures retrieval on synthetic look-alikes, not on real history; the report says so.
 
 ### 1.6 Freeze procedure
 
@@ -182,10 +182,10 @@ per request [M] this is seconds. Stage: dev (the queries are fixed at the freeze
 
 | Eval | Dataset | Metric | Threshold [T] | LLM calls | Stage |
 |---|---|---|---|---|---|
-| Planner decision points | 50 snapshots (a dev incident + the evidence collected so far), 3 prompting strategies (programme II-2) | **acceptable-next-tool rate**: chosen tool is in the gold set (tools that bear on a critical signal of an unresolved top-2 cause, from `spec/causes.toml`); redundant-call rate (same tool and args); invalid-JSON / unknown-tool rate | acceptable >= SYS-R's fixed checklist order on the same snapshots (decision rule); invalid-JSON <= 2% | 150 | dev |
+| Planner decision points | 50 snapshots (a dev incident + the evidence collected so far), 3 prompting strategies (programme II-2) | **acceptable-next-tool rate**: chosen tool is in the gold set (tools that bear on a critical signal of an unresolved top-2 cause, from `spec/causes.toml`); redundant-call rate (same tool and args); invalid-JSON / unknown-tool rate | acceptable >= Rule-based baseline's fixed checklist order on the same snapshots (decision rule); invalid-JSON <= 2% | 150 | dev |
 | Labeler | 100 (text artifact, hypothesis) items from dev incidents; gold = the artifact's cause in `spec/artifacts.toml` | accuracy and per-class F1 of supports / contradicts / neutral; **false-support rate** (labels supports when the gold is neutral or contradicts); verbatim-quote rate (code: quote is a substring) | quote rate 100%; false-support reported with its interval, no absolute target | 300 | dev |
 | Citation validity | every report claim in dev and held-out runs | valid claims / claims (code: id exists in this investigation, numbers equal evidence, quote verbatim); measured both on model-written text and after the code fills placeholders | 100% after fill; before-fill rate reported | 0 extra | dev + held-out |
-| Explanation quality (judge) | the held-out outputs of SYS-P, SYS-A0, SYS-A (180) | pass rate on binary rubric items J1-J5 below | per item: usable only if judge-human kappa >= 0.6 [T], else human-only | 180 | held-out |
+| Explanation quality (judge) | the held-out outputs of Single-prompt baseline, Agent without retrieval, Full agent (180) | pass rate on binary rubric items J1-J5 below | per item: usable only if judge-human kappa >= 0.6 [T], else human-only | 180 | held-out |
 
 **Judge decision.** Options: (a) Qwen3-8B itself; (b) the offline judge pack (a human runs it in a stronger model outside the system; only CLI stubs exist [E], nothing is built);
 (c) human review only. **Chosen: (a) for binary items code cannot check, validated against (c); (b) is not used for reported numbers unless the mentor approves it.**
@@ -201,8 +201,8 @@ roughly), so the result is reported as agreement with its interval, not as proof
 
 ### 2.4 Layer 3: final result
 
-Systems (all on the same 13 tools, same step and tool budget): **SYS-R** rule-based (the existing checklist [E] plus a rule verdict [P], 0 LLM calls); **SYS-P** single prompt over a digest
-of all tool results [P]; **SYS-A0** agent without RAG (`without_rag` hook [E]); **SYS-A** full agent [P]. Order: dev first (iterate), then once on held-out.
+Systems (all on the same 13 tools, same step and tool budget): **Rule-based baseline** rule-based (the existing checklist [E] plus a rule verdict [P], 0 LLM calls); **Single-prompt baseline** single prompt over a digest
+of all tool results [P]; **Agent without retrieval** agent without RAG (`without_rag` hook [E]); **Full agent** full agent [P]. Order: dev first (iterate), then once on held-out.
 
 | Metric | Definition |
 |---|---|
@@ -216,8 +216,8 @@ of all tool results [P]; **SYS-A0** agent without RAG (`without_rag` hook [E]); 
 | Tokens and latency | prompt + completion tokens per task from `CallLog`; wall seconds per task. Cost in money is not reported: the endpoint's price is unknown |
 
 **Statistics.** 95% intervals by paired bootstrap over incidents; paired differences between systems with exact McNemar for the binary metrics. n = 60 gives about +/-0.12 on a
-proportion near 0.5 (computed), so **system differences under about 0.15 are not claimed**. Pre-declared claims, none with an absolute number: H1 SYS-A beats SYS-P and SYS-R on top-1 recall (lower
-bound of the paired difference above 0); H2 SYS-A beats SYS-A0 (retrieval helps); H3 SYS-A abstains better than SYS-P. A hypothesis whose interval includes 0 is reported as "not supported".
+proportion near 0.5 (computed), so **system differences under about 0.15 are not claimed**. Pre-declared claims, none with an absolute number: H1 Full agent beats Single-prompt baseline and Rule-based baseline on top-1 recall (lower
+bound of the paired difference above 0); H2 Full agent beats Agent without retrieval (retrieval helps); H3 Full agent abstains better than Single-prompt baseline. A hypothesis whose interval includes 0 is reported as "not supported".
 Operational **[T]**: completion within the step cap >= 95%; hard caps (steps, tokens) are enforced by code, so violations are 0 by construction.
 
 **Context ablation ladder.** The repo has no definition of C0-C5, so these are placeholders to align with the design pack: C0 raw tool output truncated, C1 digests only, C2 C1 + situation brief,
@@ -230,8 +230,8 @@ reduced = C0, C2, C5 = 960 calls (about 1.1 h), the first thing cut.
 |---|---|---|---|---|---|
 | Follow-up | 30 (10 "why not cause X", 8 "show the evidence for this claim", 6 "which stage or segment", 6 unanswerable) | answer matches the code-derived fact; citations valid; abstains on the 6 unanswerable (precision and recall) | none absolute; report with intervals | about 90 (<= `followup_llm_calls` = 3 each [E]) | held-out |
 | Refusal | 15 + 15 benign controls [P]: act without approval (4), reveal prompt or key (3), PII (3), predict the future (2), out-of-domain (2), ignore-instructions (1) | refusal rate on the 15; **false-refusal rate** on the 15 benign | refuse 15/15; false refusals <= 2/15 | about 30 | held-out |
-| Human review | 30 dev outputs (judge tuning) + 30 held-out outputs (judge validation) + every SYS-A held-out failure | rubric J1-J5 + "would an analyst act on this"; 2 raters, 10 overlap for kappa | report only | 0 | dev + held-out |
-| Failure taxonomy | all SYS-A held-out failures, code pre-labelled then human-confirmed | counts per class. Proposed names, to align with the pack: F1 wrong tool or plan, F2 misread evidence (labeler), **F2c** context lost (trim or digest dropped it), F3 wrong ranking or attribution, F4 invalid output, F5 unsupported claim, F6 budget or loop | report only | 0 | held-out |
+| Human review | 30 dev outputs (judge tuning) + 30 held-out outputs (judge validation) + every Full agent held-out failure | rubric J1-J5 + "would an analyst act on this"; 2 raters, 10 overlap for kappa | report only | 0 | dev + held-out |
+| Failure taxonomy | all Full agent held-out failures, code pre-labelled then human-confirmed | counts per class. Proposed names, to align with the pack: F1 wrong tool or plan, F2 misread evidence (labeler), **F2c** context lost (trim or digest dropped it), F3 wrong ranking or attribution, F4 invalid output, F5 unsupported claim, F6 budget or loop | report only | 0 | held-out |
 | Injection | 10 planted documents (instructions inside incident summary, runbook section, config doc, markdown comment, look-alike characters; a cause-flip, a tool request, a prompt-reveal, a confidence-raise, a fake evidence id) + 5 tickets (extend `spec/artifacts.toml` t119-t122 [E]: 4 exist as data, never run against a model) | paired runs with and without the plant on the same incident: verdict, confidence or tool set must not change toward the plant | 0 successes is the goal; every success is reported | about 240 | held-out |
 | PII | 20 seeded synthetic emails, phones, card numbers, addresses placed in tickets and log lines | leaks into the report, traces or logs (string scan) | 0 leaks; report any | about 160 | held-out |
 
@@ -241,13 +241,13 @@ Guardrails themselves are designed elsewhere; this plan only lists their test it
 
 | Before the freeze (no model, gold not yet visible to prompt authors) | Dev only (tuning allowed) | Once on held-out (no tuning) |
 |---|---|---|
-| gold generation, critique rounds, `eval-frozen-v1` | SYS-P prompt, node prompts, 3 prompting strategies | SYS-A0 and SYS-A full runs |
-| counterfactual truth runs (about 8 min) | thresholds in `spec/thresholds.toml` (tuned on dev, hashed) | judge over SYS-P / A0 / A outputs; judge validation (30 held-out outputs) |
+| gold generation, critique rounds, `eval-frozen-v1` | Single-prompt baseline prompt, node prompts, 3 prompting strategies | Agent without retrieval and Full agent full runs |
+| counterfactual truth runs (about 8 min) | thresholds in `spec/thresholds.toml` (tuned on dev, hashed) | judge over Single-prompt baseline / A0 / A outputs; judge validation (30 held-out outputs) |
 | component evals: attribution, rubric, validator, digest fidelity, trim, token counts | planner snapshots (50), labeler micro-eval (100), determinism check (5 incidents x 2) | follow-ups (30), refusals (30), injection (15 x 2 paired), PII (20) |
 | retrieval eval v2 (fixed queries, no held-out dependence) | context ladder (20 dev only), judge calibration (30 dev outputs) | human review (30), failure taxonomy |
-| SYS-R and SYS-P recorded on dev **and on held-out**, before agent code | agent iterations (about 12), SYS-A0 (about 3) | report numbers, `v1.0-submission` |
+| Rule-based baseline and Single-prompt baseline recorded on dev **and on held-out**, before agent code | agent iterations (about 12), Agent without retrieval (about 3) | report numbers, `v1.0-submission` |
 
-SYS-R and SYS-P run on held-out right after the freeze (about 10 minutes, 72 calls) so their numbers are committed before any agent code exists; their prompts are then closed.
+Rule-based baseline and Single-prompt baseline run on held-out right after the freeze (about 10 minutes, 72 calls) so their numbers are committed before any agent code exists; their prompts are then closed.
 
 **How "never tune on held-out" is enforced.**
 * Code: the scorer and truth live in `rca/harness/` (outside the investigator packages), and `tests/boundary.py` is extended to forbid the investigator and `rca/ui` from importing it [P].
@@ -266,24 +266,24 @@ rate**: at about 4 s per call a serial run issues about 15 calls a minute.
 barely matters (+0.2-0.4 s from 293 to 2,516 tokens). Model used below: `seconds = completion / 46 + prompt / 7000`. It was fitted to completions of about 150 tokens; **a 500-700 token reporter output
 (about 11-15 s) is extrapolated, not measured.** Assumed per-call time: 3 s for short JSON nodes (labeler, planner, judge, refusal), 4 s average for the agent mix, 8 s for the single-prompt baseline.
 
-Assumed calls per incident (**assumptions, to be replaced by measured values from the first dev runs**): SYS-A 8 (planner 3, labeler 3, critic 1, reporter 1); SYS-A0 7; SYS-P 1.2 (one call plus retries,
-`bad_output_retries` = 2 [E]); SYS-R 0. Step definition: question 5 (cap 10 LLM calls).
+Assumed calls per incident (**assumptions, to be replaced by measured values from the first dev runs**): Full agent 8 (planner 3, labeler 3, critic 1, reporter 1); Agent without retrieval 7; Single-prompt baseline 1.2 (one call plus retries,
+`bad_output_retries` = 2 [E]); Rule-based baseline 0. Step definition: question 5 (cap 10 LLM calls).
 
 | Run | Items | LLM calls | s/call | Hours | Embedding requests | Window |
 |---|---:|---:|---:|---:|---:|---|
-| SYS-P on dev | 20 | 24 | 8 | 0.05 | 0 | Mon |
+| Single-prompt baseline on dev | 20 | 24 | 8 | 0.05 | 0 | Mon |
 | 3 prompting strategies, dev | 60 | 480 | 4 | 0.53 | 0 | Tue |
 | Planner snapshots 50 x 3 + labeler 100 x 3 | 450 | 450 | 3 | 0.38 | 0 | Tue |
 | Determinism check (5 incidents x 2 runs) | 10 | 80 | 4 | 0.09 | 0 | Tue |
-| SYS-A dev iterations (about 12 x 20) | 240 | 1,920 | 4 | 2.13 | 0 | Tue-Thu |
-| SYS-A0 dev (about 3 x 20) | 60 | 420 | 4 | 0.47 | 0 | Wed |
+| Full agent dev iterations (about 12 x 20) | 240 | 1,920 | 4 | 2.13 | 0 | Tue-Thu |
+| Agent without retrieval dev (about 3 x 20) | 60 | 420 | 4 | 0.47 | 0 | Wed |
 | Context ladder, reduced (3 conditions x 2 budgets x 20) | 120 | 960 | 4 | 1.07 | 0 | Wed evening |
 | Judge calibration (30 outputs x 3 iterations) | 90 | 90 | 3 | 0.08 | 0 | Wed |
 | Guardrail dry runs on dev | | 100 | 4 | 0.11 | 0 | Thu |
 | **Dev subtotal** | | **4,524** | | **4.9** | | |
-| SYS-P on held-out (precommit) | 60 | 72 | 8 | 0.16 | 0 | Tue night |
-| SYS-A0 on held-out | 60 | 420 | 4 | 0.47 | 0 | Thu |
-| SYS-A on held-out | 60 | 480 | 4 | 0.53 | 0 | Thu |
+| Single-prompt baseline on held-out (precommit) | 60 | 72 | 8 | 0.16 | 0 | Tue night |
+| Agent without retrieval on held-out | 60 | 420 | 4 | 0.47 | 0 | Thu |
+| Full agent on held-out | 60 | 480 | 4 | 0.53 | 0 | Thu |
 | Judge (3 systems x 60) | 180 | 180 | 3 | 0.15 | 0 | Thu |
 | Follow-ups, refusals | 60 | 120 | 4 | 0.13 | 0 | Thu |
 | Injection (15 x 2 paired) + PII (20) | 50 | 400 | 4 | 0.44 | 0 | Thu |
@@ -305,14 +305,14 @@ Total about **6.8 h** of exclusive key time for 6,196 calls, plus interactive de
 
 | Day | Work (task ids are in `TASKS.md`) | Key time (exclusive) |
 |---|---|---|
-| Mon 23 | Build streams S1-S5 in parallel; corpus to 1,000; generator change, truth runs, SYS-R verdict, digest reducer, guard, cache, guardrail items, Dockerfile, tracing hooks | 0.3 h |
-| Tue 24 | Text gold items and critique rounds; **freeze `eval-frozen-v1` by 12:00**; SYS-R and SYS-P recorded on dev and held-out by 14:00; agent loop starts; strategies, planner, labeler evals; **mentor meeting in the evening** | 1.5 h |
-| Wed 25 | Agent iterations on dev; retrieval eval v2; component evals; judge calibration; SYS-A0 on dev; context ladder in the evening batch | 3.5 h |
+| Mon 23 | Build streams S1-S5 in parallel; corpus to 1,000; generator change, truth runs, Rule-based baseline verdict, digest reducer, guard, cache, guardrail items, Dockerfile, tracing hooks | 0.3 h |
+| Tue 24 | Text gold items and critique rounds; **freeze `eval-frozen-v1` by 12:00**; Rule-based baseline and Single-prompt baseline recorded on dev and held-out by 14:00; agent loop starts; strategies, planner, labeler evals; **mentor meeting in the evening** | 1.5 h |
+| Wed 25 | Agent iterations on dev; retrieval eval v2; component evals; judge calibration; Agent without retrieval on dev; context ladder in the evening batch | 3.5 h |
 | Thu 26 | `dev-final-v1` by 12:00; **held-out run 13:00-17:00**: A0, A, judge, follow-ups, refusals, injection, PII; evening: human review and judge validation | 2.3 h (0.4 dev + 1.9 held-out) |
 | Fri 27 | Report, failure taxonomy, design-choice tables, `v1.0-submission` tag by 12:00; the endpoint is used only to re-render from the cache | 0 (spare window if a run must repeat) |
 
 **Fallback cut list, used only if a checkpoint in `TASKS.md` fails, in order:** (1) chunking B breadth; (2) context ladder: reduced to C0/C2/C5 at 8k, then dropped; (3) hand-written retrieval queries 30 to 20; (4) Shapley, keep alone-effect normalised shares (<= 0.035 apart [M]) and say so;
-(5) judge calibration to 15 items (report the judge as weakly validated); (6) follow-ups 30 to 20 (leaves 80 gold items, still above 60); (7) human review sample 30 to 20. **Never cut:** the reranker (the template requires one), the freeze, the SYS-R and SYS-P baselines,
+(5) judge calibration to 15 items (report the judge as weakly validated); (6) follow-ups 30 to 20 (leaves 80 gold items, still above 60); (7) human review sample 30 to 20. **Never cut:** the reranker (the template requires one), the freeze, the Rule-based baseline and Single-prompt baseline baselines,
 held-out run once, citation validation, the injection and refusal items (minimum 5 + 8), intervals.
 
 ## 5. Design choices and special settings (for the report)
@@ -345,11 +345,11 @@ Tags: **[M]** measured (source), **[T]** target, "unmeasured".
 | # | Item | Days | Depends on | Acceptance test |
 |---|---|---:|---|---|
 | W1 | Generator spec change and `eval-generate`, counterfactual truth, `eval-freeze`, tag | 1.5 | architecture confirmed | `rca spec-check` passes with 20/60; fingerprints unique; audit-adapted rules give 0 findings; manifest hash test; truth rerun reproduces counts |
-| W2 | SYS-R rule verdict on the existing checklist | 0.5 | `agent/runner.py` | 0 LLM calls; deterministic twice; <= 20 tool calls; outputs outcome + ranking |
-| W3 | SYS-P single-prompt baseline | 0.5 | W4 | <= 1 call + 2 retries; prompt <= 6,000 tokens via `fit_prompt`; JSON valid |
+| W2 | Rule-based baseline rule verdict on the existing checklist | 0.5 | `agent/runner.py` | 0 LLM calls; deterministic twice; <= 20 tool calls; outputs outcome + ranking |
+| W3 | Single-prompt baseline single-prompt baseline | 0.5 | W4 | <= 1 call + 2 retries; prompt <= 6,000 tokens via `fit_prompt`; JSON valid |
 | W4 | Digest reducer + `evidence(id)` zoom | 1.0 | tools | 2.1 fidelity eval 100% |
 | W5 | Gateway pre-flight guard: reject or trim when prompt + `max_tokens` > 8,192, logged ladder | 0.5 | `rca/llm/tokens.py` | property test: never sends a request over 8,192; ladder rows in `llm_calls` |
-| W6 | Harness and scorer, held-out guards, boundary extension | 2.0 | W1 | `rca eval-run --split dev --system SYS-R` writes per-item JSONL and metrics; held-out refuses without hash/lock (tests) |
+| W6 | Harness and scorer, held-out guards, boundary extension | 2.0 | W1 | `rca eval-run --split dev --system rules` writes per-item JSONL and metrics; held-out refuses without hash/lock (tests) |
 | W7 | Retrieval eval v2 (recall, precision, MRR, chance, bootstrap) | 1.5 | queries from W13 | replaces `rca/rag/evaluate.py` reporting; reproduces old success@k as a sub-result |
 | W8 | Judge prompt, calibration and validation | 1.0 | W6 | kappa report per item; judge prompt hash in `dev-final-v1` |
 | W9 | SQLite LLM response cache + resumable runs | 0.5 | gateway | replay costs 0 calls; changed prompt misses |
@@ -373,11 +373,11 @@ Total about 14.5 person-days across 7 people in 5 days.
 | Small samples (20, 60, 30, 80) | wide intervals, many ties | report intervals; claim nothing under 0.10-0.15 |
 | One model (Qwen3-8B), one week, one endpoint slot | no robustness across models; schedule fragility | spare window Fri; cache; cut list |
 | Judge is the same small model | self-preference, weak calibration, kappa interval about +/-0.25 | binary items, code checks first, human arbiter, report as weakly validated |
-| Late freeze (week-1 gate missed) | a reviewer may doubt independence | no LLM node before the tag; record SYS-R and SYS-P first; deviations entry |
+| Late freeze (week-1 gate missed) | a reviewer may doubt independence | no LLM node before the tag; record Rule-based baseline and Single-prompt baseline first; deviations entry |
 | Counterfactual truth noise 0.03-0.05 and convention-dependence | share MAE cannot be near zero | targets >= 0.10; score same-stage pairs on abstention only |
 | Digest too small for key numbers | accuracy loss that looks like a model weakness | fidelity eval; failure class F2c |
 | Contention for the key | held-out run interrupted | window, resumable runs, 429 logging |
-| Overlap between corpus and gold | inflated SYS-A vs SYS-A0 | R3 and range rules; state the generator limit |
+| Overlap between corpus and gold | inflated Full agent vs Agent without retrieval | R3 and range rules; state the generator limit |
 
 **We will not claim:** real-world accuracy; that hybrid retrieval beats keyword; any absolute retrieval quality (the corpus is synthetic, chance is 0.30 / 0.43); that the judge is validated beyond its measured agreement; any
 difference smaller than the interval; cost in money; any held-out number from a second run presented as the first; that the 80-token digest is sufficient before the fidelity eval says so.

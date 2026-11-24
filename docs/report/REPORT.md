@@ -13,7 +13,7 @@ a ranked, cited report built from a simulated shop's telemetry, thirteen read-on
 sentences**, and every claim must carry a real evidence id and a verbatim quote.
 
 <!-- AUTO:readme_headline -->
-Results pending: no evaluation run exists yet. pending: `data/eval/runs/*/*/scored.jsonl` is missing. Produce it with: uv run rca eval-run --split dev --system SYS-R   (then SYS-P, SYS-A0, SYS-A when they exist)
+Results pending: no evaluation run exists yet. pending: `data/eval/runs/*/*/scored.jsonl` is missing. Produce it with: uv run rca eval-run --split dev --system rules   (then prompt, agent-no-rag, agent when they exist)
 <!-- AUTO:end -->
 
 **What we did not claim:** real-world accuracy (the data is synthetic and from one generator); that hybrid retrieval beats keyword retrieval; any absolute
@@ -37,7 +37,7 @@ inside data (`docs/RESPONSIBLE_AI.md`). A fix exists only as a plan built by cod
 80 retrieval queries and 35 guardrail items; counts from `eval/MANIFEST.json`. Incidents come from a seeded generator and the real simulator and operator; truth comes
 from simulator re-runs; the wording of text items was drafted by a language model and audited by code (rules R1-R6), answers derived by code. A **human review of the
 cards has not happened yet**, and the freeze tag is a person's decision. The week-1 gate was missed: some foundation code predates the freeze. We kept the order that still
-protects independence: tag, then the rule-based (SYS-R) and single-prompt (SYS-P) baselines, then any model node. Held-out truth is committed in the repository (a tag
+protects independence: tag, then the rule-based and single-prompt (Single-prompt baseline) baselines, then any model node. Held-out truth is committed in the repository (a tag
 must point at a commit that contains the files); independence rests on an import boundary and on process (`docs/EVALUATION_DATASET.md`).
 
 | Group | Dev | Held-out |
@@ -70,9 +70,9 @@ confidence** is our definition (the specification leaves it open); and **orders 
 
 ## 3. Prompting baseline and how the small model breaks
 
-**Baselines.** SYS-R uses the same thirteen tools, budget and verdict engine with **no** model call; it meets the pass rule on 12 of the 13 scripted incidents
+**Baselines.** Rule-based baseline uses the same thirteen tools, budget and verdict engine with **no** model call; it meets the pass rule on 12 of the 13 scripted incidents
 (`docs/review/streams/s2.md`; the exception, a delivery fee and a price promotion together, finds only the fee because the backfill writes no promo-code errors).
-SYS-P is one prompt over the digests of all checklist tool results. The template asks for at least three prompting strategies; we propose (a) structured JSON with
+Single-prompt baseline is one prompt over the digests of all checklist tool results. The template asks for at least three prompting strategies; we propose (a) structured JSON with
 few-shot examples, (b) chain-of-thought or self-consistency, (c) decomposition (the agent's node split). **None has been run.**
 
 <!-- AUTO:prompting_table -->
@@ -122,18 +122,18 @@ pending: `data/eval/retrieval_ablation.json` is missing. Produce it with: uv run
 
 **Guards.** A step is one model call; the cap is 10 per query (and 20 tool calls); a repeated tool call with the same arguments is blocked by code and costs no step; invalid JSON gets one repair, then a
 fallback; a budget that runs out ends the investigation "incomplete" with the reason, never a guess. State per investigation is kept in SQLite (the store exists; follow-up state is part of the unbuilt loop).
-The agent may add only three things over SYS-R, each a hypothesis the evaluation tests: choose the next check from what earlier checks found, read free text, and answer follow-ups (`docs/review/AGENT_DESIGN.md`).
+The agent may add only three things over Rule-based baseline, each a hypothesis the evaluation tests: choose the next check from what earlier checks found, read free text, and answer follow-ups (`docs/review/AGENT_DESIGN.md`).
 
 ## 6. Evaluation
 
 Three layers (EVAL_PLAN 2): **retrieval** (section 4), **reasoning** (citation validity, planner and labeler accuracy, a judge with binary items J1-J5 validated against two humans, kappa gate 0.6 [T]),
-and **final result** (outcome accuracy, top-1 and top-3 recall, share error, abstention, calibration, completion within the step cap, tool calls, tokens, time). Four systems on the same tools and budget: SYS-R, SYS-P,
-SYS-A0 (agent without retrieval) and SYS-A. Dev first, then **one** held-out run, enforced by a manifest hash, a config hash and a lock (`src/rca/harness/guards.py`). Intervals are paired-bootstrap, differences use
-exact McNemar; claims are pre-declared (H1 SYS-A beats SYS-P and SYS-R on top-1 recall; H2 retrieval helps; H3 SYS-A abstains better), and "not supported" is an accepted result. With 60 incidents an interval half-width
+and **final result** (outcome accuracy, top-1 and top-3 recall, share error, abstention, calibration, completion within the step cap, tool calls, tokens, time). Four systems on the same tools and budget: Rule-based baseline, Single-prompt baseline,
+Agent without retrieval (agent without retrieval) and Full agent. Dev first, then **one** held-out run, enforced by a manifest hash, a config hash and a lock (`src/rca/harness/guards.py`). Intervals are paired-bootstrap, differences use
+exact McNemar; claims are pre-declared (H1 Full agent beats Single-prompt baseline and Rule-based baseline on top-1 recall; H2 retrieval helps; H3 Full agent abstains better), and "not supported" is an accepted result. With 60 incidents an interval half-width
 is about 0.13 at p = 0.5, so we do not claim system differences under about 0.15.
 
 <!-- AUTO:final_results -->
-pending: `data/eval/runs/*/*/scored.jsonl` is missing. Produce it with: uv run rca eval-run --split dev --system SYS-R   (then SYS-P, SYS-A0, SYS-A when they exist)
+pending: `data/eval/runs/*/*/scored.jsonl` is missing. Produce it with: uv run rca eval-run --split dev --system rules   (then prompt, agent-no-rag, agent when they exist)
 <!-- AUTO:end -->
 
 **Context ablation ladder** (dev only; C0 raw output, C1 digests, C2 + brief, C3 + retrieval hints, C4 + zoom, C5 + critic and trim ladder):
@@ -177,15 +177,15 @@ code path and test for each). **The measured effect of each is in the second tab
 | # | mechanism | what is measured | measured effect |
 |---|---|---|---|
 | M1 | code fills numbers | claims valid before / after code fills the placeholders | pending: `reports/eval/citation_validity.json` is missing. Produce it with: the harness step that writes this metrics file (docs/review/streams/d3.md, 'Artifacts the harness must write') |
-| M2 | verdict engine | pass rate of SYS-R (0 model calls) and of SYS-P | pending: `eval/runs (SYS-R and SYS-P)` is missing. Produce it with: uv run rca eval-run --split dev --system SYS-R   (then SYS-P, SYS-A0, SYS-A when they exist) |
-| M3 | attribution | share error on compound incidents (SYS-R) | pending: `eval/runs (SYS-R)` is missing. Produce it with: uv run rca eval-run --split dev --system SYS-R   (then SYS-P, SYS-A0, SYS-A when they exist) |
+| M2 | verdict engine | pass rate of Rule-based baseline (0 model calls) and of Single-prompt baseline | pending: `eval/runs (Rule-based baseline and Single-prompt baseline)` is missing. Produce it with: uv run rca eval-run --split dev --system rules   (then prompt, agent-no-rag, agent when they exist) |
+| M3 | attribution | share error on compound incidents (rule-based baseline) | pending: `eval/runs (rule-based baseline)` is missing. Produce it with: uv run rca eval-run --split dev --system rules   (then prompt, agent-no-rag, agent when they exist) |
 | M4 | digest reducer | ladder: C0 (raw output) against C1 (digests) | pending: `reports/eval/context_ladder.json` is missing. Produce it with: the context-ablation runs on dev (task T25) |
 | M5 | exact tokens and guard | calls the guard had to change | pending: `investigator.db` is missing. Produce it with: an investigation or eval run that uses the gateway (the table is written by rca.llm.gateway.CallLog) |
 | M6 | guided JSON and repair | model calls with invalid output; class F4 failures | pending: `investigator.db and reports/eval/failures.jsonl` is missing. Produce it with: an investigation or eval run that uses the gateway (the table is written by rca.llm.gateway.CallLog) |
 | M7 | citation validator | unsupported-claim failures (class F5) | pending: `reports/eval/failures.jsonl` is missing. Produce it with: the harness failure log (tools/render_failure_log.py reads it) |
 | M8 | response cache | calls served from the cache | pending: `investigator.db` is missing. Produce it with: an investigation or eval run that uses the gateway (the table is written by rca.llm.gateway.CallLog) |
-| M9 | step and tool caps | completion within budget (SYS-A); class F6 failures | pending: `eval/runs (SYS-A)` is missing. Produce it with: uv run rca eval-run --split dev --system SYS-R   (then SYS-P, SYS-A0, SYS-A when they exist) |
-| M10 | abstention | abstention precision (SYS-A) | pending: `eval/runs (SYS-A)` is missing. Produce it with: uv run rca eval-run --split dev --system SYS-R   (then SYS-P, SYS-A0, SYS-A when they exist) |
+| M9 | step and tool caps | completion within budget (Full agent); class F6 failures | pending: `eval/runs (Full agent)` is missing. Produce it with: uv run rca eval-run --split dev --system rules   (then prompt, agent-no-rag, agent when they exist) |
+| M10 | abstention | abstention precision (Full agent) | pending: `eval/runs (Full agent)` is missing. Produce it with: uv run rca eval-run --split dev --system rules   (then prompt, agent-no-rag, agent when they exist) |
 | M11 | critic | ladder: C4 (no critic) against C5 (critic) | pending: `reports/eval/context_ladder.json` is missing. Produce it with: the context-ablation runs on dev (task T25) |
 | M12 | hybrid retrieval and reranker | retrieval MRR without and with the reranker | pending: `eval/retrieval_ablation.json` is missing. Produce it with: uv run python -m rca.rag.ablation --queries <retrieval queries> --out data/eval/retrieval_ablation.json |
 | M13 | untrusted-text quarantine | paired injection runs where the verdict moved toward the plant | pending: `reports/eval/injection.json` is missing. Produce it with: the harness step that writes this metrics file (docs/review/streams/d3.md, 'Artifacts the harness must write') |
@@ -227,7 +227,7 @@ with no price because the endpoint publishes none (`docs/PERFORMANCE.md`, `docs/
 <!-- AUTO:latency -->
 pending: `data/investigator.db (table llm_calls)` is missing. Produce it with: an investigation or eval run that uses the gateway (the table is written by rca.llm.gateway.CallLog)
 
-pending: `data/eval/runs/*/*/scored.jsonl` is missing. Produce it with: uv run rca eval-run --split dev --system SYS-R   (then SYS-P, SYS-A0, SYS-A when they exist)
+pending: `data/eval/runs/*/*/scored.jsonl` is missing. Produce it with: uv run rca eval-run --split dev --system rules   (then prompt, agent-no-rag, agent when they exist)
 <!-- AUTO:end -->
 
 ## 10. Limits and design choices
@@ -245,7 +245,7 @@ repository; the missed week-1 gate; the agent, the live evaluation and Docker no
 | Hosted embeddings, local fallback | local only | programme provides the service | cosine 1.0000 |
 | Thinking off, temperature 0, seed | thinking on; sampling | keep the 8,192 window; repeatability | accuracy and determinism effects unmeasured |
 | Step = one model call, cap 10 | planner iteration | cannot exceed Track B's limit | assumed 8 calls per incident, unmeasured |
-| SYS-R as the strong baseline | a weak baseline | an agent must beat a checklist | 12 of 13 scripted incidents |
+| Rule-based baseline as the strong baseline | a weak baseline | an agent must beat a checklist | 12 of 13 scripted incidents |
 | Held-out run once, hash and lock | trust | the programme rule | `src/rca/harness/guards.py` and tests |
 | Human approval with undo | automatic fixes | the model never changes a system alone | `tests/unit/test_hitl.py` |
 | Streamlit | HTMX console | Track B requires it | `docs/deviations.md` 22 Nov |

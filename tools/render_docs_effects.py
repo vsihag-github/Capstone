@@ -72,8 +72,8 @@ def effect_rows(ctx: Context) -> list[tuple]:
     metric, ui = ctx.ui_metric, ctx.ui_metric
     invalid = llm_share(ctx, lambda r: r["outcome"] == "invalid_output", "invalid")
     valid_cells = (metric("citation_validity", "valid_before_fill"), metric("citation_validity", "valid_after_fill"))
-    sys_r, sys_p = pass_text(ctx, "SYS-R"), pass_text(ctx, "SYS-P")
-    within = metric_of(ctx, "SYS-A", "completion_within_budget")
+    rule_baseline, single_prompt = pass_text(ctx, "rules"), pass_text(ctx, "prompt")
+    within = metric_of(ctx, "agent", "completion_within_budget")
     plant = ui("injection", "plant_success_rate")
     ladder, db, ev = "reports/eval/context_ladder.json", "investigator.db", "eval/runs"
     fails = "reports/eval/failures.jsonl"
@@ -89,17 +89,20 @@ def effect_rows(ctx: Context) -> list[tuple]:
         (
             "M2",
             "verdict engine",
-            "pass rate of SYS-R (0 model calls) and of SYS-P",
-            joined(sys_r and f"SYS-R {sys_r}", sys_p and f"SYS-P {sys_p}"),
-            f"{ev} (SYS-R and SYS-P)",
+            "pass rate of Rule-based baseline (0 model calls) and of Single-prompt baseline",
+            joined(
+                rule_baseline and f"Rule-based baseline {rule_baseline}",
+                single_prompt and f"Single-prompt baseline {single_prompt}",
+            ),
+            f"{ev} (Rule-based baseline and Single-prompt baseline)",
             COMMANDS["dev"],
         ),
         (
             "M3",
             "attribution",
-            "share error on compound incidents (SYS-R)",
-            metric_of(ctx, "SYS-R", "share_mae_compound"),
-            f"{ev} (SYS-R)",
+            "share error on compound incidents (rule-based baseline)",
+            metric_of(ctx, "rules", "share_mae_compound"),
+            f"{ev} (rule-based baseline)",
             COMMANDS["dev"],
         ),
         (
@@ -145,17 +148,17 @@ def effect_rows(ctx: Context) -> list[tuple]:
         (
             "M9",
             "step and tool caps",
-            "completion within budget (SYS-A); class F6 failures",
+            "completion within budget (Full agent); class F6 failures",
             joined(within, None if count_class(ctx, "F6") is None else f"F6: {count_class(ctx, 'F6')}"),
-            f"{ev} (SYS-A)",
+            f"{ev} (Full agent)",
             COMMANDS["dev"],
         ),
         (
             "M10",
             "abstention",
-            "abstention precision (SYS-A)",
-            metric_of(ctx, "SYS-A", "abstention_precision"),
-            f"{ev} (SYS-A)",
+            "abstention precision (Full agent)",
+            metric_of(ctx, "agent", "abstention_precision"),
+            f"{ev} (Full agent)",
             COMMANDS["dev"],
         ),
         (

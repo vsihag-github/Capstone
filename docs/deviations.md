@@ -25,7 +25,7 @@ Every time the build departs from the plan, add a dated entry with the reason.
 - Statistics tools start at the trigger bucket (not onset minus 3 h as in `agent/checklist.py`): the checklist's window dilutes the effect about 5x. The
   agent must use the same windows. A change up to the end of the trigger bucket counts as aligned (the detector's onset runs early, up to 15 minutes).
 - Medium confidence is defined as weighted score > 0, no critical signal contradicted, and at least one critical or aligned support (the spec leaves it open).
-- 12 of the 13 scripted incidents meet their pass rule with SYS-R; CL-13 finds only delivery_fee (`xfail`, the backfill writes no promo-code errors).
+- 12 of the 13 scripted incidents meet their pass rule with Rule-based baseline; CL-13 finds only delivery_fee (`xfail`, the backfill writes no promo-code errors).
   Attribution: share MAE 0.067 and dominant-cause accuracy 15/16 on a Lab grid (one seed, true cause set given).
 
 **Harness and retrieval (S3).** Extra files beyond the listed set: `harness/{schema,guards}.py`, `rag/{stats,eval_v2,rerank,ablation}.py`,
@@ -359,14 +359,14 @@ preferred to a leak). The remediation admin routes use different parameter names
 ## 2026-11-23: a rule-based report on the live path before the language-model agent exists (stream S7)
 
 - **What changed.** The live collector (`rca.agent.runner.collect`) no longer stops `incomplete`. When the re-test is no longer
-  `waiting` (or the ten-minute deadline has passed) it runs the SYS-R verdict (`sys_r.checks`, `sys_r.judge`, `verdict.decide`,
+  `waiting` (or the ten-minute deadline has passed) it runs the Rule-based baseline verdict (`rule_baseline.checks`, `rule_baseline.judge`, `verdict.decide`,
   `attribution.attribute`) over the stored evidence, writes a report of code-written template claims (the `supports_claim` /
   `contradicts_claim` sentences of `spec/causes.toml`, numbers filled by code, quotes verbatim from a change-log note), runs
   `validate_report`, stores it (the `report` and `outcome` columns that already existed; no schema change) and completes the
   investigation. `GET /api/investigations/{id}/report` serves it (404 until it exists); the Approval routes
   (`/plan`, `/approve`, `/execute`, `/undo`) are now mounted on the investigator.
 - **Why.** The live demo needs a verdict, evidence, a plan and an undo before the language-model agent exists (T23-T26 are gated by
-  the frozen gold set). The report says in its own text that it is rule-based (SYS-R, 0 model calls) and that no language-model
+  the frozen gold set). The report says in its own text that it is rule-based (rule-based baseline, 0 model calls) and that no language-model
   explanation is used. Abstentions (`No confirmed drop`, `Inconclusive: ...`) are reported as such, never as a diagnosis.
 - **Replaced later.** The agent's reporter replaces this reporter; the verdict engine, validator, plan builder and routes stay.
   Follow-up questions answer honestly that they need the language model.

@@ -28,7 +28,7 @@ def make_gateway(fake):
 
 DOC = {
     "item_id": "h1",
-    "system": "SYS-A",
+    "system": "agent",
     "report": "Latency is the cause; ranking was ruled out.",
     "confidence": "Medium",
     "evidence": [{"id": "e1", "text": "p95 up"}],
@@ -54,7 +54,7 @@ def test_rubric_order_is_stable_per_item_and_varies_across_items():
 def test_the_judge_prompt_shows_the_report_and_evidence_and_never_the_truth_or_the_system():
     prompt = judge.build_prompt(DOC, ["J2", "J1"])
     assert prompt.index("J2:") < prompt.index("J1:") and "p95 up" in prompt and "<untrusted>" in prompt
-    assert "SECRET-CAUSE" not in prompt and "SYS-A" not in prompt and "rollback_change" not in prompt
+    assert "SECRET-CAUSE" not in prompt and "agent" not in prompt and "rollback_change" not in prompt
     assert set(judge.PROMPT_FIELDS) == {"report", "confidence", "evidence"}
 
 
@@ -97,7 +97,7 @@ def test_judge_one_marks_a_bad_model_reply_invalid_without_raising():
 
 
 def test_the_judge_queue_is_a_deterministic_shuffle_of_everything():
-    outputs = [{"item_id": f"i{n}", "system": s} for n in range(10) for s in ("SYS-A", "SYS-P")]
+    outputs = [{"item_id": f"i{n}", "system": s} for n in range(10) for s in ("agent", "prompt")]
     first = judge.queue_order(outputs, 4)
     assert first == judge.queue_order(outputs, 4) and first != outputs and len(first) == 20
     assert sorted(map(str, first)) == sorted(map(str, outputs))
@@ -128,8 +128,8 @@ def test_the_prompt_hash_changes_with_the_rubric(monkeypatch):
 
 
 def test_judged_results_flatten_to_output_ids_and_skip_missing_labels():
-    rows = judge.rows_from_judged([{"item_id": "h1", "system": "SYS-A", "scores": {"J1": True, "J3": None}}])
-    assert rows == [{"item_id": "SYS-A:h1", "item": "J1", "value": True, "rater": "judge"}]
+    rows = judge.rows_from_judged([{"item_id": "h1", "system": "agent", "scores": {"J1": True, "J3": None}}])
+    assert rows == [{"item_id": "agent:h1", "item": "J1", "value": True, "rater": "judge"}]
 
 
 # --- a small set of runs for review, taxonomy and report -------------------------------------
@@ -150,7 +150,7 @@ def runs(tmp_path):
     config = tmp_path / "config.json"
     reader = tags(digest, make_config(config))
     runs_dir = tmp_path / "runs"
-    for name, function in (("SYS-A", perfect), ("SYS-P", worse)):
+    for name, function in (("agent", perfect), ("prompt", worse)):
         run.register_system(name, function)
         run.evaluate_split(name, "dev", eval_dir, runs_dir)
         run.evaluate_split(name, "heldout", eval_dir, runs_dir, config=config, confirmed_by="me", tag_reader=reader)
@@ -163,24 +163,24 @@ def runs(tmp_path):
 
 def test_the_review_pack_is_blinded_has_an_overlap_and_lists_failures(runs, tmp_path):
     _, runs_dir = runs
-    dirs = [runs_dir / "dev" / "SYS-A", runs_dir / "dev" / "SYS-P", runs_dir / "heldout/SYS-P/heldout-run-1"]
-    summary = review.write_review_pack(dirs, tmp_path / "pack", size=4, overlap=2, seed=7, failures_of="SYS-P")
+    dirs = [runs_dir / "dev" / "agent", runs_dir / "dev" / "prompt", runs_dir / "heldout/prompt/heldout-run-1"]
+    summary = review.write_review_pack(dirs, tmp_path / "pack", size=4, overlap=2, seed=7, failures_of="prompt")
     assert summary["pool"] == 9 and summary["rater_a"] == summary["rater_b"] == 4 and summary["unique_outputs"] == 6
     sheets = {n: list(csv.DictReader((tmp_path / "pack" / f"{n}.csv").open(encoding="utf-8"))) for n in ("rater_a", "rater_b")}
     shared = {r["review_id"] for r in sheets["rater_a"]} & {r["review_id"] for r in sheets["rater_b"]}
     assert len(shared) == 2
     text = "".join(p.read_text() for p in (tmp_path / "pack").glob("rater_*.csv"))
-    assert "SYS-A" not in text and "SYS-P" not in text and "expected_outcome" not in text and "truth" not in text.lower()
+    assert "agent" not in text and "prompt" not in text and "expected_outcome" not in text and "truth" not in text.lower()
     key = json.loads((tmp_path / "pack/key.json").read_text())
     assert all(r["review_id"] in key for sheet in sheets.values() for r in sheet)
     failures = list(csv.DictReader((tmp_path / "pack/failures.csv").open(encoding="utf-8")))
-    assert failures and all(key[r["review_id"]]["system"] == "SYS-P" for r in failures) and "prelabel" in failures[0]
+    assert failures and all(key[r["review_id"]]["system"] == "prompt" for r in failures) and "prelabel" in failures[0]
     assert "J1: " in (tmp_path / "pack/README.txt").read_text()
 
 
 def test_the_review_pack_is_deterministic_and_reports_a_shortfall(runs, tmp_path):
     _, runs_dir = runs
-    dirs = [runs_dir / "dev" / "SYS-A"]
+    dirs = [runs_dir / "dev" / "agent"]
     first = review.write_review_pack(dirs, tmp_path / "p1", size=30, overlap=10, seed=3)
     assert first["shortfall"] == 2 * 30 - 10 - 3
     review.write_review_pack(dirs, tmp_path / "p2", size=30, overlap=10, seed=3)
@@ -191,7 +191,7 @@ def test_the_review_pack_is_deterministic_and_reports_a_shortfall(runs, tmp_path
 
 def test_filled_sheets_read_back_as_labels(runs, tmp_path):
     _, runs_dir = runs
-    review.write_review_pack([runs_dir / "dev" / "SYS-A"], tmp_path / "p", size=3, overlap=1, seed=1)
+    review.write_review_pack([runs_dir / "dev" / "agent"], tmp_path / "p", size=3, overlap=1, seed=1)
     path = tmp_path / "p/rater_a.csv"
     rows = list(csv.DictReader(path.open(encoding="utf-8")))
     for row in rows:
@@ -203,7 +203,7 @@ def test_filled_sheets_read_back_as_labels(runs, tmp_path):
     labels = review.read_labels(path, json.loads((tmp_path / "p/key.json").read_text()), "a")
     by_item = {label["item"]: label["value"] for label in labels}
     assert by_item == {"J1": True, "J2": False, "J3": None, "J4": True, "J5": False, "would_act": True}
-    assert labels[0]["item_id"].startswith("SYS-A:")
+    assert labels[0]["item_id"].startswith("agent:")
     assert review.parse_mark("  TRUE ") is True and review.parse_mark("maybe") is None
 
 
@@ -289,7 +289,7 @@ def test_a_passed_item_gets_no_label_and_unknowable_answers_and_share_errors_are
 
 def test_classify_run_writes_counts_for_every_failure(runs):
     eval_dir, runs_dir = runs
-    folder = runs_dir / "dev" / "SYS-P"
+    folder = runs_dir / "dev" / "prompt"
     summary = taxonomy.classify_run(folder, load_truth(eval_dir))
     assert summary["n_items"] == 3 and summary["n_failures"] == 1 and summary["primary_counts"]["F3"] == 1
     assert sum(summary["primary_counts"].values()) == summary["n_failures"]
@@ -304,16 +304,16 @@ def test_the_report_is_rebuilt_from_artifacts_and_is_deterministic(runs):
     first = report.render(runs_dir, eval_dir)
     assert first == report.render(runs_dir, eval_dir)
     assert "synthetic" in first and "## Results by system" in first and "heldout-run-1" in first
-    metrics = compute_metrics(read_jsonl(runs_dir / "dev/SYS-P/scored.jsonl"))
+    metrics = compute_metrics(read_jsonl(runs_dir / "dev/prompt/scored.jsonl"))
     assert report.interval(metrics["pass_rate"]) in first and report.interval(metrics["top1_recall_single"]) in first
-    assert re.search(r"\| H1 \| SYS-A beats SYS-P on top-1 recall \| 2 \|", first)  # two single-cause held-out items paired
+    assert re.search(r"\| H1 \| Full agent beats Single-prompt baseline on top-1 recall \| 2 \|", first)  # two items paired
     assert "supported" in first and "McNemar" in first
 
 
 def test_changing_an_artifact_changes_the_report(runs):
     eval_dir, runs_dir = runs
     before = report.render(runs_dir, eval_dir)
-    path = runs_dir / "dev/SYS-A/scored.jsonl"
+    path = runs_dir / "dev/agent/scored.jsonl"
     rows = read_jsonl(path)
     rows[0]["passed"] = False
     write_jsonl(path, rows)
@@ -326,7 +326,7 @@ def test_a_second_heldout_run_is_shown_beside_the_first(runs, tmp_path):
     eval_dir, runs_dir = runs
     config = tmp_path / "config.json"
     reader = tags(json.loads((eval_dir / "MANIFEST.json").read_text())["root_hash"], make_config(config))
-    run.evaluate_split("SYS-A", "heldout", eval_dir, runs_dir, config=config, confirmed_by="me", rerun=True, tag_reader=reader)
+    run.evaluate_split("agent", "heldout", eval_dir, runs_dir, config=config, confirmed_by="me", rerun=True, tag_reader=reader)
     text = report.render(runs_dir, eval_dir)
     assert "heldout-run-2" in text and "more than one held-out run" in text
 
@@ -357,7 +357,7 @@ def test_the_report_renders_optional_artifacts_when_present(runs):
     (eval_dir / "judge_agreement.json").write_text(
         json.dumps(judge.calibration_report(_labels([True, False] * 10), _labels([True, False] * 10)))
     )
-    (runs_dir / "dev/SYS-P/taxonomy.json").write_text(
+    (runs_dir / "dev/prompt/taxonomy.json").write_text(
         json.dumps(
             {"n_failures": 1, "primary_counts": {k: 0 for k in ("F1", "F2", "F2c", "F3", "F4", "F5", "F6", "unclassified")}}
         )
@@ -386,7 +386,7 @@ def test_cli_report_and_review_pack_commands(runs, tmp_path, capsys):
     assert out.read_text().startswith("# Evaluation results")
     pack = tmp_path / "pack"
     assert (
-        cli.main(["eval-review-pack", "--run", str(runs_dir / "dev/SYS-A"), "--out", str(pack), "--size", "2", "--overlap", "1"])
+        cli.main(["eval-review-pack", "--run", str(runs_dir / "dev/agent"), "--out", str(pack), "--size", "2", "--overlap", "1"])
         == 0
     )
     assert (pack / "rater_a.csv").is_file() and "wrote review pack" in capsys.readouterr().out

@@ -9,7 +9,7 @@ Source of the requirements: "Capstone Project Templates.pdf", Track B. The templ
 | Deliverable | State | Files |
 |---|---|---|
 | Git repository with the full agent stack | in progress; the agent loop is missing | [../README.md](../README.md), [ARCHITECTURE.md](ARCHITECTURE.md) |
-| Trace dashboard showing real query executions | tracing built; a live smoke trace was verified on the Langfuse cloud (`tools/smoke_langfuse.py`); a trace of a real SYS-R or agent run does not exist yet | [../src/rca/obs/tracing.py](../src/rca/obs/tracing.py) |
+| Trace dashboard showing real query executions | tracing built; a live smoke trace was verified on the Langfuse cloud (`tools/smoke_langfuse.py`); a trace of a real Rule-based baseline or agent run does not exist yet | [../src/rca/obs/tracing.py](../src/rca/obs/tracing.py) |
 | Evaluation report with failure taxonomy | harness built; no results | [../src/rca/harness/taxonomy.py](../src/rca/harness/taxonomy.py) |
 | 12-page technical report | draft with results pending (about 3,900 words) | [report/REPORT.md](report/REPORT.md), [report/OUTLINE.md](report/OUTLINE.md) |
 | 10-minute live demo | first-draft script, not rehearsed; the live verdict path is in `stream/s7`; replay and recording code exists | [DEMO_SCRIPT.md](DEMO_SCRIPT.md); | [../src/rca/llm/cache.py](../src/rca/llm/cache.py) |
@@ -21,7 +21,7 @@ Grading weights: technical depth and rigour 30%, punctuality and consistent prog
 | Template requirement | In the repo | State | Still needed |
 |---|---|---|---|
 | **I** specification: what it does, refuses, a correct answer; 60 to 100 gold items before any code | [review/AGENT_DESIGN.md](review/AGENT_DESIGN.md); refusal policy in [RESPONSIBLE_AI.md](RESPONSIBLE_AI.md) section 2; use case in [PROBLEM_AND_USE_CASE.md](PROBLEM_AND_USE_CASE.md); gold set in [../eval/](../eval/MANIFEST.json); plan in [review/EVAL_PLAN.md](review/EVAL_PLAN.md) | built; the freeze tag `eval-frozen-v1` is pending a human review; the gate was missed (agent foundation code predates it), logged in [deviations.md](deviations.md) | the tag; one honest sentence in the report about the late gate |
-| **II** single-prompt baseline (SYS-P) | table generator [../tools/render_prompting_table.py](../tools/render_prompting_table.py) | not run | SYS-P numbers on dev and held-out |
+| **II** single-prompt baseline (Single-prompt baseline) | table generator [../tools/render_prompting_table.py](../tools/render_prompting_table.py) | not run | Single-prompt baseline numbers on dev and held-out |
 | **II** three prompting strategies | none run; EVAL_PLAN says "3 strategies" without names. Proposed names: structured JSON with few-shot, chain-of-thought or self-consistency, decomposition | to be named to match the template | comparison table with intervals |
 | **II** document how a small model breaks | generator [../tools/render_failure_log.py](../tools/render_failure_log.py); [MODEL_CARD.md](MODEL_CARD.md) | not run | the break log from real failures |
 | **III** corpus of 500 to 2,000 documents, "real" | 1,023 documents ([../corpus/PROVENANCE.md](../corpus/PROVENANCE.md)), audit reports 0 findings ([review/CORPUS_AUDIT.md](review/CORPUS_AUDIT.md)) | built, but **synthetic** (risk R1) | mentor's view on whether synthetic is acceptable |
@@ -55,6 +55,6 @@ Grading weights: technical depth and rigour 30%, punctuality and consistent prog
 | R3 | Failure-taxonomy mismatch with the template | Add F7 retrieval miss and a roll-up (touches `harness/taxonomy.py`, owned by another stream) |
 | R4 | Three prompting strategies are unnamed | Use the template's three |
 | R5 | The week-1 gate (freeze and baselines before agent code) was missed | Report it; keep the order tag, baselines, then language-model nodes |
-| R6 | A smoke trace is not "real query executions" | Run SYS-R on the dev incidents with tracing on, then the agent |
+| R6 | A smoke trace is not "real query executions" | Run Rule-based baseline on the dev incidents with tracing on, then the agent |
 
 The report outline and page budget remain in [report/OUTLINE.md](report/OUTLINE.md).

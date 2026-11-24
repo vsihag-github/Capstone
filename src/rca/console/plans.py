@@ -169,7 +169,7 @@ def followup(request: Request, investigation_id: str, body: Question) -> dict:
     if store.get(investigation_id) is None:
         raise HTTPException(404, "Investigation not found")
     if get_settings().llm_configured:
-        why = "Follow-up answers are not built into the rule-based (SYS-R) investigation; the model agent is not part of it."
+        why = "Follow-up answers are not built into the rule-based investigation; the model agent is not part of it."
     else:
         why = "Follow-up questions need the language model, and it is not configured here (LLM_API_KEY, LLM_BASE_URL unset)."
     return {"answer": why, "abstained": True, "citations": [], "model_calls": 0}

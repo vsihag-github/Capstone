@@ -1,8 +1,8 @@
-"""The live, rule-based collector (SYS-R, 0 model calls): checklist, re-test, verdict, validated report.
+"""The live, rule-based collector (rule-based baseline, 0 model calls): checklist, re-test, verdict, validated report.
 
-It runs the SYS-R checks (`rca.agent.sys_r.checks`), stores each result, and re-tests the drop on fresh final data. While the
+It runs the rule-based checks (`rule_baseline.checks`), stores each result, and re-tests the drop on fresh final data. While the
 re-test is still `waiting` it hands the investigation back (`awaiting_retest`); once it has settled, or the ten-minute deadline
-has passed, it runs the same verdict step as `sys_r.run` (`sys_r.judge`) over the stored evidence, writes the checked report
+has passed, it runs the same verdict step as `rule_baseline.run` (`.judge`) over the evidence, writes the checked report
 (`rca.agent.live_report`) and completes the investigation. An abstention is stored as that outcome label, never as a cause.
 The language-model agent replaces this reporter later (docs/deviations.md, 2026-11-23).
 """
@@ -11,12 +11,12 @@ from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from rca.agent import live_report, sys_r
+from rca.agent import live_report, rule_baseline
 from rca.agent.retest import run as retest
 from rca.agent.store import InvestigationStore
 from rca.tools import Evidence, ToolContext, call_tool
 
-MAX_TOOLS = sys_r.MAX_TOOLS
+MAX_TOOLS = rule_baseline.MAX_TOOLS
 
 
 @dataclass(frozen=True)
@@ -37,7 +37,7 @@ def collect(
     *,
     without_rag: bool = False,
 ) -> Collection:
-    """Run the SYS-R checks once, persist each result, then finish with a checked rule-based report when the re-test allows."""
+    """Run the rule-based checks once, persist each result, then finish with a checked report when the re-test allows."""
     if store.get(investigation_id) is None and not store.start(investigation_id, incident_id):
         raise ValueError("incident already has an active investigation")
     row = store.get(investigation_id)
@@ -45,7 +45,8 @@ def collect(
         raise ValueError("investigation belongs to another incident")
     if row["state"] not in ("queued", "interrupted", "awaiting_retest"):
         raise ValueError("investigation cannot be collected again")
-    checks = sys_r.checks(ctx, corpus)  # always the rule-based list: no retrieval, no model (`without_rag` is kept for callers)
+    # always the rule-based list: no retrieval, no model (`without_rag` is kept for callers)
+    checks = rule_baseline.checks(ctx, corpus)
     if len(checks) > MAX_TOOLS:
         raise ValueError("checklist exceeds tool budget")
     if not store.claim(investigation_id):
@@ -68,7 +69,7 @@ def collect(
         store.await_retest(investigation_id)
         return Collection(investigation_id, tuple(ids), reason=result.reason)
     records = {item["id"]: Evidence.model_validate_json(item["record"]) for item in store.evidence_for(investigation_id)}
-    judged = sys_r.judge(ctx, tuple(records[i] for i in ids), result)
+    judged = rule_baseline.judge(ctx, tuple(records[i] for i in ids), result)
     screen, defects = live_report.screen_report(investigation_id, incident_id, judged, ids, records, ctx.spec)
     if defects:
         store.event(investigation_id, "report_defects", {"defects": defects})

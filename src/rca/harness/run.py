@@ -26,10 +26,10 @@ from rca.harness.worlds import Opened, WorldProvider
 SystemFn = Callable[[dict], "dict | SystemOutput"]
 # The contract for systems built by other streams: a module attribute `run_item(item: dict) -> dict`.
 BUILTIN_SYSTEMS = {
-    "SYS-R": "rca.harness.systems.sys_r:run_item",
-    "SYS-P": "rca.harness.systems.sys_p:run_item",
-    "SYS-A0": "rca.harness.systems.sys_a0:run_item",
-    "SYS-A": "rca.harness.systems.sys_a:run_item",
+    "rules": "rca.harness.systems.rules:run_item",
+    "prompt": "rca.harness.systems.single_prompt:run_item",
+    "agent-no-rag": "rca.harness.systems.agent_no_rag:run_item",
+    "agent": "rca.harness.systems.agent:run_item",
 }
 REGISTERED: dict[str, SystemFn] = {}
 

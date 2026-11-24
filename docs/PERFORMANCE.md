@@ -19,7 +19,7 @@ when real runs exist.
 <!-- AUTO:latency -->
 pending: `data/investigator.db (table llm_calls)` is missing. Produce it with: an investigation or eval run that uses the gateway (the table is written by rca.llm.gateway.CallLog)
 
-pending: `data/eval/runs/*/*/scored.jsonl` is missing. Produce it with: uv run rca eval-run --split dev --system SYS-R   (then SYS-P, SYS-A0, SYS-A when they exist)
+pending: `data/eval/runs/*/*/scored.jsonl` is missing. Produce it with: uv run rca eval-run --split dev --system rules   (then prompt, agent-no-rag, agent when they exist)
 <!-- AUTO:end -->
 
 ## 3. Tokens, LLM calls and tool calls per task
@@ -27,7 +27,7 @@ pending: `data/eval/runs/*/*/scored.jsonl` is missing. Produce it with: uv run r
 At most 10 LLM calls and 20 tool calls per investigation (`LIMITS`, `STEP_CAP`). A step is one LLM call.
 
 <!-- AUTO:tokens_calls -->
-pending: `data/eval/runs/*/*/scored.jsonl` is missing. Produce it with: uv run rca eval-run --split dev --system SYS-R   (then SYS-P, SYS-A0, SYS-A when they exist)
+pending: `data/eval/runs/*/*/scored.jsonl` is missing. Produce it with: uv run rca eval-run --split dev --system rules   (then prompt, agent-no-rag, agent when they exist)
 <!-- AUTO:end -->
 
 ## 4. Throughput against the endpoint limits

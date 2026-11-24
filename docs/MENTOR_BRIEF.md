@@ -6,7 +6,7 @@ Status: written on 24 Nov 2026 for the mentor meeting. Every number here is **sy
 
 Can an agent on a small model (Qwen3-8B, 8,192 tokens) find the cause of a conversion drop better than fixed code can? The shop is simulated, so the true cause of every test incident is **known** and sealed away from the investigator. A system is scored against that truth.
 
-Four systems are compared on the same 13 tools and the same budget of 10 model steps: **SYS-R** (rules only, 0 model calls: the strong baseline), **SYS-P** (one prompt), **SYS-A0** (agent without retrieval), **SYS-A** (the full agent). The claim to test: SYS-A beats SYS-R and SYS-P on held-out incidents. If it does not, we report that.
+Four systems are compared on the same 13 tools and the same budget of 10 model steps: **Rule-based baseline** (rules only, 0 model calls: the strong baseline), **Single-prompt baseline** (one prompt), **Agent without retrieval** (agent without retrieval), **Full agent** (the full agent). The claim to test: Full agent beats Rule-based baseline and Single-prompt baseline on held-out incidents. If it does not, we report that.
 
 ## 2. The gold set (the test, frozen before any agent code)
 
@@ -30,15 +30,15 @@ Every metric, its definition and threshold are on one page: [EVAL_METRICS.md](EV
 |---|---|---|---|
 | 1. Retrieval | recall, precision, MRR, success@5 of keyword, vector and hybrid search, with a chance baseline beside every number | 100 generated queries (50 incidents, two phrasings) with rule-based relevance, over the 1,023-document corpus | **Run offline** (section 4); live hosted-embedding run and the reranker comparison pending |
 | 2. Reasoning | does the explanation cite real evidence, rank causes sensibly, say what is unknown: a model judges against a rubric, calibrated on human grades | judge harness built (`rca.harness.judge`), offline pack for human grading | **Built, not run** (needs agent output and the live endpoint) |
-| 3. Final result | outcome accuracy, top-1 cause, share error, abstention precision and recall, false-claim and high-confidence-wrong rates, tool calls, tokens, time, with bootstrap intervals | the harness rebuilds each incident's world and scores the answer against sealed truth; held-out runs once, behind guards | **SYS-R on dev measured** (section 4); SYS-P, SYS-A0, SYS-A and every held-out run pending |
+| 3. Final result | outcome accuracy, top-1 cause, share error, abstention precision and recall, false-claim and high-confidence-wrong rates, tool calls, tokens, time, with bootstrap intervals | the harness rebuilds each incident's world and scores the answer against sealed truth; held-out runs once, behind guards | **Rule-based baseline on dev measured** (section 4); Single-prompt baseline, Agent without retrieval, Full agent and every held-out run pending |
 
 Failure taxonomy (template requirement): the harness classifies failures into retrieval miss, reasoning error, tool-call error and hallucination (code in `rca.harness.taxonomy`); it fills only from runs, so it is empty today.
 
 ## 4. Results so far
 
-### SYS-R on the 20 dev incidents (rules only, 0 model calls, synthetic)
+### Rule-based baseline on the 20 dev incidents (rules only, 0 model calls, synthetic)
 
-Re-run on 24 Nov on the **final frozen gold set** (`b942c929...`); it reproduces the 23 Nov run exactly. 95% bootstrap intervals in brackets. Files: `docs/review/s6/sys_r_dev_final_gold/`.
+Re-run on 24 Nov on the **final frozen gold set** (`b942c929...`); it reproduces the 23 Nov run exactly. 95% bootstrap intervals in brackets. Files: `docs/review/s6/rules_dev_final_gold/`.
 
 | Metric | Value |
 |---|---|
@@ -53,7 +53,7 @@ Re-run on 24 Nov on the **final frozen gold set** (`b942c929...`); it reproduces
 
 By family (pass rate): single numeric cause 9 of 11, two causes 1 of 3, text-supported 0 of 3, transient 0 of 1, evidence missing 0 of 1, outside the catalogue 1 of 1.
 
-**What this tells the mentor:** SYS-R is a competent baseline on clear numeric incidents. It fails exactly where an agent should help: it reads no text, so the three text-supported items fail by construction (the cause is usually right, it cannot cite the artifact); it finds only one cause in most two-cause incidents; and it names a cause at High confidence when the evidence is missing or the drop is transient. n = 20, so intervals are wide; these numbers say what the agent must beat, not how SYS-R generalises.
+**What this tells the mentor:** Rule-based baseline is a competent baseline on clear numeric incidents. It fails exactly where an agent should help: it reads no text, so the three text-supported items fail by construction (the cause is usually right, it cannot cite the artifact); it finds only one cause in most two-cause incidents; and it names a cause at High confidence when the evidence is missing or the drop is transient. n = 20, so intervals are wide; these numbers say what the agent must beat, not how Rule-based baseline generalises.
 
 ### Retrieval, offline (local BGE-small, 1,023-document corpus, final gold set, 84 queries with a cause)
 
@@ -86,7 +86,7 @@ A live shop, a detector that raises the incident about 10 to 15 minutes after a 
 | Step | Why it comes here |
 |---|---|
 | Human review of flagged gold cards, tag `eval-frozen-v1` | week-1 gate: no baseline or agent counts before the freeze |
-| SYS-R held-out run; SYS-P with 3 prompting strategies on dev, the best on held-out; tag `baseline-recorded-v1` | the agent has to beat these |
+| Rule-based baseline held-out run; Single-prompt baseline with 3 prompting strategies on dev, the best on held-out; tag `baseline-recorded-v1` | the agent has to beat these |
 | Agent loop: planner, labeler, critic, reporter on the existing tools, 10-step cap (fallback: planner-only agent) | the missing core |
 | Live evaluations: reasoning judge calibrated on human grades, retrieval with hosted embeddings, reranker comparison, the single held-out run | fills layers 1 to 3 and the failure taxonomy |
 | Server-side refusal check on follow-ups, then the 30 gold refusals once, untuned | the policy must hold when the API is called directly |
@@ -95,6 +95,6 @@ A live shop, a detector that raises the incident about 10 to 15 minutes after a 
 ## 7. Honest limits to state up front
 
 - The week-1 gate was missed (the gold set was not frozen before code was written); it is recorded in `docs/deviations.md`, and no agent node exists, so the order is being restored.
-- All data is synthetic from one generator; SYS-R dev numbers have wide intervals (n = 20).
+- All data is synthetic from one generator; Rule-based baseline dev numbers have wide intervals (n = 20).
 - The text-decisive family was renamed "weak-KPI, text-supported" because it did not meet its original definition.
 - The detector delay, the 8B model's limits and what we do about them are in `README.md`, `docs/LIMITATIONS.md` and `docs/SMALL_MODEL.md`.

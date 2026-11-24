@@ -19,7 +19,7 @@ Context = render_docs.Context
 def scored(item: str, passed: bool, **extra) -> dict:
     row = {
         "item_id": item,
-        "system": "SYS-R",
+        "system": "rules",
         "family": "single_numeric",
         "pass_rule": "top1_is_cause",
         "outcome": "cause_list",
@@ -51,7 +51,7 @@ def scored(item: str, passed: bool, **extra) -> dict:
 def data(tmp_path):
     """A data folder with one dev run (4 items, 3 passed), an llm_calls table (4 calls, 1 cache hit) and one metrics file."""
     folder = tmp_path / "data"
-    run = folder / "eval" / "runs" / "dev" / "SYS-R"
+    run = folder / "eval" / "runs" / "dev" / "rules"
     run.mkdir(parents=True)
     rows = [scored(f"d{i}", i != 0) for i in range(4)]
     (run / "scored.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
@@ -72,7 +72,7 @@ def data(tmp_path):
     reports.mkdir(parents=True)
     metric = {"value": 0.875, "ci_low": 0.5, "ci_high": 1.0, "n": 8}
     (reports / "determinism.json").write_text(
-        json.dumps({"system": "SYS-A", "split": "dev", "metrics": {"identical_rate": metric}})
+        json.dumps({"system": "agent", "split": "dev", "metrics": {"identical_rate": metric}})
     )
     return folder
 
@@ -108,7 +108,7 @@ def test_a_missing_artifact_is_pending_with_the_command_and_never_a_number(tmp_p
 
 def test_a_planted_run_appears_with_its_computed_numbers(tmp_path, data):
     results = render(tmp_path, data, "<!-- AUTO:final_results -->\nSTALE-TEXT\n<!-- AUTO:end -->")
-    assert "SYS-R" in results and "0.750" in results  # 3 of 4 passed
+    assert "rules" in results and "0.750" in results  # 3 of 4 passed
     tokens = render(tmp_path, data, "<!-- AUTO:tokens_calls -->\nSTALE-TEXT\n<!-- AUTO:end -->")
     assert "4.00" in tokens and "7.00" in tokens and "1200" in tokens  # steps, tool calls, tokens per item
     cost = render(tmp_path, data, "<!-- AUTO:cost_per_run -->\nSTALE-TEXT\n<!-- AUTO:end -->")

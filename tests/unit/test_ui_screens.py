@@ -298,10 +298,10 @@ def test_replay_page_with_no_recordings_or_a_broken_one(tmp_path):
 # ---- results -----------------------------------------------------------------------------------------------------------------------
 def test_results_page_reads_evaluation_artifacts_and_prints_only_what_they_hold(tmp_path):
     (tmp_path / "eval").mkdir()
-    (tmp_path / "eval" / "dev-SYS-R.json").write_text(
+    (tmp_path / "eval" / "dev-rules.json").write_text(
         json.dumps(
             {
-                "system": "SYS-R",
+                "system": "rules",
                 "split": "dev",
                 "n_items": 20,
                 "synthetic": True,

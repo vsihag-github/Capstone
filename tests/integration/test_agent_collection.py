@@ -28,7 +28,7 @@ def test_collection_persists_tool_evidence_and_abstains_when_the_evidence_cannot
         report = store.report_for("investigation-1")
         assert report["outcome"] == "inconclusive" and report["causes"] == [] and report["validated"] is True
         assert report["abstain_reason"] == result.outcome and report["model_calls"] == 0
-        assert "SYS-R" in report["headline"] and "no language model" in report["headline"]
+        assert "rule-based" in report["headline"] and "no language model" in report["headline"]
         events = store.events_after(0, "investigation-1")
         assert sum(event["type"] == "tool_result" for event in events) == row["tool_calls"]
         assert any(event["type"] == "retest_result" for event in events)

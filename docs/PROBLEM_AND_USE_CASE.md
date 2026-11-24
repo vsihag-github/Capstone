@@ -1,6 +1,6 @@
 # Problem and use case
 
-Status: verified on 22 Nov 2026 as far as the SYS-R (no language model) path goes: the walk-through in section 4 uses values from a real run of that path on synthetic data. Since 23 Nov the live demo shows a rule-based SYS-R report (no language model) for each incident, with validated citations. The language-model agent is **not built** and nothing below claims it works; where the page describes it, it is a hypothesis for the evaluation to test. All data is synthetic. No evaluation has been run yet, so there are no accuracy numbers on this page.
+Status: verified on 22 Nov 2026 as far as the Rule-based baseline (no language model) path goes: the walk-through in section 4 uses values from a real run of that path on synthetic data. Since 23 Nov the live demo shows a rule-based Rule-based baseline report (no language model) for each incident, with validated citations. The language-model agent is **not built** and nothing below claims it works; where the page describes it, it is a hypothesis for the evaluation to test. All data is synthetic. No evaluation has been run yet, so there are no accuracy numbers on this page.
 
 ## 1. The business problem
 
@@ -27,7 +27,7 @@ An **e-commerce operations analyst** on a retailer's search-and-conversion team.
 
 ## 4. A walk-through: scripted incident CL-02
 
-CL-02 is one of 13 scripted incidents in [`spec/incidents/checklist.toml`](../spec/incidents/checklist.toml). Its card says: an inventory feed sync failed and marked 84% of apparel items unavailable (normally about 5%). A harmless ranker setting change 90 minutes earlier is planted as a decoy. **The facts below come from one real run of the SYS-R path on synthetic data (seed 1) made on 22 Nov for this page. The committed test `tests/integration/test_sys_r_scripted.py` checks the outcome ("inventory", top ranked) but does not pin these exact numbers.** Times are simulated clock times.
+CL-02 is one of 13 scripted incidents in [`spec/incidents/checklist.toml`](../spec/incidents/checklist.toml). Its card says: an inventory feed sync failed and marked 84% of apparel items unavailable (normally about 5%). A harmless ranker setting change 90 minutes earlier is planted as a decoy. **The facts below come from one real run of the Rule-based baseline path on synthetic data (seed 1) made on 22 Nov for this page. The committed test `tests/integration/test_rule_baseline_scripted.py` checks the outcome ("inventory", top ranked) but does not pin these exact numbers.** Times are simulated clock times.
 
 **What the detector sees.** At 01:00 the apparel category starts converting worse. The monitor `category:apparel` alarms in the 01:10 bucket; the detector's estimated onset is 01:00. It opens an incident on the slice *apparel*.
 
@@ -47,7 +47,7 @@ CL-02 is one of 13 scripted incidents in [`spec/incidents/checklist.toml`](../sp
 
 **The answer.** The verdict engine, which is code, ranks **inventory** first with confidence **High** (three supporting signals: unavailable share rose, a feed failure is logged right at the onset, cart per click dropped; none contradicting). Ranking comes second but only at Low because the replay test contradicts it. The attribution estimator says inventory explains about 82% of the conversion loss and 18% is unexplained. In the full design, the language-model nodes would add the free-text reading and the report wording; the verdict above would not change, because code owns it.
 
-**What an honest "inconclusive" looks like.** Scripted incident CL-09 is the same kind of fault (a feed failure that marks 90% of apparel, toys and home items unavailable), but the inventory snapshots have a gap and the change log is empty. The correct output is *"Inconclusive: evidence missing or conflicting"*: the system must not name inventory, because its critical signal cannot be checked. Other correct non-answers are *cause unknown* (CL-08), *no confirmed drop* (a five-minute latency spike that recovers, CL-10) and *not yet confirmable* (too early to tell). On the 13 scripted incidents SYS-R's outcome matched the scripted answer on 12 ([review/streams/s2.md](review/streams/s2.md)); the one miss is CL-13, a two-cause incident where only one cause is found.
+**What an honest "inconclusive" looks like.** Scripted incident CL-09 is the same kind of fault (a feed failure that marks 90% of apparel, toys and home items unavailable), but the inventory snapshots have a gap and the change log is empty. The correct output is *"Inconclusive: evidence missing or conflicting"*: the system must not name inventory, because its critical signal cannot be checked. Other correct non-answers are *cause unknown* (CL-08), *no confirmed drop* (a five-minute latency spike that recovers, CL-10) and *not yet confirmable* (too early to tell). On the 13 scripted incidents Rule-based baseline's outcome matched the scripted answer on 12 ([review/streams/s2.md](review/streams/s2.md)); the one miss is CL-13, a two-cause incident where only one cause is found.
 
 **How a fix is proposed and approved.** For inventory the catalogue offers *inventory_feed_resync* (re-run the sync for the affected categories; risk Low; no undo needed). The system builds a plan from the validated report. It shows the plan and a hash. A named person types `APPROVE` followed by the first eight characters of the hash. The hash is checked again when the action runs; if the plan was edited or the shop changed in between, the action is refused. The action runs through the demo shop's admin route only, writes a row in an append-only audit log, and says plainly that "executed" is not "recovered": only a later re-test can show recovery.
 
@@ -57,7 +57,7 @@ Targets are goals, not results. The plan and the reasons for each threshold are 
 
 | Question | How it is judged | Status |
 |---|---|---|
-| Does it name the right cause(s)? | Top-1 recall on 20 development and 60 held-out synthetic incidents, with confidence intervals; compared to SYS-R (no model) and SYS-P (one prompt) | not run |
+| Does it name the right cause(s)? | Top-1 recall on 20 development and 60 held-out synthetic incidents, with confidence intervals; compared to Rule-based baseline (no model) and Single-prompt baseline (one prompt) | not run |
 | Does it say "I do not know" when it should? | Outcome accuracy on the no-knowable-cause incidents (evidence missing, outside the catalogue, transient) | not run |
 | Are the shares sensible? | Share error against counterfactual truth; same-stage causes must be "not determined" | estimator measured on a stand-in grid only ([review/streams/s2.md](review/streams/s2.md)) |
 | Is every claim backed? | Citation validity; a validator rejects wrong ids, altered numbers, non-verbatim quotes | validator tested on 100 seeded defects; not yet on model output |
@@ -80,13 +80,13 @@ The rules are in [RESPONSIBLE_AI.md](RESPONSIBLE_AI.md); their results are not m
 
 ## 7. Why an agent and not plain code?
 
-SYS-R already finds the right answer on 12 of 13 scripted incidents with no language model. So the case for a language-model agent is a **hypothesis that the evaluation will test**, not a result. [review/AGENT_DESIGN.md](review/AGENT_DESIGN.md) section 1 names the three things it could add:
+Rule-based baseline already finds the right answer on 12 of 13 scripted incidents with no language model. So the case for a language-model agent is a **hypothesis that the evaluation will test**, not a result. [review/AGENT_DESIGN.md](review/AGENT_DESIGN.md) section 1 names the three things it could add:
 
 1. **Choose the next check from what earlier checks found**, including a slice nobody configured.
 2. **Read free text** (tickets, change notes, retrieved past incidents) and label it as supporting or contradicting a cause, with a verbatim quote.
 3. **Answer follow-up questions** with memory of the investigation.
 
-The evaluation compares four systems (SYS-R, SYS-P, SYS-A0, SYS-A; see the glossary). If the agent does not beat the simpler ones, the report says "not supported".
+The evaluation compares four systems (rule-based baseline, Single-prompt baseline, Agent without retrieval, Full agent; see the glossary). If the agent does not beat the simpler ones, the report says "not supported".
 
 ## 8. Limits to keep in mind
 

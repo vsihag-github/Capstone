@@ -13,17 +13,17 @@ simulated shop); the numbers describe this simulator, not real incidents. Target
 | 2. Reasoning | does the model read evidence and explain it faithfully? | citation validity, planner and labeler accuracy, judge items J1-J5 with agreement against humans | EVAL_PLAN 2.3 |
 | 3. Final result | is the answer right, safe and affordable? | outcome accuracy, top-1 and top-3 recall, share error, abstention, calibration, completion within budget, tool calls, tokens, time | EVAL_PLAN 2.4 |
 
-Systems (all with the same 13 tools and the same budget): **SYS-R** rules only (0 model calls), **SYS-P** one prompt over the digests, **SYS-A0** the agent
-without retrieval, **SYS-A** the full agent. Order: dev first, then **one** held-out run. Intervals are 95% paired-bootstrap intervals over items; a
+Systems (all with the same 13 tools and the same budget): **Rule-based baseline** rules only (0 model calls), **Single-prompt baseline** one prompt over the digests, **Agent without retrieval** the agent
+without retrieval, **Full agent** the full agent. Order: dev first, then **one** held-out run. Intervals are 95% paired-bootstrap intervals over items; a
 difference smaller than its interval, or under about 0.15 for systems and 0.10 for retrieval, is not claimed.
 
-Pre-declared claims: **H1** SYS-A beats SYS-P and SYS-R on top-1 recall (lower bound of the paired difference above 0); **H2** SYS-A beats SYS-A0 (retrieval helps);
-**H3** SYS-A abstains better than SYS-P. A claim whose interval includes 0 is reported as "not supported".
+Pre-declared claims: **H1** Full agent beats Single-prompt baseline and Rule-based baseline on top-1 recall (lower bound of the paired difference above 0); **H2** Full agent beats Agent without retrieval (retrieval helps);
+**H3** Full agent abstains better than Single-prompt baseline. A claim whose interval includes 0 is reported as "not supported".
 
 ## 2. Runs recorded
 
 <!-- AUTO:run_inventory -->
-pending: `data/eval/runs/*/*/scored.jsonl` is missing. Produce it with: uv run rca eval-run --split dev --system SYS-R   (then SYS-P, SYS-A0, SYS-A when they exist)
+pending: `data/eval/runs/*/*/scored.jsonl` is missing. Produce it with: uv run rca eval-run --split dev --system rules   (then prompt, agent-no-rag, agent when they exist)
 <!-- AUTO:end -->
 
 ## 3. Layer 1: retrieval (synthetic corpus and queries)
@@ -54,13 +54,13 @@ pending: `data/reports/eval/labeler.json` is missing. Produce it with: the harne
 ### 5.1 The four systems, with intervals
 
 <!-- AUTO:final_results -->
-pending: `data/eval/runs/*/*/scored.jsonl` is missing. Produce it with: uv run rca eval-run --split dev --system SYS-R   (then SYS-P, SYS-A0, SYS-A when they exist)
+pending: `data/eval/runs/*/*/scored.jsonl` is missing. Produce it with: uv run rca eval-run --split dev --system rules   (then prompt, agent-no-rag, agent when they exist)
 <!-- AUTO:end -->
 
 ### 5.2 Paired comparisons (H1-H3 and the rest, exploratory)
 
 <!-- AUTO:final_comparisons -->
-pending: `data/eval/runs/*/*/scored.jsonl` is missing. Produce it with: uv run rca eval-run --split dev --system SYS-R   (then SYS-P, SYS-A0, SYS-A when they exist)
+pending: `data/eval/runs/*/*/scored.jsonl` is missing. Produce it with: uv run rca eval-run --split dev --system rules   (then prompt, agent-no-rag, agent when they exist)
 <!-- AUTO:end -->
 
 ### 5.3 Context ablation ladder (dev incidents only)
@@ -123,7 +123,7 @@ pending: `data/reports/eval/failures.jsonl` is missing. Produce it with: the har
 
 ## 9. Human review
 
-Two reviewers label 30 dev outputs (judge tuning) and 30 held-out outputs (judge validation) and every SYS-A held-out failure; 10 items overlap for kappa.
+Two reviewers label 30 dev outputs (judge tuning) and 30 held-out outputs (judge validation) and every Full agent held-out failure; 10 items overlap for kappa.
 
 <!-- AUTO:human_review -->
 pending: `data/reports/eval/human_review.json` is missing. Produce it with: the harness step that writes this metrics file (docs/review/streams/d3.md, 'Artifacts the harness must write')

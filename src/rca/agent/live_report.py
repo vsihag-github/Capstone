@@ -1,4 +1,4 @@
-"""The live, rule-based report (SYS-R, 0 model calls): code-written template claims over the stored evidence.
+"""The live, rule-based report (rule-based baseline, 0 model calls): code-written template claims over the stored evidence.
 
 This is the reporter the live demo uses until the language-model agent exists (docs/deviations.md, 2026-11-23). Nothing here
 writes free text: every sentence is a template from `spec/causes.toml` (`supports_claim` / `contradicts_claim`) whose numbers are
@@ -12,7 +12,7 @@ import json
 from pathlib import Path
 from string import Formatter
 
-from rca.agent.sys_r import SysRResult
+from rca.agent.rule_baseline import RuleBaselineResult
 from rca.agent.validator import Claim, RankedCause, Report, validate_claim, validate_report
 from rca.agent.verdict import CONTRADICTS, SUPPORTS
 from rca.core.constants import OUTCOME_MULTI_CAUSE
@@ -21,9 +21,9 @@ from rca.tools import Evidence
 from rca.ui import report_adapter
 from rca.ui.report import Report as ScreenReport
 
-LABEL = "Rule-based report (SYS-R, 0 model calls). A language-model explanation is not used."
+LABEL = "Rule-based report (rule-based baseline, 0 model calls). A language-model explanation is not used."
 NO_MODEL = (
-    "This report is rule-based (SYS-R): code applied the written rules, no language model was called, "
+    "This report is rule-based: code applied the written rules, no language model was called, "
     "and no model-written explanation is shown."
 )
 
@@ -48,7 +48,9 @@ def _text(spec: Spec, signal, supports: bool, evidence: Evidence) -> str:
     return ""
 
 
-def _claims(spec: Spec, result: SysRResult, ids: list[str], evidence: dict[str, Evidence]) -> tuple[list[Claim], list[str]]:
+def _claims(
+    spec: Spec, result: RuleBaselineResult, ids: list[str], evidence: dict[str, Evidence]
+) -> tuple[list[Claim], list[str]]:
     signals = {s.id: s for cause in spec.causes.cause.values() for s in cause.signals}
     claims: list[Claim] = []
     dropped: list[str] = []
@@ -78,7 +80,7 @@ def _claims(spec: Spec, result: SysRResult, ids: list[str], evidence: dict[str, 
 
 
 def build_report(
-    investigation_id: str, result: SysRResult, ids: list[str], evidence: dict[str, Evidence], spec: Spec
+    investigation_id: str, result: RuleBaselineResult, ids: list[str], evidence: dict[str, Evidence], spec: Spec
 ) -> tuple[Report, list[str]]:
     """The checked report and the claims that were left out. `ids[i]` is the stored id of `result.evidence[i]`."""
     outcome = result.outcome
@@ -102,7 +104,7 @@ def build_report(
 
 
 def screen_report(
-    investigation_id: str, incident_id: str, result: SysRResult, ids: list[str], evidence: dict[str, Evidence], spec: Spec
+    investigation_id: str, incident_id: str, result: RuleBaselineResult, ids: list[str], evidence: dict[str, Evidence], spec: Spec
 ) -> tuple[ScreenReport, list[str]]:
     """(the screen's report, the defects found and the claims left out). A report with a defect is never served as validated."""
     checked, dropped = build_report(investigation_id, result, ids, evidence, spec)

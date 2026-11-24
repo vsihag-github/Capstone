@@ -181,12 +181,12 @@ def _acquire(frozen, **overrides):
     eval_dir, runs, config, digest, cfg = frozen
     arguments = {"config_file": config, "confirmed_by": "reviewer", "tag_reader": tags(digest, cfg), "clock": StepClock()}
     arguments.update(overrides)
-    return guards.acquire_heldout(eval_dir, runs, "SYS-R", **arguments)
+    return guards.acquire_heldout(eval_dir, runs, "rules", **arguments)
 
 
 def test_heldout_is_allowed_with_matching_hashes_and_creates_a_lock(frozen):
     assert _acquire(frozen) == 1
-    lock = guards.lock_path(frozen[1], "SYS-R")
+    lock = guards.lock_path(frozen[1], "rules")
     assert lock.exists() and json.loads(lock.read_text())["confirmed_by"] == "reviewer"
     assert "heldout_start" in (lock.parent / "run.log").read_text()
 
@@ -196,7 +196,7 @@ def test_heldout_refuses_a_second_run_without_rerun_and_numbers_the_rerun(frozen
     with pytest.raises(guards.HeldOutRefused, match="already happened"):
         _acquire(frozen)
     assert _acquire(frozen, rerun=True) == 2
-    assert guards.lock_path(frozen[1], "SYS-R", 2).exists()
+    assert guards.lock_path(frozen[1], "rules", 2).exists()
     assert _acquire(frozen, rerun=True) == 3
 
 
@@ -214,7 +214,7 @@ def test_rerun_without_a_first_run_is_refused(frozen):
 def test_heldout_refusals(frozen, override, message):
     with pytest.raises(guards.HeldOutRefused, match=message):
         _acquire(frozen, **override)
-    assert not guards.lock_path(frozen[1], "SYS-R").exists()  # a refused start leaves no lock
+    assert not guards.lock_path(frozen[1], "rules").exists()  # a refused start leaves no lock
 
 
 def test_heldout_refuses_when_the_manifest_hash_differs_from_the_tag(frozen):
@@ -259,15 +259,15 @@ def test_tag_value_parsing():
 
 @pytest.fixture
 def registered():
-    run.register_system("SYS-T", perfect)
+    run.register_system("stub-system", perfect)
     yield
     run.REGISTERED.clear()
 
 
 def test_dev_run_writes_items_scores_and_metrics(frozen, registered):
     eval_dir, runs, *_ = frozen
-    folder = run.evaluate_split("SYS-T", "dev", eval_dir, runs, clock=StepClock())
-    assert folder == runs / "dev" / "SYS-T"
+    folder = run.evaluate_split("stub-system", "dev", eval_dir, runs, clock=StepClock())
+    assert folder == runs / "dev" / "stub-system"
     rows = read_jsonl(folder / "items.jsonl")
     assert [row["item_id"] for row in rows] == ["d1", "d2", "d3"] and all(row["wall_seconds"] == 1.0 for row in rows)
     metrics = json.loads((folder / "metrics.json").read_text())
@@ -278,11 +278,11 @@ def test_dev_run_writes_items_scores_and_metrics(frozen, registered):
 def test_a_dev_run_resumes_and_does_not_rerun_finished_items(frozen, registered):
     eval_dir, runs, *_ = frozen
     calls = []
-    run.register_system("SYS-T", lambda item: calls.append(item["item_id"]) or perfect(item))
-    run.evaluate_split("SYS-T", "dev", eval_dir, runs, limit=2)
-    run.evaluate_split("SYS-T", "dev", eval_dir, runs)
+    run.register_system("stub-system", lambda item: calls.append(item["item_id"]) or perfect(item))
+    run.evaluate_split("stub-system", "dev", eval_dir, runs, limit=2)
+    run.evaluate_split("stub-system", "dev", eval_dir, runs)
     assert calls == ["d1", "d2", "d3"]
-    assert len(read_jsonl(runs / "dev" / "SYS-T" / "items.jsonl")) == 3
+    assert len(read_jsonl(runs / "dev" / "stub-system" / "items.jsonl")) == 3
 
 
 def test_the_system_never_sees_truth_and_a_crash_is_a_failed_item(frozen):
@@ -295,9 +295,9 @@ def test_the_system_never_sees_truth_and_a_crash_is_a_failed_item(frozen):
             raise RuntimeError("boom")
         return {"outcome": "inconclusive"}
 
-    run.register_system("SYS-T", spy)
+    run.register_system("stub-system", spy)
     try:
-        folder = run.evaluate_split("SYS-T", "dev", eval_dir, runs)
+        folder = run.evaluate_split("stub-system", "dev", eval_dir, runs)
     finally:
         run.REGISTERED.clear()
     assert all(set(item) <= {"item_id", "split", "family", "pass_rule"} for item in seen)
@@ -310,9 +310,9 @@ def test_an_async_system_works(frozen):
     async def later(item):
         return perfect(item)
 
-    run.register_system("SYS-T", later)
+    run.register_system("stub-system", later)
     try:
-        folder = run.evaluate_split("SYS-T", "dev", frozen[0], frozen[1])
+        folder = run.evaluate_split("stub-system", "dev", frozen[0], frozen[1])
     finally:
         run.REGISTERED.clear()
     assert json.loads((folder / "metrics.json").read_text())["pass_rate"]["point"] == 1.0
@@ -321,33 +321,37 @@ def test_an_async_system_works(frozen):
 def test_heldout_runs_once_with_hashes_and_refuses_without(frozen, registered):
     eval_dir, runs, config, digest, cfg = frozen
     with pytest.raises(guards.HeldOutRefused):
-        run.evaluate_split("SYS-T", "heldout", eval_dir, runs, config=config, confirmed_by=None, tag_reader=tags(digest, cfg))
+        run.evaluate_split(
+            "stub-system", "heldout", eval_dir, runs, config=config, confirmed_by=None, tag_reader=tags(digest, cfg)
+        )
     reader = tags(digest, cfg)
-    folder = run.evaluate_split("SYS-T", "heldout", eval_dir, runs, config=config, confirmed_by="me", tag_reader=reader)
+    folder = run.evaluate_split("stub-system", "heldout", eval_dir, runs, config=config, confirmed_by="me", tag_reader=reader)
     assert folder.name == "heldout-run-1" and json.loads((folder / "metrics.json").read_text())["n_items"] == 3
     with pytest.raises(guards.HeldOutRefused):
-        run.evaluate_split("SYS-T", "heldout", eval_dir, runs, config=config, confirmed_by="me", tag_reader=tags(digest, cfg))
+        run.evaluate_split(
+            "stub-system", "heldout", eval_dir, runs, config=config, confirmed_by="me", tag_reader=tags(digest, cfg)
+        )
     second = run.evaluate_split(
-        "SYS-T", "heldout", eval_dir, runs, config=config, confirmed_by="me", rerun=True, tag_reader=tags(digest, cfg)
+        "stub-system", "heldout", eval_dir, runs, config=config, confirmed_by="me", rerun=True, tag_reader=tags(digest, cfg)
     )
     assert second.name == "heldout-run-2" and folder.exists()
 
 
 def test_heldout_never_takes_a_limit_and_unknown_systems_are_reported(frozen, registered):
     with pytest.raises(guards.HeldOutRefused, match="always runs in full"):
-        run.evaluate_split("SYS-T", "heldout", frozen[0], frozen[1], limit=1)
+        run.evaluate_split("stub-system", "heldout", frozen[0], frozen[1], limit=1)
     with pytest.raises(run.SystemUnavailable, match="unknown system"):
         run.load_system("NOPE")
     with pytest.raises(run.SystemUnavailable, match="not built yet"):
-        run.load_system("SYS-A")
+        run.load_system("agent")
 
 
 def test_cli_eval_run_dev_writes_metrics_and_heldout_exits_3(frozen, registered, capsys):
     eval_dir, runs, *_ = frozen
-    base = ["eval-run", "--system", "SYS-T", "--eval-dir", str(eval_dir), "--runs-dir", str(runs)]
+    base = ["eval-run", "--system", "stub-system", "--eval-dir", str(eval_dir), "--runs-dir", str(runs)]
     assert cli.main([*base, "--split", "dev"]) == 0
-    assert (runs / "dev" / "SYS-T" / "metrics.json").is_file() and "metrics.json" in capsys.readouterr().out
+    assert (runs / "dev" / "stub-system" / "metrics.json").is_file() and "metrics.json" in capsys.readouterr().out
     assert cli.main([*base, "--split", "heldout"]) == 3
     assert "held-out refused" in capsys.readouterr().err
-    assert cli.main(["eval-run", "--system", "SYS-A", "--eval-dir", str(eval_dir), "--runs-dir", str(runs)]) == 2
+    assert cli.main(["eval-run", "--system", "agent", "--eval-dir", str(eval_dir), "--runs-dir", str(runs)]) == 2
     assert [item.item_id for item in load_items(eval_dir, "dev")] == ["d1", "d2", "d3"]

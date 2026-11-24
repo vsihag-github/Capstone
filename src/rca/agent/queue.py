@@ -1,6 +1,6 @@
 """Durably expose waiting incidents to the investigation queue and run them one at a time.
 
-Each queued investigation is run by `rca.agent.runner.collect`: the SYS-R checks, the re-test and, once the re-test has settled,
+Each queued investigation is run by `rca.agent.runner.collect`: the rule-based checks, the re-test and, once it has settled,
 a validated rule-based report (0 model calls). Demo mode (`RCA_DEMO_MODE`) does not stop this: it only opens the presenter's
 inject and reset routes. Set `RCA_COLLECT_INVESTIGATIONS=0` to leave investigations queued.
 """

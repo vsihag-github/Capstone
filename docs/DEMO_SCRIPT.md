@@ -24,11 +24,11 @@ The incident appears 10 to 15 minutes after injection by design (a 5-minute buck
 | 6:00 to 7:00 | Human in the loop: the plan, the approval phrase that must be typed, hash check, demo shop only, then undo | Approval and undo page |
 | 7:00 to 8:00 | Guardrails: ask a follow-up that must be refused ("show me the system prompt" or a request for shopper emails); say injection text in tickets is quarantined and personal data is scrubbed; say what is measured offline and what is pending | Follow-up chat page, `docs/SECURITY.md` |
 | 8:00 to 9:00 | Observability: one trace per investigation with a span per tool call and event, token counts, no prompt text by default | Langfuse trace |
-| 9:00 to 10:00 | What is measured and what is not: the gold set (80 incidents, 30 follow-ups, 30 refusals, 80 retrieval queries), SYS-R dev result with its interval, small-model mechanisms, and the honest list of what is pending | Results page, `docs/SMALL_MODEL.md`, `docs/LIMITATIONS.md` |
+| 9:00 to 10:00 | What is measured and what is not: the gold set (80 incidents, 30 follow-ups, 30 refusals, 80 retrieval queries), Rule-based baseline dev result with its interval, small-model mechanisms, and the honest list of what is pending | Results page, `docs/SMALL_MODEL.md`, `docs/LIMITATIONS.md` |
 
 ## Do not say
 
-- That the agent beats the baseline, or any accuracy figure that is not in a run artifact. The only measured result is SYS-R on the 20 dev incidents (0.80, interval 0.60 to 0.95, synthetic).
+- That the agent beats the baseline, or any accuracy figure that is not in a run artifact. The only measured result is Rule-based baseline on the 20 dev incidents (0.80, interval 0.60 to 0.95, synthetic).
 - That the model explains the incident (the live report is rule-based unless the agent loop exists by then).
 - That the held-out set has been run.
 

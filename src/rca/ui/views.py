@@ -22,7 +22,7 @@ STATE_TEXT = {
     "queued": "Queued, not yet running",
     "awaiting_retest": "Waiting for final post-trigger data",
     "running": "Collecting evidence",
-    "completed": "Completed: rule-based report (SYS-R)",
+    "completed": "Completed: rule-based report (rule-based baseline)",
 }
 REFRESH_SECONDS = 15
 WARM_UP = (
@@ -120,7 +120,7 @@ def _investigation_body(client: ApiClient, chosen: str) -> None:
     four.metric("Model tokens", llm["prompt_tokens"] + llm["completion_tokens"])
     if investigation.get("outcome"):
         st.success(
-            f"Outcome: {investigation['outcome']}. Rule-based report (SYS-R, no language model); "
+            f"Outcome: {investigation['outcome']}. Rule-based report (rule-based baseline, no language model); "
             "see the Verdict and Evidence pages."
         )
     else:

@@ -10,7 +10,7 @@ An **exclusive key-hour** is one hour in which the shared chat key serves our re
 the endpoint. Cache hits cost none. Wall hours include tool time and queueing.
 
 <!-- AUTO:cost_per_run -->
-pending: `data/eval/runs/*/*/scored.jsonl` is missing. Produce it with: uv run rca eval-run --split dev --system SYS-R   (then SYS-P, SYS-A0, SYS-A when they exist)
+pending: `data/eval/runs/*/*/scored.jsonl` is missing. Produce it with: uv run rca eval-run --split dev --system rules   (then prompt, agent-no-rag, agent when they exist)
 
 pending: `data/investigator.db (table llm_calls)` is missing. Produce it with: an investigation or eval run that uses the gateway (the table is written by rca.llm.gateway.CallLog)
 <!-- AUTO:end -->
@@ -40,7 +40,7 @@ The table of assumptions is read from `docs/report/cost_assumptions.json`. **To 
 | price per million input tokens | 1.00 USD |
 | price per million output tokens | 1.00 USD |
 
-pending: `data/eval/runs/*/*/scored.jsonl` is missing. Produce it with: uv run rca eval-run --split dev --system SYS-R   (then SYS-P, SYS-A0, SYS-A when they exist)
+pending: `data/eval/runs/*/*/scored.jsonl` is missing. Produce it with: uv run rca eval-run --split dev --system rules   (then prompt, agent-no-rag, agent when they exist)
 <!-- AUTO:end -->
 
 ## 4. What a production deployment would have to think about

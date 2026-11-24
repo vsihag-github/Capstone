@@ -62,7 +62,7 @@ def _write(path: Path, rows: list[dict], columns: list[str]) -> None:
 
 
 def write_review_pack(
-    run_dirs: list[Path], out_dir: Path, *, size: int = 30, overlap: int = 10, seed: int = 1, failures_of: str | None = "SYS-A"
+    run_dirs: list[Path], out_dir: Path, *, size: int = 30, overlap: int = 10, seed: int = 1, failures_of: str | None = "agent"
 ) -> dict:
     """Write the pack and return what it holds. Two raters each rate ``size`` outputs; ``overlap`` of them are shared."""
     if not 0 <= overlap <= size:

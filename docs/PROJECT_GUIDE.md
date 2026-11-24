@@ -84,7 +84,7 @@ The live path, in order:
 10. **Plan and approval.** A typed phrase from a person, a hash check, demo shop only, undo available.
 11. **Tracing.** Each investigation is traced in Langfuse, a hosted tracing tool: one trace per investigation with a span per tool call and event.
 
-Today the live path runs without a language model: a rule-based investigator, called SYS-R, writes a validated report with zero model calls. The language-model agent is the part still to be built.
+Today the live path runs without a language model: a rule-based investigator, called Rule-based baseline, writes a validated report with zero model calls. The language-model agent is the part still to be built.
 
 ## 6. Why a small model, and what we did about it
 
@@ -149,12 +149,12 @@ A result alone means little; you need something to compare against. We compare f
 
 | System | What it is | Model calls |
 |---|---|---|
-| SYS-R | A fixed checklist of the tools plus the verdict engine. Rules only. **The strong baseline** | 0 |
-| SYS-P | One prompt that sees a digest of all the evidence, tried with three prompting strategies | at most 1, plus 2 retries |
-| SYS-A0 | The agent without retrieval (an ablation) | at most 10 |
-| SYS-A | The full agent: a planner chooses the next tool, a labeler reads text, a critic reconsiders, a reporter writes | at most 10 |
+| Rule-based baseline | A fixed checklist of the tools plus the verdict engine. Rules only. **The strong baseline** | 0 |
+| Single-prompt baseline | One prompt that sees a digest of all the evidence, tried with three prompting strategies | at most 1, plus 2 retries |
+| Agent without retrieval | The agent without retrieval (an ablation) | at most 10 |
+| Full agent | The full agent: a planner chooses the next tool, a labeler reads text, a critic reconsiders, a reporter writes | at most 10 |
 
-We built SYS-R deliberately strong. If an agent cannot beat competent rules, it has not earned its complexity. The claims to test are fixed in advance: SYS-A beats SYS-P and SYS-R on top-1 cause recall; SYS-A beats SYS-A0 (so retrieval helps); SYS-A abstains better than SYS-P. If an interval includes zero, we report "not supported". Only SYS-R is built and measured so far.
+We built Rule-based baseline deliberately strong. If an agent cannot beat competent rules, it has not earned its complexity. The claims to test are fixed in advance: Full agent beats Single-prompt baseline and Rule-based baseline on top-1 cause recall; Full agent beats Agent without retrieval (so retrieval helps); Full agent abstains better than Single-prompt baseline. If an interval includes zero, we report "not supported". Only Rule-based baseline is built and measured so far.
 
 ## 10. How we measure: the metrics in plain words
 
@@ -207,10 +207,10 @@ Our planned ablations:
 | Keyword vs vector vs hybrid retrieval | the search mode | which search finds the right records | **measured offline**: hybrid does not beat keyword |
 | Chunking A vs B | one chunk per record or section, versus windows of about 128 tokens with overlap | whether chunk size matters | built, not run live |
 | Reranker vs none | a model re-orders the top candidates in one call | whether re-ranking helps (the template requires one) | built, live measurement pending |
-| SYS-A0 vs SYS-A | the agent without and with retrieval | does retrieval actually help the agent | pending |
+| Agent without retrieval vs Full agent | the agent without and with retrieval | does retrieval actually help the agent | pending |
 | Context ladder C0 to C5 | raw tool output, then digests, a brief, retrieval hints, zoom, critic and trim | which context-saving trick matters for a small window | pending |
-| SYS-R vs SYS-P vs SYS-A | rules, one prompt, an agent | is the agent worth it | only SYS-R measured |
-| Prompting strategies (three) | the style of prompt for SYS-P | how a small model breaks under each | pending |
+| Rule-based baseline vs Single-prompt baseline vs Full agent | rules, one prompt, an agent | is the agent worth it | only Rule-based baseline measured |
+| Prompting strategies (three) | the style of prompt for Single-prompt baseline | how a small model breaks under each | pending |
 
 Every ablation is measured on the dev incidents first; only one final run touches the held-out set.
 
@@ -222,16 +222,16 @@ Every ablation is measured on the dev incidents first; only one final run touche
 
 | Check | Result |
 |---|---|
-| SYS-R on the 20 dev incidents | outcome accuracy 0.80 (16 of 20, interval 0.60 to 0.95); pass rate 0.55; top-1 on single-cause items 0.86; abstention precision and recall 0.33 each; high-confidence-wrong 0.15; 13.65 tool calls, 0 model calls |
-| Where SYS-R fails | text-supported items (0 of 3, it reads no text), most two-cause incidents (finds one cause), and naming a cause at High confidence when evidence is missing or the drop is transient |
+| Rule-based baseline on the 20 dev incidents | outcome accuracy 0.80 (16 of 20, interval 0.60 to 0.95); pass rate 0.55; top-1 on single-cause items 0.86; abstention precision and recall 0.33 each; high-confidence-wrong 0.15; 13.65 tool calls, 0 model calls |
+| Where Rule-based baseline fails | text-supported items (0 of 3, it reads no text), most two-cause incidents (finds one cause), and naming a cause at High confidence when evidence is missing or the drop is transient |
 | Retrieval (84 queries) | keyword MRR 0.27, vector 0.11, hybrid 0.19, chance 0.024 |
 | Citation validator | 100 of 100 seeded defects caught, 0 false alarms in 100 clean reports |
 | Detector | a median of 15 false alarms per 12 fault-free weeks across 14 monitors (budget 6 to 20); a 20% whole-shop drop alerts in a median of 15 minutes |
 | Safety fixtures | refusal classifier 30 of 30, injection quarantine 10 of 10, personal-data scrub 8 of 8, **on fixtures the authors wrote**, so these guard against regressions and are not a final result |
 
-SYS-R's failures are the interesting part: they are exactly where a language-model agent could help.
+Rule-based baseline's failures are the interesting part: they are exactly where a language-model agent could help.
 
-**Not done yet** (in the order the gate demands): a person reviews the flagged gold cards and the freeze tag is created; SYS-R on the held-out set and the SYS-P baselines, then a baseline tag; the agent loop (planner, labeler, critic, reporter; fallback is a planner-only agent); the live evaluations (judge calibration, hosted-embedding retrieval, reranker, the single held-out run); a server-side refusal check on follow-ups and a run of the 30 gold refusals; the failure-taxonomy table and the Langfuse dashboard screenshots with model calls; the 12-page report filled with results; the demo recording; the clean-machine test. The list with reasons is in `docs/review/TASKS.md`.
+**Not done yet** (in the order the gate demands): a person reviews the flagged gold cards and the freeze tag is created; Rule-based baseline on the held-out set and the Single-prompt baseline baselines, then a baseline tag; the agent loop (planner, labeler, critic, reporter; fallback is a planner-only agent); the live evaluations (judge calibration, hosted-embedding retrieval, reranker, the single held-out run); a server-side refusal check on follow-ups and a run of the 30 gold refusals; the failure-taxonomy table and the Langfuse dashboard screenshots with model calls; the 12-page report filled with results; the demo recording; the clean-machine test. The list with reasons is in `docs/review/TASKS.md`.
 
 ## 13. Alignment with the capstone template
 
@@ -242,7 +242,7 @@ The template (Track B) names six roles, five deliverables, several guardrails an
 | Template role | What it asks | Our state |
 |---|---|---|
 | Domain spec and eval design | scope, a gold-answer evaluation set, a refusal policy | spec, 80-incident gold set and refusal policy written; set not yet tagged frozen |
-| Prompt engineering | strategy comparison, structured output, failure characterisation | structured output with repair built; the three-strategy comparison (SYS-P) is not built |
+| Prompt engineering | strategy comparison, structured output, failure characterisation | structured output with repair built; the three-strategy comparison (Single-prompt baseline) is not built |
 | RAG and retrieval | chunking, hybrid search, reranking, citation grounding | all built; retrieval measured offline; reranker live measurement pending |
 | Agent orchestration and tools | planner, executor, critic loop, tool interfaces, state and memory | 13 tools and state store built; **the loop is not built** |
 | Observability and safety | tracing, failure taxonomy, prompt-injection and PII testing | tracing live-verified once; taxonomy and injection and PII live runs pending |
@@ -333,7 +333,7 @@ The project is a research prototype on a simulation. Before any real use: a read
 | Human in the loop | a person must approve before the system acts |
 | Failure taxonomy | a classification of how and why the system failed |
 | Tracing | recording every model and tool call of a run so it can be inspected (Langfuse here) |
-| SYS-R, SYS-P, SYS-A0, SYS-A | the four compared systems (rules, one prompt, agent without retrieval, full agent) |
+| Rule-based baseline, Single-prompt baseline, Agent without retrieval, Full agent | the four compared systems (rules, one prompt, agent without retrieval, full agent) |
 | CUSUM | the change-detection method the detector uses |
 | Qwen3-8B | the small language model we are allowed to use |
 
@@ -345,11 +345,11 @@ The project is a research prototype on a simulation. Before any real use: a read
 
 **Did you freeze the evaluation before writing agent code?** Not in week 1; that gate was missed and is logged. No agent node exists yet, the gold set has since been pre-screened, fixed and re-frozen, and the order is being restored.
 
-**What have you measured?** SYS-R on 20 dev incidents (accuracy 0.80, with wide intervals), offline retrieval, the citation validator, the detector's false-alarm and delay behaviour. Nothing about the agent and nothing on the held-out set.
+**What have you measured?** Rule-based baseline on 20 dev incidents (accuracy 0.80, with wide intervals), offline retrieval, the citation validator, the detector's false-alarm and delay behaviour. Nothing about the agent and nothing on the held-out set.
 
 **Does hybrid retrieval beat keyword?** Not on our measure, so we do not claim it. Reasons we suspect: records of one cause read alike, which hurts meaning-based search, and the corpus is synthetic.
 
-**Where does SYS-R fail, and why does that matter?** On text-supported incidents, on most two-cause incidents and on confident answers when evidence is missing. These are the cases an agent should improve; they define what it must beat.
+**Where does Rule-based baseline fail, and why does that matter?** On text-supported incidents, on most two-cause incidents and on confident answers when evidence is missing. These are the cases an agent should improve; they define what it must beat.
 
 **How do you prevent the model from making things up?** Code computes numbers; claims must cite evidence ids and quote word for word; a validator rejects anything else; the verdict engine, not the model, decides; and "inconclusive" is a normal outcome.
 
@@ -378,6 +378,7 @@ The project is a research prototype on a simulation. Before any real use: a read
 | The corpus | `corpus/`, `docs/review/CORPUS_AUDIT.md` |
 | The specification | `spec/` |
 | Template alignment | `docs/TRACEABILITY.md` |
+| Project words and the standard terms they stand for | `docs/TERMINOLOGY.md`, `docs/GLOSSARY.md` |
 | Limits, security, responsible AI | `docs/LIMITATIONS.md`, `docs/SECURITY.md`, `docs/RESPONSIBLE_AI.md` |
 | What is left | `docs/review/TASKS.md`, section "Pending for 24 Nov morning" |
 | The demo plan | `docs/DEMO_SCRIPT.md` |

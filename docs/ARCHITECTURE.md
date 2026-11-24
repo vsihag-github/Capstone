@@ -1,6 +1,6 @@
 # Architecture
 
-Status: verified on 22 Nov 2026 against the code on branch `stream/d1`: every path in the component table exists (`tools/check_docs.py` checks this) and the diagrams were rendered and inspected. **The agent loop (diagram 2) is a design; it is not built.** What runs today, live as well as in the harness, is the fixed-checklist system SYS-R with no language model: the live collector writes a validated rule-based report (23 Nov, [deviations.md](deviations.md)). Nothing here was run against the live model endpoints. All data is synthetic.
+Status: verified on 22 Nov 2026 against the code on branch `stream/d1`: every path in the component table exists (`tools/check_docs.py` checks this) and the diagrams were rendered and inspected. **The agent loop (diagram 2) is a design; it is not built.** What runs today, live as well as in the harness, is the fixed-checklist system Rule-based baseline with no language model: the live collector writes a validated rule-based report (23 Nov, [deviations.md](deviations.md)). Nothing here was run against the live model endpoints. All data is synthetic.
 
 ## 1. The idea in one paragraph
 
@@ -24,7 +24,7 @@ flowchart TB
   end
   subgraph INV["Investigator program (port 8200)"]
     DET["Detector<br/>CUSUM, 14 monitors"]
-    AGENT["SYS-R checklist (built)<br/>agent loop (designed, not built)"]
+    AGENT["Rule-based baseline checklist (built)<br/>agent loop (designed, not built)"]
     TOOLS["13 read-only tools<br/>evidence with ids"]
     VER["Verdict engine, attribution,<br/>citation validator (all code)"]
     GW["Model gateway<br/>token guard, cache, call log"]
@@ -68,7 +68,7 @@ Vector version: [SVG](assets/diagrams/02-investigation-loop.svg). Source: [02-in
 
 ```mermaid
 flowchart TB
-  subgraph A["1. Investigate (loop, SYS-R today; LLM nodes designed)"]
+  subgraph A["1. Investigate (loop, Rule-based baseline today; LLM nodes designed)"]
     direction LR
     T["Trigger: detector<br/>opens an incident"] --> RT["Re-test (code)"]
     RT --> BR["Situation brief (code)<br/>facts, hypotheses,<br/>evidence digests"]
@@ -103,7 +103,7 @@ What exists and what does not:
 
 | Part of the loop | State |
 |---|---|
-| Trigger, re-test, executor, scorer (verdict engine, attribution), validator, fix plan, typed approval, undo | **built** and unit-tested, run by code only (SYS-R uses the fixed checklist in place of the planner) |
+| Trigger, re-test, executor, scorer (verdict engine, attribution), validator, fix plan, typed approval, undo | **built** and unit-tested, run by code only (Rule-based baseline uses the fixed checklist in place of the planner) |
 | Planner, labeler, critic, reporter (the language-model nodes) | **not built.** Design: [review/AGENT_DESIGN.md](review/AGENT_DESIGN.md). They are blocked until the evaluation set is frozen and the baselines are recorded ([review/TASKS.md](review/TASKS.md) "The gate") |
 | Caps | The call budget (`CallBudget`) and the 8,192-token pre-flight guard are built (`src/rca/llm/`); the 10-step loop that uses them is not |
 
@@ -173,8 +173,8 @@ flowchart TB
 | Verdict engine | Labels each signal, confidence rubric, ranking, outcome rule | `src/rca/agent/verdict.py`, `verdict_signals.py` | `tests/unit/test_verdict_engine.py` | built |
 | Attribution estimator | Splits the conversion loss among causes (same-stage pairs: "not determined") | `src/rca/agent/attribution.py` | `tests/unit/test_attribution_estimator.py` | built |
 | Citation validator | Checks claim evidence ids, verbatim quotes and numbers | `src/rca/agent/validator.py` | `tests/unit/test_validator_citations.py` | built |
-| SYS-R | The no-language-model baseline: checklist plus verdict engine | `src/rca/agent/sys_r.py` | `tests/unit/test_sys_r_unit.py`, `tests/integration/test_sys_r_scripted.py` | built |
-| Live rule-based collector | Runs the SYS-R checks on a queued incident, re-tests, then writes and stores a validated rule-based report (0 model calls) and a replay recording | `src/rca/agent/runner.py`, `live_report.py`, `queue.py`, `src/rca/console/investigations.py`, `plans.py` | `tests/integration/test_live_report.py`, `test_agent_collection.py`, `test_investigation_worker.py`, `tests/unit/test_live_report_api.py` | built; verified live on 23 Nov ([review/streams/s7.md](review/streams/s7.md)) |
+| Rule-based baseline | The no-language-model baseline: checklist plus verdict engine | `src/rca/agent/rule_baseline.py` | `tests/unit/test_rule_baseline_unit.py`, `tests/integration/test_rule_baseline_scripted.py` | built |
+| Live rule-based collector | Runs the Rule-based baseline checks on a queued incident, re-tests, then writes and stores a validated rule-based report (0 model calls) and a replay recording | `src/rca/agent/runner.py`, `live_report.py`, `queue.py`, `src/rca/console/investigations.py`, `plans.py` | `tests/integration/test_live_report.py`, `test_agent_collection.py`, `test_investigation_worker.py`, `tests/unit/test_live_report_api.py` | built; verified live on 23 Nov ([review/streams/s7.md](review/streams/s7.md)) |
 | Digest reducer | Shrinks tool evidence to at most 80 tokens (110 for one tool) keeping every quotable number | `src/rca/agent/digest.py` | `tests/unit/test_digest.py` | built |
 | Agent loop (planner, labeler, critic, reporter) | Language-model nodes around the code nodes | none yet; design in `docs/review/AGENT_DESIGN.md` | none | **designed, not built** |
 | Model gateway | The only client of the chat endpoint: queue, retries, call budget, call log, 8,192-token guard, cache and replay | `src/rca/llm/` | `tests/unit/test_llm_gateway.py`, `test_guard.py`, `test_cache.py`, `test_llm_tokens.py` | built; live smoke test passed 22 Nov ([review/ENDPOINT_CHECK.md](review/ENDPOINT_CHECK.md)) |

@@ -16,17 +16,17 @@ Final submission: Fri 27 Nov 2026. Mentor meeting: Tue 24 Nov evening. Branch fo
 
 ## State on 23 Nov, afternoon (streams S1-S6, review, D1, D3 merged into `feature/upgrad-endpoints`; D2 pending)
 Done and merged: simulator, detector, 13 tools, sealed truth, hybrid retrieval, audited 1,000-record corpus (1,023 documents), gateway with
-pre-flight token guard, response cache and replay, Langfuse hooks (live trace verified), digest reducer, verdict engine and SYS-R,
+pre-flight token guard, response cache and replay, Langfuse hooks (live trace verified), digest reducer, verdict engine and Rule-based baseline,
 attribution, citation validator, gold set generated into `eval/` (80 incidents, 30 follow-ups, 30 refusals, 80 queries, probes), harness with
-held-out guards, S6 glue G1-G7 (SYS-R dev run, retrieval v2), judge harness, guardrails, approval with undo, Streamlit screens, Dockerfile/CI,
+held-out guards, S6 glue G1-G7 (Rule-based baseline dev run, retrieval v2), judge harness, guardrails, approval with undo, Streamlit screens, Dockerfile/CI,
 documentation set from D1 and D3 (`docs/*.md`, checker `docs/check_docs.py`). Gates green: ruff, spec-check 18/18, corpus audit 0/1000, freeze --verify.
 Tests that need the pinned Qwen tokenizer skip when `models/qwen3-8b` is absent (`rca setup-model` installs it).
 **Gold set: re-frozen after the 6 MUST-FIX fixes (`stream/goldfix`, root hash `b942c9297a4a5122ea72e15b360ae9526c3584007ea230e9cdf445eb26b5ba36`); the tag `eval-frozen-v1` is NOT created.**
 A person must first review the flagged cards (`uv run python tools/render_gold_review.py` -> `data/review/gold_review.md`; flagged items are in
 `docs/review/GOLD_PRESCREEN.md` and "Left for the human review" in `docs/review/streams/goldfix.md`), then run `uv run python -m rca.harness.freeze --tag-dry-run` and create the tag.
-Live demo path (SYS-R verdict, report, plan, tracing context, replay recording) is being built in `stream/s7`; see `docs/review/TASKS.md` "Pending for 24 Nov morning".
-**Not done:** D2 docs (install, Docker, config, API) still being verified by its session (branch `origin/stream/d2`; merge when finished); Docker ran on the user's Mac on 23 Nov (init, shop, investigator, ui healthy); `tools/clean_machine_test.sh` not run; the tag; SYS-P baselines; the agent loop (T23-T26, design in `docs/review/AGENT_DESIGN.md`);
-live evals; judge calibration; held-out run; demo video; final report PDF. SYS-R dev result (synthetic, n=20): outcome accuracy 0.80 [0.60,0.95], 0 LLM calls.
+Live demo path (Rule-based baseline verdict, report, plan, tracing context, replay recording) is being built in `stream/s7`; see `docs/review/TASKS.md` "Pending for 24 Nov morning".
+**Not done:** D2 docs (install, Docker, config, API) still being verified by its session (branch `origin/stream/d2`; merge when finished); Docker ran on the user's Mac on 23 Nov (init, shop, investigator, ui healthy); `tools/clean_machine_test.sh` not run; the tag; Single-prompt baseline baselines; the agent loop (T23-T26, design in `docs/review/AGENT_DESIGN.md`);
+live evals; judge calibration; held-out run; demo video; final report PDF. Rule-based baseline dev result (synthetic, n=20): outcome accuracy 0.80 [0.60,0.95], 0 LLM calls.
 **Held-out truth is committed in `eval/truth/`: sessions that write prompts or agent code must not read it or any held-out gold.**
 
 ## Rules
@@ -43,7 +43,7 @@ live evals; judge calibration; held-out run; demo video; final report PDF. SYS-R
 ## Work is organised as tasks and streams
 `docs/review/TASKS.md` is the source of truth: the full scope of `docs/review/EVAL_PLAN.md` at its original sizes plus a 1,000-record
 corpus, split into streams (S1-S5, corpus, agent, report) with the files each owns. Take only your stream's tasks and edit only its files.
-No LLM agent node is written before the tag `eval-frozen-v1` and the recorded SYS-R and SYS-P baselines.
+No LLM agent node is written before the tag `eval-frozen-v1` and the recorded Rule-based baseline and Single-prompt baseline baselines.
 
 ## Next, in order
 1. Run the smoke test; fix gateway/embeddings problems it shows (a 400 on `seed`, `chat_template_kwargs` or `response_format` means

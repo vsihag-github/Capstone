@@ -1662,7 +1662,7 @@ Stored investigations as JSON.
 
 #### `GET /api/investigations`
 
-The stored investigations. An investigation runs the rule-based SYS-R checks, re-tests the drop and ends `completed` with a checked report and an outcome (no model call). The language-model agent that will replace the reporter is not built yet.
+The stored investigations. An investigation runs the rule-based Rule-based baseline checks, re-tests the drop and ends `completed` with a checked report and an outcome (no model call). The language-model agent that will replace the reporter is not built yet.
 
 **Who may call it:** Anything on the same machine (the program listens on 127.0.0.1 only; there is no login). The Streamlit front end is the normal caller.
 
@@ -1713,7 +1713,7 @@ HTTP 404
 
 #### `GET /api/investigations/{investigation_id}/report`
 
-The checked, rule-based report (SYS-R, 0 model calls) as the Verdict and Evidence pages read it: outcome, ranked causes, cited template claims, evidence, `validated`. Abstentions (No confirmed drop, Inconclusive) are reported as such.
+The checked, rule-based report (rule-based baseline, 0 model calls) as the Verdict and Evidence pages read it: outcome, ranked causes, cited template claims, evidence, `validated`. Abstentions (No confirmed drop, Inconclusive) are reported as such.
 
 **Who may call it:** Anything on the same machine (the program listens on 127.0.0.1 only; there is no login). The Streamlit front end is the normal caller.
 
@@ -2211,7 +2211,7 @@ The code is one Python package, `rca` (`src/rca/`). These are the packages a new
 
 | Package | What it does | Entry points |
 |---|---|---|
-| `rca.agent` | The rule-based investigation today (SYS-R, no model): queue worker, checks, re-test, a validated report, the verdict engine, the citation validator, the SYS-R baseline and the digest that keeps prompts small. The LLM agent loop is not built yet. | `src/rca/agent/queue.py:watch_queue`; `src/rca/agent/sys_r.py:run`; `src/rca/agent/live_report.py:screen_report`; `src/rca/agent/verdict.py:decide`; `src/rca/agent/validator.py:validate_report`; `src/rca/agent/digest.py:digest`; `src/rca/agent/store.py:InvestigationStore` |
+| `rca.agent` | The rule-based investigation today (rule-based baseline, no model): queue worker, checks, re-test, a validated report, the verdict engine, the citation validator, the Rule-based baseline baseline and the digest that keeps prompts small. The LLM agent loop is not built yet. | `src/rca/agent/queue.py:watch_queue`; `src/rca/agent/rule_baseline.py:run`; `src/rca/agent/live_report.py:screen_report`; `src/rca/agent/verdict.py:decide`; `src/rca/agent/validator.py:validate_report`; `src/rca/agent/digest.py:digest`; `src/rca/agent/store.py:InvestigationStore` |
 | `rca.tools` | The 13 read-only evidence tools (funnel, latency, checkout, mix, changes, replay, text and others). Importing the package registers them. | `src/rca/tools/base.py:call_tool`; `src/rca/tools/base.py:REGISTRY`; `src/rca/tools/base.py:tool_schemas` |
 | `rca.llm` | The only road to the chat model: gateway (one request at a time, retries, budgets), HTTP client, exact token counting and the pre-flight guard, prompt fitting, the response cache and replay. | `src/rca/llm/gateway.py:Gateway`; `src/rca/llm/client.py:ModelClient`; `src/rca/llm/guard.py:PromptTooLarge`; `src/rca/llm/prompt.py:fit_prompt`; `src/rca/llm/tokens.py:count_tokens`; `src/rca/llm/cache.py:ResponseCache` |
 | `rca.rag` | The knowledge base: corpus loading, the SQLite index, local and hosted embedders, hybrid search, reranking and the retrieval evaluation. | `src/rca/rag/index.py:build_index`; `src/rca/rag/search.py:search_docs`; `src/rca/rag/embed.py:BGEEncoder`; `src/rca/rag/embed.py:RemoteEncoder`; `src/rca/rag/evaluate.py:main` |

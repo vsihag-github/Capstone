@@ -10,7 +10,7 @@ Programme limits for reference: corpus **500-2,000** documents (1,000 incident r
 ## Status (23 Nov, after merging S1-S5)
 
 Built and merged: T1-T22 (see `docs/review/streams/s1.md` ... `s5.md` for what each stream built, measured and left). **Not done:** the human review of
-the gold cards, the `eval-frozen-v1` tag, the SYS-R and SYS-P baselines on gold, and everything from T23 onward. Integration gaps found while
+the gold cards, the `eval-frozen-v1` tag, the Rule-based baseline and Single-prompt baseline baselines on gold, and everything from T23 onward. Integration gaps found while
 merging, owned by stream S6 below. **Held-out truth is committed in `eval/truth/`: no session that writes prompts or agent code may read it.**
 
 ## Pending for 24 Nov morning (everything below must be done before the mentor meeting on the evening of 24 Nov)
@@ -22,7 +22,7 @@ tracing context, demo-mode queue fix, monitors warm-up text) still running. Gold
 |---|---|---|---|
 | P1 | Merge `stream/s7`; rebuild Docker (`docker compose up --build`) and run `tools/demo_prewarm.py` against it | the live demo has no verdict today; in Docker investigations never start (demo mode skips collection) | Docker already came up healthy on 23 Nov |
 | P2 | Human review of the flagged gold cards, then create the tag `eval-frozen-v1` | the week-1 gate; no baselines or agent code count before it | `uv run python tools/render_gold_review.py`; flagged items in `GOLD_PRESCREEN.md` and `streams/goldfix.md` "Left for the human review"; tag command from `uv run python -m rca.harness.freeze --tag-dry-run` |
-| P3 | SYS-R held-out run and SYS-P (3 strategies on dev, the best on held-out), then tag `baseline-recorded-v1` | template requirement II; the agent must beat these | SYS-P is not built; name the 3 strategies (structured JSON few-shot, chain-of-thought or self-consistency, decomposition) |
+| P3 | Rule-based baseline held-out run and Single-prompt baseline (3 strategies on dev, the best on held-out), then tag `baseline-recorded-v1` | template requirement II; the agent must beat these | Single-prompt baseline is not built; name the 3 strategies (structured JSON few-shot, chain-of-thought or self-consistency, decomposition) |
 | P4 | Server-side refusal check on the follow-up route (today the classifier runs only in the Streamlit chat), then run the 30 gold refusal items once, untuned | the refusal policy must hold when the API is called directly; the gold measurement is the real result | do not tune patterns against the gold prompts afterwards |
 | P5 | Agent loop T23-T26 (planner, labeler, critic, reporter) with the fallback "planner-only agent" if late | the missing core deliverable | design in `AGENT_DESIGN.md`; no model-written node before P2 and P3 |
 | P6 | Live evaluations: reasoning judge (calibrate against human grades), retrieval ablations on the live embeddings endpoint, held-out single run | the evaluation report and the failure taxonomy are empty without them | endpoint budget in `EVAL_PLAN.md` |
@@ -31,33 +31,33 @@ tracing context, demo-mode queue fix, monitors warm-up text) still running. Gold
 | P9 | Clean-machine test (`tools/clean_machine_test.sh`) and a full-suite run on a fast machine | D2's `DEPLOYMENT.md` results are placeholders | two tests that need `models/` skip without it |
 | P10 | Tag `v1.0-submission` (human confirms) | final submission, Fri 27 Nov 12:00 | |
 
-### Remaining work: method and estimates (24 Nov)
+### Remaining work: method and estimates (24 Nov; items are numbered W1 to W17)
 
-Estimates are judgement, not measurements. **Build** = elapsed time for a session (or two in parallel) to write, test and merge, based on how long streams S1 to S7 took (about 0.5 to 1.5 hours each); **Key** = exclusive time on the shared chat endpoint from `EVAL_PLAN.md` section 4 (about 3 to 8 s per call, one request at a time; those per-call times are fitted to short outputs, the long report call is extrapolated); **Human** = a person. The agent loop is the main uncertainty: the plan assumes about 12 dev iterations of SYS-A.
+Estimates are judgement, not measurements. **Build** = elapsed time for a session (or two in parallel) to write, test and merge, based on how long streams S1 to S7 took (about 0.5 to 1.5 hours each); **Key** = exclusive time on the shared chat endpoint from `EVAL_PLAN.md` section 4 (about 3 to 8 s per call, one request at a time; those per-call times are fitted to short outputs, the long report call is extrapolated); **Human** = a person. The agent loop is the main uncertainty: the plan assumes about 12 dev iterations of Full agent.
 
 | # | Work | How | Build | Key | Human |
 |---|---|---|---|---|---|
-| R1 | Gold card review, tag `eval-frozen-v1` | `render_gold_review.py`, check flagged items, run the tag command from `freeze --tag-dry-run` | 0 | 0 | 45 min |
-| R2 | SYS-R held-out run (one time, guarded) | `rca eval-run --split heldout --system SYS-R --config <frozen config> --confirmed-by <name>`; 60 worlds at about 14 s each | 0.5 h (config file, guard checks) | 0 | confirm start |
-| R3 | SYS-P with three prompting strategies | new `harness/systems/sys_p.py`: one call over a digest of all tool results; strategies named as the template asks (for example structured JSON with few-shot, chain of thought, decomposition); dev run, pick the best, then one held-out run; tag `baseline-recorded-v1` | 1.5 h | 0.7 h | confirm tag |
-| R4 | Server-side refusal check and the 30 gold refusals | call `refusal.classify` in the follow-up route (`console/plans.py`), then run the 30 items once, untuned | 1 h | 0.1 h | 0 |
-| R5 | Agent loop T23 to T26: planner, labeler, critic, reporter, follow-up | `agent/graph.py`, `nodes.py`, `prompts.py` per `AGENT_DESIGN.md`: stateless nodes with a code-written brief, guided JSON, digests, one critic call, reporter writes placeholders, validator checks; SYS-A and SYS-A0 as harness systems. Fallback by Wed 18:00: planner-only agent | 5 to 7 h (two sessions in parallel) | 2.6 h dev iterations and A0 | 0 |
-| R6 | Component evals: planner snapshots, labeler, determinism check | the dev items listed in `EVAL_PLAN.md` 2.3 | 1.5 h | 0.5 h | 0 |
-| R7 | Retrieval with the hosted embeddings, reranker and chunking comparisons | rerun `rca.harness.gold` with the remote encoder, add the reranker and chunking B runs; paired bootstrap | 1 h | small (about 150 embedding requests, 160 reranker calls) | 0 |
-| R8 | Judge calibration and validation | two people label 30 dev outputs, tune the judge prompt (at most 3 rounds), freeze its hash in `dev-final-v1`; after the held-out run label 30 held-out outputs once | 1 h | 0.1 h | about 1 h each for two people, twice |
-| R9 | Context ablation ladder | the reduced ladder C0, C2, C5 at two budgets on dev; first thing cut if time is short | 1 h | 1.1 h (evening batch) | 0 |
-| R10 | Held-out run, Thu 13:00 to 17:00 | SYS-A0, SYS-A, judge, follow-ups, refusals, injection and PII paired runs, one time | 0.5 h (config, checks) | 1.9 h | confirm start |
-| R11 | Failure taxonomy | add class F7 (retrieval miss) to `harness/taxonomy.py`, run the classifier over held-out failures, humans confirm, render the table | 1 h | 0 | 30 min |
-| R12 | Langfuse trace evidence | dev runs with tracing on; screenshots of trace list, one span tree, one `llm:` span, one guard-trimmed call | 0.5 h | 0 | 20 min (a login is needed) |
-| R13 | Report and results | `tools/render_docs.py` fills the blocks from run artifacts, then write the discussion, add charts, reach exactly 12 pages with `tools/build_report.py` | 3 h | 0 | review 1 h |
-| R14 | Demo | rebuild Docker with the live path, rehearse the 10-minute script, record the video, keep the Replay file as fallback | 1.5 h | 0 | 1.5 h |
-| R15 | Clean-machine and full-suite runs | `tools/clean_machine_test.sh`, full pytest on a fast machine, fix what breaks | 1 h | 0 | 0 |
-| R16 | Optional: detection per gold item; recovery after the approved fix | report detected and alert delay per world; apply the rollback in the incident's world and compare the KPI with the counterfactual | 1 h and 3 to 4 h | 0 | 0 |
-| R17 | Submission | tag `v1.0-submission` after a docs and repository sweep | 0.5 h | 0 | confirm tag |
+| W1 | Gold card review, tag `eval-frozen-v1` | `render_gold_review.py`, check flagged items, run the tag command from `freeze --tag-dry-run` | 0 | 0 | 45 min |
+| W2 | Rule-based baseline held-out run (one time, guarded) | `rca eval-run --split heldout --system rules --config <frozen config> --confirmed-by <name>`; 60 worlds at about 14 s each | 0.5 h (config file, guard checks) | 0 | confirm start |
+| W3 | Single-prompt baseline with three prompting strategies | new `harness/systems/single_prompt.py`: one call over a digest of all tool results; strategies named as the template asks (for example structured JSON with few-shot, chain of thought, decomposition); dev run, pick the best, then one held-out run; tag `baseline-recorded-v1` | 1.5 h | 0.7 h | confirm tag |
+| W4 | Server-side refusal check and the 30 gold refusals | call `refusal.classify` in the follow-up route (`console/plans.py`), then run the 30 items once, untuned | 1 h | 0.1 h | 0 |
+| W5 | Agent loop T23 to T26: planner, labeler, critic, reporter, follow-up | `agent/graph.py`, `nodes.py`, `prompts.py` per `AGENT_DESIGN.md`: stateless nodes with a code-written brief, guided JSON, digests, one critic call, reporter writes placeholders, validator checks; Full agent and Agent without retrieval as harness systems. Fallback by Wed 18:00: planner-only agent | 5 to 7 h (two sessions in parallel) | 2.6 h dev iterations and A0 | 0 |
+| W6 | Component evals: planner snapshots, labeler, determinism check | the dev items listed in `EVAL_PLAN.md` 2.3 | 1.5 h | 0.5 h | 0 |
+| W7 | Retrieval with the hosted embeddings, reranker and chunking comparisons | rerun `rca.harness.gold` with the remote encoder, add the reranker and chunking B runs; paired bootstrap | 1 h | small (about 150 embedding requests, 160 reranker calls) | 0 |
+| W8 | Judge calibration and validation | two people label 30 dev outputs, tune the judge prompt (at most 3 rounds), freeze its hash in `dev-final-v1`; after the held-out run label 30 held-out outputs once | 1 h | 0.1 h | about 1 h each for two people, twice |
+| W9 | Context ablation ladder | the reduced ladder C0, C2, C5 at two budgets on dev; first thing cut if time is short | 1 h | 1.1 h (evening batch) | 0 |
+| W10 | Held-out run, Thu 13:00 to 17:00 | Agent without retrieval, Full agent, judge, follow-ups, refusals, injection and PII paired runs, one time | 0.5 h (config, checks) | 1.9 h | confirm start |
+| W11 | Failure taxonomy | add class F7 (retrieval miss) to `harness/taxonomy.py`, run the classifier over held-out failures, humans confirm, render the table | 1 h | 0 | 30 min |
+| W12 | Langfuse trace evidence | dev runs with tracing on; screenshots of trace list, one span tree, one `llm:` span, one guard-trimmed call | 0.5 h | 0 | 20 min (a login is needed) |
+| W13 | Report and results | `tools/render_docs.py` fills the blocks from run artifacts, then write the discussion, add charts, reach exactly 12 pages with `tools/build_report.py` | 3 h | 0 | review 1 h |
+| W14 | Demo | rebuild Docker with the live path, rehearse the 10-minute script, record the video, keep the Replay file as fallback | 1.5 h | 0 | 1.5 h |
+| W15 | Clean-machine and full-suite runs | `tools/clean_machine_test.sh`, full pytest on a fast machine, fix what breaks | 1 h | 0 | 0 |
+| W16 | Optional: detection per gold item; recovery after the approved fix | report detected and alert delay per world; apply the rollback in the incident's world and compare the KPI with the counterfactual | 1 h and 3 to 4 h | 0 | 0 |
+| W17 | Submission | tag `v1.0-submission` after a docs and repository sweep | 0.5 h | 0 | confirm tag |
 
-**Totals.** Key time about 7 hours (plan: 4.9 h dev, 1.9 h held-out, plus retrieval and refusals), which fits the windows in `EVAL_PLAN.md` only if the endpoint is not shared away. Sequential build time is about 20 to 24 hours; with two or three sessions in parallel and the key used while builds proceed, about 12 to 16 hours of elapsed work. Human time is about 6 to 7 hours in total, mostly R8, R13, R14 and R1.
+**Totals.** Key time about 7 hours (plan: 4.9 h dev, 1.9 h held-out, plus retrieval and refusals), which fits the windows in `EVAL_PLAN.md` only if the endpoint is not shared away. Sequential build time is about 20 to 24 hours; with two or three sessions in parallel and the key used while builds proceed, about 12 to 16 hours of elapsed work. Human time is about 6 to 7 hours in total, mostly W8, W13, W14 and W1.
 
-**Critical path:** R1 (tag) then R2 and R3 (baselines) then R5 (agent end to end on at least 5 dev incidents by Wed 25 18:00) then dev-final on Thu 26 12:00, then R10 (Thu 13:00 to 17:00) then R11 and R13 (Fri morning) then R17 by Fri 27 12:00. R4, R6, R7, R8, R9, R12 and R15 run beside it. If R5 slips, the planner-only fallback keeps the held-out window; if the endpoint is unavailable, R9 and R16 are cut first (see the cut list in `EVAL_PLAN.md` section 4).
+**Critical path:** W1 (tag) then W2 and W3 (baselines) then W5 (agent end to end on at least 5 dev incidents by Wed 25 18:00) then dev-final on Thu 26 12:00, then W10 (Thu 13:00 to 17:00) then W11 and W13 (Fri morning) then W17 by Fri 27 12:00. W4, W6, W7, W8, W9, W12 and W15 run beside it. If W5 slips, the planner-only fallback keeps the held-out window; if the endpoint is unavailable, W9 and W16 are cut first (see the cut list in `EVAL_PLAN.md` section 4).
 
 ### S6 integration glue (new; files: `src/rca/harness/{gold,worlds}.py`, `src/rca/harness/systems/*`, `src/rca/ui/report_adapter.py`, minimal edits to S3's `schema.py`, `guards.py`, `run.py`)
 | # | Task | Acceptance test |
@@ -65,7 +65,7 @@ Estimates are judgement, not measurements. **Build** = elapsed time for a sessio
 | G1 | Load S1's frozen `eval/` into S3's harness types without changing any frozen file (map `id`->`item_id`; families single / text_decisive / evidence_missing to the harness names; pass rule, outcome, causes, shares, same-stage flag and decisive artifact from the truth row; retrieval queries and relevance rules) | root hash still `364c44af...`; all 80 incidents, 30 follow-ups, 80 queries load |
 | G2 | One root-hash convention: the held-out guard calls S1's `freeze.verify()` and compares the root with the tag message (S1's tag text is "Root hash <hex>") | guard tests pass with S1's real manifest; tampering is refused |
 | G3 | Systems must not see `family`, `pass_rule`, `incident`, `effects`, `seed` or any truth: the runner builds the world and hands a system only `{item_id, split, world, incident context}` (the context as the detector produces it, like `agent/queue.py`) | a planted system that tries to read those keys fails; boundary tests pass |
-| G4 | `run_item` for SYS-R: build the world, build the `ToolContext`, run `rca.agent.sys_r.run`, return the harness `SystemOutput`; then run `eval-run --split dev --system SYS-R` on all 20 dev incidents (never held-out) and record the metrics | per-item JSONL and metrics for 20 dev incidents; deterministic twice |
+| G4 | `run_item` for Rule-based baseline: build the world, build the `ToolContext`, run `rca.agent.rule_baseline.run`, return the harness `SystemOutput`; then run `eval-run --split dev --system rules` on all 20 dev incidents (never held-out) and record the metrics | per-item JSONL and metrics for 20 dev incidents; deterministic twice |
 | G5 | Retrieval evaluation v2 on the 50 generated queries (rule-based relevance) for keyword / vector / hybrid with the chance baseline (offline, local embedder) | metrics file; chance baseline reported beside every number |
 | G6 | Adapter between `rca.agent.validator.Report/Claim` and `rca.ui.report.Report`, both directions | round-trip test; a validated report renders on the verdict screen |
 | G7 | CLI: wire `eval-generate` to `rca.harness.snapshot.main` and `eval-freeze` to `rca.harness.freeze.main` | `test_cli` updated; commands run |
@@ -89,7 +89,7 @@ Estimates are judgement, not measurements. **Build** = elapsed time for a sessio
 | Stream | Tasks | Owns (do not touch other files) |
 |---|---|---|
 | S1 gold data | T1-T5 | `src/rca/harness/{generate,snapshot,truth,items,freeze}.py`, `spec/incidents/generator.toml`, `src/rca/core/spec/checks.py` (generator check only), `tests/unit/test_harness_gold*.py`, `tests/unit/test_spec_checks.py` (the pinned size) |
-| S2 decision engine | T6-T9 | `src/rca/agent/{verdict,attribution,validator,sys_r}.py`, tests for them |
+| S2 decision engine | T6-T9 | `src/rca/agent/{verdict,attribution,validator,rule_baseline}.py`, tests for them |
 | S3 harness and retrieval | T10-T12 | `src/rca/harness/{run,score,metrics,stats,judge,report,taxonomy,review}.py`, `src/rca/rag/*`, `src/rca/cli.py` (eval-* wiring only), tests |
 | S4 infrastructure | T13-T16 | `src/rca/llm/{guard,cache}.py`, `src/rca/llm/gateway.py`, `src/rca/agent/digest.py`, `src/rca/obs/*`, `pyproject.toml`/`uv.lock` (Langfuse only), tests |
 | S5 safety and delivery | T17-T21 | `src/rca/safety/*`, `src/rca/remediation/*`, `src/rca/ui/*`, `Dockerfile*`, `docker-compose*.yml`, `.github/workflows/*`, `docs/RESPONSIBLE_AI.md`, tests |
@@ -97,7 +97,7 @@ Estimates are judgement, not measurements. **Build** = elapsed time for a sessio
 | Agent (starts only after the freeze tag) | T23-T26 | `src/rca/agent/{graph,nodes,prompts,followup}.py`, `src/rca/harness/systems/*` |
 | Report | T27-T28 | `docs/report/*`, `docs/MENTOR_UPDATE.md`, `docs/DEMO.md` |
 
-**The gate:** no LLM node (T23 onward) is written before the annotated tag `eval-frozen-v1` exists and SYS-R and SYS-P are recorded on the
+**The gate:** no LLM node (T23 onward) is written before the annotated tag `eval-frozen-v1` exists and Rule-based baseline and Single-prompt baseline are recorded on the
 held-out set (`baseline-recorded-v1`). We are already late against the week-1 gate; `docs/deviations.md` says so.
 
 ## Tasks
@@ -115,14 +115,14 @@ held-out set (`baseline-recorded-v1`). We are already late against the week-1 ga
 | # | Task | Depends on | Acceptance test |
 |---|---|---|---|
 | T6 | Verdict engine: the label evaluator for every signal in `spec/causes.toml` using `spec/thresholds.toml`; the confidence rubric (High / Medium / Low) and tie-break; the outcome rule (cause list, inconclusive, no confirmed drop, not yet confirmable); unavailable is never zero | - | property tests: an added contradiction never raises confidence; fixed tie order; the 13 scripted incidents give their `pass_rule` outcome on tool evidence |
-| T7 | SYS-R: the existing checklist (`agent/checklist.py`, `agent/runner.py`) plus the verdict engine; 0 LLM calls; same tools and budget; outputs outcome and ranked causes | T6 | deterministic twice; at most 20 tool calls; 13 scripted incidents score |
+| T7 | Rule-based baseline: the existing checklist (`agent/checklist.py`, `agent/runner.py`) plus the verdict engine; 0 LLM calls; same tools and budget; outputs outcome and ranked causes | T6 | deterministic twice; at most 20 tool calls; 13 scripted incidents score |
 | T8 | Attribution estimator: explained share per cause from stage footprints (funnel decomposition of the conversion loss, assigned by each cause's home stage; mix-versus-rate for traffic mix); same-stage pairs return "not determined" | T6 | on the T3 truth grid: share MAE and dominant-cause accuracy reported; no arithmetic outside code |
 | T9 | Citation validator and report schema: claims carry evidence ids and verbatim quotes; numbers are placeholders filled by code from evidence; reject wrong id, altered number, non-verbatim quote, uncited claim | T6 | 100 seeded-defect reports: 100% detected, 0 false alarms |
 
 ### S3 harness and retrieval
 | # | Task | Depends on | Acceptance test |
 |---|---|---|---|
-| T10 | Harness core: item runner, per-item JSONL, scorer, metrics, paired bootstrap and exact McNemar; held-out guards (`--split dev` default; refuse held-out unless the manifest hash equals the tag, the config hash equals `dev-final-v1`, and no run lock exists); extend `tests/boundary.py` so the investigator and `rca/ui` cannot import the harness; wire `eval-run`, `eval-report`, `eval-review-pack` in the CLI | - | `eval-run --split dev --system SYS-R` writes metrics; held-out refuses without hash and lock (tests) |
+| T10 | Harness core: item runner, per-item JSONL, scorer, metrics, paired bootstrap and exact McNemar; held-out guards (`--split dev` default; refuse held-out unless the manifest hash equals the tag, the config hash equals `dev-final-v1`, and no run lock exists); extend `tests/boundary.py` so the investigator and `rca/ui` cannot import the harness; wire `eval-run`, `eval-report`, `eval-review-pack` in the CLI | - | `eval-run --split dev --system rules` writes metrics; held-out refuses without hash and lock (tests) |
 | T11 | Retrieval eval v2: precision@k, recall@k, MRR, success@k, per-query chance baseline, bootstrap; cohorts for cause-less queries; chunking B (fixed windows of about 128 tokens with overlap); minimal reranker (LLM listwise, one call per query, guided JSON) with a fake-LLM test; ablation runner (keyword / vector / hybrid, chunking A / B, rerank / none) | - | reproduces the old success@k as a sub-result; **[live]** the rerank measurement |
 | T12 | Judge harness (rubric J1-J5, randomised order, calibration and kappa tooling), human-review pack, failure-taxonomy classifier (code pre-labels F1-F6 and F2c), report renderer (tables rendered from artifacts, so numbers are never typed) | T10 | taxonomy classifies seeded failures; renderer regenerates every table from JSONL |
 
@@ -151,10 +151,10 @@ held-out set (`baseline-recorded-v1`). We are already late against the week-1 ga
 ### Agent (after the freeze tag)
 | # | Task | Depends on | Acceptance test |
 |---|---|---|---|
-| T23 | Agent loop: planner, executor, labeler (supports / contradicts / neutral with a verbatim quote), scorer (code), critic, reporter (text with placeholders; code fills numbers); stateless nodes built from a code-generated situation brief; at most 10 LLM calls (a step is one LLM call); guided JSON with repair; slice proposals; abstention; follow-up with state kept in SQLite; `without_rag` for SYS-A0 | T6-T9, T13-T15 | runs end to end on the fake LLM; budgets enforced in code; citations validate |
-| T24 **[live]** | SYS-P single-prompt baseline and the three prompting strategies on dev; SYS-A0 wiring; planner-snapshot and labeler micro-evals; determinism check | T23 | numbers recorded with intervals |
+| T23 | Agent loop: planner, executor, labeler (supports / contradicts / neutral with a verbatim quote), scorer (code), critic, reporter (text with placeholders; code fills numbers); stateless nodes built from a code-generated situation brief; at most 10 LLM calls (a step is one LLM call); guided JSON with repair; slice proposals; abstention; follow-up with state kept in SQLite; `without_rag` for Agent without retrieval | T6-T9, T13-T15 | runs end to end on the fake LLM; budgets enforced in code; citations validate |
+| T24 **[live]** | Single-prompt baseline single-prompt baseline and the three prompting strategies on dev; Agent without retrieval wiring; planner-snapshot and labeler micro-evals; determinism check | T23 | numbers recorded with intervals |
 | T25 **[live]** | Dev iterations and the context ablation; freeze prompts, thresholds and judge prompt as `dev-final-v1` | T24 | config hash recorded |
-| T26 **[live]** | The single held-out run (SYS-A0, SYS-A), judge, follow-ups, refusals, injection, PII, human-review pack, failure taxonomy | T25 | one run recorded; lock file written |
+| T26 **[live]** | The single held-out run (Agent without retrieval, Full agent), judge, follow-ups, refusals, injection, PII, human-review pack, failure taxonomy | T25 | one run recorded; lock file written |
 
 ### Report
 | # | Task | Depends on | Acceptance test |
@@ -199,7 +199,7 @@ Files owned: **D1** `README.md`, `docs/{README,PROBLEM_AND_USE_CASE,ARCHITECTURE
 | When | Check | If it fails |
 |---|---|---|
 | Tue 24 12:00 | `eval-frozen-v1` ready for confirmation (T1-T5 done) | cut the held-out set to 45 incidents and say so in `docs/deviations.md`; the freeze still happens that day |
-| Tue 24 14:00 | SYS-R and SYS-P recorded on held-out (`baseline-recorded-v1`) | agent LLM nodes stay blocked |
+| Tue 24 14:00 | Rule-based baseline and Single-prompt baseline recorded on held-out (`baseline-recorded-v1`) | agent LLM nodes stay blocked |
 | Tue 24 evening | mentor meeting | |
 | Wed 25 18:00 | the agent runs end to end on at least 5 dev incidents | switch to the planner-only agent (the LLM chooses the next tool, the verdict stays code) and report that |
 | Thu 26 12:00 | `dev-final-v1` | |

@@ -1,6 +1,6 @@
 """The live rule-based report on scripted incidents of the real simulator (synthetic data): CL-01 (a cause), CL-10 (no drop).
 
-The collector stores the evidence, the SYS-R verdict decides, code writes template claims, and the validator checks them.
+The collector stores the evidence, the rule-based verdict decides, code writes template claims, and the validator checks them.
 The routes then serve the stored report and, for the ranking cause, a remediation plan built from the published change log.
 """
 
@@ -12,7 +12,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 import s2_world as world
-from rca.agent import live_report, sys_r
+from rca.agent import live_report, rule_baseline
 from rca.agent.queue import CORPUS
 from rca.agent.runner import collect
 from rca.agent.store import InvestigationStore
@@ -35,7 +35,7 @@ def investigate(history, tmp_path_factory, label):
     store = InvestigationStore(data / "investigator.db", FakeClock(opened.ctx.as_of.replace(tzinfo=UTC) + timedelta(minutes=1)))
     try:
         collect(f"INV-{label}", str(opened.incident_id), opened.ctx, store, CORPUS)
-        direct = sys_r.run(opened.ctx, CORPUS)
+        direct = rule_baseline.run(opened.ctx, CORPUS)
     finally:
         opened.ctx.telemetry.close()
     return data, store, direct, work
@@ -55,7 +55,7 @@ def cl10(real_history_folder, tmp_path_factory):
     shutil.rmtree(work, ignore_errors=True)
 
 
-def test_the_live_verdict_is_the_sys_r_verdict(cl01):
+def test_the_live_verdict_is_the_rule_baseline_verdict(cl01):
     _, store, direct = cl01
     row = store.get("INV-CL-01")
     assert row["state"] == "completed" and row["outcome"] == direct.outcome == "ranking"
@@ -69,7 +69,7 @@ def test_the_report_names_ranking_with_cited_template_claims_that_validate(cl01)
     assert report.validated and not report.incomplete and report.model_calls == 0
     assert report.retest["status"] == "confirmed" and report.dangling_citations() == []
     assert report.claims and all(c.evidence_id.startswith("INV-CL-01:E") for c in report.claims)
-    assert "SYS-R" in report.headline and "no language model" in report.headline
+    assert "rule-based" in report.headline and "no language model" in report.headline
     assert any(c.quote for c in report.claims), "the change-log claim carries the note word for word"
     records = {i["id"]: Evidence.model_validate_json(i["record"]) for i in store.evidence_for("INV-CL-01")}
     assert set(item.id for item in report.evidence) <= set(records)
@@ -83,7 +83,7 @@ def test_a_replay_recording_has_the_format_the_replay_page_reads(cl01, tmp_path)
     screen = Report.model_validate(store.report_for("INV-CL-01"))
     path = live_report.write_replay(tmp_path / "replays", "INV-CL-01", screen)
     data = json.loads(path.read_text())
-    assert set(data) == {"label", "report"} and "SYS-R" in data["label"]
+    assert set(data) == {"label", "report"} and "rule-based" in data["label"]
     assert Report.model_validate(data["report"]) == screen
 
 

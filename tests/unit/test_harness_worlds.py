@@ -1,4 +1,4 @@
-"""Stream S6 (G3, G4): a system sees only {item_id, split, world, context}; SYS-R runs through the harness on real dev worlds.
+"""Stream S6 (G3, G4): a system sees only {item_id, split, world, context}; the rule-based baseline runs on dev worlds.
 
 One shared base history is built (about 40 s) and two or three worlds (about 11 s each); synthetic data throughout.
 """
@@ -11,7 +11,7 @@ import pytest
 
 from rca.harness import gold, run
 from rca.harness.schema import read_jsonl
-from rca.harness.systems import sys_r
+from rca.harness.systems import rules
 from rca.harness.worlds import REQUEST_KEYS, WorldProvider
 
 EVAL = Path(__file__).resolve().parents[2] / "eval"
@@ -72,20 +72,20 @@ def test_the_runner_hands_a_system_the_request_and_never_the_item(provider, dev,
 
     probe.needs_world = True
     items = [dev["GD-19"]]
-    outputs = run.run_items(items, probe, "SYS-T", tmp_path, provider=provider)
+    outputs = run.run_items(items, probe, "stub-system", tmp_path, provider=provider)
     assert sorted(seen[0]) == sorted(REQUEST_KEYS) and outputs[0].error is None
     assert "family" not in json.dumps({k: v for k, v in seen[0].items() if k in ("item_id", "split")})
 
 
 def test_a_system_without_a_world_gets_two_keys(tmp_path, dev):
     seen = []
-    run.run_items([dev["GD-01"]], lambda request: seen.append(request) or {"outcome": "inconclusive"}, "SYS-T", tmp_path)
+    run.run_items([dev["GD-01"]], lambda request: seen.append(request) or {"outcome": "inconclusive"}, "stub-system", tmp_path)
     assert seen == [{"item_id": "GD-01", "split": "dev"}]
 
 
-def test_sys_r_runs_on_a_gold_world_twice_with_the_same_answer(provider, dev, tmp_path):
-    first = run.run_items([dev["GD-01"]], sys_r.run_item, "SYS-R", tmp_path / "a", provider=provider)[0]
-    again = run.run_items([dev["GD-01"]], sys_r.run_item, "SYS-R", tmp_path / "b", provider=provider)[0]
+def test_rule_baseline_runs_on_a_gold_world_twice_with_the_same_answer(provider, dev, tmp_path):
+    first = run.run_items([dev["GD-01"]], rules.run_item, "rules", tmp_path / "a", provider=provider)[0]
+    again = run.run_items([dev["GD-01"]], rules.run_item, "rules", tmp_path / "b", provider=provider)[0]
     assert first.error is None and first.outcome == "cause_list" and first.steps == 0 and 0 < first.tool_calls <= 20
     strip = {"wall_seconds"}
     assert {k: v for k, v in first.model_dump().items() if k not in strip} == {

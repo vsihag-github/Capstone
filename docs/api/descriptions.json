@@ -785,7 +785,7 @@
     },
     "investigator GET /api/investigations": {
       "group": "Investigations (JSON for the Streamlit front end)",
-      "purpose": "The stored investigations. An investigation runs the rule-based SYS-R checks, re-tests the drop and ends `completed` with a checked report and an outcome (no model call). The language-model agent that will replace the reporter is not built yet.",
+      "purpose": "The stored investigations. An investigation runs the rule-based Rule-based baseline checks, re-tests the drop and ends `completed` with a checked report and an outcome (no model call). The language-model agent that will replace the reporter is not built yet.",
       "who": "Anything on the same machine (the program listens on 127.0.0.1 only; there is no login). The Streamlit front end is the normal caller.",
       "purpose_short": "List investigations",
       "who_short": "local",
@@ -940,7 +940,7 @@
     },
     "investigator GET /api/investigations/{investigation_id}/report": {
       "group": "Investigations (JSON for the Streamlit front end)",
-      "purpose": "The checked, rule-based report (SYS-R, 0 model calls) as the Verdict and Evidence pages read it: outcome, ranked causes, cited template claims, evidence, `validated`. Abstentions (No confirmed drop, Inconclusive) are reported as such.",
+      "purpose": "The checked, rule-based report (rule-based baseline, 0 model calls) as the Verdict and Evidence pages read it: outcome, ranked causes, cited template claims, evidence, `validated`. Abstentions (No confirmed drop, Inconclusive) are reported as such.",
       "who": "Anything on the same machine (the program listens on 127.0.0.1 only; there is no login). The Streamlit front end is the normal caller.",
       "purpose_short": "The report",
       "who_short": "local",
@@ -1054,10 +1054,10 @@
   "modules": [
     {
       "package": "rca.agent",
-      "purpose": "The rule-based investigation today (SYS-R, no model): queue worker, checks, re-test, a validated report, the verdict engine, the citation validator, the SYS-R baseline and the digest that keeps prompts small. The LLM agent loop is not built yet.",
+      "purpose": "The rule-based investigation today (rule-based baseline, no model): queue worker, checks, re-test, a validated report, the verdict engine, the citation validator, the Rule-based baseline baseline and the digest that keeps prompts small. The LLM agent loop is not built yet.",
       "entry_points": [
         "src/rca/agent/queue.py:watch_queue",
-        "src/rca/agent/sys_r.py:run",
+        "src/rca/agent/rule_baseline.py:run",
       "src/rca/agent/live_report.py:screen_report",
         "src/rca/agent/verdict.py:decide",
         "src/rca/agent/validator.py:validate_report",

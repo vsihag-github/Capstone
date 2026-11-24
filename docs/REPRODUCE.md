@@ -2,7 +2,7 @@
 
 Status: **partly verified by running on 22 Nov 2026 (Linux, Python 3.12.3).** Steps 1 to 5 were run in a fresh clone (install, models, catalog,
 history, corpus build and audit, the gold-set hash check, the retrieval check). **Not runnable yet, and said so plainly:** the evaluation
-runner for the baselines (`rca eval-run --system SYS-R` answers "system SYS-R is not built yet"), the agent, replay from the response cache as a
+runner for the baselines (`rca eval-run --system rules` answers "system Rule-based baseline is not built yet"), the agent, replay from the response cache as a
 command, and every live-endpoint step. No git tags existed in the clone (`git tag` was empty), so the tag steps describe the procedure, not a
 result. There are **no measured evaluation results in this repository yet**; this page does not state any. All data is synthetic.
 
@@ -14,7 +14,7 @@ result. There are **no measured evaluation results in this repository yet**; thi
 | The corpus (1,000 incident records plus reference documents) and its audit | the local embedder (or hosted) | the records and the audit result yes; the index embeds with either encoder (`meta.embedder` says which) | verified |
 | The frozen gold set (80 incidents, 30 follow-ups, 30 refusals, 80 retrieval queries, probes) | nothing | yes, by hash | verified |
 | Retrieval check (`rca.rag.evaluate`) | the corpus index | yes (seed 42) | verified |
-| Baselines SYS-R and SYS-P, the agent, the judge, the reports | for SYS-R none; for the rest the chat endpoint | SYS-R yes, the others only through the response cache | **not runnable yet** |
+| Baselines Rule-based baseline and Single-prompt baseline, the agent, the judge, the reports | for Rule-based baseline none; for the rest the chat endpoint | Rule-based baseline yes, the others only through the response cache | **not runnable yet** |
 
 ## 2. Install and fetch the models
 
@@ -108,7 +108,7 @@ gold queries with rule-based relevance, chance baseline) has no command-line ent
 | Tag | Meaning | Created by | State on 22 Nov |
 |---|---|---|---|
 | `eval-frozen-v1` | the gold set is frozen; the tag message carries the root hash from step 4 | a human, after reviewing the gold cards (`--create-tag --confirm-freeze`) | not created (no tags in the clone) |
-| `baseline-recorded-v1` | SYS-R and SYS-P are recorded on the held-out set, before any agent code | a human | not created |
+| `baseline-recorded-v1` | Rule-based baseline and Single-prompt baseline are recorded on the held-out set, before any agent code | a human | not created |
 | `dev-final-v1` | prompts, thresholds, model parameters and the judge prompt are frozen as one config hash | a human | not created |
 | `v1.0-submission` | the submitted state | a human | not created |
 
@@ -123,11 +123,11 @@ is the correct behaviour today.
 The intended commands (`rca eval-run`, `rca eval-report`, `rca eval-review-pack`) are wired in the CLI. Two things to know before you try:
 
 - `--eval-dir` defaults to `data/eval`, but the committed gold set is in `eval/`: pass `--eval-dir eval`.
-- On this branch the first system is not built: `uv run rca eval-run --split dev --system SYS-R --eval-dir eval --limit 1` prints
-  `rca eval-run: system SYS-R is not built yet (rca.agent.sys_r:run_item does not exist)` (the glue task G4 in `docs/review/TASKS.md`). Until it exists, no
+- On this branch the first system is not built: `uv run rca eval-run --split dev --system rules --eval-dir eval --limit 1` prints
+  `rca eval-run: system Rule-based baseline is not built yet (rca.agent.rule_baseline:run_item does not exist)` (the glue task G4 in `docs/review/TASKS.md`). Until it exists, no
   per-incident result can be reproduced from this repository, and `data/eval/runs/` stays empty.
 
-When it exists, the order is: dev first (any number of times, `--split dev`), then once on held-out after the tags. SYS-R needs no endpoint. SYS-P, the
+When it exists, the order is: dev first (any number of times, `--split dev`), then once on held-out after the tags. Rule-based baseline needs no endpoint. Single-prompt baseline, the
 agent and the judge need the chat endpoint and its one-request-at-a-time budget (`docs/review/EVAL_PLAN.md` section 4).
 
 ## 8. Rerunning from the response cache, with no endpoint
@@ -171,7 +171,7 @@ tool that fills result blocks from run artifacts; a block with no artifact must 
 |---|---|---|
 | `tools/smoke_endpoints.py` | the first and only real check of chat and embeddings | `docs/HANDOFF.md` |
 | `tools/smoke_langfuse.py` | a trace on the dashboard | `docs/OBSERVABILITY.md` |
-| SYS-P, the agent, the judge, follow-ups, refusals, injection and PII runs | they call Qwen3-8B (one request at a time, 8,192 tokens, 60 per minute) | `docs/review/EVAL_PLAN.md` section 4 |
+| Single-prompt baseline, the agent, the judge, follow-ups, refusals, injection and PII runs | they call Qwen3-8B (one request at a time, 8,192 tokens, 60 per minute) | `docs/review/EVAL_PLAN.md` section 4 |
 | Building the corpus with hosted embeddings | optional; the local encoder gives the same vectors (parity cosine 1.0000 recorded in `ENDPOINT_CHECK.md`) | `docs/CONFIGURATION.md` |
 
 Everything else on this page runs offline.

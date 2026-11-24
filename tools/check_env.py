@@ -215,7 +215,7 @@ VARIABLES: tuple[Var, ...] = (
         "programs",
         "switch",
         "`0`, `false` or `no` stops the investigator from running queued investigations (they stay `queued`). "
-        "Anything else runs them: SYS-R checks, re-test, then a checked rule-based report with no model call.",
+        "Anything else runs them: Rule-based baseline checks, re-test, then a checked rule-based report with no model call.",
         "on",
         "never",
         False,

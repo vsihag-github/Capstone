@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[2]
 ROWS = [
     {
         "item_id": "H-1",
-        "system": "SYS-A",
+        "system": "agent",
         "split": "heldout",
         "class": "F2",
         "summary": "read a flat curve as a drop",
@@ -22,12 +22,12 @@ ROWS = [
     },
     {
         "item_id": "H-2",
-        "system": "SYS-A",
+        "system": "agent",
         "split": "heldout",
         "class": "F2c",
         "summary": "digest lost the price id | bob@example.test",
     },
-    {"item_id": "H-3", "system": "SYS-A", "split": "heldout", "class": "F2", "summary": "x", "evidence_id": "E2"},
+    {"item_id": "H-3", "system": "agent", "split": "heldout", "class": "F2", "summary": "x", "evidence_id": "E2"},
 ]
 
 

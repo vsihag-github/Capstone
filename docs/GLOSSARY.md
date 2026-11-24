@@ -26,9 +26,9 @@ Status: written 22 Nov 2026 from the repository's specification and code; defini
 | **Dev / held-out** | The gold incidents split 20 / 60. Prompts and settings may be tuned on dev only. Held-out is run once at the end so the result is not tuned to it. |
 | **Freeze** | Fixing the gold set with a hash manifest (`eval/MANIFEST.json`) and a tag, before any agent code, so it cannot drift towards the system under test. |
 | **Sealed truth** | The record of which fault was injected. It lives apart from everything the investigator reads. |
-| **SYS-R** | System R: the checklist plus the verdict engine, no language model. A strong non-AI baseline. |
-| **SYS-P** | System P: one prompt over the digests of all checklist results, one model call (three prompting strategies are compared). |
-| **SYS-A0 / SYS-A** | The agent without retrieval hints (A0) and the full agent (A). **Not built yet.** |
+| **Rule-based baseline** | The checklist plus the verdict engine, no language model. A strong non-AI baseline. Code id `rules`; formerly called SYS-R. |
+| **Single-prompt baseline** | One prompt over the digests of all checklist results, one model call (three prompting strategies are compared). Code id `prompt`; formerly SYS-P. |
+| **Agent without retrieval / Full agent** | The agent without retrieval hints (an ablation, code id `agent-no-rag`, formerly SYS-A0) and the full agent (code id `agent`, formerly SYS-A). **Not built yet.** |
 | **Agent step** | One language-model call. The programme allows at most 10 per query. |
 | **Planner / executor / labeler / critic / reporter** | The designed roles of the agent. The planner picks the next tool, the executor (code) calls it, the labeler marks free text as supporting or contradicting, the critic looks for a missed suspect, the reporter writes the report. |
 | **Validator (citation)** | Code that rejects a report claim whose evidence id is wrong, whose number is not in the cited evidence, or whose quote is not verbatim. |

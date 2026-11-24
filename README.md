@@ -1,6 +1,6 @@
 # Autonomous RCA Investigator
 
-Status: as of 24 Nov 2026 the simulated shop, detector, 13 evidence tools, verdict engine (SYS-R baseline), 1,000-record retrieval corpus, guardrails, approval flow, tracing, evaluation harness and Streamlit screens are **built and unit-tested**. **The live path runs end to end without a language model**: the detector raises an incident, the rule-based SYS-R investigator re-tests it and writes a validated, cited report (0 model calls) that the Verdict, Evidence and Approval pages show. The 80-incident gold set is generated, pre-screened, fixed and re-frozen (root hash `b942c929...`), but **a person has not yet reviewed the flagged cards, so the tag `eval-frozen-v1` does not exist**. **The language-model agent loop is not built, no live evaluation has been run, and Docker has run once (23 Nov) but not with the new live path.** All data is synthetic. Numbers appear only where a run artifact exists; "pending" means not measured.
+Status: as of 24 Nov 2026 the simulated shop, detector, 13 evidence tools, verdict engine (Rule-based baseline baseline), 1,000-record retrieval corpus, guardrails, approval flow, tracing, evaluation harness and Streamlit screens are **built and unit-tested**. **The live path runs end to end without a language model**: the detector raises an incident, the rule-based Rule-based baseline investigator re-tests it and writes a validated, cited report (0 model calls) that the Verdict, Evidence and Approval pages show. The 80-incident gold set is generated, pre-screened, fixed and re-frozen (root hash `b942c929...`), but **a person has not yet reviewed the flagged cards, so the tag `eval-frozen-v1` does not exist**. **The language-model agent loop is not built, no live evaluation has been run, and Docker has run once (23 Nov) but not with the new live path.** All data is synthetic. Numbers appear only where a run artifact exists; "pending" means not measured.
 
 ## What it is
 
@@ -58,7 +58,7 @@ uv run python tools/demo_prewarm.py            # CL-01 into the running demo sho
 
 ### The evaluation path
 
-Gold incidents are not run in real time. `src/rca/harness` rebuilds the world of each gold item from its seed (`rca eval-generate`), runs a system on it (`rca eval-run`: SYS-R, SYS-P, SYS-A0 or SYS-A, the same tools and the same 10-step budget), and a scorer compares the answer with the sealed truth. Held-out items run once, behind guards that stop anyone from reading held-out truth while writing prompts. Three layers are measured: **retrieval** (recall, precision, MRR), **reasoning** (a model judges the explanation against a rubric, calibrated against human grades) and **final result** (outcome pass rate, top-1 cause, attribution error, abstention, false-claim rate, with confidence intervals). See [docs/review/EVAL_PLAN.md](docs/review/EVAL_PLAN.md).
+Gold incidents are not run in real time. `src/rca/harness` rebuilds the world of each gold item from its seed (`rca eval-generate`), runs a system on it (`rca eval-run`: rules, prompt, agent-no-rag or agent, the same tools and the same 10-step budget), and a scorer compares the answer with the sealed truth. Held-out items run once, behind guards that stop anyone from reading held-out truth while writing prompts. Three layers are measured: **retrieval** (recall, precision, MRR), **reasoning** (a model judges the explanation against a rubric, calibrated against human grades) and **final result** (outcome pass rate, top-1 cause, attribution error, abstention, false-claim rate, with confidence intervals). See [docs/review/EVAL_PLAN.md](docs/review/EVAL_PLAN.md).
 
 ## Where is what: data, gold set, evaluation
 
@@ -83,7 +83,7 @@ The three kinds of data must not be confused: **runtime synthetic data** (the sh
 ## Headline result
 
 <!-- AUTO:readme_headline -->
-Results pending: no evaluation run exists yet. pending: `data/eval/runs/*/*/scored.jsonl` is missing. Produce it with: uv run rca eval-run --split dev --system SYS-R   (then SYS-P, SYS-A0, SYS-A when they exist)
+Results pending: no evaluation run exists yet. pending: `data/eval/runs/*/*/scored.jsonl` is missing. Produce it with: uv run rca eval-run --split dev --system rules   (then prompt, agent-no-rag, agent when they exist)
 <!-- AUTO:end -->
 
 ## What is what (the repository in one table)
@@ -95,7 +95,7 @@ Results pending: no evaluation run exists yet. pending: `data/eval/runs/*/*/scor
 | `src/rca/truth` | The sealed record of which fault was injected. Only the scorer reads it; the investigator must not import it (a test enforces this) |
 | `src/rca/detector` | CUSUM change detection on 14 monitors; opens an incident when the conversion rate drops |
 | `src/rca/tools` | The 13 read-only evidence tools (KPI, funnel, segments, changes, price, inventory, latency, replay, checkout, logs, text) |
-| `src/rca/agent` | Verdict engine, attribution estimator, digest reducer, citation validator, SYS-R baseline. The language-model nodes are designed in `docs/review/AGENT_DESIGN.md` but not written |
+| `src/rca/agent` | Verdict engine, attribution estimator, digest reducer, citation validator, Rule-based baseline baseline. The language-model nodes are designed in `docs/review/AGENT_DESIGN.md` but not written |
 | `src/rca/rag`, `corpus/` | Hybrid retrieval (keyword + vector) over 1,000 synthetic past-incident records plus 23 reference documents; audited by `rca.corpus.audit` |
 | `src/rca/llm` | The only client of the chat model: queue, retries, call budget, exact token counting, 8,192-token guard, cache and replay |
 | `src/rca/safety`, `remediation` | Guardrails (untrusted text, PII, refusals, JSON repair) and the plan, typed approval, audit and undo flow |
@@ -108,19 +108,19 @@ Results pending: no evaluation run exists yet. pending: `data/eval/runs/*/*/scor
 
 | System | What it is | Model calls |
 |---|---|---|
-| SYS-R | Fixed checklist of the 13 tools plus the verdict engine. **The strong baseline.** Built; dev run: outcome accuracy 0.80 on 20 synthetic dev incidents (95% interval 0.60 to 0.95) | 0 |
-| SYS-P | One prompt that sees a digest of the evidence, three prompting strategies | at most 1, plus 2 retries |
-| SYS-A0 | The agent without retrieval (ablation) | at most 10 |
-| SYS-A | The full agent: planner, labeler, critic, reporter around the code nodes | at most 10 |
+| Rule-based baseline | Fixed checklist of the 13 tools plus the verdict engine. **The strong baseline.** Built; dev run: outcome accuracy 0.80 on 20 synthetic dev incidents (95% interval 0.60 to 0.95) | 0 |
+| Single-prompt baseline | One prompt that sees a digest of the evidence, three prompting strategies | at most 1, plus 2 retries |
+| Agent without retrieval | The agent without retrieval (ablation) | at most 10 |
+| Full agent | The full agent: planner, labeler, critic, reporter around the code nodes | at most 10 |
 
-SYS-P, SYS-A0 and SYS-A are **not run yet**. The claim to test is whether the agent beats SYS-R on held-out incidents; if it does not, that is reported as it is.
+Single-prompt baseline, Agent without retrieval and Full agent are **not run yet**. The claim to test is whether the agent beats Rule-based baseline on held-out incidents; if it does not, that is reported as it is.
 
 ## Design choices (each with its alternatives in [docs/DESIGN_DECISIONS.md](docs/DESIGN_DECISIONS.md))
 
 | Choice | Alternative not taken | Why |
 |---|---|---|
 | Code computes every number, rank and confidence; the model reads text and writes sentences | Let the model do the reasoning end to end | An 8B model does arithmetic and comparison badly, and a testable verdict needs a rule |
-| A strong rule-based baseline (SYS-R) | A weak "no retrieval" baseline | An agent must beat competent code to count as a gain |
+| A strong rule-based baseline (rule-based baseline) | A weak "no retrieval" baseline | An agent must beat competent code to count as a gain |
 | Simulated shop with sealed counterfactual truth | Real incident logs | The true cause is known, so scoring is objective |
 | Statistics windows start at the trigger bucket | The checklist's onset minus 3 hours | The older window dilutes the signal (cart-per-click fell 4% in the old window against 29%) |
 | Unavailable evidence is never treated as zero | Treat missing as "no" | Absence of data is not evidence of absence; it blocks High confidence |
@@ -151,7 +151,7 @@ If the agent loop is late, the fallback is a planner-only agent: the model picks
 
 ## What has been measured so far
 
-Only offline and dev numbers on synthetic data: SYS-R dev accuracy (above), the citation-validator seeded-defect test, digest sizes (median 56.5 tokens, maximum 109 over 48 samples) and a first retrieval comparison. Nothing about the agent, and nothing on the held-out set. The evaluation has three layers (retrieval: recall, precision, MRR; reasoning: judged by a model against a rubric; final result: pass rate with intervals) and is planned in [docs/review/EVAL_PLAN.md](docs/review/EVAL_PLAN.md). Limitations are in [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
+Only offline and dev numbers on synthetic data: Rule-based baseline dev accuracy (above), the citation-validator seeded-defect test, digest sizes (median 56.5 tokens, maximum 109 over 48 samples) and a first retrieval comparison. Nothing about the agent, and nothing on the held-out set. The evaluation has three layers (retrieval: recall, precision, MRR; reasoning: judged by a model against a rubric; final result: pass rate with intervals) and is planned in [docs/review/EVAL_PLAN.md](docs/review/EVAL_PLAN.md). Limitations are in [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
 
 ## Architecture
 

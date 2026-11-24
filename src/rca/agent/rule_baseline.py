@@ -1,4 +1,4 @@
-"""SYS-R (T7): the rule-based system. The code-owned checklist, the real tools, the verdict engine. No model call at all.
+"""Rule-based baseline (T7): the code-owned checklist, the real tools and the verdict engine. No model call at all.
 
 It is the baseline the agent has to beat and it is a system in its own right: same 13 tools, same budget (at most 20 tool calls),
 deterministic (the same evidence always gives the same verdict). It reads no text artifact and no corpus document (text signals
@@ -31,13 +31,13 @@ from rca.telemetry.reader import floor_to, naive_utc
 from rca.tools import Evidence, ToolContext, call_tool
 
 MAX_TOOLS = 20
-SYSTEM = "SYS-R"
+SYSTEM = "rules"
 HOURLY = {"inventory_stats", "price_promo_history"}
 STATS = {"funnel_compare", "segment_breakdown", "mix_vs_rate", "latency_stats", "checkout_diagnostics", "kpi_timeseries"}
 
 
 @dataclass(frozen=True)
-class SysRResult:
+class RuleBaselineResult:
     outcome: str
     ranked: tuple[tuple[str, str, int], ...]  # (cause, level, score), best first
     verdict: Verdict
@@ -64,7 +64,7 @@ def _stats_start(ctx: ToolContext) -> datetime:
 
 
 def checks(ctx: ToolContext, corpus: Path) -> list[Check]:
-    """The SYS-R calls: the checklist's, with windows that fit what each tool measures, plus the two deferred ranker tools."""
+    """The rule-based calls: the checklist's, with windows that fit each tool, plus the two deferred ranker tools."""
     stats_from = _stats_start(ctx)
     hour_from = stats_from.replace(minute=0, second=0, microsecond=0)
     primary = ctx.incident.slices[0] if ctx.incident.slices else "all"
@@ -93,7 +93,7 @@ def checks(ctx: ToolContext, corpus: Path) -> list[Check]:
     return out
 
 
-def run(ctx: ToolContext, corpus: Path) -> SysRResult:
+def run(ctx: ToolContext, corpus: Path) -> RuleBaselineResult:
     """One investigation: re-test, tools, verdict. Deterministic for a given telemetry and context."""
     seen = retest(ctx)
     calls = checks(ctx, corpus)
@@ -103,7 +103,7 @@ def run(ctx: ToolContext, corpus: Path) -> SysRResult:
     return judge(ctx, evidence, seen)
 
 
-def judge(ctx: ToolContext, evidence: tuple[Evidence, ...], seen: Retest) -> SysRResult:
+def judge(ctx: ToolContext, evidence: tuple[Evidence, ...], seen: Retest) -> RuleBaselineResult:
     """The verdict step alone: labels, ranking, outcome and attribution over evidence that is already collected.
 
     `run` calls it, and so does the live collector (`rca.agent.runner`), which stores each tool result as it goes and may
@@ -114,4 +114,4 @@ def judge(ctx: ToolContext, evidence: tuple[Evidence, ...], seen: Retest) -> Sys
     cells = next((e for e in evidence if e.tool == "mix_vs_rate" and e.args.get("dimension") == "cells"), None)
     attribution = attribute(ctx.spec, verdict.established, footprint_from_evidence(shop, cells)) if verdict.established else None
     ranked = tuple((c.cause, c.level, c.score) for c in verdict.causes)
-    return SysRResult(verdict.outcome, ranked, verdict, seen, evidence, len(evidence), attribution)
+    return RuleBaselineResult(verdict.outcome, ranked, verdict, seen, evidence, len(evidence), attribution)

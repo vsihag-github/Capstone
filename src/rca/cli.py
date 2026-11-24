@@ -265,7 +265,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     run = parsers["eval-run"]
     run.add_argument("--split", choices=("dev", "heldout"), default="dev", help="dev (default) or heldout (guarded, runs once)")
-    run.add_argument("--system", required=True, help="SYS-R, SYS-P, SYS-A0 or SYS-A")
+    run.add_argument("--system", required=True, help="rules, prompt, agent-no-rag or agent")
     run.add_argument("--eval-dir", default="eval", help="the frozen gold folder (default eval)")
     run.add_argument("--runs-dir", default="data/eval/runs", help="where run folders go (default data/eval/runs)")
     run.add_argument("--config", help="held-out only: the frozen configuration file whose hash must equal the tag dev-final-v1")

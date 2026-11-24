@@ -13,7 +13,7 @@ from rca.harness import report as hreport  # noqa: E402
 from rca.harness.metrics import compute_metrics  # noqa: E402
 
 COMMANDS = {
-    "dev": "uv run rca eval-run --split dev --system SYS-R   (then SYS-P, SYS-A0, SYS-A when they exist)",
+    "dev": "uv run rca eval-run --split dev --system rules   (then prompt, agent-no-rag, agent when they exist)",
     "heldout": "the guarded held-out run (task T26): uv run rca eval-run --split heldout --system <SYS> --confirmed-by <name>",
     "retrieval": "uv run python -m rca.rag.ablation --queries <retrieval queries> --out data/eval/retrieval_ablation.json",
     "judge": "the judge calibration (rca.harness.judge.calibration_report, T12 and T26) writes data/eval/judge_agreement.json",

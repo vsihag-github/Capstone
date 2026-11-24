@@ -172,10 +172,10 @@ def _rows_of(runs: list[dict], split: str, system: str) -> list[dict] | None:
 def comparison_section(runs: list[dict]) -> str:
     """The pre-declared claims H1-H3 and every pair of systems on the same split; a claim needs the lower bound above 0."""
     claims = [
-        ("H1", "SYS-A", "SYS-P", "top1", "SYS-A beats SYS-P on top-1 recall"),
-        ("H1", "SYS-A", "SYS-R", "top1", "SYS-A beats SYS-R on top-1 recall"),
-        ("H2", "SYS-A", "SYS-A0", "passed", "retrieval helps (SYS-A beats SYS-A0)"),
-        ("H3", "SYS-A", "SYS-P", "outcome_correct", "SYS-A abstains better than SYS-P (cause-less items)"),
+        ("H1", "agent", "prompt", "top1", "Full agent beats Single-prompt baseline on top-1 recall"),
+        ("H1", "agent", "rules", "top1", "Full agent beats Rule-based baseline on top-1 recall"),
+        ("H2", "agent", "agent-no-rag", "passed", "retrieval helps (Full agent beats Agent without retrieval)"),
+        ("H3", "agent", "prompt", "outcome_correct", "Full agent abstains better than Single-prompt baseline (cause-less items)"),
     ]
     rows = []
     for tag, first, second, metric, text in claims:

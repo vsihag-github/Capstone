@@ -10,7 +10,7 @@ marked "not run" means the code exists and nothing has been measured yet.
 | Deliverable | State |
 |---|---|
 | Git repository with the full agent stack | in progress (branch `feature/upgrad-endpoints`); the agent loop is missing |
-| Trace dashboard showing **real query executions** | tracing built and **verified live on 23 Nov** (`tools/smoke_langfuse.py`: auth, one Qwen call, one tool span, read back from the dashboard); a smoke trace is not enough, real executions need the SYS-R or agent run |
+| Trace dashboard showing **real query executions** | tracing built and **verified live on 23 Nov** (`tools/smoke_langfuse.py`: auth, one Qwen call, one tool span, read back from the dashboard); a smoke trace is not enough, real executions need the Rule-based baseline or agent run |
 | Evaluation report including the failure taxonomy | harness built; no results |
 | 12-page technical report | not started |
 | 10-minute **live** demo | not started (replay and recording code exists: `llm/cache.py`) |
@@ -23,7 +23,7 @@ Graded section named in the template: **"What did we do to compensate for a smal
 | Template requirement | In the repo | State | Still needed (number or artifact) |
 |---|---|---|---|
 | **I** spec: what it does, refuses, correct answer; 60-100 gold items **before any code** | `docs/review/AGENT_DESIGN.md`; refusal policy `docs/RESPONSIBLE_AI.md` s2; gold `eval/` (80 incidents, 30 follow-ups) and `docs/review/EVAL_PLAN.md` | built; **freeze tag `eval-frozen-v1` pending a human review**; the gate was missed (agent foundation code predates it) and is logged in `docs/deviations.md` | the tag; one honest sentence in the report about the late gate |
-| **II** single-prompt baseline (SYS-P) | table generator `tools/render_prompting_table.py` | **not run** | SYS-P numbers on dev and held-out (T24, live) |
+| **II** single-prompt baseline (Single-prompt baseline) | table generator `tools/render_prompting_table.py` | **not run** | Single-prompt baseline numbers on dev and held-out (T24, live) |
 | **II** at least three prompting strategies: structured output + few-shot, chain-of-thought or self-consistency, decomposition | none run. EVAL_PLAN.md says "3 strategies" without naming them | **name them to match the template** (see section 3) | comparison table with intervals |
 | **II** "document how theirs breaks" | generator `tools/render_failure_log.py`, `docs/MODEL_CARD.md` | **not run** | the small-model break log from real failures |
 | **III** corpus 500-2,000, "**real**" corpus | 1,023 documents (1,000 scripted incident records + 23 reference), audited, 0 findings (CLAUDE.md) | built, but **synthetic** | see risk R1 below |
@@ -57,7 +57,7 @@ Graded section named in the template: **"What did we do to compensate for a smal
 | R3 | Failure taxonomy: the template wants **retrieval miss / reasoning error / tool-call error / hallucination**; `taxonomy.py` has F1-F6 + F2c and no retrieval-miss class. | Add **F7 retrieval miss** (a relevant document existed and was not retrieved or was ignored; the harness already scores retrieval per query) and publish a roll-up: retrieval miss = F7 and F2c; reasoning error = F2, F3; tool-call error = F1, F4, F6; hallucination = F5. This changes S3's file `harness/taxonomy.py`, which I have **not** touched. |
 | R4 | Three prompting strategies are unnamed. | Use the template's: S-A structured JSON + few-shot, S-B chain-of-thought or self-consistency (with thinking off, CoT is requested in the answer; it costs completion tokens at about 45 tokens/s, measured), S-C decomposition (which is the agent's node split). |
 | R5 | Week-1 gate ("evaluation set frozen and baselines recorded before any agent code") was missed. | Do not hide it: report it, keep the order (tag, baselines, then LLM nodes), cite `docs/deviations.md`. |
-| R6 | "Trace dashboard showing real query executions": the smoke trace (done) is not enough. | Run SYS-R on the dev incidents with tracing on (real tool spans), then the agent when it exists. |
+| R6 | "Trace dashboard showing real query executions": the smoke trace (done) is not enough. | Run Rule-based baseline on the dev incidents with tracing on (real tool spans), then the agent when it exists. |
 
 ## 4. Report outline (12 pages, page budget)
 
@@ -87,7 +87,7 @@ and the numbers in 0 and 8 need runs, and stay as placeholders bound to artifact
 ## 6. Critical path to Fri 27 Nov 12:00 IST (from TASKS.md checkpoints)
 
 1. Human review of the gold cards (`tools/render_gold_review.py`, about 45 minutes) and confirm the tag `eval-frozen-v1` (Tue 12:00).
-2. S6 glue G1-G7, then SYS-R on dev, then SYS-P and the baselines on held-out (`baseline-recorded-v1`, Tue 14:00).
+2. S6 glue G1-G7, then Rule-based baseline on dev, then Single-prompt baseline and the baselines on held-out (`baseline-recorded-v1`, Tue 14:00).
 3. Agent loop T23, running on 5 dev incidents by Wed 18:00 (else the planner-only fallback in TASKS.md).
 4. Dev iterations and `dev-final-v1` (Thu 12:00); the single held-out run (done by Thu 17:00).
 5. Report, demo, Docker run, final checks and the `v1.0-submission` tag (a person confirms).

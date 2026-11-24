@@ -34,7 +34,7 @@ def list_investigations(request: Request):
             "selected": None,
             "events": [],
             "evidence": {},
-            "notice": "The rule-based worker (SYS-R, no language model) collects read-only evidence, re-tests the drop, writes a "
+            "notice": "The rule-based worker (no language model) collects read-only evidence, re-tests the drop, writes a "
             "checked report. Approval is on the Approval page.",
         },
     )
@@ -83,7 +83,7 @@ def detail(request: Request, investigation_id: str):
             "selected": row,
             "events": trace_rows(events, evidence),
             "evidence": evidence,
-            "notice": "Rule-based report (SYS-R, 0 model calls): see the Verdict page. Below is what the tools returned.",
+            "notice": "Rule-based report (0 model calls): see the Verdict page. Below is what the tools returned.",
         },
     )
 

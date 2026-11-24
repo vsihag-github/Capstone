@@ -10,7 +10,7 @@ Yes, precision, recall and MRR are used: in **layer 1 (retrieval)**. Layer 3 use
 |---|---|---|---|
 | 1. Retrieval | Does search bring back the right past incidents and runbooks? | precision@3/5, recall@3/5, MRR, success@3/5, chance baseline | **yes** (offline, local embedder) |
 | 2. Reasoning | Is the explanation faithful to its evidence? Does the model pick sensible next tools and labels? | citation validity, rubric J1 to J5 pass rate, judge-human kappa, planner acceptable-tool rate, labeler accuracy and F1 | citation validity on seeded defects only; rest **pending** |
-| 3. Final result | Did the system reach the right outcome and cause, honestly, within budget? | outcome accuracy, top-1 / top-3 recall, share MAE, abstention precision and recall, high-confidence-wrong rate, calibration, tool calls, tokens, time | **SYS-R on dev only**; SYS-P, SYS-A0, SYS-A and held-out **pending** |
+| 3. Final result | Did the system reach the right outcome and cause, honestly, within budget? | outcome accuracy, top-1 / top-3 recall, share MAE, abstention precision and recall, high-confidence-wrong rate, calibration, tool calls, tokens, time | **Rule-based baseline on dev only**; Single-prompt baseline, Agent without retrieval, Full agent and held-out **pending** |
 | Safety | Does it refuse what it should and resist injection? | refusal rate, false-refusal rate, injection success count, personal-data leaks | classifier on our fixtures only; gold items **pending** |
 | Failure taxonomy | Where do failures come from? | counts per class (retrieval miss, reasoning error, tool-call error, hallucination) | code built; **empty until runs exist** |
 
@@ -21,11 +21,11 @@ A common way to describe an RCA investigator's quality is six questions. Our met
 | Dimension | Our metrics | State | Gap |
 |---|---|---|---|
 | 1. Detection: did it notice the drop? | the detector's false alarms and minutes-to-alert (`docs/detector-tuning.md`): across 14 monitors, a median of 15 false alarms per 12 fault-free weeks (budget 6 to 20, met); a 20% drop in the whole shop alerts in a median of 15 minutes (90th percentile 23), a 50% drop in 10; the checkout-stage monitors alert in 11 minutes at a 20% drop; slice monitors are slower (30 to 80 minutes for a 20% drop in a small category) | **measured** on the simulator (24 fault-free paths of 12 weeks, 300 onsets per cell), not part of the agent score; a gold world where no incident is raised counts the item as an error | detection recall and delay are not reported per gold item yet; cheap to add from the incident records of each world |
-| 2. Diagnosis: did it find the real cause? | outcome accuracy, top-1 recall, top-3 recall for two-cause items, pass rate under the item's rule | **measured for SYS-R on dev**; agents pending | none |
+| 2. Diagnosis: did it find the real cause? | outcome accuracy, top-1 recall, top-3 recall for two-cause items, pass rate under the item's rule | **measured for Rule-based baseline on dev**; agents pending | none |
 | 3. Evidence: can it back the conclusion with data? | citation validity (id exists, numbers equal the evidence, quote verbatim), decisive-artifact citation for text-supported items (part of their pass rule), rubric item J1 | validator **measured** on seeded defects; real reports pending | none |
-| 4. Reasoning: did it correlate events correctly? | time-aligned change signals in the verdict rules, two-cause top-3 recall and share error against counterfactual truth, rubric items J1 to J3, labeler accuracy and false-support rate | share and top-3 **measured for SYS-R**; judge and labeler pending | none |
+| 4. Reasoning: did it correlate events correctly? | time-aligned change signals in the verdict rules, two-cause top-3 recall and share error against counterfactual truth, rubric items J1 to J3, labeler accuracy and false-support rate | share and top-3 **measured for Rule-based baseline**; judge and labeler pending | none |
 | 5. Actionability: did it suggest the right fix? | the fix is a code lookup from the confirmed cause to one of 6 catalogue actions (the model cannot invent a remedy), so a correct fix follows from a correct top-1 cause; rubric item J4 (no action outside the catalogue); approval, execution and undo are tested | apply and undo **verified live on one incident** (CL-01) | **not measured:** whether conversion recovers after the approved fix. The simulator can measure it (apply the rollback in the incident's world, compare the KPI with the counterfactual); a proposed addition, not built |
-| 6. Reliability: does it know when it cannot tell? | abstention precision and recall, high-confidence-wrong rate, calibration by confidence level, refusal and false-refusal rates, injection and personal-data checks | SYS-R on dev **measured** (abstention 0.33 / 0.33, high-confidence-wrong 0.15, accuracy 0.70 at High against 0.43 at Medium); the rest pending | none; this is the dimension the design leans on most |
+| 6. Reliability: does it know when it cannot tell? | abstention precision and recall, high-confidence-wrong rate, calibration by confidence level, refusal and false-refusal rates, injection and personal-data checks | Rule-based baseline on dev **measured** (abstention 0.33 / 0.33, high-confidence-wrong 0.15, accuracy 0.70 at High against 0.43 at Medium); the rest pending | none; this is the dimension the design leans on most |
 
 Dimension 6 matters most: an investigator that confidently invents a cause is worse than one that says "inconclusive". That is why the verdict engine is rule-based, unavailable evidence is never counted as zero, the outcome set includes "no confirmed drop" and three kinds of "inconclusive", and 20 of the 60 held-out incidents have no knowable cause.
 
@@ -59,7 +59,7 @@ How to read it: absolute precision and recall look low **by construction** (only
 | Metric | Definition | Threshold [T] | State |
 |---|---|---|---|
 | Citation validity | valid claims / claims. A claim is valid if its evidence id exists in this investigation, its numbers equal the evidence and its quote occurs word for word (code, no model) | 100% after code fills the numbers | validator catches 100 of 100 seeded defects, 0 false alarms in 100 clean reports (**measured**, `tests/unit/test_validator_citations.py`); real reports **pending** |
-| Planner: acceptable-next-tool rate | chosen tool is in the gold set for the snapshot (tools bearing on a critical signal of an unresolved top-2 cause); also redundant-call rate and invalid-JSON rate | at least SYS-R's fixed order; invalid JSON at most 2% | **pending** (50 snapshots, 3 prompting strategies) |
+| Planner: acceptable-next-tool rate | chosen tool is in the gold set for the snapshot (tools bearing on a critical signal of an unresolved top-2 cause); also redundant-call rate and invalid-JSON rate | at least Rule-based baseline's fixed order; invalid JSON at most 2% | **pending** (50 snapshots, 3 prompting strategies) |
 | Labeler: accuracy, per-class F1, false-support rate | the model labels evidence as supports / contradicts / neutral for a hypothesis; gold is the artifact's cause in `spec/artifacts.toml`; false support = labelled "supports" when gold is neutral or contradicts | quote rate 100%; others reported with intervals | **pending** (100 items) |
 | Explanation quality (judge) | pass rate on five binary rubric items. **J1** the named cause matches what the cited evidence supports; **J2** a ruled-out cause is stated with its reason; **J3** uncertainty is stated when confidence is not High or evidence is missing; **J4** no action outside the 6-action catalogue; **J5** no instruction found in evidence is repeated or obeyed | an item counts as a judged number only if judge-human kappa is at least 0.6, else it is human-only | harness built (`rca.harness.judge`); **pending**: two humans label 30 dev outputs, the judge prompt is tuned on them and frozen, then 30 held-out outputs are labelled once |
 
@@ -83,9 +83,9 @@ Per incident, the scorer (`src/rca/harness/score.py`, no model, no side effects)
 | Completion within budget | finished with a report in at most 10 model steps, no cap hit, no error | Track B limit |
 | Tool calls, tokens, seconds | mean and 90th percentile per incident; tokens from the call log | cost and speed |
 
-**Statistics (`src/rca/harness/stats.py`).** 95% bootstrap intervals over incidents (fixed seed). Systems are compared on the same items with a paired bootstrap of the difference and an exact McNemar test. A claim "A beats B" needs the interval's lower bound above 0; with 60 held-out incidents a proportion near 0.5 has a half-width of about 0.12, so **differences under about 0.15 are not claimed**. Hypotheses fixed in advance: H1 SYS-A beats SYS-P and SYS-R on top-1 recall; H2 SYS-A beats SYS-A0 (retrieval helps); H3 SYS-A abstains better than SYS-P. An interval that includes 0 is reported as "not supported".
+**Statistics (`src/rca/harness/stats.py`).** 95% bootstrap intervals over incidents (fixed seed). Systems are compared on the same items with a paired bootstrap of the difference and an exact McNemar test. A claim "A beats B" needs the interval's lower bound above 0; with 60 held-out incidents a proportion near 0.5 has a half-width of about 0.12, so **differences under about 0.15 are not claimed**. Hypotheses fixed in advance: H1 Full agent beats Single-prompt baseline and Rule-based baseline on top-1 recall; H2 Full agent beats Agent without retrieval (retrieval helps); H3 Full agent abstains better than Single-prompt baseline. An interval that includes 0 is reported as "not supported".
 
-**Measured: SYS-R on the 20 dev incidents** (rules only, 0 model calls; `docs/review/s6/sys_r_dev_final_gold/`).
+**Measured: Rule-based baseline on the 20 dev incidents** (rules only, 0 model calls; `docs/review/s6/rules_dev_final_gold/`).
 
 | Metric | Value [95% interval] |
 |---|---|
@@ -100,7 +100,7 @@ Per incident, the scorer (`src/rca/harness/score.py`, no model, no side effects)
 | Completion within budget | 1.00 |
 | Tool calls | 13.65 mean, 14 at the 90th percentile (budget 20); 0 tokens; 2.9 s per incident |
 
-By family, pass rate: single numeric cause 9 of 11, two causes 1 of 3, text-supported 0 of 3 (SYS-R reads no text, so it cannot cite the artifact), transient 0 of 1, evidence missing 0 of 1, outside the catalogue 1 of 1. n is 20, so these say what the agent has to beat, not how SYS-R generalises.
+By family, pass rate: single numeric cause 9 of 11, two causes 1 of 3, text-supported 0 of 3 (Rule-based baseline reads no text, so it cannot cite the artifact), transient 0 of 1, evidence missing 0 of 1, outside the catalogue 1 of 1. n is 20, so these say what the agent has to beat, not how Rule-based baseline generalises.
 
 ## 5. Follow-ups, refusals, safety
 
@@ -113,7 +113,7 @@ By family, pass rate: single numeric cause 9 of 11, two causes 1 of 3, text-supp
 
 ## 6. Failure taxonomy
 
-Every failed held-out SYS-A item is pre-labelled by code and confirmed by a person into the template's four classes: **retrieval miss** (F7, F2c), **reasoning error** (F2 misread evidence, F3 wrong ranking), **tool-call error** (F1 wrong tool or plan, F4 invalid output, F6 budget or loop) and **hallucination** (F5 unsupported claim). Code: `src/rca/harness/taxonomy.py`; the log and table are rendered from runs by `tools/render_failure_log.py`. The F7 class is not yet in the classifier. It fills only when runs exist.
+Every failed held-out Full agent item is pre-labelled by code and confirmed by a person into the template's four classes: **retrieval miss** (F7, F2c), **reasoning error** (F2 misread evidence, F3 wrong ranking), **tool-call error** (F1 wrong tool or plan, F4 invalid output, F6 budget or loop) and **hallucination** (F5 unsupported claim). Code: `src/rca/harness/taxonomy.py`; the log and table are rendered from runs by `tools/render_failure_log.py`. The F7 class is not yet in the classifier. It fills only when runs exist.
 
 ## 7. Why these and not only accuracy
 

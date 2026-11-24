@@ -1,11 +1,11 @@
 # Agent design (specification for T23 and T24; no agent code exists yet)
 
 Written 23 Nov 2026 from the stream summaries (`docs/review/streams/s1.md` ... `s5.md`). This is a **design**: the week-1 gate forbids agent LLM
-nodes before the tag `eval-frozen-v1` and the recorded SYS-R and SYS-P baselines. Everything below uses modules that already exist.
+nodes before the tag `eval-frozen-v1` and the recorded Rule-based baseline and Single-prompt baseline baselines. Everything below uses modules that already exist.
 
-## 1. What the agent adds over SYS-R (the measured claim, not an assertion)
+## 1. What the agent adds over Rule-based baseline (the measured claim, not an assertion)
 
-SYS-R (`rca/agent/sys_r.py`) is the same 13 tools, the same budget and the same verdict engine, with a fixed checklist and no language model.
+Rule-based baseline (`rca/agent/rule_baseline.py`) is the same 13 tools, the same budget and the same verdict engine, with a fixed checklist and no language model.
 The agent may add exactly three things; each is a hypothesis the evaluation tests (H1-H3 in `EVAL_PLAN.md`), and "not supported" is an acceptable result:
 1. **Choose the next check from what earlier checks found** (including a slice nobody configured, through `segment_breakdown`).
 2. **Read free text** (`search_evidence_text`, retrieved hints) and label it supports / contradicts / neutral with a verbatim quote.
@@ -16,17 +16,17 @@ The agent never overrides the verdict engine: it supplies evidence; **code** dec
 
 | System | LLM calls | What it is |
 |---|---|---|
-| SYS-R | 0 | checklist + `verdict.decide` + `attribution.attribute` (built, S2) |
-| SYS-P | at most 1 + 2 retries | one prompt over the digests of all fixed checklist tool results; outputs the report schema; three prompting strategies on dev: (a) structured output + few-shot, (b) chain-of-thought + self-consistency, (c) decomposition; the best on dev is SYS-P |
-| SYS-A0 | at most 10 | the agent without `search_docs` (retrieval hints off) |
-| SYS-A | at most 10 | the full agent |
+| Rule-based baseline | 0 | checklist + `verdict.decide` + `attribution.attribute` (built, S2) |
+| Single-prompt baseline | at most 1 + 2 retries | one prompt over the digests of all fixed checklist tool results; outputs the report schema; three prompting strategies on dev: (a) structured output + few-shot, (b) chain-of-thought + self-consistency, (c) decomposition; the best on dev is Single-prompt baseline |
+| Agent without retrieval | at most 10 | the agent without `search_docs` (retrieval hints off) |
+| Full agent | at most 10 | the full agent |
 
 A **step is one LLM call**; the hard cap is 10 (`CallBudget(limit=10)` in `rca/llm/gateway.py`; `LIMITS.llm_calls` changes from 12). Tool calls at most 20.
 
 ## 3. Loop (stateless nodes, a code-generated brief each time; no growing chat history)
 
 ```
-trigger -> [code] re-test + first evidence (SYS-R's windows) -> brief
+trigger -> [code] re-test + first evidence (Rule-based baseline's windows) -> brief
 loop (until stop or budget):
   planner (LLM, guided JSON)   -> next tool call(s) or "stop"            purpose: extra_checks     (<= 3 calls)
   executor (code)              -> call_tool, EvidenceBook.add (digest)
@@ -45,7 +45,7 @@ Typical total about 8 calls (an assumption until the first dev runs). A budget t
 |---|---|---|
 | Levels, ranking, outcome | `rca.agent.verdict.decide`, `verdict_signals` | thresholds in `spec/thresholds.toml`; unavailable is never zero |
 | Shares | `rca.agent.attribution.attribute` | same-stage pairs are "not determined" |
-| Windows (**mandatory**) | `rca.agent.sys_r` | statistics from the **trigger bucket**, change log from onset - 6 h, hourly tools from the trigger hour; a change up to the end of the trigger bucket is aligned. The old checklist window dilutes effects about 5x (S2) |
+| Windows (**mandatory**) | `rca.agent.rule_baseline` | statistics from the **trigger bucket**, change log from onset - 6 h, hourly tools from the trigger hour; a change up to the end of the trigger bucket is aligned. The old checklist window dilutes effects about 5x (S2) |
 | Digest and zoom | `rca.agent.digest.EvidenceBook`, `digest`, `format_number` | at most 80 tokens (110 for `funnel_compare`); fill placeholders with `format_number` |
 | Report and citations | `rca.agent.validator.Report/Claim`, `validate_report` | numbers are placeholders `{name}` filled from cited evidence; quotes verbatim |
 | Window guard | `rca.llm.guard` (inside `Gateway`) | prompt + `max_tokens` <= 8,192, logged trim ladder |

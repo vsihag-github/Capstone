@@ -10,7 +10,7 @@ known limits, stated plainly. Where a number appears it is cited to its file. Wh
 |---|---|---|---|
 | L1 | **All data is synthetic and comes from one generator.** The shop, the shoppers, the incidents, the corpus and the truth are made by this project's simulator and scripts | every number describes the simulator, not real incidents; we make no claim of real-world accuracy | `docs/deviations.md`; EVAL_PLAN s7 |
 | L2 | **The corpus is not rich.** 1,000 records use 665 distinct words in about 179,000, and 33% of sentences occur 30 or more times | retrieval looks easier or harder than it would on real text in ways we cannot tell; do not read retrieval scores as real retrieval quality | `CORPUS_AUDIT.md` "Scaling to 1,000" |
-| L3 | **Corpus and gold set share a generator**, so a look-alike past incident exists for every evaluation incident | SYS-A against SYS-A0 measures retrieval on synthetic look-alikes, not on real history | EVAL_PLAN 1.5 |
+| L3 | **Corpus and gold set share a generator**, so a look-alike past incident exists for every evaluation incident | Full agent against Agent without retrieval measures retrieval on synthetic look-alikes, not on real history | EVAL_PLAN 1.5 |
 | L4 | **No hand-written corpus records.** The 50 genuinely hand-written records and the human review of the corpus were not done (`corpus/REVIEW.md` is unsigned) | the programme template asks for a "real" corpus; the hand-written cohort was the planned test of generalisation | `docs/deviations.md` 16 Nov and 23 Nov |
 | L5 | **Small samples, wide intervals.** 20 dev, 60 held-out incidents (28 single, 12 compound, 20 no-knowable), 30 follow-ups, 80 queries, 15 + 15 refusals | at p = 0.5 the 95% half-width is about 0.13 for 60 incidents and 0.25 for 15 items; we claim no system difference under about 0.15 | EVAL_PLAN s5 |
 | L6 | **Share error is scored on about 10 compound incidents** (12 held-out compounds, 2 of them same-stage and excluded) | only the interval is meaningful | `streams/s1.md`; EVAL_PLAN 2.4 |
@@ -20,7 +20,7 @@ known limits, stated plainly. Where a number appears it is cited to its file. Wh
 | L10 | **The judge is the same small model** and is validated on about 30 outputs per round; the kappa interval is about +/-0.25 | the judge result is "weakly validated"; items below kappa 0.6 become human-only | EVAL_PLAN 2.3 and s7 |
 | L11 | **Wording of the gold text items is drafted by a model.** Answers are derived by code, but follow-ups, refusal prompts, retrieval queries (including the 30 "free-written" ones) and planted items were drafted by Claude and audited by code | a style that the model finds easy may favour the evaluated 8B model, and a human review of the cards has not happened yet | `streams/s1.md` departures 5 and 6 |
 | L12 | **Held-out truth is readable in the repository** (`eval/truth/`) | independence rests on process and an import boundary, not on a sealed store | `docs/deviations.md` 23 Nov |
-| L13 | **The week-1 gate was missed.** The evaluation set was not frozen before the first agent foundation code; the tag `eval-frozen-v1` does not exist yet | a reviewer may doubt independence; mitigation: no LLM node is written before the tag and the SYS-R and SYS-P baselines | `docs/deviations.md`; EVAL_PLAN 1.6 |
+| L13 | **The week-1 gate was missed.** The evaluation set was not frozen before the first agent foundation code; the tag `eval-frozen-v1` does not exist yet | a reviewer may doubt independence; mitigation: no LLM node is written before the tag and the Rule-based baseline and Single-prompt baseline baselines | `docs/deviations.md`; EVAL_PLAN 1.6 |
 | L14 | **Text-decisive incidents are weak-number incidents.** The simulator cannot hide the numbers, so "the text decides" means "the numbers are close to the 10% floor and three artifacts point at the cause" | the text-reading skill is tested less purely than intended | `docs/deviations.md` 23 Nov |
 | L15 | **The generator's effect knobs are starting guesses.** Requested and measured effects differ (for example ranking asked 0.30, measured 0.357 on a dev incident) | the cards quote the measured effect; do not read requested values | `streams/s1.md` |
 | L16 | **The trigger-bucket window is a departure from the old checklist.** The agent must use it too | results cannot be compared with the older window; effects are about 5x less diluted | `docs/deviations.md` 23 Nov |
@@ -29,12 +29,12 @@ known limits, stated plainly. Where a number appears it is cited to its file. Wh
 
 | # | Limitation | State |
 |---|---|---|
-| L17 | **The agent loop is not built.** SYS-A and SYS-A0 do not exist; SYS-P is not run | design only (`docs/review/AGENT_DESIGN.md`); blocked by the freeze tag |
+| L17 | **The agent loop is not built.** Full agent and Agent without retrieval do not exist; Single-prompt baseline is not run | design only (`docs/review/AGENT_DESIGN.md`); blocked by the freeze tag |
 | L18 | **No live evaluation numbers.** No held-out run, no judge calibration, no reranker measurement, no determinism check, no live guardrail runs | EVALUATION_RESULTS.md renders "pending" until the artifacts exist |
 | L19 | **Docker has not been built or run**, and the CI workflow has not run on GitHub | only static tests (`tests/unit/test_docker_files.py`) |
 | L20 | **Calls per investigation, latency of long outputs, and the effect of thinking off are assumptions or extrapolations** | 45 tokens per second is measured; a 700-token reporter output (about 15 s) is extrapolated (EVAL_PLAN s4) |
 | L21 | **A real Langfuse trace of a real investigation does not exist yet.** The smoke trace (23 Nov) shows the wiring works | `docs/report/OUTLINE.md` R6 |
-| L22 | **SYS-R passes 12 of 13 scripted incidents.** CL-13 (a delivery-fee change and a price promotion) finds only the delivery fee, because the backfill writes no promo-code errors | `streams/s2.md` (`xfail`); re-check on live shop data |
+| L22 | **Rule-based baseline passes 12 of 13 scripted incidents.** CL-13 (a delivery-fee change and a price promotion) finds only the delivery fee, because the backfill writes no promo-code errors | `streams/s2.md` (`xfail`); re-check on live shop data |
 
 ## Product limits
 
