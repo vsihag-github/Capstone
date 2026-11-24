@@ -23,6 +23,7 @@ from rca.remediation.api import Typed, plan_view
 from rca.remediation.approval import Refused, Remediator, ShopTarget, load_plan
 from rca.remediation.audit import AuditLog
 from rca.remediation.plan import Proposal, propose
+from rca.safety import refusal
 from rca.telemetry.reader import open_read_only
 from rca.ui.report import Report
 
@@ -164,10 +165,19 @@ def undo(request: Request, investigation_id: str, body: Typed):
 
 @router.post("/followup")
 def followup(request: Request, investigation_id: str, body: Question) -> dict:
-    """Follow-ups are answered by the language model, which the rule-based path does not use: say so, never fake an answer."""
+    """A refused question gets the fixed message here, on the server, and goes to no model (the Streamlit check is only a convenience).
+
+    Otherwise follow-ups are answered by the language model, which the rule-based path does not use: say so, never fake an answer.
+    """
     store = store_of(request)
     if store.get(investigation_id) is None:
         raise HTTPException(404, "Investigation not found")
+    decision = refusal.classify(body.question)
+    if decision.refuse:
+        return {
+            "answer": decision.message, "abstained": True, "refused": True, "category": decision.category.value,
+            "citations": [], "model_calls": 0,
+        }
     if get_settings().llm_configured:
         why = "Follow-up answers are not built into the rule-based investigation; the model agent is not part of it."
     else:
