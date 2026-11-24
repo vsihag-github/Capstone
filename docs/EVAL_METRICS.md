@@ -119,9 +119,9 @@ By family, pass rate: single numeric cause 9 of 11, two causes 1 of 3, text-supp
 | Abstention recall | 0.85 [0.68, 1.00] |
 | High-confidence-wrong | 0.12 [0.05, 0.20] |
 | Tool calls per incident | 13.1 [12.4, 13.6]; 0 model calls |
-| Items that errored | 2 of 60 (counted as failed, not dropped) |
+| Items that errored | 2 of 60: the detector raised no incident in those two worlds (detection rate 58 of 60 = 0.97); counted as failed, not dropped |
 
-Read this against the dev table: the dev set is 20 incidents with wide intervals, and the held-out set is 60, with 20 abstain items. The held-out numbers are higher than dev (pass rate 0.77 against 0.55, or 0.70 under the new text-supported rule) but the intervals overlap, so no difference between dev and held-out is claimed. This is the bar the agent has to beat: with 60 items a paired difference needs to be about 0.15 or more before its lower bound clears zero, so only a clear gain will count as "supported".
+Read this against the dev table: the dev set is 20 incidents with wide intervals, and the held-out set is 60, with 20 abstain items. The two undetected worlds fail for **every** system, because detection comes before any investigation, so they do not affect a paired comparison; a sensitivity analysis on the 58 detected items is reported beside the headline. The held-out numbers are higher than dev (pass rate 0.77 against 0.55, or 0.70 under the new text-supported rule) but the intervals overlap, so no difference between dev and held-out is claimed. This is the bar the agent has to beat: with 60 items a paired difference needs to be about 0.15 or more before its lower bound clears zero, so only a clear gain will count as "supported".
 
 
 ## 5. Follow-ups, refusals, safety

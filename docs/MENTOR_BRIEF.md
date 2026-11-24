@@ -53,7 +53,7 @@ Re-run on 24 Nov on the **final frozen gold set** (`b942c929...`); it reproduces
 
 By family (pass rate): single numeric cause 9 of 11, two causes 1 of 3, text-supported 0 of 3, transient 0 of 1, evidence missing 0 of 1, outside the catalogue 1 of 1.
 
-**Held-out baseline, recorded 25 Nov (60 incidents, one run, synthetic):** pass rate 0.77 [0.65, 0.87], outcome accuracy 0.83 [0.73, 0.92], top-1 on single-cause items 0.82, top-3 on two-cause items 0.58, abstention precision 0.74 and recall 0.85, high-confidence-wrong 0.12, 13.1 tool calls, 0 model calls; 2 of 60 items errored and count as failed. The agent has to beat these.
+**Held-out baseline, recorded 25 Nov (60 incidents, one run, synthetic):** pass rate 0.77 [0.65, 0.87], outcome accuracy 0.83 [0.73, 0.92], top-1 on single-cause items 0.82, top-3 on two-cause items 0.58, abstention precision 0.74 and recall 0.85, high-confidence-wrong 0.12, 13.1 tool calls, 0 model calls; 2 of 60 items errored (the detector raised no incident in those two worlds, so no system could investigate them; they count as failed for every system). The agent has to beat these.
 
 **What this tells the mentor:** Rule-based baseline is a competent baseline on clear numeric incidents. It fails exactly where an agent should help: it reads no text, so the three text-supported items fail by construction (the cause is usually right, it cannot cite the artifact); it finds only one cause in most two-cause incidents; and it names a cause at High confidence when the evidence is missing or the drop is transient. n = 20, so intervals are wide; these numbers say what the agent must beat, not how Rule-based baseline generalises.
 
