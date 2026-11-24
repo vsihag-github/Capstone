@@ -1,6 +1,6 @@
 # Prompts for the cloud sessions gated by the freeze tag
 
-Status: written on 24 Nov 2026. Two sessions write model-facing code, so they start only after the tag `eval-frozen-v1` exists and the rule-based baseline is recorded on held-out (`docs/HANDOFF.md` stage 1; `docs/deviations.md` 24 Nov). Both build **offline** against `tests/doubles/fake_llm.py`; neither has the endpoint, `.env` or any held-out access. The local session runs and tunes them. Paste each prompt as the first message of a new cloud session on the fork `deepak-m1shra/agentic-ai-capstone`.
+Status: written on 24 Nov 2026. Two sessions write model-facing code. They now start before the tag, **with no access to anything under `eval/`** (`docs/deviations.md`, 24 Nov later entry); nothing is tuned against a real model or a gold item until the tag `eval-frozen-v1` exists and the rule-based baseline is recorded. Both build **offline** against `tests/doubles/fake_llm.py`; neither has the endpoint, `.env` or any held-out access. The local session runs and tunes them. Paste each prompt as the first message of a new cloud session on the fork `deepak-m1shra/agentic-ai-capstone`.
 
 ## A. `stream/single-prompt` (work item W3)
 

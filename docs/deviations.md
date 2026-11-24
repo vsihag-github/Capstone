@@ -394,3 +394,18 @@ preferred to a leak). The remediation admin routes use different parameter names
   model, no endpoint, no held-out access) as soon as `eval-frozen-v1` exists and the rule-based baseline is recorded, while the single-prompt
   baseline is still being tuned and recorded locally. No agent prompt is tuned against the endpoint before `baseline-recorded-v1`. This
   weakens the original "no agent code before both baselines" wording and is recorded here for the report.
+
+## 2026-11-24 (later): build sessions start before the freeze tag, without access to the gold set; a model reviews the gold set as a third reader
+
+- **Why.** The evaluation window closes on Thursday and the human review still has to happen. Waiting for the tag would leave no time to build
+  the single-prompt baseline and the agent.
+- **What changes.** The two sessions that write model-facing code (`stream/single-prompt`, `stream/agent`) start now, **offline against the fake
+  model, with no endpoint, no `.env`, and no access to anything under `eval/`** (gold, truth, held-out or dev). They test on the repository's
+  own fixtures and on the 13 scripted incidents in `spec/`. No prompt is tuned against a real model or against any gold item until
+  `eval-frozen-v1` exists and the rule-based baseline is recorded. What the freeze protects (building to the exam) is kept; the order
+  "tag before any agent code" is not.
+- **The gold review.** A separate session on a larger model (Opus) reads the whole gold set, held-out included, and writes decisions and ids
+  (no card text) into `docs/review/GOLD_REVIEW_LOG.md`. That session writes no prompts or agent code, is never reused for them, and does not
+  change `eval/`. It is an additional critique round and a third reader; it does not replace the human sign-off: a person still reads the
+  decisions and flags it raises and creates the tag. Reason for keeping the person: the set was drafted partly by a language model, so a
+  model reviewer shares its blind spots, and the tag is a commitment a person owns.
