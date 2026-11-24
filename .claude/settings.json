@@ -1,32 +1,5 @@
 {
   "permissions": {
-    "allow": [
-      "Bash(uv run:*)",
-      "Bash(python3:*)",
-      "Bash(cat:*)",
-      "Bash(ls:*)",
-      "Bash(head:*)",
-      "Bash(tail:*)",
-      "Bash(wc:*)",
-      "Bash(grep:*)",
-      "Bash(pgrep:*)",
-      "Bash(cp:*)",
-      "Bash(mkdir:*)",
-      "Bash(sleep:*)",
-      "Bash(date:*)",
-      "Bash(git status:*)",
-      "Bash(git log:*)",
-      "Bash(git diff:*)",
-      "Edit(./data/eval/**)",
-      "Write(./data/eval/**)",
-      "Write(./data/agent/**)",
-      "Write(./docs/review/configs/**)",
-      "Write(./docs/review/results/**)"
-    ],
-    "deny": [
-      "Read(./.env)",
-      "Read(./eval/truth/**)",
-      "Read(./eval/gold/incidents.jsonl)"
-    ]
+    "deny": ["Read(./.env)"]
   }
 }
