@@ -31,6 +31,34 @@ tracing context, demo-mode queue fix, monitors warm-up text) still running. Gold
 | P9 | Clean-machine test (`tools/clean_machine_test.sh`) and a full-suite run on a fast machine | D2's `DEPLOYMENT.md` results are placeholders | two tests that need `models/` skip without it |
 | P10 | Tag `v1.0-submission` (human confirms) | final submission, Fri 27 Nov 12:00 | |
 
+### Remaining work: method and estimates (24 Nov)
+
+Estimates are judgement, not measurements. **Build** = elapsed time for a session (or two in parallel) to write, test and merge, based on how long streams S1 to S7 took (about 0.5 to 1.5 hours each); **Key** = exclusive time on the shared chat endpoint from `EVAL_PLAN.md` section 4 (about 3 to 8 s per call, one request at a time; those per-call times are fitted to short outputs, the long report call is extrapolated); **Human** = a person. The agent loop is the main uncertainty: the plan assumes about 12 dev iterations of SYS-A.
+
+| # | Work | How | Build | Key | Human |
+|---|---|---|---|---|---|
+| R1 | Gold card review, tag `eval-frozen-v1` | `render_gold_review.py`, check flagged items, run the tag command from `freeze --tag-dry-run` | 0 | 0 | 45 min |
+| R2 | SYS-R held-out run (one time, guarded) | `rca eval-run --split heldout --system SYS-R --config <frozen config> --confirmed-by <name>`; 60 worlds at about 14 s each | 0.5 h (config file, guard checks) | 0 | confirm start |
+| R3 | SYS-P with three prompting strategies | new `harness/systems/sys_p.py`: one call over a digest of all tool results; strategies named as the template asks (for example structured JSON with few-shot, chain of thought, decomposition); dev run, pick the best, then one held-out run; tag `baseline-recorded-v1` | 1.5 h | 0.7 h | confirm tag |
+| R4 | Server-side refusal check and the 30 gold refusals | call `refusal.classify` in the follow-up route (`console/plans.py`), then run the 30 items once, untuned | 1 h | 0.1 h | 0 |
+| R5 | Agent loop T23 to T26: planner, labeler, critic, reporter, follow-up | `agent/graph.py`, `nodes.py`, `prompts.py` per `AGENT_DESIGN.md`: stateless nodes with a code-written brief, guided JSON, digests, one critic call, reporter writes placeholders, validator checks; SYS-A and SYS-A0 as harness systems. Fallback by Wed 18:00: planner-only agent | 5 to 7 h (two sessions in parallel) | 2.6 h dev iterations and A0 | 0 |
+| R6 | Component evals: planner snapshots, labeler, determinism check | the dev items listed in `EVAL_PLAN.md` 2.3 | 1.5 h | 0.5 h | 0 |
+| R7 | Retrieval with the hosted embeddings, reranker and chunking comparisons | rerun `rca.harness.gold` with the remote encoder, add the reranker and chunking B runs; paired bootstrap | 1 h | small (about 150 embedding requests, 160 reranker calls) | 0 |
+| R8 | Judge calibration and validation | two people label 30 dev outputs, tune the judge prompt (at most 3 rounds), freeze its hash in `dev-final-v1`; after the held-out run label 30 held-out outputs once | 1 h | 0.1 h | about 1 h each for two people, twice |
+| R9 | Context ablation ladder | the reduced ladder C0, C2, C5 at two budgets on dev; first thing cut if time is short | 1 h | 1.1 h (evening batch) | 0 |
+| R10 | Held-out run, Thu 13:00 to 17:00 | SYS-A0, SYS-A, judge, follow-ups, refusals, injection and PII paired runs, one time | 0.5 h (config, checks) | 1.9 h | confirm start |
+| R11 | Failure taxonomy | add class F7 (retrieval miss) to `harness/taxonomy.py`, run the classifier over held-out failures, humans confirm, render the table | 1 h | 0 | 30 min |
+| R12 | Langfuse trace evidence | dev runs with tracing on; screenshots of trace list, one span tree, one `llm:` span, one guard-trimmed call | 0.5 h | 0 | 20 min (a login is needed) |
+| R13 | Report and results | `tools/render_docs.py` fills the blocks from run artifacts, then write the discussion, add charts, reach exactly 12 pages with `tools/build_report.py` | 3 h | 0 | review 1 h |
+| R14 | Demo | rebuild Docker with the live path, rehearse the 10-minute script, record the video, keep the Replay file as fallback | 1.5 h | 0 | 1.5 h |
+| R15 | Clean-machine and full-suite runs | `tools/clean_machine_test.sh`, full pytest on a fast machine, fix what breaks | 1 h | 0 | 0 |
+| R16 | Optional: detection per gold item; recovery after the approved fix | report detected and alert delay per world; apply the rollback in the incident's world and compare the KPI with the counterfactual | 1 h and 3 to 4 h | 0 | 0 |
+| R17 | Submission | tag `v1.0-submission` after a docs and repository sweep | 0.5 h | 0 | confirm tag |
+
+**Totals.** Key time about 7 hours (plan: 4.9 h dev, 1.9 h held-out, plus retrieval and refusals), which fits the windows in `EVAL_PLAN.md` only if the endpoint is not shared away. Sequential build time is about 20 to 24 hours; with two or three sessions in parallel and the key used while builds proceed, about 12 to 16 hours of elapsed work. Human time is about 6 to 7 hours in total, mostly R8, R13, R14 and R1.
+
+**Critical path:** R1 (tag) then R2 and R3 (baselines) then R5 (agent end to end on at least 5 dev incidents by Wed 25 18:00) then dev-final on Thu 26 12:00, then R10 (Thu 13:00 to 17:00) then R11 and R13 (Fri morning) then R17 by Fri 27 12:00. R4, R6, R7, R8, R9, R12 and R15 run beside it. If R5 slips, the planner-only fallback keeps the held-out window; if the endpoint is unavailable, R9 and R16 are cut first (see the cut list in `EVAL_PLAN.md` section 4).
+
 ### S6 integration glue (new; files: `src/rca/harness/{gold,worlds}.py`, `src/rca/harness/systems/*`, `src/rca/ui/report_adapter.py`, minimal edits to S3's `schema.py`, `guards.py`, `run.py`)
 | # | Task | Acceptance test |
 |---|---|---|
