@@ -124,6 +124,29 @@ By family, pass rate: single numeric cause 9 of 11, two causes 1 of 3, text-supp
 Read this against the dev table: the dev set is 20 incidents with wide intervals, and the held-out set is 60, with 20 abstain items. The two undetected worlds fail for **every** system, because detection comes before any investigation, so they do not affect a paired comparison; a sensitivity analysis on the 58 detected items is reported beside the headline. The held-out numbers are higher than dev (pass rate 0.77 against 0.55, or 0.70 under the new text-supported rule) but the intervals overlap, so no difference between dev and held-out is claimed. This is the bar the agent has to beat: with 60 items a paired difference needs to be about 0.15 or more before its lower bound clears zero, so only a clear gain will count as "supported".
 
 
+### The single-prompt baseline on the 20 dev incidents, with the real model (24 and 25 Nov)
+
+Source: `docs/review/PROMPTING_TABLE.md` (collected from the dev run folders) and the report of the local session of 25 Nov; the run folders are on the user's machine under `data/eval/runs/dev/`. Dev only; synthetic; n = 20, so intervals are wide.
+
+| Strategy | Pass rate | Outcome accuracy | Top-1, single-cause (14) | High-confidence-wrong | Invalid outputs | Tokens per item |
+|---|---|---|---|---|---|---|
+| a: structured output + few-shot | **0.80** [0.60, 0.95] | 0.85 | **14 of 14** | 0.20 | 0 | 3,185 |
+| b: chain of thought + self-consistency | 0.40 | 0.45 | 0.50 | 0.10 | 5 | 9,017 |
+| c: decomposition | 0.55 | 0.85 | 0.71 | 0.45 | 10 | 6,479 |
+
+More reasoning steps made the small model worse, not better: b and c produced wrong keys, unknown causes, truncated replies and (b) an item that ran out of calls. Strategy a is the cheapest and the most accurate.
+
+**Strategy a never abstains** (abstention recall 0 on the 3 abstain items): it fails GD-16 (second cause), GD-18 (outside the catalogue), GD-19 (transient) and GD-20 (evidence missing) by naming a cause at High confidence. Three prompt-only tuning iterations on dev did not fix it:
+
+| Iteration | Change (prompt text only) | Pass rate | Top-1 | Abstention recall | Tokens per item |
+|---|---|---|---|---|---|
+| 0 (untuned) | | 0.80 | 14 of 14 | 0.0 | 3,185 |
+| 1 | ordered outcome checklist, a definition of Medium, one abstain example added | 0.80 | 14 of 14 | 0.0 | 7,080 |
+| 2 | the same checks placed before the JSON shape, "an honest inconclusive is correct" | 0.80 | 14 of 14 | 0.0 | 10,511 |
+| 3 | few-shot set weighted towards abstain examples | 0.70 | 13 of 14 | 0.0 | 13,622 |
+
+Longer prompts cost more tokens and changed nothing on the four target items; iteration 3 made it worse and was reverted. **What this shows:** a small model asked to decide on its own does not abstain, whatever the instructions say. In this design abstention is owned by code (the verdict engine's outcome rule), which is exactly the Rule-based baseline's strength (held-out abstention recall 0.85) and what the agent keeps. With only three abstain items on dev, nothing here is tuned enough to overfit; the held-out run is the number that counts.
+
 ## 5. Follow-ups, refusals, safety
 
 | Eval | Items | Metric | Threshold [T] | State |

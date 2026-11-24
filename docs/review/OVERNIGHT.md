@@ -1,6 +1,6 @@
 # Overnight job for the session on the user's Mac (25 Nov 2026)
 
-Status: written on 24 Nov 2026 (night) for the Claude Code session that runs on the user's Mac with the real `.env`. All runs below are on the **dev** split only. Nothing here is a held-out run, a tag, a commit or a code change. All data is synthetic.
+Status: written on 24 Nov 2026 (night); phase 1 was run by the local session on 25 Nov before this file was pasted (result in `docs/EVAL_METRICS.md`: three tuning iterations did not change abstention; use the untuned strategy a config), phases 2 and 3 were not started. Original status: written on 24 Nov 2026 (night) for the Claude Code session that runs on the user's Mac with the real `.env`. All runs below are on the **dev** split only. Nothing here is a held-out run, a tag, a commit or a code change. All data is synthetic.
 
 ## Rules (same as before, repeated because nobody is awake to correct you)
 
