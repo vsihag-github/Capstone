@@ -445,3 +445,4 @@ async def run_item(request: dict) -> dict:
 
 
 run_item.needs_world = True  # type: ignore[attr-defined]
+run_item.takes_prompt_config = True  # type: ignore[attr-defined]  # `rca.harness.run` hands it --strategy and --prompt-config

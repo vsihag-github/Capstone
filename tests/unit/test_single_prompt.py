@@ -15,6 +15,7 @@ from rca.cli import build_parser
 from rca.core.config import Settings
 from rca.harness import guards, run
 from rca.harness.schema import IncidentItem, SystemOutput, read_jsonl
+from rca.harness.systems import rules
 from rca.harness.systems import single_prompt as sp
 from rca.harness.systems import single_prompt_prompts as prompts
 from rca.harness.worlds import REQUEST_KEYS, Opened
@@ -297,16 +298,16 @@ def test_the_cli_takes_strategy_and_prompt_config_and_the_registry_names_the_sys
 def test_held_out_uses_only_the_frozen_file_and_refuses_a_different_strategy_or_prompt_file(tmp_path):
     frozen = tmp_path / "frozen.json"
     frozen.write_text(json.dumps({"system": "prompt", "prompts": prompts.PromptConfig(strategy="b").to_dict()}))
-    assert run._prompt_settings("prompt", "heldout", frozen, None, None).strategy == "b"
-    assert run._prompt_settings("prompt", "heldout", frozen, "b", None).strategy == "b"
+    assert run._prompt_settings(sp.run_item, "heldout", frozen, None, None).strategy == "b"
+    assert run._prompt_settings(sp.run_item, "heldout", frozen, "b", None).strategy == "b"
     with pytest.raises(guards.HeldOutRefused):
-        run._prompt_settings("prompt", "heldout", frozen, "a", None)
+        run._prompt_settings(sp.run_item, "heldout", frozen, "a", None)
     with pytest.raises(guards.HeldOutRefused):
-        run._prompt_settings("prompt", "heldout", frozen, None, tmp_path / "other.json")
-    assert run._prompt_settings("prompt", "dev", None, "c", None).strategy == "c"
-    assert run._prompt_settings("rules", "dev", None, None, None) is None
+        run._prompt_settings(sp.run_item, "heldout", frozen, None, tmp_path / "other.json")
+    assert run._prompt_settings(sp.run_item, "dev", None, "c", None).strategy == "c"
+    assert run._prompt_settings(rules.run_item, "dev", None, None, None) is None
     with pytest.raises(ValueError):
-        run._prompt_settings("rules", "dev", None, "a", None)
+        run._prompt_settings(rules.run_item, "dev", None, "a", None)
 
 
 def test_the_runner_writes_the_item_row_the_failure_log_and_the_strategy_folder(tmp_path):
@@ -325,3 +326,24 @@ def test_the_runner_writes_the_item_row_the_failure_log_and_the_strategy_folder(
     assert outputs[0].completed and outputs[0].ranked[0].cause == "ranking"
     assert read_jsonl(out_dir / "items.jsonl")[0]["trace"]["failures"] == {"invalid_json": 1}
     assert len(read_jsonl(out_dir / "failures.jsonl")) == 1
+
+
+def test_collect_prompting_turns_strategy_run_folders_into_the_table_input(tmp_path):
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("collect_prompting", ROOT / "tools/collect_prompting.py")
+    tool = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(tool)
+    folder = tmp_path / "dev" / "prompt-b"
+    folder.mkdir(parents=True)
+    interval = {"point": 0.5, "low": 0.3, "high": 0.7, "n": 20}
+    (folder / "metrics.json").write_text(json.dumps({"n_items": 20, "pass_rate": interval, "outcome_accuracy": interval}))
+    (folder / "items.jsonl").write_text(json.dumps({"steps": 2, "prompt_tokens": 100, "completion_tokens": 20}) + "\n")
+    (folder / "failure_counts.json").write_text(json.dumps({"by_kind": {"invalid_json": 3}}))
+    data = tool.collect(tmp_path)
+    assert [s["name"][0] for s in data["strategies"]] == ["b"] and data["strategies"][0]["calls"] == 2
+    assert data["strategies"][0]["metrics"]["pass_rate"]["value"] == 0.5
+    assert data["strategies"][0]["metrics"]["invalid_output_events"]["value"] == 3.0
+    from rca.safety.render import prompting_table_markdown
+
+    assert "b: chain of thought" in prompting_table_markdown(data)

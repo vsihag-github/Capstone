@@ -117,9 +117,9 @@ def score_and_write(items: list[IncidentItem], outputs: list[SystemOutput], eval
     return metrics
 
 
-def _prompt_settings(system: str, split: str, config: Path | None, strategy: str | None, prompt_config: Path | None):
+def _prompt_settings(function: SystemFn, split: str, config: Path | None, strategy: str | None, prompt_config: Path | None):
     """The single-prompt configuration of this run (None for any other system). Held-out reads only the frozen file."""
-    if system != "prompt":
+    if not getattr(function, "takes_prompt_config", False):
         if strategy or prompt_config:
             raise ValueError("--strategy and --prompt-config belong to --system prompt")
         return None
@@ -153,7 +153,7 @@ def evaluate_split(
         items = items[:limit]
     if not items:
         raise SystemUnavailable(f"no {split} items in {eval_dir}/gold: the gold set is not generated yet")
-    prompt_settings = _prompt_settings(system, split, config, strategy, prompt_config)
+    prompt_settings = _prompt_settings(function, split, config, strategy, prompt_config)
     if split == "heldout":
         if limit is not None:
             raise guards.HeldOutRefused("--limit is for dev tries; the held-out split always runs in full")
