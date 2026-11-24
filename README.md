@@ -188,4 +188,6 @@ A sleeping laptop pauses the live shoppers and leaves gaps in the telemetry; the
 
 ## Where to go next
 
+New to the project? Start with [docs/PROJECT_GUIDE.md](docs/PROJECT_GUIDE.md) (also as [PDF](docs/PROJECT_GUIDE.pdf)): the whole story in plain words, with a glossary.
+
 The index by audience (grader, mentor, new engineer, operator) is [docs/README.md](docs/README.md). Good first stops: the [problem and use case](docs/PROBLEM_AND_USE_CASE.md), the [architecture](docs/ARCHITECTURE.md), the [glossary](docs/GLOSSARY.md), the [requirement-by-requirement traceability table](docs/TRACEABILITY.md), and [data sources and licences](docs/DATA_AND_LICENSES.md).

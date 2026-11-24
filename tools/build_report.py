@@ -231,12 +231,14 @@ def decorate(body: str, *, title_block: bool) -> tuple[str, str]:
     return body, running
 
 
-def to_html(markdown: str, root: Path, missing: list[str] | None = None, *, title_block: bool = False) -> str:
-    return to_document(markdown, root, missing, title_block=title_block)[0]
+def to_html(
+    markdown: str, root: Path, missing: list[str] | None = None, *, title_block: bool = False, label: str = "technical report"
+) -> str:
+    return to_document(markdown, root, missing, title_block=title_block, label=label)[0]
 
 
 def to_document(
-    markdown: str, root: Path, missing: list[str] | None = None, *, title_block: bool = False
+    markdown: str, root: Path, missing: list[str] | None = None, *, title_block: bool = False, label: str = "technical report"
 ) -> tuple[str, str, bool]:
     """(HTML, short title for the running header, whether the report is a draft)."""
     body = markdown_to_html(COMMENT.sub("", with_diagrams(markdown, root, missing)))
@@ -244,7 +246,7 @@ def to_document(
     draft = bool(re.search(r'<p class="status">[^<]*\bdraft\b', body, flags=re.I))
     page = (
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
-        f"<title>{html.escape(running)}: technical report</title><style>{CSS}</style></head><body>{body}</body></html>"
+        f"<title>{html.escape(running)}: {html.escape(label)}</title><style>{CSS}</style></head><body>{body}</body></html>"
     )
     return page, running, draft
 
@@ -254,7 +256,9 @@ def pdf_pages(pdf: bytes) -> int:
     return len(re.findall(rb"/Type\s*/Page(?![s\w])", pdf))
 
 
-def print_pdf(page_html: str, chromium: Path | None = None, *, running: str = "Technical report", draft: bool = False) -> bytes:
+def print_pdf(
+    page_html: str, chromium: Path | None = None, *, running: str = "Technical report", draft: bool = False, label: str = "technical report"
+) -> bytes:
     """Chromium prints on A4 with the margins of the stylesheet's @page rule (a `margin: 0` there would also switch the header and
     footer off the page margins and print them over the text), a running header and footer, and a PDF outline (bookmarks)."""
     from playwright.sync_api import sync_playwright
@@ -262,7 +266,7 @@ def print_pdf(page_html: str, chromium: Path | None = None, *, running: str = "T
     base = "font-family:Inter,Helvetica,Arial,sans-serif;font-size:7.5px;color:#5b6573;width:100%;padding:0 20mm;box-sizing:border-box;"
     header = (
         f'<div style="{base}display:flex;justify-content:space-between;border-bottom:0.5px solid #d3d9e1;padding-bottom:3px">'
-        f"<span>{html.escape(running)}: technical report</span><span>{'Draft, results pending' if draft else ''}</span></div>"
+        f"<span>{html.escape(running)}: {html.escape(label)}</span><span>{'Draft, results pending' if draft else ''}</span></div>"
     )
     footer = (
         f'<div style="{base}display:flex;justify-content:space-between;border-top:0.5px solid #d3d9e1;padding-top:3px">'
@@ -307,6 +311,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--source", type=Path, default=None, help="Markdown source (default docs/report/REPORT.md)")
     parser.add_argument("--out", type=Path, default=None, help="PDF to write (default <data>/report/REPORT.pdf)")
     parser.add_argument("--html", type=Path, default=None, help="also write the HTML here")
+    parser.add_argument("--label", default="technical report", help="the kind of document, shown in the running header and the title")
     parser.add_argument("--draft", action="store_true", help="do not fail when the page count is not 12")
     parser.add_argument(
         "--chromium",
@@ -322,14 +327,14 @@ def main(argv: list[str] | None = None) -> int:
     if not args.no_render:
         text = render_docs.render_text(text, Context(args.root, data), warn=lambda m: print(f"warning: {m}", file=sys.stderr))
     missing: list[str] = []
-    page_html, running, draft = to_document(text, args.root, missing, title_block=True)
+    page_html, running, draft = to_document(text, args.root, missing, title_block=True, label=args.label)
     for key in missing:
         print(f"note: no diagram named '*{key}*' in docs/assets/diagrams/ yet; skipped")
     if args.html:
         args.html.parent.mkdir(parents=True, exist_ok=True)
         args.html.write_text(page_html, encoding="utf-8")
     chromium = args.chromium or (Path(os.environ["RCA_CHROMIUM"]) if os.environ.get("RCA_CHROMIUM") else None)
-    pdf = print_pdf(page_html, chromium, running=running, draft=draft)
+    pdf = print_pdf(page_html, chromium, running=running, draft=draft, label=args.label)
     out = args.out or data / "report" / "REPORT.pdf"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_bytes(pdf)
