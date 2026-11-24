@@ -6,7 +6,7 @@ import json
 import pytest
 from tests.doubles.fake_llm import FakeLLM
 
-from rca.agent.model_ranker import propose_ranking
+from rca.agent.model_ranker import propose_ranking, ranking_packet
 from rca.agent.ranking import SignalFinding
 from rca.agent.store import InvestigationStore
 from rca.core.config import Settings
@@ -52,6 +52,13 @@ async def test_model_order_is_preserved_and_call_visible(tmp_path):
     assert store.get(investigation_id)["state"] == "running"
     packet = fake.requests[0]["messages"][1]["content"]
     assert "Cart conversion dropped 25%" in packet and "critical" in packet
+    assert fake.requests[0]["messages"][0]["content"] not in packet  # instructions are not repeated
+    brief = json.loads(packet)
+    inventory = next(item for item in brief["causes"] if item["cause"] == "inventory")
+    signal = next(item for item in inventory["signals"] if item["id"] == sid)
+    assert signal["label"] == "supports" and signal["evidence_ids"] == [eid]
+    assert brief["retest_meaning"].endswith("NOT confirmed")
+    assert eid in brief["evidence"]
     assert store.get(investigation_id)["model_calls"] == 1
     events = store.events_after(0, investigation_id)
     assert "ranking_validated" in [event["type"] for event in events]
@@ -60,6 +67,25 @@ async def test_model_order_is_preserved_and_call_visible(tmp_path):
     assert exchanges[0]["base_url"] == "https://example.invalid/v1"
     assert "Cart conversion dropped 25%" in exchanges[0]["request"]
     assert '"abstain"' in exchanges[0]["response"]
+
+
+def test_packet_separates_unavailable_signals_and_omitted_evidence():
+    spec = get_spec()
+    evidence = {
+        "INV-test:E1": Evidence(tool="latency_stats", args={}, as_of="2026-01-01", status=Status.OK,
+                                summary="latency rose", numbers={"p95_ratio": 3.4}),
+        "INV-test:E2": Evidence(tool="funnel_compare", args={}, as_of="2026-01-01", status=Status.OK,
+                                provisional=True, summary="not final"),
+    }
+    finding = SignalFinding(signal="latency.percentiles_rise", label="unavailable",
+                            evidence_ids=("INV-test:E1",), reason="missing_required_fields_or_timing")
+    packet = ranking_packet({finding.signal: finding}, set(evidence), evidence, spec, "confirmed")
+    latency = next(item for item in packet["causes"] if item["cause"] == "latency")
+    signal = next(item for item in latency["signals"] if item["id"] == finding.signal)
+    assert signal["label"] == "unavailable" and signal["reason"] == "missing_required_fields_or_timing"
+    assert packet["omitted_evidence_ids"] == ["INV-test:E2"]
+    assert "INV-test:E2" not in packet["evidence"]
+    assert packet["evidence"]["INV-test:E1"]["numbers"]["p95_ratio"] == 3.4
 
 
 @pytest.mark.asyncio
@@ -81,13 +107,16 @@ async def test_invalid_ranking_hands_off_after_one_revision(tmp_path):
     assert store.start("INV-fail", "incident-fail") and store.claim("INV-fail")
     reply = json.dumps({"abstain": False, "candidates": [{"cause": "imaginary", "confidence": "high",
                                                            "rationale": "made up"}]})
+    fake = FakeLLM(reply, reply)
     result = await propose_ranking(
-        "INV-fail", {}, set(), "confirmed", get_spec(), model(FakeLLM(reply, reply), db), store,
+        "INV-fail", {}, set(), "confirmed", get_spec(), model(fake, db), store,
     )
     assert not result.accepted and store.get("INV-fail")["state"] == "awaiting_human_review"
     assert store.get("INV-fail")["model_calls"] == 2
     assert "unknown cause: imaginary" in result.errors
     assert [event["type"] for event in store.events_after(0, "INV-fail")].count("ranking_proposed") == 2
+    assert "Previous proposal failed validation" in fake.requests[1]["messages"][1]["content"]
+    assert "unknown cause: imaginary" in fake.requests[1]["messages"][1]["content"]
 
 
 @pytest.mark.asyncio
