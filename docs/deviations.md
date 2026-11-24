@@ -409,3 +409,31 @@ preferred to a leak). The remediation admin routes use different parameter names
   change `eval/`. It is an additional critique round and a third reader; it does not replace the human sign-off: a person still reads the
   decisions and flags it raises and creates the tag. Reason for keeping the person: the set was drafted partly by a language model, so a
   model reviewer shares its blind spots, and the tag is a commitment a person owns.
+
+## 2026-11-24: agent loop (stream `stream/agent`): departures from AGENT_DESIGN.md, built offline against the fake model
+
+Recorded for the report; details and tests in `docs/review/streams/agent.md`. No real model and no gold item were used.
+
+- **A blocked repeat.** The design says a repeated tool call "costs no step". Built: the repeated call runs no tool and uses none of the
+  planner's three steps, but the model call that proposed it still counts toward the hard cap of 10, and only two repeat-only replies are
+  allowed. Reason: refunding the call would let a looping model exceed 10 real calls (Track B), so the cap holds by construction.
+- **First round.** "Re-test + first evidence (the rule-based windows)" is built as the whole rule-based checklist first (14 tool calls),
+  leaving 6 for the planner, text search, documents and zooms. Reason: a small model then cannot do worse than the baseline on numeric
+  evidence (tested on the 13 scripted incidents). `first_round = "core"` (funnel, change log, cell mix only) is a config knob for dev.
+- **The planner picks menu ids, not arguments.** Windows and arguments are written by code (the rule-based windows are mandatory); a custom
+  text query is cut to letters. Reason: model-written windows dilute signals, and fewer free fields means fewer invalid outputs.
+- **Text labels enter the verdict engine.** `verdict.decide(..., text=)` accepts text labels the agent's code has gated (stage gate,
+  two-call agreement, verbatim quote, dated in window), and `grade` now applies `text.text_only_cap` (Medium) to a cause supported by text
+  alone. The rule-based baseline passes no text labels, so its results are unchanged (its unit and scripted tests pass).
+- **Labeler budget.** One cause per investigation (the top cause whose home stage fell), one agreement pair: 2 calls by default
+  (`labeler_calls`). The design's "at most 3 labeler calls" with two-call agreement allows only one cause anyway.
+- **Stage-gate threshold in the agent config**, not `spec/thresholds.toml` (`stage_gate_min_drop_pct = 5.0`, hashed with the agent
+  config). Reason: the spec files are hashed into the baselines' frozen configs; adding a key there now would change them.
+- **One repair.** `Gateway.chat_json` allows two re-asks; the agent uses the new `Gateway.chat_guided` (one guided-JSON call, unvalidated)
+  and validates with `jsonfix` itself, allowing exactly one re-ask per node call. The reporter's citation check also gets one repair.
+- **Budget exhausted.** The investigation ends `incomplete`; the harness scores it `completed: false`, `cap_hit: true`, outcome
+  `inconclusive`, no ranked cause. The verdict over the partial evidence is not reported (never a guess).
+- **`LIMITS.llm_calls` stays 12.** The design says it changes to 10; nothing reads it and a constants test pins it. The agent's cap is
+  `AgentConfig.model_calls` (10), and the config refuses any value above 10.
+- **Follow-ups are built but not wired into the live route** (`console/plans.py` still answers that follow-ups need the model), and the
+  live collector (`agent/runner.py`) still runs the rule-based path. The agent runs through the harness only.
