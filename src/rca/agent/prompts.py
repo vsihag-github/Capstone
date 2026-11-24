@@ -218,7 +218,10 @@ def load_config(path: Path | None = None, environ: dict[str, str] | None = None)
     chosen = path or (Path(env[CONFIG_ENV]) if env.get(CONFIG_ENV) else None)
     if chosen is None:
         return _check(AgentConfig())
-    return from_dict(json.loads(Path(chosen).read_text(encoding="utf-8")))
+    data = json.loads(Path(chosen).read_text(encoding="utf-8"))
+    if "system" in data and isinstance(data.get("prompts"), dict) and "version" not in data:
+        data = data["prompts"]  # the frozen file of tools/make_baseline_config.py holds the agent config under "prompts"
+    return from_dict(data)
 
 
 def canonical(cfg: AgentConfig) -> str:

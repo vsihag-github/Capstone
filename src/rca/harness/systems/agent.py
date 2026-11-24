@@ -20,7 +20,7 @@ import os
 from pathlib import Path
 
 from rca.agent import graph
-from rca.agent.prompts import AgentConfig, load_config
+from rca.agent.prompts import CONFIG_ENV, AgentConfig, load_config
 from rca.core.config import Settings
 from rca.harness.gold import LABEL_OUTCOMES
 from rca.llm.cache import ResponseCache
@@ -79,6 +79,8 @@ async def run_with(request: dict, *, rag: bool, gateway: Gateway | None = None, 
     context = request.get("context")
     if context is None:  # the detector never raised an incident: no investigation would have been queued
         return {"outcome": "inconclusive", "completed": False, "error": "the detector raised no incident for this world"}
+    if request.get("split") == "heldout" and config is None and not os.environ.get(CONFIG_ENV):
+        raise ValueError(f"a held-out agent run needs {CONFIG_ENV} naming the frozen dev-final-v1 file (the --config file)")
     gateway = gateway or make_gateway(request.get("split", "dev"))
     cfg = config or load_config()
     tool_context = request["world"].tool_context(context)

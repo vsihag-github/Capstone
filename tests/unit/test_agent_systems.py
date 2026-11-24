@@ -268,3 +268,13 @@ def test_a_follow_up_lookup_runs_one_check_through_the_whitelist(finished, tmp_p
     reply, _, state = ask(finished, "Which category fell?", policy, state=state, executor=executor, menu=menu)
     assert reply.tool_calls == 1 and executor.used == 1 and budget_before == 0
     assert any(e.tool == "segment_breakdown" for e in state.records.values())
+
+
+def test_the_frozen_file_shape_loads_and_a_held_out_run_must_name_its_config(tmp_path, monkeypatch):
+    frozen = tmp_path / "dev-final-v1.json"
+    frozen.write_text(json.dumps({"system": "agent", "gold_root_hash": "x", "prompts": {"planner_calls": 2}}))
+    assert load_config(frozen).planner_calls == 2
+    monkeypatch.delenv(CONFIG_ENV, raising=False)
+    request = {"item_id": "H-01", "split": "heldout", "world": FakeWorld(tmp_path), "context": SimpleNamespace()}
+    with pytest.raises(ValueError, match=CONFIG_ENV):
+        asyncio.run(agent_system.run_with(request, rag=True, gateway=object()))
