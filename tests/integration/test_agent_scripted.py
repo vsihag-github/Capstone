@@ -1,6 +1,6 @@
 """The agent on the 13 scripted incidents of spec/incidents/checklist.toml, offline, on the real simulator. Synthetic data.
 
-The same worlds as tests/integration/test_rule_baseline_scripted.py (each incident injected 60 minutes into a continued simulation,
+The same worlds as tests/integration/test_rule_baseline_scripted.py (each incident injected 60 minutes into a running simulation,
 as of 70 minutes after the onset), never a gold item. No real model: the fake model is either a no-op (stops planning, confirms,
 writes one claim) or adversarial (random faults). What this shows offline is only plumbing, not quality:
 
