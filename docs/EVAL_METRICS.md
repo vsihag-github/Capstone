@@ -52,6 +52,8 @@ Worked example: top 5 returns [A, x, B, y, z] and A, B are two of the 5 relevant
 | hybrid | 0.060 [0.03, 0.09] | 0.036 [0.02, 0.05] | 0.167 [0.10, 0.25] | 0.081 [0.06, 0.10] | 0.081 [0.06, 0.10] | 0.381 [0.29, 0.49] | 0.187 [0.13, 0.25] |
 | **chance** | 0.008 | 0.005 | 0.025 | 0.008 | 0.008 | 0.041 | 0.024 |
 
+**Hosted embeddings (25 Nov, `docs/review/results/retrieval_v2_hosted.json`).** The same evaluation rebuilt with the upGrad embeddings endpoint, on the scored set after the review's exclusions (82 queries with a cause; RQ-26 and RQ-40 symptom forms excluded). The numbers match the local-model run: MRR keyword 0.270 (0.266 local), hybrid 0.187 (0.187), vector 0.111 (0.114), chance 0.024; success@5 keyword 0.402, hybrid 0.366, vector 0.195. So the hosted endpoint and the local model give the same retrieval, as the vector parity check (cosine 1.0000) predicted. By phrasing, keyword on structured queries has MRR 0.418 and on symptom queries 0.115. The structured queries scored at stage level (the same-stage rule of the scoring policy) give keyword 0.355, hybrid 0.169, vector 0.099. Hybrid still does not beat keyword. The held-out-anchored queries are report-only; nothing is tuned on them.
+
 How to read it: absolute precision and recall look low **by construction** (only 5 of about 90 equally good records count as relevant), so read each number against chance and against the other modes. Every mode is well above chance (keyword MRR is about 11 times chance). **Hybrid does not beat keyword** on this rule, so we do not claim it does; vector is weakest because records of one cause read alike. By phrasing, keyword on structured queries has MRR 0.42 and success@5 0.67; on symptom queries 0.11 and 0.12. Pre-declared target [T]: each mode's recall@5 lower bound above chance (met). Caveats: synthetic corpus from one generator, relevance is "same cause set", hosted embeddings not used in this run, reranker comparison and the 30 hand-written queries (pooled human judging) pending.
 
 ## 3. Layer 2: reasoning
@@ -104,6 +106,23 @@ Per incident, the scorer (`src/rca/harness/score.py`, no model, no side effects)
 | Tool calls | 13.65 mean, 14 at the 90th percentile (budget 20); 0 tokens; 2.9 s per incident |
 
 By family, pass rate: single numeric cause 9 of 11, two causes 1 of 3, text-supported 0 of 3 as scored, 3 of 3 under the policy (artifact cited 0 of 3: Rule-based baseline reads no text), transient 0 of 1, evidence missing 0 of 1, outside the catalogue 1 of 1. n is 20, so these say what the agent has to beat, not how Rule-based baseline generalises.
+
+**Measured: the Rule-based baseline on the 60 held-out incidents** (one run, 25 Nov, config `rules-frozen-v1`, scoring policy of 24 Nov; run 2 because run 1 was interrupted before scoring anything, see `docs/deviations.md`; synthetic; 95% bootstrap intervals).
+
+| Metric | Value [95% interval] |
+|---|---|
+| Pass rate under each item's own rule | 0.77 [0.65, 0.87] |
+| Outcome accuracy | 0.83 [0.73, 0.92] |
+| Top-1 recall, 28 single-cause items | 0.82 [0.68, 0.96] |
+| Top-3 recall, 12 two-cause items | 0.58 [0.33, 0.83] |
+| Abstention precision | 0.74 [0.55, 0.91] |
+| Abstention recall | 0.85 [0.68, 1.00] |
+| High-confidence-wrong | 0.12 [0.05, 0.20] |
+| Tool calls per incident | 13.1 [12.4, 13.6]; 0 model calls |
+| Items that errored | 2 of 60: the detector raised no incident in those two worlds (detection rate 58 of 60 = 0.97); counted as failed, not dropped |
+
+Read this against the dev table: the dev set is 20 incidents with wide intervals, and the held-out set is 60, with 20 abstain items. The two undetected worlds fail for **every** system, because detection comes before any investigation, so they do not affect a paired comparison; a sensitivity analysis on the 58 detected items is reported beside the headline. The held-out numbers are higher than dev (pass rate 0.77 against 0.55, or 0.70 under the new text-supported rule) but the intervals overlap, so no difference between dev and held-out is claimed. This is the bar the agent has to beat: with 60 items a paired difference needs to be about 0.15 or more before its lower bound clears zero, so only a clear gain will count as "supported".
+
 
 ## 5. Follow-ups, refusals, safety
 
