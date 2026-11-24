@@ -496,3 +496,15 @@ Recorded for the report; details and tests in `docs/review/streams/agent.md`. No
   correct" only. Each is reported with a count. Same-stage compounds keep `multi_top3` and skip only the share error (the docs said "abstention
   only"; reworded).
 - **`rca.rag.eval_v2` reads the policy file directly** for the tuning guard, because `rca.rag` may not import the harness (boundary test).
+
+## 2026-11-25: the rule-based baseline's first held-out start was interrupted by the operator; the recorded run is run 2
+
+- **What happened.** The first held-out start of the rule-based baseline (`rca eval-run --split heldout --system rules`, config
+  `rules-frozen-v1`, confirmed by the person responsible) took its lock at 01:04 local time on 25 Nov and was stopped by the operator with
+  Ctrl-C while the base shop history was still being built, before any held-out world was run or any item scored.
+- **Evidence it scored nothing.** The folder `data/eval/runs/heldout/rules/heldout-run-1/` was empty (checked with `ls -la`: no
+  `items.jsonl`, no `scored.jsonl`, no `metrics.json`); only `heldout-run.lock` and `run.log` existed. No held-out result was seen by anyone.
+- **Consequence.** The guard refuses a plain restart (the lock exists), as designed. The run was repeated with `--rerun`, which writes
+  `heldout-run-2`; the evaluation report lists both runs and marks run 1 as interrupted with no results. The lock file was not deleted or edited.
+- **Reason it does not weaken the held-out rule.** Held-out must run once so that nothing can be tuned on it. Run 1 produced no output
+  to tune on; run 2 is the first run with results, and the configuration (`rules-frozen-v1`) and the scoring policy are unchanged.
