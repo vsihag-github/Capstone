@@ -30,9 +30,9 @@ Live demo path (rule-based verdict, report, plan, tracing context, replay record
 ("Remaining work", "Where each work item runs"). Branch prompts for the gated sessions: `docs/review/NEXT_SESSIONS.md`.
 **Also merged on 24 Nov night:** the agent loop and the agent harness systems (`stream/agent`, offline, never run against a real model), the single-prompt baseline with three strategies
 (`stream/single-prompt`, offline), server-side refusal, failure class F7 and per-item detection (`stream/refusal-and-taxonomy`), report tooling (`stream/report`), and an independent model review of the
-whole gold set (`stream/gold-review`, `docs/review/GOLD_REVIEW_LOG.md`: nothing forces a regeneration if its exclusions and rules are adopted). In progress: `stream/scoring-policy` (the review's
-decisions written into a hashed `spec/scoring_policy.toml`; must land before any tag). Unit and meta tests: 1,630 pass.
-**Not done:** a person's decisions on four contested review items and the tag `eval-frozen-v1`; the rule-based and single-prompt baselines on held-out; every run that needs the model (dev tuning of the
+whole gold set (`stream/gold-review`, `docs/review/GOLD_REVIEW_LOG.md`: nothing forces a regeneration if its exclusions and rules are adopted). Merged: `stream/scoring-policy` (the review's decisions in a hashed `spec/scoring_policy.toml`, folded into every frozen config); the person responsible confirmed the four contested decisions
+on 24 Nov (`docs/review/GOLD_REVIEW_LOG.md` section 8). The gold set is ready to tag.
+**Not done:** the tag `eval-frozen-v1` and the tag `rules-frozen-v1` (a person creates them: exact commands in `docs/HANDOFF.md` stage 0 and 1); the rule-based and single-prompt baselines on held-out; every run that needs the model (dev tuning of the
 single prompt and the agent, judge calibration, held-out run); Docker re-run with the live path; `tools/clean_machine_test.sh`; demo video; final report PDF. Rule-based baseline dev result (synthetic, n=20): outcome accuracy 0.80 [0.60,0.95], 0 LLM calls.
 **Held-out truth is committed in `eval/truth/`: sessions that write prompts or agent code must not read it, `eval/gold/incidents.jsonl` (full answers, not sealed) or any held-out gold.**
 
