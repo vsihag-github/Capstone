@@ -18,6 +18,11 @@ from rca.tools import Evidence, ToolContext, call_tool
 MAX_TOOLS = 20
 
 
+def retest_deadline(trigger_at: datetime | None, queued_at: str) -> datetime:
+    """A detector episode's re-test window starts at the alarm, not the earlier injection queue."""
+    return (trigger_at or datetime.fromisoformat(queued_at)).replace(tzinfo=None) + timedelta(minutes=10)
+
+
 @dataclass(frozen=True)
 class Collection:
     investigation_id: str
@@ -87,7 +92,9 @@ def collect(
         store.save_findings(investigation_id, findings)
     result = retest(ctx)
     store.event(investigation_id, "retest_result", asdict(result))
-    deadline = datetime.fromisoformat(row["started_at"]).replace(tzinfo=None) + timedelta(minutes=10)
+    # A queued injection may wait for its first final alarm; queue time is not a re-test deadline.
+    # The primary monitor's alert time (set by the detector) begins the wait for fresh post-trigger data.
+    deadline = retest_deadline(ctx.incident.started, row["started_at"])
     if result.status == "waiting" and ctx.as_of < deadline:
         store.await_retest(investigation_id)
         reason = result.reason

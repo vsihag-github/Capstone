@@ -56,8 +56,9 @@ def test_old_alarms_still_settling_do_not_attach_to_new_episode(tmp_path):
     manager = make_manager(tmp_path)
     fresh = manager.open_injected_episode(1, at(5))
     prior_bucket = manager.handle_alarm(alarm("device:web", minutes=0))
-    assert prior_bucket.incident_id != fresh
+    assert prior_bucket.action == "stale" and prior_bucket.incident_id == fresh
     assert manager.store.alarms(fresh) == []
+    assert len(manager.store.incidents()) == 1  # no spurious pre-injection detector incident
 
 
 def test_queued_episode_exits_if_no_alarm_by_deadline(tmp_path):

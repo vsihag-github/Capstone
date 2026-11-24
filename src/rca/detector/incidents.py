@@ -32,7 +32,7 @@ METRIC_NAMES = {"kpi": "KPI", "checkout_start": "Checkout start rate", "checkout
 @dataclass(frozen=True)
 class Outcome:
     incident_id: int
-    action: str  # "opened", "added" (same monitor, quiet), "merged" (a new slice), "joined" (a report), or "duplicate"
+    action: str  # "opened", "added", "merged", "joined", "duplicate" (replay), or "stale" (pre-injection bucket)
     related_to: int | None = None
 
 
@@ -126,7 +126,8 @@ class IncidentManager:
             if episode:
                 boundary = db.execute("SELECT opened_at FROM incidents WHERE id=?", (episode["id"],)).fetchone()[0]
                 if text(detection.bucket_start) < boundary:
-                    episode = None  # delayed final pre-injection buckets are not evidence for this episode
+                    # A delayed final pre-injection bucket must not open a second episode either.
+                    return Outcome(episode["id"], "stale")
             same = db.execute(
                 "SELECT i.id FROM incidents i JOIN incident_alarms a ON a.incident_id = i.id "
                 f"WHERE i.state IN ({_marks(OPEN_STATES)}) AND a.monitor = ? ORDER BY i.id DESC LIMIT 1",

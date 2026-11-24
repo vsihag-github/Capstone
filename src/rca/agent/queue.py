@@ -115,7 +115,7 @@ def collect_pending(
         onset=datetime.fromisoformat(incident["estimated_onset"]),
         trigger_bucket=datetime.fromisoformat(incident["trigger_bucket"]) if incident["trigger_bucket"] else None,
         slices=((primary,) + tuple(name for name in slices if name != primary)) if primary else slices,
-        started=datetime.fromisoformat(incident["opened_at"]),
+        started=datetime.fromisoformat(incident["alert_time"] or incident["opened_at"]),
     )
     tool_context = ToolContext.open(data_dir, service.spec, clock.now(), context, excluded=service.manager.excluded)
     try:

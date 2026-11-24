@@ -42,6 +42,10 @@ The world now serves `/store/metrics` and `/shop/metrics/history?hours=2|3` for 
 | 12 | Proof of the 92 edge cases | not started |
 | 13 | Demo readiness | not started |
 
+## Delayed detector alarm / re-test deadline fix (2026-11-24)
+
+INV-7 collected 11 evidence records after a real alarm at 14:05 UTC but stopped before its first post-trigger bucket became final: its re-test deadline was incorrectly anchored to the injection queue time (13:52) rather than the detector alert (14:05). The worker now passes the detector alert time into the context and starts the 10-minute re-test window there. No unconfirmed re-test triggers an LLM call. A final *pre-injection* bucket also opened spurious INV-8 despite INV-7 already existing; the incident manager now ignores these stale detections for new episodes instead of opening another incident. The old INV-7 is retained as an auditable incomplete investigation; it is not backfilled with a made-up conclusion. INV-8 did perform two model calls, but both proposals failed citation validation and require human review. Tests cover the deadline calculation and stale alarms; a full live end-to-end report remains unimplemented.
+
 ## Queued episode re-arm fix (2026-11-24)
 
 INV-6 stayed queued after a fresh injection because monitors inherited `in_alarm` from the previous episode: no new transition meant no alarm was attached. The detector now re-arms each monitor once on its first fully post-injection final bucket; the public episode marker is loaded before restart replay. Pre-injection and partial buckets never count as new alarms. An episode with no new alarm exits queued after a 30-minute final-data deadline as incomplete (no diagnosis); the UI explains the wait. Fake-clock unit/integration tests cover one-time re-arm, repeated polls, alarm attachment and the no-alarm deadline. This is not a claim of a validated diagnosis or completed report. See [agent/README.md](agent/README.md).
