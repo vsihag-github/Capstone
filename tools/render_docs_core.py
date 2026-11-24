@@ -70,7 +70,7 @@ class Context:
         return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
 
     def artifact(self, *candidates: str):
-        """The first JSON file that exists among ``candidates`` (paths under the data folder, or ``repo:<path>`` under the root)."""
+        """First existing JSON among ``candidates``: a path under the data folder, or ``repo:<path>`` under the root."""
         for candidate in candidates:
             base, rel = (self.root, candidate[5:]) if candidate.startswith("repo:") else (self.data, candidate)
             found = self.memo(("artifact", str(base / rel)), lambda b=base, r=rel: self.json(b / r))

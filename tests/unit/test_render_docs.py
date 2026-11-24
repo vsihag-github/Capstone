@@ -173,3 +173,93 @@ def test_the_committed_docs_only_use_known_blocks_and_are_fresh_without_artifact
         assert render_docs.render_text(text, Context(ROOT, tmp_path / "empty")) == text, (
             f"{name} is stale: run tools/render_docs.py"
         )
+
+
+# ---- the blocks of the 12-page report (W13) -------------------------------------------------------------------------------
+
+
+def write_run(folder: Path, split: str, system: str, rows: list[dict]) -> None:
+    run = folder / "eval" / "runs" / ("dev" if split == "dev" else f"heldout/{system}/heldout-run-1")
+    run = run / system if split == "dev" else run
+    run.mkdir(parents=True, exist_ok=True)
+    (run / "scored.jsonl").write_text("".join(json.dumps({**r, "system": system}) + "\n" for r in rows), encoding="utf-8")
+
+
+def outcomes(pattern: str, **extra) -> list[dict]:
+    return [scored(f"d{i}", c == "1", **extra) for i, c in enumerate(pattern)]
+
+
+@pytest.fixture
+def four(tmp_path):
+    folder = tmp_path / "four"
+    for split in ("dev", "heldout"):
+        write_run(folder, split, "rules", outcomes("1100" * 5))
+        write_run(folder, split, "prompt", outcomes("1010" * 5))
+        write_run(folder, split, "agent-no-rag", outcomes("1110" * 5))
+        write_run(folder, split, "agent", outcomes("1" * 20))
+    return folder
+
+
+def block(tmp_path, data, name):
+    return render(tmp_path, data, f"<!-- AUTO:{name} -->\nSTALE\n<!-- AUTO:end -->")
+
+
+def test_the_systems_table_has_one_row_per_system_with_intervals_and_pends_the_missing(tmp_path, data, four):
+    text = block(tmp_path, four, "systems_table")
+    for name in ("Rule-based baseline", "Single-prompt baseline", "Agent without retrieval", "Full agent"):
+        assert name in text
+    assert "pending:" not in text and "1.000 [1.000, 1.000]" in text and "calibration" in text
+    one = block(tmp_path, data, "systems_table")  # only the rules system exists in the small fixture
+    assert "Rule-based baseline (dev, dev)" in one and one.count("pending:") == 3 and "--system prompt" in one
+
+
+def test_hypotheses_apply_the_lower_bound_rule(tmp_path, four):
+    text = block(tmp_path, four, "hypotheses")
+    assert "supported: lower bound" in text and "is above 0" in text and "McNemar" in text
+    assert "exploratory" not in text  # the held-out runs exist
+    same = tmp_path / "same"
+    for system in ("rules", "prompt", "agent-no-rag", "agent"):
+        write_run(same, "heldout", system, outcomes("1100" * 5))
+    assert "not supported: lower bound" in block(tmp_path, same, "hypotheses")  # equal systems: difference 0, bound not above 0
+
+
+def test_hypotheses_fall_back_to_dev_and_say_exploratory(tmp_path):
+    folder = tmp_path / "devonly"
+    for system in ("rules", "prompt", "agent-no-rag", "agent"):
+        write_run(folder, "dev", system, outcomes("1100" * 5))
+    assert "dev run, exploratory" in block(tmp_path, folder, "hypotheses")
+
+
+def test_hypotheses_name_the_missing_run(tmp_path, data):
+    text = block(tmp_path, data, "hypotheses")  # one dev run of "rules": no claim can be tested
+    assert "not run" in text and "pending:" in text and "heldout/agent/heldout-run-1" in text
+
+
+def retrieval_file(path: Path, shape: str) -> None:
+    metric = {"point": 0.5, "low": 0.4, "high": 0.6, "chance": 0.1}
+    cohorts = {"all_with_cause": {"n": 70, "metrics": {k: metric for k in ("precision@5", "recall@5", "success@5", "mrr")}}}
+    body = (
+        {"modes": {m: {"all_generated": {"cohorts": cohorts}} for m in ("keyword", "vector", "hybrid")}}
+        if shape == "modes"
+        else {"cells": {"hybrid/A/none": {"cohorts": cohorts}}}
+    )
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"data_label": "synthetic", **body}))
+
+
+def test_retrieval_modes_reads_the_committed_results_and_the_data_copy(tmp_path):
+    root, empty = tmp_path / "repo", tmp_path / "empty"
+    retrieval_file(root / "docs" / "review" / "results" / "retrieval_v2_hosted.json", "modes")
+    retrieval_file(empty / "eval" / "retrieval_ablation.json", "cells")
+    text = render_docs.render_text("<!-- AUTO:retrieval_modes -->\nx\n<!-- AUTO:end -->", Context(root, empty))
+    assert "| keyword | 70 |" in text and "0.500 [0.400, 0.600] (chance 0.100)" in text and "hosted embeddings" in text
+    both = render_docs.render_text("<!-- AUTO:retrieval_modes -->\nx\n<!-- AUTO:end -->", Context(root, empty))
+    assert "hybrid/A/none" in both and both == render_docs.render_text(both, Context(root, empty))
+
+
+def test_taxonomy_counts_include_f7_when_the_file_has_it(tmp_path, four):
+    run = four / "eval" / "runs" / "dev" / "agent"
+    (run / "taxonomy.json").write_text(json.dumps({"n_failures": 3, "primary_counts": {"F1": 1, "F7": 2, "unclassified": 0}}))
+    text = block(tmp_path, four, "failure_taxonomy")
+    assert "| F1 | F7 | unclassified |" in text and "| 3 | 1 | 2 | 0 |" in text
+    assert "retrieval miss" in block(tmp_path, four, "failure_rollup")
