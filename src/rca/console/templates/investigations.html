@@ -12,12 +12,12 @@
 </section>{% endif %}
 <section aria-labelledby="active-title" class="mb-6 rounded-lg border border-base-300 p-4">
 <h2 id="active-title" class="text-xl font-semibold">Open detector incidents</h2>
-<p class="mt-2">Injecting a shop fault does not create an investigation by itself. A detector alarm may join an existing open incident; only a newly opened incident gets a new investigation.</p>
+<p class="mt-2">A successful fault injection queues a new episode and investigation within the next 30 seconds. Evidence collection waits for a real detector alarm; injection alone is not evidence of a conversion drop.</p>
 {% if active_incidents %}<ul class="mt-3 list-disc list-inside">
 {% for incident in active_incidents %}<li>Incident {{ incident.id }} ({{ incident.state }}): {{ incident.title }} · {{ incident.alarm_count }} attached alarms · last activity {{ incident.last_activity }} UTC
 {% if incident.investigation_id %}· <a class="link" href="/investigations/{{ incident.investigation_id | urlencode }}">{{ incident.investigation_id }} (existing investigation)</a>{% else %}· awaiting investigation{% endif %}</li>{% endfor %}
 </ul>{% else %}<p class="mt-2">No open detector incidents.</p>{% endif %}
-<p class="mt-2">To start a separate investigation, the prior detector incident must close after its monitors clear and the quiet period passes. The shop's fault reset and detector incident closure are separate actions. Already-attached alarms cannot be re-investigated by renumbering.</p>
+<p class="mt-2">Reset closes the prior episode and investigation; a new injection is refused for five minutes while old metrics settle. After five minutes, injection queues a fresh episode. Closed history and evidence remain available.</p>
 </section>
 <h2 class="text-xl font-semibold">Saved investigations</h2>
 <p>Display numbers are consecutive; stable investigation IDs are kept for links and evidence (gaps mean no investigation was started for that detector incident).</p>
@@ -27,17 +27,18 @@
 <thead><tr><th scope="col">#</th><th scope="col">Investigation ID</th><th scope="col">Incident ID</th><th scope="col">State</th><th scope="col">Tools</th></tr></thead>
 <tbody>{% for row in rows %}<tr>
 <th scope="row">{{ row.display_number }}</th><td><a class="link" href="/investigations/{{ row.id | urlencode }}">{{ row.id }}</a></td>
-<td>{{ row.incident_id }}</td><td>{% if row.state == 'queued' %}Queued — not yet running{% elif row.state == 'awaiting_retest' %}Waiting for final post-trigger data{% elif row.state == 'awaiting_human_review' %}Human review required — no diagnosis yet{% elif row.state == 'awaiting_model_configuration' %}Retry requested — waiting for local model settings{% elif row.state == 'incomplete' %}Incomplete — evidence only, no diagnosis{% else %}{{ row.state }}{% endif %}</td><td>{{ row.tool_calls }}</td>
+<td>{{ row.incident_id }}</td><td>{% if row.state == 'queued' %}Queued — awaiting detector data{% elif row.state == 'awaiting_retest' %}Waiting for final post-trigger data{% elif row.state == 'awaiting_human_review' %}Human review required — no diagnosis yet{% elif row.state == 'awaiting_model_configuration' %}Retry requested — waiting for local model settings{% elif row.state == 'incomplete' %}Incomplete — evidence only, no diagnosis{% elif row.state == 'closed_reset' %}Closed on shop reset — history retained{% else %}{{ row.state }}{% endif %}</td><td>{{ row.tool_calls }}</td>
 </tr>{% endfor %}</tbody></table></div>
 {% else %}<p>No investigations have been collected yet.</p>{% endif %}
 {% if selected %}
 <section aria-labelledby="trace-title" class="mt-8 space-y-5">
 <h2 id="trace-title" class="text-2xl font-semibold">Investigation #{{ (rows | selectattr('id', 'equalto', selected.id) | first).display_number }} · {{ selected.id }}</h2>
 <div class="grid gap-3 md:grid-cols-3">
-<div class="rounded-lg border border-base-300 p-4"><h3 class="font-semibold">Outcome</h3><p>{% if selected.state == 'incomplete' %}Evidence only — no diagnosis{% elif selected.state == 'queued' %}Queued — not yet running{% elif selected.state == 'awaiting_retest' %}Waiting for final post-trigger data{% elif selected.state == 'awaiting_human_review' %}Human review required — no diagnosis yet{% elif selected.state == 'awaiting_model_configuration' %}Retry requested — waiting for local model settings{% else %}{{ selected.state | replace('_', ' ') }}{% endif %}</p></div>
+<div class="rounded-lg border border-base-300 p-4"><h3 class="font-semibold">Outcome</h3><p>{% if selected.state == 'incomplete' %}Evidence only — no diagnosis{% elif selected.state == 'queued' %}Queued — awaiting detector data{% elif selected.state == 'awaiting_retest' %}Waiting for final post-trigger data{% elif selected.state == 'awaiting_human_review' %}Human review required — no diagnosis yet{% elif selected.state == 'awaiting_model_configuration' %}Retry requested — waiting for local model settings{% elif selected.state == 'closed_reset' %}Closed on shop reset — no further work{% else %}{{ selected.state | replace('_', ' ') }}{% endif %}</p></div>
 <div class="rounded-lg border border-base-300 p-4"><h3 class="font-semibold">Tool calls</h3><p>{{ selected.tool_calls }} recorded · read-only</p></div>
 <div class="rounded-lg border border-base-300 p-4"><h3 class="font-semibold">LLM calls</h3><p>{{ selected.model_calls }} recorded{% if selected.model_calls == 0 %} — no HTTP model request was sent{% endif %}</p></div>
 </div>
+{% if selected.state == 'queued' %}<p role="status">Waiting for a fresh, final detector alarm from this episode before evidence collection. Old monitor alarms cannot be reused. If no new alarm arrives by the 30-minute deadline, this investigation will become incomplete rather than stay queued or invent a cause.</p>{% endif %}
 <p>{% if selected.state == 'incomplete' %}Checklist evidence, conservative signal labels and any re-test result are recorded; no validated diagnosis exists.{% elif selected.state == 'awaiting_human_review' %}Human review is pending; no ranking or report is accepted. UNVERIFIED DEMO REVIEW.{% else %}No cause is inferred from this evidence-only trace.{% endif %}</p>
 {% if can_retry_model %}
 <section aria-labelledby="retry-title" class="rounded-lg border border-info p-4">

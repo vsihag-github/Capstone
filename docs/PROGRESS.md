@@ -42,6 +42,14 @@ The world now serves `/store/metrics` and `/shop/metrics/history?hours=2|3` for 
 | 12 | Proof of the 92 edge cases | not started |
 | 13 | Demo readiness | not started |
 
+## Queued episode re-arm fix (2026-11-24)
+
+INV-6 stayed queued after a fresh injection because monitors inherited `in_alarm` from the previous episode: no new transition meant no alarm was attached. The detector now re-arms each monitor once on its first fully post-injection final bucket; the public episode marker is loaded before restart replay. Pre-injection and partial buckets never count as new alarms. An episode with no new alarm exits queued after a 30-minute final-data deadline as incomplete (no diagnosis); the UI explains the wait. Fake-clock unit/integration tests cover one-time re-arm, repeated polls, alarm attachment and the no-alarm deadline. This is not a claim of a validated diagnosis or completed report. See [agent/README.md](agent/README.md).
+
+## Explicit operator episode lifecycle (2026-11-24)
+
+Per request, shop reset publishes a public lifecycle marker. The investigator polls it every 30 seconds and closes the prior episode's open incidents and investigations (`closed_reset`), preserving historical evidence/events. An injection within five minutes of reset fails 409 with the remaining wait; after five minutes a successful injection publishes a fresh public marker and queues a distinct incident/investigation. No truth ID/label/cause is sent across the boundary. The new investigation waits for a real detector alarm before evidence collection; no fabricated diagnosis. See [agent/README.md](agent/README.md).
+
 ## Investigation overview and numbering (2026-11-24)
 
 The investigation page lists open detector incidents with their existing investigation, attached-alarm count and last activity. Investigation **display numbers** are consecutive in creation order; immutable `INV-{incident_id}` identifiers remain stable and may have gaps because not every incident started an investigation. CL-04 injected at 12:38 UTC joined open incident #5 (new attached alarm 12:40); no new investigation was generated. The UI explains that shop reset alone does not close a detector incident or replay already-merged alarms. No live incident or investigation was reset by this change. See [agent/README.md](agent/README.md).

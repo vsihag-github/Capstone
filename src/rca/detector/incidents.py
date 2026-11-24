@@ -73,6 +73,40 @@ class IncidentManager:
     def incident_cells(self, incident: dict) -> frozenset[Cell]:
         return frozenset().union(*(self.slice_cells(entry) for entry in incident["slices"]))
 
+    # -------------------------------------------------------------------------------------------------- demo lifecycle
+    def close_for_reset(self, episode_id: int, at: datetime) -> list[int]:
+        """Apply each public reset exactly once; keep recorded alarms and historical evidence."""
+        closed = []
+        with self.store.connect(write=True) as db:
+            known = db.execute("SELECT 1 FROM events WHERE kind='reset_episode_applied' "
+                               "AND json_extract(detail,'$.episode_id')=?", (episode_id,)).fetchone()
+            if known:
+                return closed
+            rows = db.execute("SELECT id FROM incidents WHERE state IN ('waiting','investigating','reported') "
+                              "AND opened_at <= ?", (text(at),)).fetchall()
+            for row in rows:
+                db.execute("UPDATE incidents SET state='closed',closed_at=? WHERE id=?", (text(at), row["id"]))
+                self.store.log(db, at, "closed_on_reset", row["id"], episode_id=episode_id)
+                closed.append(row["id"])
+            self.store.log(db, at, "reset_episode_applied", None, episode_id=episode_id)
+        return closed
+
+    def open_injected_episode(self, episode_id: int, at: datetime) -> int:
+        """Create one waiting detector episode per public injection marker, without a diagnosis."""
+        with self.store.connect(write=True) as db:
+            known = db.execute("SELECT incident_id FROM events WHERE kind='injection_episode_started' "
+                               "AND json_extract(detail,'$.episode_id')=?", (episode_id,)).fetchone()
+            if known:
+                return known["incident_id"]
+            cursor = db.execute(
+                "INSERT INTO incidents (state,source,opened_at,estimated_onset,title,metric,metrics,slices,last_activity) "
+                "VALUES ('waiting','detector',?,?,'Injected episode — awaiting detector alarm','kpi','[\"kpi\"]','[]',?)",
+                (text(at), text(at), text(at)),
+            )
+            incident_id = int(cursor.lastrowid)
+            self.store.log(db, at, "injection_episode_started", incident_id, episode_id=episode_id)
+            return incident_id
+
     # ----------------------------------------------------------------------------------------------------------- alarms
     def handle_alarm(self, detection: Detection) -> Outcome:
         monitor, alarm, at = self.monitors[detection.monitor], detection.alarm, detection.alert_time
@@ -84,6 +118,15 @@ class IncidentManager:
             ).fetchone()
             if known:  # a replay after a restart: nothing to do, nothing to say
                 return Outcome(known["incident_id"], "duplicate")
+            episode = db.execute(
+                "SELECT i.id FROM incidents i JOIN events e ON e.incident_id=i.id "
+                "WHERE i.state='waiting' AND e.kind='injection_episode_started' AND i.opened_at <= ? "
+                "ORDER BY i.id DESC LIMIT 1", (text(at),)
+            ).fetchone()
+            if episode:
+                boundary = db.execute("SELECT opened_at FROM incidents WHERE id=?", (episode["id"],)).fetchone()[0]
+                if text(detection.bucket_start) < boundary:
+                    episode = None  # delayed final pre-injection buckets are not evidence for this episode
             same = db.execute(
                 "SELECT i.id FROM incidents i JOIN incident_alarms a ON a.incident_id = i.id "
                 f"WHERE i.state IN ({_marks(OPEN_STATES)}) AND a.monitor = ? ORDER BY i.id DESC LIMIT 1",
@@ -94,10 +137,20 @@ class IncidentManager:
                 "ORDER BY last_activity DESC, id LIMIT 1",
                 (*OPEN_STATES, text(at - timedelta(minutes=LIMITS.merge_window_minutes))),
             ).fetchone()
-            covering = None if same or recent else self._covering(db, monitor.name)
-            if same or recent or covering:
-                incident_id = (same or recent or covering)["id"]
-                action = "added" if same else "merged"
+            if recent and db.execute(
+                "SELECT 1 FROM events WHERE incident_id=? AND kind='injection_episode_started'", (recent["id"],)
+            ).fetchone() and text(detection.bucket_start) < db.execute(
+                "SELECT opened_at FROM incidents WHERE id=?", (recent["id"],)
+            ).fetchone()[0]:
+                recent = None
+            covering = None if episode or same or recent else self._covering(db, monitor.name)
+            if covering and db.execute(
+                "SELECT 1 FROM events WHERE incident_id=? AND kind='injection_episode_started'", (covering["id"],)
+            ).fetchone() and text(detection.bucket_start) < covering["opened_at"]:
+                covering = None
+            if episode or same or recent or covering:
+                incident_id = (episode or same or recent or covering)["id"]
+                action = "added" if same and (not episode or same["id"] == episode["id"]) else "merged"
                 reason = "within 15 minutes" if recent and not same else "inside the area already alarming"
                 self._attach(db, incident_id, detection, entry, monitor, new_slice=action == "merged", reason=reason)
                 return Outcome(incident_id, action)
@@ -160,6 +213,11 @@ class IncidentManager:
             "UPDATE incidents SET slices = ?, metrics = ?, estimated_onset = ?, last_activity = ? WHERE id = ?",
             (_json(slices), _json(metrics), text(onset), text(max(at, moment(incident["last_activity"]))), incident_id),
         )
+        if incident["title"] == "Injected episode — awaiting detector alarm":
+            db.execute("UPDATE incidents SET title=?,metric=?,trigger_bucket=?,alert_time=? WHERE id=?", (
+                f"{METRIC_NAMES[monitor.metric]} fell in {monitor.slice_label}", monitor.metric,
+                text(detection.bucket_start), text(at), incident_id,
+            ))
         kind = "slice_added" if new_slice else "alarm_added"  # only a new slice is news
         self.store.log(
             db, at, kind, incident_id, monitor=monitor.name, slice=monitor.slice_label, metric=monitor.metric, why=reason
@@ -257,6 +315,8 @@ class IncidentManager:
         closed = []
         quiet = timedelta(minutes=LIMITS.close_after_quiet_minutes)
         for incident in self.store.incidents(("waiting", "reported")):  # a running investigation is left alone
+            if not incident["slices"] and incident["source"] == "detector":
+                continue  # queued episode cannot quiet-close before its first final detector bucket
             monitors = [entry["name"] for entry in incident["slices"] if entry["kind"] == "monitor"]
             if any(states[name].cusum.in_alarm for name in monitors if name in states):
                 continue

@@ -45,6 +45,14 @@ class IncidentService:
             return service
         service.telemetry = reader.open_read_only(telemetry, any_thread=True)
         service.detector = Detector(service.telemetry, spec.thresholds, monitors, cells, manager.excluded)
+        # Restore the public episode boundary *before* the detector's first 48-hour replay.
+        # Otherwise replay can consume a fresh bucket while monitors are still in the prior episode's alarm state.
+        if service.telemetry.execute("SELECT 1 FROM sqlite_master WHERE name='operator_episodes'").fetchone():
+            latest = service.telemetry.execute(
+                "SELECT ts,action FROM operator_episodes ORDER BY id DESC LIMIT 1"
+            ).fetchone()
+            if latest and latest[1] == "inject":
+                service.detector.begin_episode(datetime.fromisoformat(latest[0]))
         service.loop = DetectorLoop(clock, service.detector, manager)
         return service
 

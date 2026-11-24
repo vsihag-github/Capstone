@@ -17,6 +17,9 @@ from rca.telemetry.aggregates import Aggregates
 from rca.telemetry.schema import METRICS_SCHEMA
 
 SCHEMA = """
+CREATE TABLE IF NOT EXISTS operator_episodes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, action TEXT NOT NULL CHECK(action IN ('inject','reset'))
+);
 CREATE TABLE IF NOT EXISTS change_log (
   id TEXT PRIMARY KEY, ts TEXT NOT NULL, type TEXT NOT NULL, target TEXT NOT NULL, from_value TEXT, to_value TEXT,
   author TEXT NOT NULL, note TEXT NOT NULL
@@ -65,6 +68,19 @@ class TelemetryDb:
 
     def close(self) -> None:
         self._db.close()
+
+    def record_episode(self, action: str) -> int:
+        """Public demo lifecycle marker; no truth id, fault label or cause crosses the boundary."""
+        if action not in ("inject", "reset"):
+            raise ValueError("unknown operator episode action")
+        with self._lock:
+            cursor = self._db.execute("INSERT INTO operator_episodes(ts,action) VALUES (?,?)", (stamp(self.clock.now()), action))
+            self._db.commit()
+            return int(cursor.lastrowid)
+
+    def last_episode(self) -> tuple[int, str, str] | None:
+        with self._lock:
+            return self._db.execute("SELECT id,ts,action FROM operator_episodes ORDER BY id DESC LIMIT 1").fetchone()
 
     # ---- the change log ------------------------------------------------------------------------------------------------------
     def publish_change(

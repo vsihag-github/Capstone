@@ -2,20 +2,45 @@
 
 import asyncio
 import logging
-from datetime import datetime
+import sqlite3
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from rca.agent.runner import collect, rank_collected
 from rca.agent.store import InvestigationStore
 from rca.core.clock import Clock
 from rca.core.config import get_settings
+from rca.core.constants import LIMITS
 from rca.detector.service import IncidentService
 from rca.llm.gateway import CallLog, Gateway
+from rca.telemetry import reader
 from rca.tools import IncidentContext, ToolContext
 
 LOGGER = logging.getLogger(__name__)
 INTERVAL_SECONDS = 30
 CORPUS = Path(__file__).resolve().parents[3] / "corpus"
+
+
+def sync_operator_episodes(service: IncidentService, investigations: InvestigationStore, data_dir: Path) -> None:
+    """Mirror public reset/inject markers, never the sealed operator truth or fault label."""
+    path = data_dir / "telemetry.db"
+    if not path.exists():
+        return
+    with sqlite3.connect(f"file:{path}?mode=ro", uri=True) as db:
+        if db.execute("SELECT 1 FROM sqlite_master WHERE name='operator_episodes'").fetchone() is None:
+            return
+        episodes = db.execute("SELECT id,ts,action FROM operator_episodes ORDER BY id").fetchall()
+    if not episodes:
+        return
+    for episode_id, timestamp, action in episodes:
+        if action == "reset":
+            service.manager.close_for_reset(episode_id, datetime.fromisoformat(timestamp))
+            investigations.close_reset(timestamp)
+        else:
+            injected_at = datetime.fromisoformat(timestamp)
+            service.manager.open_injected_episode(episode_id, injected_at)
+            if service.detector is not None:
+                service.detector.begin_episode(injected_at)
 
 
 def enqueue_waiting(service: IncidentService, investigations: InvestigationStore) -> list[str]:
@@ -51,8 +76,26 @@ def collect_pending(
     service: IncidentService, investigations: InvestigationStore, data_dir: Path, clock: Clock,
     gateway: Gateway | None = None,
 ) -> str | None:
-    """Run one oldest queued checklist; never claim a diagnosis from its results."""
-    pending = investigations.next_pending()
+    """Run one oldest ready checklist; an injected episode waits for detector alarms."""
+    skipped: list[str] = []
+    while pending := investigations.next_pending(tuple(skipped)):
+        incident = service.store.get(int(pending["incident_id"]))
+        if incident is None or incident["state"] == "closed" or incident["slices"]:
+            break
+        if incident["title"] != "Injected episode — awaiting detector alarm":
+            break
+        # No transition is also a result: after enough final post-injection data,
+        # stop waiting rather than leaving an investigation queued indefinitely.
+        onset = datetime.fromisoformat(incident["opened_at"])
+        final_end = reader.last_final_end(clock.now(), LIMITS.bucket_minutes, LIMITS.session_window_minutes)
+        if final_end >= reader.floor_to(onset, LIMITS.bucket_minutes) + timedelta(minutes=30):
+            if investigations.claim(pending["id"]):
+                investigations.finish_incomplete(
+                    pending["id"], "no new detector alarm by the 30-minute deadline; check telemetry coverage"
+                )
+            skipped.append(pending["id"])
+            continue
+        skipped.append(pending["id"])
     if pending is None:
         return None
     incident = service.store.get(int(pending["incident_id"]))
@@ -64,6 +107,8 @@ def collect_pending(
             investigations.finish_incomplete(pending["id"], "incident missing or closed before collection could resume")
         return None  # never diagnose an uncollected closed incident
     alarms = service.store.alarms(incident["id"])
+    if not alarms and incident["title"] == "Injected episode — awaiting detector alarm":
+        return None  # pending real alert: no evidence or diagnosis from injection alone
     primary = min(alarms, key=lambda alarm: (alarm["alarm_time"], -alarm["s"], alarm["monitor"]))["monitor"] if alarms else None
     slices = tuple(entry["name"] for entry in incident["slices"] if entry["kind"] == "monitor")
     context = IncidentContext(
@@ -96,6 +141,7 @@ async def watch_queue(
     investigations.interrupt_running()
     while True:
         try:
+            sync_operator_episodes(service, investigations, data_dir)
             enqueue_waiting(service, investigations)
             if not demo_mode:
                 await asyncio.to_thread(collect_pending, service, investigations, data_dir, clock)

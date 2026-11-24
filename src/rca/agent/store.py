@@ -96,6 +96,18 @@ class InvestigationStore:
             self._event(db, "investigation", investigation_id, "investigation_queued", {"incident_id": incident_id})
         return True
 
+    def close_reset(self, at: str) -> list[str]:
+        """Retire all investigations started by reset time, including already-closed incidents."""
+        with self._open() as db:
+            db.execute("BEGIN IMMEDIATE")
+            rows = db.execute(
+                "SELECT id FROM investigations WHERE substr(started_at,1,19) <= ? AND state != 'closed_reset'", (at,)
+            ).fetchall()
+            for row in rows:
+                db.execute("UPDATE investigations SET state='closed_reset' WHERE id=?", (row[0],))
+                self._event(db, "investigation", row[0], "closed_on_reset", {"reason": "shop reset"})
+            return [row[0] for row in rows]
+
     def claim(self, investigation_id: str) -> bool:
         """Only one worker can begin (or resume) this investigation."""
         with self._open() as db:
@@ -125,11 +137,13 @@ class InvestigationStore:
             self._event(db, "investigation", investigation_id, "model_retry_started", {})
         return True
 
-    def next_pending(self) -> dict | None:
+    def next_pending(self, exclude: tuple[str, ...] = ()) -> dict | None:
         with self._open() as db:
+            excluded = "" if not exclude else f"AND id NOT IN ({','.join('?' for _ in exclude)})"
             row = db.execute(
                 "SELECT * FROM investigations WHERE state IN ('queued','interrupted','awaiting_retest') "
-                "ORDER BY CASE WHEN state='awaiting_retest' THEN 1 ELSE 0 END, started_at,id LIMIT 1"
+                f"{excluded} ORDER BY CASE WHEN state='awaiting_retest' THEN 1 ELSE 0 END, started_at,id LIMIT 1",  # noqa: S608
+                exclude,
             ).fetchone()
             return dict(row) if row else None
 

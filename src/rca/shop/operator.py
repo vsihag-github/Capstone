@@ -119,6 +119,14 @@ class Operator:
             if self.active():
                 raise IncidentActive(f"an incident is in progress ({len(self.truth.injections(open_only=True))} injections open)")
             now = self.clock.now()
+            previous = self.world.telemetry.last_episode()
+            if previous and previous[2] == "reset":
+                elapsed = (now - datetime.fromisoformat(previous[1]).replace(tzinfo=now.tzinfo)).total_seconds()
+                if elapsed < 5 * 60:
+                    raise IncidentActive(
+                        f"previous alert is settling; wait {max(1, int((5 * 60 - elapsed + 59) // 60))} more minute(s) "
+                        "after reset before injecting another fault"
+                    )
             truth_id = self.truth.add_incident(
                 label,
                 incident.kind,
@@ -143,7 +151,9 @@ class Operator:
                         truth_id, now + timedelta(minutes=wait), "fault", {"fault": fault.model_dump(), "label": label}
                     )
             planned = self._publish_artifacts(truth_id, label, incident, now)
-        return {"truth_id": truth_id, "label": label, "artifacts": planned, "scheduled": len(self.truth.pending(truth_id))}
+            episode_id = self.world.telemetry.record_episode("inject")
+        return {"truth_id": truth_id, "label": label, "artifacts": planned,
+                "scheduled": len(self.truth.pending(truth_id)), "episode_id": episode_id}
 
     def _in_progress(self, incident_id: str | None = None, ignoring: int | None = None) -> bool:
         """True while a fault is in effect, still to start, or still to recover (a pending artifact does not count)."""
@@ -226,7 +236,10 @@ class Operator:
             for marker in self.truth.markers():
                 if marker["end"] is None:
                     self.truth.end_incident(marker["id"], now)
-            return {"reset": True, "ended_injections": len(ended), "cancelled": self.truth.cancel_pending()}
+            cancelled = self.truth.cancel_pending()
+            self.world.telemetry.record_episode("reset")
+            return {"reset": True, "ended_injections": len(ended), "cancelled": cancelled,
+                    "settling_minutes": 5}
 
     def markers(self) -> list[dict]:
         return self.truth.markers()

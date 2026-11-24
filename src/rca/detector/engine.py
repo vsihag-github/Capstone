@@ -65,6 +65,16 @@ class Detector:
         self.masks = self.baselines.masks
         self.states = {monitor.name: MonitorState() for monitor in monitors}
         self._first_minute = first_minute(telemetry_db)
+        self._episode_boundary: datetime | None = None
+        self._episode_applied: dict[str, datetime] = {}
+
+    def begin_episode(self, injected_at: datetime) -> None:
+        """Re-arm on the first *full*, final bucket after an operator injection, never on prior telemetry."""
+        boundary = reader.floor_to(reader.naive_utc(injected_at), LIMITS.bucket_minutes)
+        if reader.naive_utc(injected_at) > boundary:
+            boundary += timedelta(minutes=LIMITS.bucket_minutes)
+        if self._episode_boundary is None or boundary > self._episode_boundary:
+            self._episode_boundary = boundary
 
     # ------------------------------------------------------------------------------------------------------------- the loop
     def process(self, now: datetime) -> list[Detection]:
@@ -90,6 +100,13 @@ class Detector:
         return sorted(found, key=lambda d: (d.alert_time, d.monitor))
 
     def _bucket(self, monitor: Monitor, state: MonitorState, start: datetime, n: int, x: int, missing: bool) -> list[Detection]:
+        boundary = self._episode_boundary
+        if boundary is not None and start >= boundary and self._episode_applied.get(monitor.name) != boundary:
+            state.cusum = CusumState()
+            state.cleared_at = None
+            state.recent_missing.clear()
+            state.complete_streak = 0
+            self._episode_applied[monitor.name] = boundary
         end = start + timedelta(minutes=LIMITS.bucket_minutes)
         alert_time = reader.final_at(end, LIMITS.session_window_minutes, monitor.session_attributed)
         state.recent_missing.append(missing)

@@ -52,6 +52,22 @@ def test_a_shop_wide_drop_becomes_one_waiting_incident_listing_every_alarming_sl
     assert incident["estimated_onset"] == min(onsets.values()) <= "2026-01-08T12:00:00"  # the plan: the earliest of its alarms
 
 
+def test_new_episode_rearms_monitor_still_in_alarm_without_reusing_old_buckets(clean, tmp_path):
+    telemetry = faulted(clean, tmp_path, fault=Fault(start=FAULT_AT, cart=0.5))
+    loop = make_loop(telemetry, tmp_path, moment(12, 10, 5))
+    first = loop.tick()[0].incident_id
+    assert loop.detector.view()["all"].cusum.in_alarm
+    injected_at = moment(12, 25)
+    loop.manager.close_for_reset(1, moment(12, 20))
+    second = loop.manager.open_injected_episode(2, injected_at.replace(tzinfo=None))
+    loop.detector.begin_episode(injected_at)
+    run_until(loop, moment(13, 0))
+    assert first != second
+    assert loop.manager.store.get(first)["state"] == "closed"
+    new_alarms = loop.manager.store.alarms(second)
+    assert new_alarms and all(alarm["bucket"] >= "2026-01-08T12:25:00" for alarm in new_alarms)
+
+
 def test_a_second_tick_with_no_new_data_raises_nothing_and_a_long_fault_stays_one_incident(clean, tmp_path):
     loop = make_loop(faulted(clean, tmp_path, fault=Fault(start=FAULT_AT, cart=0.5)), tmp_path, moment(12, 10, 5))
     loop.tick()
