@@ -1,5 +1,9 @@
 Every time the build departs from the plan, add a dated entry with the reason.
 
+## 2026-11-24, step 8 (reviewer-gated pre-network retry)
+
+- **Resume one blocked model ranking from the saved evidence, not the review text.** A response to the specific `language model not configured` failure (no HTTP model calls, confirmed re-test, no ranking proposal) queues one model retry; the worker waits for process-local configuration. Legacy saved responses can request that same one-time retry with a CSRF- and event-version-guarded button. Other failures remain under review. A reviewer note containing credentials is hidden from HTML and SSE, but existing append-only storage cannot be silently rewritten: rotate any key pasted into a note.
+
 ## 2026-11-24, step 8 (local unverified reviewer response)
 
 - **Respond to review without pretending to approve a diagnosis.** Until validated reports and signed-off evidence exist, a local reviewer may record a named note or close review as inconclusive, never assert a verified cause. Writes are append-only, event-version and per-process CSRF guarded, loopback-only and unavailable on shared hosting. No retry of the failed model request or alteration of prior INV-5 events is performed.

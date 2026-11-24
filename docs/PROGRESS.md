@@ -42,6 +42,10 @@ The world now serves `/store/metrics` and `/shop/metrics/history?hours=2|3` for 
 | 12 | Proof of the 92 edge cases | not started |
 | 13 | Demo readiness | not started |
 
+## Reviewer-triggered model continuation (2026-11-24)
+
+For the narrow case of a confirmed re-test followed by a **pre-network** `language model not configured` error and zero model calls, a saved human note now schedules one continuation, or an older saved note can be continued with a local button. The durable `awaiting_model_configuration` state waits for settings from the process environment (never from a reviewer note); the worker retries ranking from saved evidence, validates any returned proposal, and still never claims a diagnosis/report. Other review causes are not auto-retried. Existing INV-5 was not replayed from reviewer text; any credentials pasted into its note may be compromised and should be rotated. The UI and event stream mask key-like review notes.
+
 ## Unverified human review response (2026-11-24)
 
 The local `/investigations/{id}` page now shows a response form for pending reviews: a named note keeps review open, or an explicit inconclusive decision closes it without asserting a cause. Each response is append-only and concurrency-guarded; the route requires a per-process CSRF token, loopback peer and host, and same-origin header when supplied. It is **not** an authenticated approval or an automated retry, and it must not be used on shared hosting. The trace distinguishes a model attempt from a sent/received call and shows validation events. Live INV-5 remains unmodified: confirmed re-test, `model_call_finished` error `language model not configured`, zero HTTP model calls, review pending and no verdict/report. See [agent/README.md](agent/README.md).

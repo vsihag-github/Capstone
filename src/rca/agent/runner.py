@@ -105,7 +105,9 @@ def collect(
     return Collection(investigation_id, tuple(ids), reason=reason)
 
 
-async def rank_collected(investigation_id: str, spec: Spec, store: InvestigationStore, gateway: Gateway) -> None:
+async def rank_collected(
+    investigation_id: str, spec: Spec, store: InvestigationStore, gateway: Gateway, *, retry_pre_network: bool = False
+) -> None:
     """Rank only confirmed, persisted evidence; never turn a ranking into an unreviewed report."""
     row = store.get(investigation_id)
     if row is None or row["state"] != "running":
@@ -118,7 +120,14 @@ async def rank_collected(investigation_id: str, spec: Spec, store: Investigation
     if any(event["type"] == "ranking_validated" for event in events):
         store.finish_incomplete(investigation_id, "validated ranking retained; report not implemented")
         return
-    if any(event["type"] in ("model_call_started", "ranking_proposed") for event in events):
+    if retry_pre_network:
+        if not any(event["type"] == "model_retry_started" for event in events):
+            raise ValueError("retry must be claimed from saved reviewer handoff")
+        failures = [json.loads(event["payload"]).get("error") for event in events
+                    if event["type"] == "model_call_finished"]
+        if failures != ["language model not configured"] or any(e["type"] == "ranking_proposed" for e in events):
+            raise ValueError("only a pre-network configuration failure is retryable")
+    elif any(event["type"] in ("model_call_started", "ranking_proposed") for event in events):
         store.request_human_review(investigation_id, "ranking attempt interrupted; review before retrying")
         return
     findings = {payload["signal"]: SignalFinding.model_validate(payload)

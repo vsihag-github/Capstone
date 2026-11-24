@@ -1,6 +1,7 @@
 """Investigation trace, resumable event stream, and explicit unverified local human response."""
 
 import json
+import re
 import secrets
 from collections import deque
 from ipaddress import ip_address
@@ -11,6 +12,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse
 
 from rca.agent.store import InvestigationStore
 from rca.core.clock import RealClock
+from rca.core.config import get_settings
 from rca.core.web import make_templates
 
 router = APIRouter()
@@ -42,6 +44,13 @@ def list_investigations(request: Request):
             "a validated diagnosis and remediation are not implemented.",
         },
     )
+
+
+def safe_review_note(note: str) -> str:
+    """Never display a pasted key/command in a review trace (the stored record remains append-only)."""
+    if re.search(r"(?i)(api[_-]?key|bearer\s|password|token\s*=|secret\s*=)", note):
+        return "[Review note hidden: may contain credentials. Rotate any exposed key; configure the model locally.]"
+    return note
 
 
 def trace_rows(events: list[dict], evidence: dict[str, dict]) -> list[dict]:
@@ -77,6 +86,9 @@ def detail(request: Request, investigation_id: str):
     if row is None:
         raise HTTPException(404, "Investigation not found")
     events = [{**event, "data": json.loads(event["payload"])} for event in store.events_after(0, investigation_id)]
+    for event in events:
+        if event["type"] == "review_responded":
+            event["data"]["note"] = safe_review_note(event["data"]["note"])
     evidence = {item["id"]: json.loads(item["record"]) for item in store.evidence_for(investigation_id)}
     return templates.TemplateResponse(
         request,
@@ -90,18 +102,20 @@ def detail(request: Request, investigation_id: str):
             "evidence": evidence,
             "review_token": REVIEW_TOKEN,
             "latest_event_seq": events[-1]["seq"] if events else 0,
+            "can_retry_model": row["state"] == "awaiting_human_review" and row["model_calls"] == 0
+            and any(event["type"] == "review_responded" for event in events)
+            and not any(event["type"] in ("model_retry_requested", "ranking_proposed") for event in events)
+            and [event["data"].get("error") for event in events if event["type"] == "model_call_finished"]
+            == ["language model not configured"],
+            "model_configured": get_settings().llm_configured,
             "notice": "Evidence collection is not a diagnosis. Reviewer notes are unverified; "
             "there is no validated verdict or remediation.",
         },
     )
 
 
-@router.post("/investigations/{investigation_id}/review")
-def respond_to_review(
-    request: Request, investigation_id: str, reviewer: str = Form(...), note: str = Form(...),
-    decision: str = Form(...), expected_event_seq: int = Form(...), review_token: str = Form(...),
-):
-    """Local demo review: preserve the human response, not an unvalidated cause."""
+def verify_local_review_form(request: Request, review_token: str) -> None:
+    """Local demo only: prevent remote/forged requests, not a replacement for authentication."""
     try:
         local = (
             request.client is not None and ip_address(request.client.host).is_loopback
@@ -114,6 +128,15 @@ def respond_to_review(
         origin is not None and origin.rstrip("/") != str(request.base_url).rstrip("/")
     ):
         raise HTTPException(403, "Local reviewer form required")
+
+
+@router.post("/investigations/{investigation_id}/review")
+def respond_to_review(
+    request: Request, investigation_id: str, reviewer: str = Form(...), note: str = Form(...),
+    decision: str = Form(...), expected_event_seq: int = Form(...), review_token: str = Form(...),
+):
+    """Local demo review: preserve the human response, not an unvalidated cause."""
+    verify_local_review_form(request, review_token)
     store = store_of(request)
     try:
         accepted = store.respond_to_review(investigation_id, reviewer, note, decision, expected_event_seq)
@@ -121,6 +144,16 @@ def respond_to_review(
         raise HTTPException(422, str(error)) from None
     if not accepted:
         raise HTTPException(409, "Review no longer pending or trace changed; refresh before responding")
+    return RedirectResponse(request.url_for("detail", investigation_id=investigation_id), status_code=303)
+
+
+@router.post("/investigations/{investigation_id}/retry-model")
+def retry_model(request: Request, investigation_id: str, expected_event_seq: int = Form(...), review_token: str = Form(...)):
+    """Explicit reviewer retry request; worker waits for local model settings, not note text."""
+    verify_local_review_form(request, review_token)
+    store = store_of(request)
+    if not store.request_model_retry(investigation_id, expected_event_seq):
+        raise HTTPException(409, "Only a reviewed, pre-network configuration failure can be retried once; refresh")
     return RedirectResponse(request.url_for("detail", investigation_id=investigation_id), status_code=303)
 
 
@@ -141,7 +174,10 @@ async def stream_events(request: Request, investigation_id: str):
             events = store.events_after(cursor, investigation_id)
             for event in events:
                 cursor = event["seq"]
-                payload = json.dumps({"type": event["type"], "payload": json.loads(event["payload"])})
+                data = json.loads(event["payload"])
+                if event["type"] == "review_responded":
+                    data["note"] = safe_review_note(data["note"])
+                payload = json.dumps({"type": event["type"], "payload": data})
                 yield f"id: {cursor}\nevent: update\ndata: {payload}\n\n"
             if not events:
                 yield ": keep-alive\n\n"

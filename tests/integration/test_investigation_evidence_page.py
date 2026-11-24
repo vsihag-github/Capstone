@@ -35,7 +35,7 @@ def test_tool_calls_have_collapsible_persisted_results_and_safe_text(tmp_path):
         assert "Tool: <code>change_log</code>" in page.text and "ranking.change_in_log" in page.text
         assert "<details" in page.text and "<summary" in page.text
         assert "View arguments and recorded result for change_log" in page.text
-        assert "no LLM call was made" in page.text and "Evidence only — no diagnosis" in page.text
+        assert "no HTTP model request was sent" in page.text and "Evidence only — no diagnosis" in page.text
         assert "the arguments are not valid:" in page.text
         assert "invalid arguments" in page.text and "INV-1:E1" in page.text
         assert "&lt;script&gt;" in page.text and "<script>" not in page.text
@@ -68,7 +68,7 @@ def test_historical_duplicate_start_and_tool_error_remain_visible(tmp_path):
         assert "duplicate historical start event" in page.text
         assert page.text.count("Tool: <code>search_docs</code>") == 1
         assert page.text.count("Tool: <code>inventory_stats</code>") == 1
-        assert "no LLM call was made" in page.text
+        assert "no HTTP model request was sent" in page.text
         assert "inventory.unavailable_rise" in page.text and "invalid arguments" in page.text
     finally:
         app.state.investigations = previous

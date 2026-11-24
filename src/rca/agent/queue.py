@@ -28,6 +28,21 @@ def enqueue_waiting(service: IncidentService, investigations: InvestigationStore
     return created
 
 
+def retry_pending_ranking(
+    service: IncidentService, investigations: InvestigationStore, gateway: Gateway | None = None
+) -> str | None:
+    """Resume a reviewer-requested config retry from saved evidence, never from the note body."""
+    settings = get_settings()
+    if not settings.llm_configured:
+        return None
+    pending = investigations.next_model_retry()
+    if pending is None or not investigations.claim_model_retry(pending["id"]):
+        return None
+    model = gateway or Gateway(settings, log=CallLog(investigations.path))
+    asyncio.run(rank_collected(pending["id"], service.spec, investigations, model, retry_pre_network=True))
+    return pending["id"]
+
+
 def collect_pending(
     service: IncidentService, investigations: InvestigationStore, data_dir: Path, clock: Clock,
     gateway: Gateway | None = None,
@@ -80,6 +95,7 @@ async def watch_queue(
             enqueue_waiting(service, investigations)
             if not demo_mode:
                 await asyncio.to_thread(collect_pending, service, investigations, data_dir, clock)
+                await asyncio.to_thread(retry_pending_ranking, service, investigations)
         except Exception:
             LOGGER.exception("investigation collection failed; checkpoint retained for restart")
         await clock.sleep(INTERVAL_SECONDS)

@@ -107,6 +107,24 @@ class InvestigationStore:
             self._event(db, "investigation", investigation_id, "investigation_started", {})
             return True
 
+    def next_model_retry(self) -> dict | None:
+        with self._open() as db:
+            row = db.execute(
+                "SELECT * FROM investigations WHERE state='awaiting_model_configuration' ORDER BY started_at,id LIMIT 1"
+            ).fetchone()
+            return dict(row) if row else None
+
+    def claim_model_retry(self, investigation_id: str) -> bool:
+        with self._open() as db:
+            cursor = db.execute(
+                "UPDATE investigations SET state='running' WHERE id=? AND state='awaiting_model_configuration'",
+                (investigation_id,),
+            )
+            if cursor.rowcount != 1:
+                return False
+            self._event(db, "investigation", investigation_id, "model_retry_started", {})
+        return True
+
     def next_pending(self) -> dict | None:
         with self._open() as db:
             row = db.execute(
@@ -175,8 +193,52 @@ class InvestigationStore:
             self._event(db, "investigation", investigation_id, "review_responded", {
                 "reviewer": reviewer.strip(), "note": note.strip(), "decision": decision,
             })
+            if decision == "note" and self._can_retry_pre_network(db, investigation_id):
+                self._schedule_model_retry(db, investigation_id)
             if decision == "inconclusive":
                 db.execute("UPDATE investigations SET state='incomplete' WHERE id=?", (investigation_id,))
+        return True
+
+    @staticmethod
+    def _can_retry_pre_network(db, investigation_id: str) -> bool:
+        row = db.execute("SELECT model_calls FROM investigations WHERE id=?", (investigation_id,)).fetchone()
+        events = db.execute(
+            "SELECT type,payload FROM investigation_events WHERE scope='investigation' AND scope_id=? ORDER BY seq",
+            (investigation_id,),
+        ).fetchall()
+        failures = [json.loads(event["payload"]).get("error") for event in events
+                    if event["type"] == "model_call_finished"]
+        return bool(row and row["model_calls"] == 0
+                    and any(event["type"] == "ranking_ready" for event in events)
+                    and not any(event["type"] in ("model_retry_requested", "ranking_proposed") for event in events)
+                    and failures == ["language model not configured"])
+
+    def _schedule_model_retry(self, db, investigation_id: str) -> None:
+        db.execute("UPDATE investigations SET state='awaiting_model_configuration' WHERE id=?", (investigation_id,))
+        self._event(db, "investigation", investigation_id, "model_retry_requested", {
+            "reason": "reviewer responded; retry only after local model configuration",
+        })
+
+    def request_model_retry(self, investigation_id: str, expected_event_seq: int) -> bool:
+        """Schedule one config-gated retry of a pre-network failure, using saved evidence, never reviewer text."""
+        with self._open() as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute(
+                "SELECT state,model_calls FROM investigations WHERE id=?", (investigation_id,)
+            ).fetchone()
+            if row is None or row["state"] != "awaiting_human_review" or row["model_calls"] != 0:
+                return False
+            events = db.execute(
+                "SELECT seq,type,payload FROM investigation_events WHERE scope='investigation' AND scope_id=? ORDER BY seq",
+                (investigation_id,),
+            ).fetchall()
+            if not events or events[-1]["seq"] != expected_event_seq:
+                return False
+            if not any(event["type"] == "review_responded" for event in events):
+                return False
+            if not self._can_retry_pre_network(db, investigation_id):
+                return False
+            self._schedule_model_retry(db, investigation_id)
         return True
 
     def reviews_pending(self) -> list[dict]:
