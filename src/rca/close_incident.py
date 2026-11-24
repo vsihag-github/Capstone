@@ -33,7 +33,7 @@ def run(incident_id: int, reason: str | None, confirm: bool, port: int | None = 
                 print("This will NOT reset a fault, clear monitor alarms or restart an incomplete investigation.")
                 return 0
             result = client.post(
-                f"/api/operator/incidents/{incident_id}/close",
+                f"/api/manual-incidents/{incident_id}/close",
                 headers={"X-RCA-Operator": "cli"},
                 json={"reason": reason.strip(), "expected_last_activity": incident["last_activity"],
                       "expected_event_id": incident["latest_event_id"]},

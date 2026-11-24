@@ -13,7 +13,7 @@ where the build stands. Update it at every milestone, in the same commit as the 
 
 ## Selective manual incident closure (2026-11-22)
 
-`uv run rca close-incident <numeric-id>` previews; `--reason 'why' --confirm` closes **only that waiting detector incident**, through the loopback-only investigator operator route. It requires the last activity and event sequence to match the preview, refuses repeat closure/other states, and records an append-only `manually_closed` event without deleting evidence, rewriting existing investigations, resetting the shop, or clearing monitor alarms. Existing alarms must clear before they can re-alert; the command is not a way to force a new investigation for a fault already merged into an old incident. See [agent/README.md](agent/README.md). No live incident has been manually closed as part of the implementation.
+`uv run rca close-incident <numeric-id>` previews; `--reason 'why' --confirm` closes **only that waiting detector incident**, through the loopback-only investigator manual-incident route. It requires the last activity and event sequence to match the preview, refuses repeat closure/other states, and records an append-only `manually_closed` event without deleting evidence, rewriting existing investigations, resetting the shop, or clearing monitor alarms. Existing alarms must clear before they can re-alert; the command is not a way to force a new investigation for a fault already merged into an old incident. See [agent/README.md](agent/README.md). No live incident has been manually closed as part of the implementation.
 
 ## Quiet-close adjustment (2026-11-22)
 

@@ -86,7 +86,7 @@ class ManualClose(BaseModel):
     expected_event_id: int
 
 
-@router.post("/operator/incidents/{incident_id}/close")
+@router.post("/manual-incidents/{incident_id}/close")
 async def close_incident(request: Request, incident_id: int, body: ManualClose):
     """CLI-only, loopback-only manual closure; never reset the shop or the detector's monitor state."""
     try:

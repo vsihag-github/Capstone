@@ -18,7 +18,7 @@ def test_close_endpoint_requires_local_cli_and_fresh_activity(tmp_path):
     service = IncidentService(manager.store, manager, FakeClock(datetime(2026, 1, 8, 13, tzinfo=UTC)), load_spec())
     app.state.incidents = service
     client = TestClient(app, client=("127.0.0.1", 50000))
-    route = f"/api/operator/incidents/{incident.incident_id}/close"
+    route = f"/api/manual-incidents/{incident.incident_id}/close"
     body = {
         "reason": "presenter ending this demo",
         "expected_last_activity": manager.store.get(incident.incident_id)["last_activity"],
