@@ -10,15 +10,6 @@
 <p>UNVERIFIED DEMO REVIEW. Reviewer notes are not validated diagnoses.</p>
 <ul class="list-disc list-inside">{% for review in reviews %}<li><a class="link" href="/investigations/{{ review.id | urlencode }}">{{ review.id }}</a> · incident {{ review.incident_id }}</li>{% endfor %}</ul>
 </section>{% endif %}
-<section aria-labelledby="active-title" class="mb-6 rounded-lg border border-base-300 p-4">
-<h2 id="active-title" class="text-xl font-semibold">Open detector incidents</h2>
-<p class="mt-2">A successful fault injection queues a new episode and investigation within the next 30 seconds. Evidence collection waits for a real detector alarm; injection alone is not evidence of a conversion drop.</p>
-{% if active_incidents %}<ul class="mt-3 list-disc list-inside">
-{% for incident in active_incidents %}<li>Incident {{ incident.id }} ({{ incident.state }}): {{ incident.title }} · {{ incident.alarm_count }} attached alarms · last activity {{ incident.last_activity }} UTC
-{% if incident.investigation_id %}· <a class="link" href="/investigations/{{ incident.investigation_id | urlencode }}">{{ incident.investigation_id }} (existing investigation)</a>{% else %}· awaiting investigation{% endif %}</li>{% endfor %}
-</ul>{% else %}<p class="mt-2">No open detector incidents.</p>{% endif %}
-<p class="mt-2">Reset closes the prior episode and investigation; a new injection is refused for five minutes while old metrics settle. After five minutes, injection queues a fresh episode. Closed history and evidence remain available.</p>
-</section>
 <h2 class="text-xl font-semibold">Saved investigations</h2>
 <p>Display numbers are consecutive; stable investigation IDs are kept for links and evidence (gaps mean no investigation was started for that detector incident).</p>
 {% if rows %}
@@ -38,20 +29,6 @@
 <div class="rounded-lg border border-base-300 p-4"><h3 class="font-semibold">Tool calls</h3><p>{{ selected.tool_calls }} recorded · read-only</p></div>
 <div class="rounded-lg border border-base-300 p-4"><h3 class="font-semibold">LLM calls</h3><p>{{ selected.model_calls }} recorded{% if selected.model_calls == 0 %} — no HTTP model request was sent{% endif %}</p></div>
 </div>
-{% if model_attempts %}
-<section aria-labelledby="model-attempts-title" class="rounded-lg border border-base-300 p-4 space-y-3">
-<h3 id="model-attempts-title" class="text-xl font-semibold">Model ranking attempts</h3>
-<p class="text-sm">The model proposed an order of possible causes, not a diagnosis. Proposals are untrusted until code validation accepts them. Attempt events alone do not prove a network request; the recorded LLM-call count above tracks requests.</p>
-<ol class="space-y-3">{% for attempt in model_attempts %}
-<li class="rounded-lg border border-base-300 p-3">
-<h4 class="font-semibold">{% if attempt.revision == 0 %}Initial ranking{% else %}Revision {{ attempt.revision }} after validation feedback{% endif %} · {{ attempt.purpose | replace('_', ' ') }}</h4>
-<p>{% if attempt.error %}Model error: {{ attempt.error }}{% elif attempt.candidates is defined %}{% if attempt.abstain %}Model abstained.{% else %}Proposed causes, in order: {% for candidate in attempt.candidates %}{{ candidate.cause }} ({{ candidate.confidence }}){% if not loop.last %}, {% endif %}{% endfor %}.{% endif %}{% elif attempt.finished %}Response recorded without a saved ranking proposal.{% else %}Attempt started; no saved completion.{% endif %}</p>
-{% if attempt.validation_errors is defined %}
-<p><strong>Validation:</strong> {% if attempt.validation_errors %}Rejected — {{ attempt.validation_errors | length }} issue(s). No accepted diagnosis.{% else %}No recorded validation errors; check the validation event before trusting this proposal.{% endif %}</p>
-{% if attempt.validation_errors %}<details class="mt-2"><summary class="cursor-pointer">Show validation issues for this attempt</summary><ul class="list-disc ml-6 mt-2 break-words">{% for issue in attempt.validation_errors %}<li>{{ issue }}</li>{% endfor %}</ul></details>{% endif %}
-{% endif %}
-</li>{% endfor %}</ol>
-</section>{% endif %}
 {% if selected.state == 'queued' %}<p role="status">Waiting for a fresh, final detector alarm from this episode before evidence collection. Old monitor alarms cannot be reused. If no new alarm arrives by the 30-minute deadline, this investigation will become incomplete rather than stay queued or invent a cause.</p>{% endif %}
 <p>{% if selected.state == 'incomplete' %}Checklist evidence, conservative signal labels and any re-test result are recorded; no validated diagnosis exists.{% elif selected.state == 'awaiting_human_review' %}Human review is pending; no ranking or report is accepted. UNVERIFIED DEMO REVIEW.{% else %}No cause is inferred from this evidence-only trace.{% endif %}</p>
 {% if can_retry_model %}
@@ -120,9 +97,21 @@
 {% elif event.type == 'model_call_started' %}
 <h4 class="font-semibold">Model ranking attempted (not proof of a network call)</h4>
 {% elif event.type == 'model_call_finished' %}
-<h4 class="font-semibold">Model ranking attempt finished</h4>
+<h4 class="font-semibold">LLM call finished{% if event.data.revision is defined %} · revision {{ event.data.revision }}{% endif %}</h4>
 {% if event.data.error %}<p>No usable model response: {{ event.data.error }}</p>
 {% else %}<p>Response received; check the next ranking proposal and validation events before trusting it.</p>{% endif %}
+{% if event.exchanges %}
+{% for exchange in event.exchanges %}
+<p>Base URL: <code class="break-all">{{ exchange.base_url }}</code> · HTTP outcome: {{ exchange.outcome }} · network attempt {{ exchange.attempt }}</p>
+<details class="mt-2"><summary class="cursor-pointer">View LLM request and response (redacted, may be truncated)</summary>
+<div class="mt-2 min-w-0"><p><strong>Request body</strong> (no authorization headers)</p><pre class="whitespace-pre-wrap break-all text-sm">{{ exchange.request }}</pre>
+<p><strong>Response content</strong></p><pre class="whitespace-pre-wrap break-all text-sm">{{ exchange.response if exchange.response is not none else 'No response recorded for this attempt.' }}</pre></div></details>
+{% endfor %}
+{% else %}<p>Base URL, request and response were not recorded for this historical call. They cannot be reconstructed.</p>{% endif %}
+{% elif event.type == 'model_http_exchange' %}<h4 class="font-semibold">Unmatched HTTP attempt · {{ event.data.outcome }}</h4>
+<p>Base URL: <code class="break-all">{{ event.data.base_url }}</code></p>
+<details><summary class="cursor-pointer">View LLM request and response (redacted, may be truncated)</summary>
+<pre class="whitespace-pre-wrap break-all text-sm">Request: {{ event.data.request }}\nResponse: {{ event.data.response if event.data.response is not none else 'No response recorded.' }}</pre></details>
 {% elif event.type == 'ranking_proposed' %}
 <h4 class="font-semibold">Model ranking proposed — unverified</h4>
 {% if event.data.validation_errors %}<p>Rejected: {{ event.data.validation_errors | join('; ') }}</p>

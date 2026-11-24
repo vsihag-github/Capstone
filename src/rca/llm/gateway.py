@@ -1,13 +1,15 @@
 """FIFO model gate, safe failures, bounded retries and attempt accounting."""
 
 import asyncio
+import json
 import re
 import sqlite3
 import time
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import TypeVar
+from urllib.parse import urlsplit, urlunsplit
 
 import httpx
 from pydantic import BaseModel, ValidationError
@@ -48,8 +50,34 @@ class CallBudget:
         self.used += 1
 
 
+def safe_exchange(value: object, secret: str = "") -> str:
+    """Bound and redact stored HTTP bodies; never persist authorization headers."""
+    text = json.dumps(value, ensure_ascii=True) if not isinstance(value, str) else value
+    if secret:
+        text = text.replace(secret, "[redacted]")
+    text = re.sub(r"(?i)(bearer\s+)[^\s\"']+", r"\1[redacted]", text)
+    text = re.sub(r"(?i)(sk-[a-z0-9_-]{8,})", "[redacted]", text)
+    text = re.sub(
+        r'(?i)("(?:api[_-]?key|password|secret|token)"\s*:\s*)"[^"]*"',
+        r'\1"[redacted]"', text,
+    )
+    text = re.sub(r'(?i)(\b(?:api[_-]?key|password|token)\s*[=:]\s*)[^\s,;"}]+', r'\1[redacted]', text)
+    text = re.sub(r'(?i)([?&](?:api[_-]?key|password|token)=)[^\s&"}]+', r'\1[redacted]', text)
+    return text[:32768] + ("\n[truncated]" if len(text) > 32768 else "")
+
+
+def safe_base_url(url: str) -> str:
+    """Exclude URL credentials, query, fragment, and potentially secret path segments."""
+    parsed = urlsplit(url)
+    host = parsed.hostname or ""
+    if parsed.port:
+        host += f":{parsed.port}"
+    path = parsed.path if not re.search(r"(?i)(key|token|secret|password|sk-)", parsed.path) else "/[redacted]"
+    return urlunsplit((parsed.scheme, host, path, "", ""))
+
+
 class CallLog:
-    """Append metadata only. The schema is ready for the investigator store in step 8."""
+    """Append call metadata and redacted exchanges to the investigation event trace when available."""
 
     def __init__(self, path: Path):
         self.path = Path(path)
@@ -79,6 +107,10 @@ class CallLog:
         queue_ms: float,
         wire_ms: float,
         outcome: str,
+        *,
+        request: dict | None = None,
+        base_url: str = "",
+        secret: str = "",
     ):
         with sqlite3.connect(self.path) as db:
             db.execute(
@@ -96,6 +128,20 @@ class CallLog:
                     outcome,
                 ),
             )
+            if request is not None and db.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='investigation_events'"
+            ).fetchone():
+                exchange = {
+                    "purpose": purpose, "attempt": attempt, "outcome": outcome,
+                    "base_url": safe_base_url(base_url),
+                    "request": safe_exchange(request, secret),
+                    "response": safe_exchange(reply.text, secret) if reply else None,
+                }
+                db.execute(
+                    "INSERT INTO investigation_events(time,scope,scope_id,type,payload) VALUES (?,?,?,?,?)",
+                    (datetime.now(UTC).isoformat(), "investigation", investigation_id, "model_http_exchange",
+                     json.dumps(exchange)),
+                )
 
 
 class Gateway:
@@ -224,6 +270,7 @@ class Gateway:
                                 queue_ms,
                                 (self.clock() - start) * 1000,
                                 outcome,
+                                request=payload, base_url=self.settings.llm_base_url, secret=self.settings.llm_api_key,
                             )
                     attempt += 1
                     payload["seed"] = stable_seed(investigation_id, purpose, attempt)

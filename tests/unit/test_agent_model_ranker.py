@@ -53,7 +53,13 @@ async def test_model_order_is_preserved_and_call_visible(tmp_path):
     packet = fake.requests[0]["messages"][1]["content"]
     assert "Cart conversion dropped 25%" in packet and "critical" in packet
     assert store.get(investigation_id)["model_calls"] == 1
-    assert "ranking_validated" in [event["type"] for event in store.events_after(0, investigation_id)]
+    events = store.events_after(0, investigation_id)
+    assert "ranking_validated" in [event["type"] for event in events]
+    exchanges = [json.loads(event["payload"]) for event in events if event["type"] == "model_http_exchange"]
+    assert len(exchanges) == 1
+    assert exchanges[0]["base_url"] == "https://example.invalid/v1"
+    assert "Cart conversion dropped 25%" in exchanges[0]["request"]
+    assert '"abstain"' in exchanges[0]["response"]
 
 
 @pytest.mark.asyncio

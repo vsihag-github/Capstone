@@ -32,16 +32,7 @@ def overview(request: Request, store: InvestigationStore) -> dict:
     rows = store.list_investigations()
     for number, row in enumerate(reversed(rows), start=1):
         row["display_number"] = number
-    service = getattr(request.app.state, "incidents", None)
-    active = []
-    if service is not None:
-        for incident in service.store.incidents(("waiting", "reported")):
-            alarms = service.store.alarms(incident["id"])
-            active.append({"id": incident["id"], "title": incident["title"], "state": incident["state"],
-                           "last_activity": incident["last_activity"], "alarm_count": len(alarms),
-                           "investigation_id": next((row["id"] for row in rows
-                                                     if row["incident_id"] == str(incident["id"])), None)})
-    return {"rows": rows, "active_incidents": active}
+    return {"rows": rows}
 
 
 @router.get("/investigations", response_class=HTMLResponse)
@@ -71,12 +62,20 @@ def safe_review_note(note: str) -> str:
 
 
 def trace_rows(events: list[dict], evidence: dict[str, dict]) -> list[dict]:
-    """Pair persisted tool requests with results; preserve legacy/orphan events as history."""
+    """Pair saved tool/model requests with results; retain legacy/orphan events."""
     pending: dict[str, deque[dict]] = {}
+    model_exchanges: list[dict] = []
     trace = []
     started = False
     for event in events:
         kind, data = event["type"], event["data"]
+        if kind == "model_http_exchange":
+            model_exchanges.append(event)
+            continue  # the network record belongs beside its workflow completion
+        if kind == "model_call_finished" and model_exchanges:
+            trace.append({**event, "exchanges": [item["data"] for item in model_exchanges]})
+            model_exchanges.clear()
+            continue
         if kind == "investigation_started":
             trace.append({**event, "duplicate_start": started})
             started = True
@@ -90,37 +89,12 @@ def trace_rows(events: list[dict], evidence: dict[str, dict]) -> list[dict]:
             trace.append({**event, "request": request, "result": evidence.get(data.get("evidence_id"))})
         else:
             trace.append(event)
+    for exchange in model_exchanges:
+        trace.append({**exchange, "unmatched_exchange": True})
     for calls in pending.values():
         for request in calls:
             trace.append({**request, "missing_result": True})
     return sorted(trace, key=lambda event: event["seq"])
-
-
-def model_attempts(events: list[dict]) -> list[dict]:
-    """Summarize saved ranking revisions; an attempt event is not proof of an HTTP call."""
-    attempts: dict[int, dict] = {}
-    for event in events:
-        kind, data = event["type"], event["data"]
-        if kind not in ("model_call_started", "model_call_finished", "ranking_proposed"):
-            continue
-        revision = data.get("revision")
-        if not isinstance(revision, int):
-            continue
-        attempt = attempts.setdefault(revision, {"revision": revision, "purpose": "rank_causes", "finished": False})
-        if kind == "model_call_started":
-            attempt["purpose"] = data.get("purpose", "rank_causes")
-        elif kind == "model_call_finished":
-            attempt["finished"] = True
-            attempt["error"] = data.get("error")
-        elif kind == "ranking_proposed":
-            proposal = data.get("proposal", {})
-            attempt["candidates"] = [
-                {"cause": item.get("cause"), "confidence": item.get("confidence")}
-                for item in proposal.get("candidates", []) if isinstance(item, dict)
-            ]
-            attempt["abstain"] = proposal.get("abstain", False)
-            attempt["validation_errors"] = data.get("validation_errors", [])
-    return [attempts[key] for key in sorted(attempts)]
 
 
 @router.get("/investigations/{investigation_id}", response_class=HTMLResponse)
@@ -148,7 +122,6 @@ def detail(request: Request, investigation_id: str):
             "reviews": store.reviews_pending(),
             "selected": row,
             "events": trace_rows(events, evidence),
-            "model_attempts": model_attempts(events),
             "evidence": evidence,
             "review_token": REVIEW_TOKEN,
             "latest_event_seq": events[-1]["seq"] if events else 0,

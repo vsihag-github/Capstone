@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 from rca.agent.store import InvestigationStore
 from rca.console.app import app
 from rca.core.clock import FakeClock
+from rca.llm.gateway import CallLog
 from rca.tools import Evidence, Status
 
 
@@ -48,7 +49,7 @@ def test_tool_calls_have_collapsible_persisted_results_and_safe_text(tmp_path):
         app.state.investigations = previous
 
 
-def test_ranking_attempts_show_revisions_and_rejection_without_claiming_diagnosis(tmp_path):
+def test_llm_exchange_is_displayed_beside_its_call_not_in_a_separate_section(tmp_path):
     store = InvestigationStore(tmp_path / "investigator.db", FakeClock(datetime(2026, 1, 1, tzinfo=UTC)))
     store.start("INV-8", "8")
     store.claim("INV-8")
@@ -75,11 +76,37 @@ def test_ranking_attempts_show_revisions_and_rejection_without_claiming_diagnosi
         response = TestClient(app).get("/investigations/INV-8")
         assert response.status_code == 200
         assert "2 recorded" in response.text
-        assert "Initial ranking" in response.text and "Revision 1 after validation feedback" in response.text
-        assert "latency (high)" in response.text and "latency (medium), inventory (low)" in response.text
-        assert "Rejected — 1 issue(s). No accepted diagnosis." in response.text
-        assert "ranked cause needs cited supporting evidence: latency" in response.text
+        assert "Model ranking attempts" not in response.text
+        assert response.text.count("Base URL, request and response were not recorded for this historical call") == 2
+        assert "unsupported citation for latency" in response.text
         assert "&lt;script&gt;" in response.text and "<script>" not in response.text
+    finally:
+        app.state.investigations = previous
+
+
+def test_saved_http_exchange_appears_at_call_in_trace_and_redacts_secret(tmp_path):
+    path = tmp_path / "investigator.db"
+    store = InvestigationStore(path, FakeClock(datetime(2026, 1, 1, tzinfo=UTC)))
+    store.start("INV-9", "9")
+    store.claim("INV-9")
+    store.event("INV-9", "model_call_started", {"purpose": "rank_causes", "revision": 0})
+    log = CallLog(path)
+    from rca.llm.client import Reply
+
+    log.write("INV-9", "rank_causes", 1, 20, Reply('{"ok":true}', "stop", 20, 4), 0, 12, "ok",
+              request={"messages": [{"content": "Bearer secret-key"}], "model": "demo"},
+              base_url="https://user:pass@example.test/v1?token=secret-key", secret="secret-key")
+    store.record_model_calls("INV-9", 1)
+    store.event("INV-9", "model_call_finished", {"purpose": "rank_causes", "revision": 0})
+    previous = app.state.investigations
+    app.state.investigations = store
+    try:
+        page = TestClient(app).get("/investigations/INV-9")
+        assert page.status_code == 200
+        assert "Model ranking attempts" not in page.text and "Open detector incidents" not in page.text
+        assert "Base URL: <code class=\"break-all\">https://example.test/v1</code>" in page.text
+        assert "View LLM request and response" in page.text and "Request body" in page.text
+        assert "ok" in page.text and "secret-key" not in page.text and "user:pass" not in page.text
     finally:
         app.state.investigations = previous
 

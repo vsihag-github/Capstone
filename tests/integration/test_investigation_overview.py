@@ -27,7 +27,7 @@ def test_overview_numbers_saved_investigations_without_rewriting_ids(tmp_path):
         client = TestClient(app)
         listing = client.get("/investigations")
         assert listing.status_code == 200
-        assert "Open detector episode" in listing.text and "INV-5 (existing investigation)" in listing.text
+        assert "Open detector incidents" not in listing.text and "Open detector episode" not in listing.text
         for display, stable in ((1, "INV-1"), (2, "INV-4"), (3, "INV-5")):
             assert f"<th scope=\"row\">{display}</th><td><a class=\"link\" href=\"/investigations/{stable}\"" in listing.text
         detail = client.get("/investigations/INV-5")
