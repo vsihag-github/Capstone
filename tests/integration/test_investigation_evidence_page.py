@@ -48,6 +48,42 @@ def test_tool_calls_have_collapsible_persisted_results_and_safe_text(tmp_path):
         app.state.investigations = previous
 
 
+def test_ranking_attempts_show_revisions_and_rejection_without_claiming_diagnosis(tmp_path):
+    store = InvestigationStore(tmp_path / "investigator.db", FakeClock(datetime(2026, 1, 1, tzinfo=UTC)))
+    store.start("INV-8", "8")
+    store.claim("INV-8")
+    store.event("INV-8", "model_call_started", {"purpose": "rank_causes", "revision": 0})
+    store.record_model_calls("INV-8", 1)
+    store.event("INV-8", "model_call_finished", {"purpose": "rank_causes", "revision": 0})
+    store.event("INV-8", "ranking_proposed", {
+        "revision": 0, "proposal": {"abstain": False, "candidates": [
+            {"cause": "latency", "confidence": "high"}]},
+        "validation_errors": ["unsupported citation for latency: INV-8:E1 <script>alert(1)</script>"],
+    })
+    store.event("INV-8", "model_call_started", {"purpose": "rank_causes", "revision": 1})
+    store.record_model_calls("INV-8", 1)
+    store.event("INV-8", "model_call_finished", {"purpose": "rank_causes", "revision": 1})
+    store.event("INV-8", "ranking_proposed", {
+        "revision": 1, "proposal": {"abstain": False, "candidates": [
+            {"cause": "latency", "confidence": "medium"}, {"cause": "inventory", "confidence": "low"}]},
+        "validation_errors": ["ranked cause needs cited supporting evidence: latency"],
+    })
+    store.request_human_review("INV-8", "model ranking failed validation after one revision")
+    previous = app.state.investigations
+    app.state.investigations = store
+    try:
+        response = TestClient(app).get("/investigations/INV-8")
+        assert response.status_code == 200
+        assert "2 recorded" in response.text
+        assert "Initial ranking" in response.text and "Revision 1 after validation feedback" in response.text
+        assert "latency (high)" in response.text and "latency (medium), inventory (low)" in response.text
+        assert "Rejected — 1 issue(s). No accepted diagnosis." in response.text
+        assert "ranked cause needs cited supporting evidence: latency" in response.text
+        assert "&lt;script&gt;" in response.text and "<script>" not in response.text
+    finally:
+        app.state.investigations = previous
+
+
 def test_historical_duplicate_start_and_tool_error_remain_visible(tmp_path):
     store = InvestigationStore(tmp_path / "investigator.db", FakeClock(datetime(2026, 1, 1, tzinfo=UTC)))
     store.start("INV-2", "2")

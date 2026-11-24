@@ -38,6 +38,20 @@
 <div class="rounded-lg border border-base-300 p-4"><h3 class="font-semibold">Tool calls</h3><p>{{ selected.tool_calls }} recorded · read-only</p></div>
 <div class="rounded-lg border border-base-300 p-4"><h3 class="font-semibold">LLM calls</h3><p>{{ selected.model_calls }} recorded{% if selected.model_calls == 0 %} — no HTTP model request was sent{% endif %}</p></div>
 </div>
+{% if model_attempts %}
+<section aria-labelledby="model-attempts-title" class="rounded-lg border border-base-300 p-4 space-y-3">
+<h3 id="model-attempts-title" class="text-xl font-semibold">Model ranking attempts</h3>
+<p class="text-sm">The model proposed an order of possible causes, not a diagnosis. Proposals are untrusted until code validation accepts them. Attempt events alone do not prove a network request; the recorded LLM-call count above tracks requests.</p>
+<ol class="space-y-3">{% for attempt in model_attempts %}
+<li class="rounded-lg border border-base-300 p-3">
+<h4 class="font-semibold">{% if attempt.revision == 0 %}Initial ranking{% else %}Revision {{ attempt.revision }} after validation feedback{% endif %} · {{ attempt.purpose | replace('_', ' ') }}</h4>
+<p>{% if attempt.error %}Model error: {{ attempt.error }}{% elif attempt.candidates is defined %}{% if attempt.abstain %}Model abstained.{% else %}Proposed causes, in order: {% for candidate in attempt.candidates %}{{ candidate.cause }} ({{ candidate.confidence }}){% if not loop.last %}, {% endif %}{% endfor %}.{% endif %}{% elif attempt.finished %}Response recorded without a saved ranking proposal.{% else %}Attempt started; no saved completion.{% endif %}</p>
+{% if attempt.validation_errors is defined %}
+<p><strong>Validation:</strong> {% if attempt.validation_errors %}Rejected — {{ attempt.validation_errors | length }} issue(s). No accepted diagnosis.{% else %}No recorded validation errors; check the validation event before trusting this proposal.{% endif %}</p>
+{% if attempt.validation_errors %}<details class="mt-2"><summary class="cursor-pointer">Show validation issues for this attempt</summary><ul class="list-disc ml-6 mt-2 break-words">{% for issue in attempt.validation_errors %}<li>{{ issue }}</li>{% endfor %}</ul></details>{% endif %}
+{% endif %}
+</li>{% endfor %}</ol>
+</section>{% endif %}
 {% if selected.state == 'queued' %}<p role="status">Waiting for a fresh, final detector alarm from this episode before evidence collection. Old monitor alarms cannot be reused. If no new alarm arrives by the 30-minute deadline, this investigation will become incomplete rather than stay queued or invent a cause.</p>{% endif %}
 <p>{% if selected.state == 'incomplete' %}Checklist evidence, conservative signal labels and any re-test result are recorded; no validated diagnosis exists.{% elif selected.state == 'awaiting_human_review' %}Human review is pending; no ranking or report is accepted. UNVERIFIED DEMO REVIEW.{% else %}No cause is inferred from this evidence-only trace.{% endif %}</p>
 {% if can_retry_model %}

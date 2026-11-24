@@ -96,6 +96,33 @@ def trace_rows(events: list[dict], evidence: dict[str, dict]) -> list[dict]:
     return sorted(trace, key=lambda event: event["seq"])
 
 
+def model_attempts(events: list[dict]) -> list[dict]:
+    """Summarize saved ranking revisions; an attempt event is not proof of an HTTP call."""
+    attempts: dict[int, dict] = {}
+    for event in events:
+        kind, data = event["type"], event["data"]
+        if kind not in ("model_call_started", "model_call_finished", "ranking_proposed"):
+            continue
+        revision = data.get("revision")
+        if not isinstance(revision, int):
+            continue
+        attempt = attempts.setdefault(revision, {"revision": revision, "purpose": "rank_causes", "finished": False})
+        if kind == "model_call_started":
+            attempt["purpose"] = data.get("purpose", "rank_causes")
+        elif kind == "model_call_finished":
+            attempt["finished"] = True
+            attempt["error"] = data.get("error")
+        elif kind == "ranking_proposed":
+            proposal = data.get("proposal", {})
+            attempt["candidates"] = [
+                {"cause": item.get("cause"), "confidence": item.get("confidence")}
+                for item in proposal.get("candidates", []) if isinstance(item, dict)
+            ]
+            attempt["abstain"] = proposal.get("abstain", False)
+            attempt["validation_errors"] = data.get("validation_errors", [])
+    return [attempts[key] for key in sorted(attempts)]
+
+
 @router.get("/investigations/{investigation_id}", response_class=HTMLResponse)
 def detail(request: Request, investigation_id: str):
     store = store_of(request)
@@ -121,6 +148,7 @@ def detail(request: Request, investigation_id: str):
             "reviews": store.reviews_pending(),
             "selected": row,
             "events": trace_rows(events, evidence),
+            "model_attempts": model_attempts(events),
             "evidence": evidence,
             "review_token": REVIEW_TOKEN,
             "latest_event_seq": events[-1]["seq"] if events else 0,
