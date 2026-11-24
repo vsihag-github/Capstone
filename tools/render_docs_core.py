@@ -69,6 +69,15 @@ class Context:
     def json(self, path: Path):
         return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
 
+    def artifact(self, *candidates: str):
+        """The first JSON file that exists among ``candidates`` (paths under the data folder, or ``repo:<path>`` under the root)."""
+        for candidate in candidates:
+            base, rel = (self.root, candidate[5:]) if candidate.startswith("repo:") else (self.data, candidate)
+            found = self.memo(("artifact", str(base / rel)), lambda b=base, r=rel: self.json(b / r))
+            if found is not None:
+                return found
+        return None
+
     def ui(self, name: str):
         return self.memo(("ui", name), lambda: self.json(self.data / "reports" / "eval" / f"{name}.json"))
 
