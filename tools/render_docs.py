@@ -15,10 +15,12 @@ Artifacts read (all under ``--data``, default ``data/``):
     reports/eval/*.json   {system, split, n_items, synthetic, metrics{name: {value, ci_low, ci_high, n, target}}}
         followups, refusals, injection, pii, human_review, citation_validity, determinism, planner, labeler
     reports/eval/{failures.jsonl, prompting.json, context_ladder.json, guardrails.json}   (rca.safety.render formats)
+    docs/review/results/*.json   committed aggregates (retrieval_v2_hosted.json); read when the data/ copy is absent
     investigator.db   the llm_calls table (rca.llm.gateway.CallLog)
 and, from the repository: eval/MANIFEST.json, docs/report/cost_assumptions.json.
 
-Code layout: render_docs_core (reader), render_docs_results, render_docs_perf, render_docs_effects (one function per block).
+Code layout: render_docs_core (reader), render_docs_report (blocks of the 12-page report),
+render_docs_results, render_docs_perf, render_docs_effects (one function per block).
 """
 
 import argparse
@@ -30,6 +32,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import render_docs_effects as effects  # noqa: E402
 import render_docs_perf as perf  # noqa: E402
+import render_docs_report as report  # noqa: E402
 import render_docs_results as results  # noqa: E402
 from render_docs_core import ROOT, Context  # noqa: E402
 
@@ -48,6 +51,9 @@ REGISTRY = {
     "run_inventory": results.run_inventory,
     "final_results": results.final_results,
     "final_comparisons": results.final_comparisons,
+    "systems_table": report.systems_table,
+    "hypotheses": report.hypotheses,
+    "retrieval_modes": report.retrieval_modes,
     "failure_taxonomy": results.failure_taxonomy,
     "failure_rollup": results.failure_rollup,
     "retrieval_layer": results.retrieval_layer,

@@ -129,10 +129,47 @@ def test_no_result_number_is_typed_into_a_result_section_of_the_report():
     for block in (
         "prompting_table",
         "failure_log",
-        "retrieval_layer",
-        "final_results",
+        "retrieval_modes",
+        "systems_table",
+        "hypotheses",
         "context_ladder",
         "failure_rollup",
         "small_model_effects",
     ):
         assert f"<!-- AUTO:{block} -->" in text
+
+
+def test_the_page_budget_matches_the_outline_and_sums_to_12():
+    report_check = sys.modules["report_check"]
+    assert sum(report_check.BUDGET.values()) == report_check.TARGET_PAGES
+    outline = (ROOT / "docs" / "report" / "OUTLINE.md").read_text(encoding="utf-8")
+    rows = re.findall(r"^\| (\d+) \| .*? \| ([\d.]+) \|", outline.split("## 4. Report outline")[1].split("## 5.")[0], flags=re.M)
+    assert {int(n): float(p) for n, p in rows} == report_check.BUDGET
+
+
+def test_report_check_advice_names_what_to_expand_or_trim():
+    rc = sys.modules["report_check"]
+    rows = [
+        {"key": 1, "title": "1. Short", "start": 0.0, "pages": 0.2, "budget": 1.0},
+        {"key": 2, "title": "2. Long", "start": 0.2, "pages": 2.0, "budget": 1.0},
+        {"key": 3, "title": "3. Fine", "start": 2.2, "pages": 1.0, "budget": 1.0},
+    ]
+    under = rc.advice(rows, 10, 3)
+    assert any("expand 1. Short" in line for line in under) and not any("trim" in line for line in under)
+    assert any("3 pending messages remain" in line for line in under) and "short by 2" in " ".join(under)
+    over = rc.advice(rows, 13, 0)
+    assert any("trim 2. Long" in line for line in over) and not any("expand" in line for line in over)
+    assert "page count is right" in " ".join(rc.advice(rows, 12, 0))
+    assert rc.advice([], 3, 0)[0].startswith("no section layout")
+    assert "1. Short" in rc.render(rows) and "-0.80" in rc.render(rows)
+
+
+def test_report_check_reads_section_pages_from_a_printed_pdf():
+    rc = sys.modules["report_check"]
+    filler = "\n\n".join(f"Paragraph {i} of ordinary text that takes some room on the page." for i in range(60))
+    md = f"# Title\n\n## Summary\n\nshort\n\n## 1. First\n\n{filler}\n\n## 2. Second\n\nshort\n"
+    md += f"\n\n###### {rc.SENTINEL}\n"
+    pdf = print_or_skip(build_report.to_html(md, ROOT, title_block=False))
+    rows = {r["key"]: r for r in rc.layout(pdf)}
+    assert rows[1]["pages"] > 1.0 > rows[0]["pages"] and rows[2]["pages"] < 0.5
+    assert abs(sum(r["pages"] for r in rows.values()) - build_report.pdf_pages(pdf)) < 1.0

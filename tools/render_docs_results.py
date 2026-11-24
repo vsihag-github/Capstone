@@ -72,8 +72,27 @@ def final_comparisons(ctx: Context) -> str:
 
 
 def failure_taxonomy(ctx: Context) -> str:
-    text = hreport.taxonomy_section(ctx.runs()) if ctx.runs() else None
-    return demote(text) if text else pending("<run folder>/taxonomy.json", "the taxonomy pass of the run (rca.harness.taxonomy)")
+    """Counts per failure class for every run that has a taxonomy.json; the columns are the classes present in the files."""
+    found = []
+    for run in ctx.runs():
+        data = ctx.json(Path(run["path"]) / "taxonomy.json")
+        if data:
+            found.append((run, data))
+    if not found:
+        return pending("<run folder>/taxonomy.json", "the taxonomy pass of the run (rca.harness.taxonomy)")
+    classes = sorted({c for _, d in found for c in d["primary_counts"] if c != "unclassified"})
+    rows = [
+        [
+            run["split"],
+            f"{run['system']} ({run['name']})",
+            str(d["n_failures"]),
+            *(str(d["primary_counts"].get(c, 0)) for c in classes),
+        ]
+        + [str(d["primary_counts"].get("unclassified", 0))]
+        for run, d in found
+    ]
+    heading = "Failure taxonomy (code pre-labels; a human confirms)"
+    return table(["split", "system (run)", "failures", *classes, "unclassified"], rows) + f"\n\n{heading}."
 
 
 ROLLUP = taxonomy.ROLLUP  # docs/report/OUTLINE.md R3; defined once in rca.harness.taxonomy
@@ -161,7 +180,7 @@ def followups_refusals(ctx: Context) -> str:
 
 
 def guardrails(ctx: Context) -> str:
-    data = ctx.json(ctx.data / "reports" / "eval" / "guardrails.json")
+    data = ctx.artifact("reports/eval/guardrails.json", "repo:docs/review/results/guardrails.json")
     offline = (
         "Offline code layer (fixtures written by the authors of the rules; not generalisation):\n\n"
         + safety_render.guardrails_markdown(data).strip()

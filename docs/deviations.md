@@ -425,3 +425,13 @@ preferred to a leak). The remediation admin routes use different parameter names
   harness constant, not read from the sealed truth. The delay runs to the opening time of the first incident the detector raised
   (`opened_at`), not to the trigger bucket. The numbers are the same for every system on an item (the detector does not depend on the
   system); they are reported per item for completeness. Recovery after the approved fix (W16b) is not part of this stream.
+
+## 2026-11-24: report charts and page check built from artifacts; the report's results blocks changed (stream `stream/report`, W13)
+
+- **What the plan said.** `docs/review/TASKS.md` W13: `tools/render_docs.py` fills the blocks from run artifacts, then charts are added and the report is brought to exactly 12 pages with `tools/build_report.py`. `docs/report/OUTLINE.md` section 4 gives the page budget per section.
+- **Change 1, report blocks.** Section 6 of `docs/report/REPORT.md` now uses `systems_table` (one row per system, claim run, 95% intervals) and `hypotheses` instead of `final_results`; section 4 uses `retrieval_modes` instead of `retrieval_layer`. The long blocks stay in `docs/EVALUATION_RESULTS.md`. Reason: the report has a page budget, and the compact blocks answer the template's questions.
+- **Change 2, verdict rule.** `hypotheses` falls back to the dev runs when no held-out run exists and then says "exploratory" in the verdict cell; `hreport.comparison_section` (unchanged, in `src/`) only reports held-out claims. The claims list is copied into `tools/render_docs_report.py` because `src/rca/harness/report.py` belongs to another stream; the two must be kept equal by hand.
+- **Change 3, taxonomy table.** `failure_taxonomy` builds its columns from the classes found in `taxonomy.json` (so F7 shows once the classifier writes it) instead of the fixed F1 to F6 list, which raised KeyError on a file with F7.
+- **Change 4, page budget is measured, not padded.** `--report-check` reads Chromium's PDF outline to get each section's pages; a draft that is short is reported as short and never padded. The budgets are the ones in the outline, with a test that they still match.
+- **Change 5, the committed retrieval result.** `docs/review/results/retrieval_v2_hosted.json` (HANDOFF stage C) is read when `data/eval/` has none; both shapes (`modes` from `rca.harness.gold`, `cells` from `rca.rag.ablation`) are supported.
+
