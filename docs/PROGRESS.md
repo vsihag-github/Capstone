@@ -42,6 +42,10 @@ The world now serves `/store/metrics` and `/shop/metrics/history?hours=2|3` for 
 | 12 | Proof of the 92 edge cases | not started |
 | 13 | Demo readiness | not started |
 
+## Investigation overview and numbering (2026-11-24)
+
+The investigation page lists open detector incidents with their existing investigation, attached-alarm count and last activity. Investigation **display numbers** are consecutive in creation order; immutable `INV-{incident_id}` identifiers remain stable and may have gaps because not every incident started an investigation. CL-04 injected at 12:38 UTC joined open incident #5 (new attached alarm 12:40); no new investigation was generated. The UI explains that shop reset alone does not close a detector incident or replay already-merged alarms. No live incident or investigation was reset by this change. See [agent/README.md](agent/README.md).
+
 ## Local model setup and dead-end recovery (2026-11-24)
 
 Model settings can be entered with `uv run rca configure-model` (interactive hidden key), checked with `uv run rca configure-model --check`, and are stored mode 600 in git-ignored `data/model-settings.json`. Environment variables override local settings. The retry worker checks settings each poll, so no restart is needed after the *new* code is loaded. Invalid settings leave the retry queued with an error instead of silently dropping it. The UI names the exact setup/check steps and differentiates missing configuration, attempted calls, review, and validated rankings with no report. INV-5's previously submitted settings were copied into the private file after strict validation, without printing values; the key also remains in an old append-only review event, so it needs rotation.

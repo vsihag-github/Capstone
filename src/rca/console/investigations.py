@@ -27,6 +27,23 @@ def store_of(request: Request) -> InvestigationStore:
     return store
 
 
+def overview(request: Request, store: InvestigationStore) -> dict:
+    """Display order is independent of immutable investigation and detector IDs."""
+    rows = store.list_investigations()
+    for number, row in enumerate(reversed(rows), start=1):
+        row["display_number"] = number
+    service = getattr(request.app.state, "incidents", None)
+    active = []
+    if service is not None:
+        for incident in service.store.incidents(("waiting", "reported")):
+            alarms = service.store.alarms(incident["id"])
+            active.append({"id": incident["id"], "title": incident["title"], "state": incident["state"],
+                           "last_activity": incident["last_activity"], "alarm_count": len(alarms),
+                           "investigation_id": next((row["id"] for row in rows
+                                                     if row["incident_id"] == str(incident["id"])), None)})
+    return {"rows": rows, "active_incidents": active}
+
+
 @router.get("/investigations", response_class=HTMLResponse)
 def list_investigations(request: Request):
     store = store_of(request)
@@ -35,7 +52,7 @@ def list_investigations(request: Request):
         "investigations.html",
         {
             "banner": None,
-            "rows": store.list_investigations(),
+            **overview(request, store),
             "reviews": store.reviews_pending(),
             "selected": None,
             "events": [],
@@ -100,7 +117,7 @@ def detail(request: Request, investigation_id: str):
         "investigations.html",
         {
             "banner": None,
-            "rows": store.list_investigations(),
+            **overview(request, store),
             "reviews": store.reviews_pending(),
             "selected": row,
             "events": trace_rows(events, evidence),
