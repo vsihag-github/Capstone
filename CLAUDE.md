@@ -22,7 +22,7 @@ held-out guards, S6 glue G1-G7 (Rule-based baseline dev run, retrieval v2), judg
 documentation set from D1 and D3 (`docs/*.md`, checker `docs/check_docs.py`). Gates green: ruff, spec-check 18/18, corpus audit 0/1000, freeze --verify.
 Tests that need the pinned Qwen tokenizer skip when `models/qwen3-8b` is absent (`rca setup-model` installs it).
 **Gold set: re-frozen after the 6 MUST-FIX fixes (`stream/goldfix`, root hash `b942c9297a4a5122ea72e15b360ae9526c3584007ea230e9cdf445eb26b5ba36`); the tag `eval-frozen-v1` is NOT created.**
-A person must first review the flagged cards (`uv run python tools/render_gold_review.py` -> `data/review/gold_review.md`; flagged items are in
+A person must first review the flagged cards (guide `docs/GOLD_REVIEW_GUIDE.md`; `uv run python tools/render_gold_review.py --focus` -> `data/review/gold_review_focus.md`; log `docs/review/GOLD_REVIEW_LOG.md`; flagged items are in
 `docs/review/GOLD_PRESCREEN.md` and "Left for the human review" in `docs/review/streams/goldfix.md`), then run `uv run python -m rca.harness.freeze --tag-dry-run` and create the tag.
 Live demo path (rule-based verdict, report, plan, tracing context, replay recording) is merged (`stream/s7`). Held-out guard: baselines have their own config tags
 (`rules-frozen-v1`, `prompt-frozen-v1`), agents use `dev-final-v1` (`docs/deviations.md` 24 Nov; `tools/make_baseline_config.py`).
@@ -30,7 +30,7 @@ Live demo path (rule-based verdict, report, plan, tracing context, replay record
 ("Remaining work", "Where each work item runs"). Branch prompts for the gated sessions: `docs/review/NEXT_SESSIONS.md`.
 **Not done:** Docker ran on the user's Mac on 23 Nov (before the live path); `tools/clean_machine_test.sh` not run; the tag `eval-frozen-v1`; single-prompt baseline; the agent loop (T23-T26, design in `docs/review/AGENT_DESIGN.md`);
 live evals; judge calibration; held-out run; demo video; final report PDF. Rule-based baseline dev result (synthetic, n=20): outcome accuracy 0.80 [0.60,0.95], 0 LLM calls.
-**Held-out truth is committed in `eval/truth/`: sessions that write prompts or agent code must not read it or any held-out gold.**
+**Held-out truth is committed in `eval/truth/`: sessions that write prompts or agent code must not read it, `eval/gold/incidents.jsonl` (full answers, not sealed) or any held-out gold.**
 
 ## Rules
 - Secrets: never print, paste, log or commit a key. Keys live only in `.env`, certificates in `data/certs/` (both git-ignored). Do not read
