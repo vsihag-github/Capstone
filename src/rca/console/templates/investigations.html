@@ -26,7 +26,7 @@
 <div class="grid gap-3 md:grid-cols-3">
 <div class="rounded-lg border border-base-300 p-4"><h3 class="font-semibold">Outcome</h3><p>{% if selected.state == 'incomplete' %}Evidence only — no diagnosis{% elif selected.state == 'queued' %}Queued — not yet running{% elif selected.state == 'awaiting_retest' %}Waiting for final post-trigger data{% elif selected.state == 'awaiting_human_review' %}Human review required — no diagnosis yet{% else %}{{ selected.state | replace('_', ' ') }}{% endif %}</p></div>
 <div class="rounded-lg border border-base-300 p-4"><h3 class="font-semibold">Tool calls</h3><p>{{ selected.tool_calls }} recorded · read-only</p></div>
-<div class="rounded-lg border border-base-300 p-4"><h3 class="font-semibold">LLM calls</h3><p>{{ selected.model_calls }} recorded{% if selected.model_calls == 0 %} — no LLM call was made{% endif %}</p></div>
+<div class="rounded-lg border border-base-300 p-4"><h3 class="font-semibold">LLM calls</h3><p>{{ selected.model_calls }} recorded{% if selected.model_calls == 0 %} — no HTTP model request was sent{% endif %}</p></div>
 </div>
 <p>{% if selected.state == 'incomplete' %}Checklist evidence, conservative signal labels and any re-test result are recorded; no validated diagnosis exists.{% elif selected.state == 'awaiting_human_review' %}Human review is pending; no ranking or report is accepted. UNVERIFIED DEMO REVIEW.{% else %}No cause is inferred from this evidence-only trace.{% endif %}</p>
 {% if selected.state == 'awaiting_human_review' %}
