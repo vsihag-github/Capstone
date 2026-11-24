@@ -24,6 +24,8 @@ Incident families: single cause, two causes together, and "no knowable cause" (t
 
 ## 3. The three evaluation layers
 
+Every metric, its definition and threshold are on one page: [EVAL_METRICS.md](EVAL_METRICS.md).
+
 | Layer | What is measured | How | State |
 |---|---|---|---|
 | 1. Retrieval | recall, precision, MRR, success@5 of keyword, vector and hybrid search, with a chance baseline beside every number | 100 generated queries (50 incidents, two phrasings) with rule-based relevance, over the 1,023-document corpus | **Run offline** (section 4); live hosted-embedding run and the reranker comparison pending |
