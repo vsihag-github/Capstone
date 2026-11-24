@@ -2,8 +2,7 @@
 
 The request holds only ``item_id, split, world, context`` (see `rca.harness.worlds`). The adapter opens the tool context, builds
 the gateway (call log in ``<data>/investigator.db``, response cache in ``<data>/llm_cache.db``; a held-out run writes cache
-entries
-that can never be deleted or changed), runs one investigation and returns the harness `SystemOutput` shape:
+entries that can never be deleted or changed), runs one investigation and returns the harness `SystemOutput` shape:
 
 * ``outcome`` and ``ranked`` exactly as the rule-based adapter maps them (`rca.harness.systems.rules.to_output`): the verdict
   engine's outcome and established causes with level and attribution share. The model never sets them;
@@ -13,8 +12,7 @@ that can never be deleted or changed), runs one investigation and returns the ha
 * ``cited_artifacts``: the artifact ids of the text findings code accepted (a text-decisive item needs its artifact here).
 
 `agent_no_rag.py` is the same with document search off. Configuration: `rca.agent.prompts.load_config` (``RCA_AGENT_CONFIG`` names
-a JSON file); cache mode: ``RCA_LLM_CACHE_MODE`` (readwrite, replay or off).
-"""
+a JSON file); cache mode: ``RCA_LLM_CACHE_MODE`` (readwrite, replay or off)."""
 
 import os
 from pathlib import Path
@@ -49,17 +47,24 @@ def to_output(result: graph.AgentResult) -> dict:
     cap_hit = result.incomplete or any(e.get("event") == "tool_cap" for e in result.events)
     trace = secrets.redact_mapping(
         {
-            "tools_called": [e.tool for e in result.evidence], "verdict_outcome": result.outcome, "reason": result.reason,
-            "report_source": result.report_source, "events": list(result.events),
+            "tools_called": [e.tool for e in result.evidence],
+            "verdict_outcome": result.outcome,
+            "reason": result.reason,
+            "report_source": result.report_source,
+            "events": list(result.events),
             "notes": list(result.verdict.notes) if result.verdict else [],
         }
-    )  # fmt: skip
+    )
     trace["config_hash"] = result.config_hash  # a hash of public config, not a secret (the scrubber masks long hex strings)
     common = {
-        "steps": result.llm_calls, "tool_calls": result.tool_calls, "prompt_tokens": result.prompt_tokens,
-        "completion_tokens": result.completion_tokens, "cap_hit": cap_hit, "trace": trace,
+        "steps": result.llm_calls,
+        "tool_calls": result.tool_calls,
+        "prompt_tokens": result.prompt_tokens,
+        "completion_tokens": result.completion_tokens,
+        "cap_hit": cap_hit,
+        "trace": trace,
         "cited_artifacts": list(result.cited_artifacts),
-    }  # fmt: skip
+    }
     if result.incomplete or result.verdict is None:
         return {"outcome": "inconclusive", "ranked": [], "confidence": None, "completed": False, **common}
     outcome = LABEL_OUTCOMES.get(result.outcome, "cause_list")
@@ -69,9 +74,12 @@ def to_output(result: graph.AgentResult) -> dict:
     if outcome == "cause_list":
         ranked = [{"cause": c, "share": shares.get(c), "confidence": levels[c]} for c in result.verdict.established]
     return {
-        "outcome": outcome, "ranked": ranked, "confidence": ranked[0]["confidence"] if ranked else None,
-        "report": "\n".join(result.sentences) or None, **common,
-    }  # fmt: skip
+        "outcome": outcome,
+        "ranked": ranked,
+        "confidence": ranked[0]["confidence"] if ranked else None,
+        "report": "\n".join(result.sentences) or None,
+        **common,
+    }
 
 
 async def run_with(request: dict, *, rag: bool, gateway: Gateway | None = None, config: AgentConfig | None = None) -> dict:

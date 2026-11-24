@@ -6,9 +6,7 @@ optional and are trimmed lowest priority first. `fit` cuts the parts to the node
 guard allows (8,192 tokens minus the node's answer and the guard's margin), so a node prompt always fits the window.
 
 Every piece of tool text (summaries, snippets, document titles, zooms) goes through `rca.safety.untrusted.wrap`, so it is
-quarantined
-and fenced; ids, statuses and numbers are written by code outside the fence.
-"""
+quarantined and fenced; ids, statuses and numbers are written by code outside the fence."""
 
 from collections.abc import Sequence
 from dataclasses import dataclass

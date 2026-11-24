@@ -5,15 +5,13 @@
     critical completion (code) -> labeler (model, two calls, code gate) -> score -> critic (model, one revision) -> score
     reporter (model, {placeholders}) -> validate_report, one repair, else the code-written template report
 
-Budgets: at most `cfg.model_calls` (10) model calls, a step being one call, repairs included (`CallBudget`), and
-`cfg.tool_calls` (20)
-tool calls (a zoom counts). A repeated call (same id = same tool and arguments) is blocked by code: it runs no tool and uses no
-planner step (the model call that proposed it still counts toward the hard cap, so the cap of 10 holds by construction). The loop
-keeps `reserve_calls` back for the critic and the reporter; if the budget still runs out (`BudgetExhausted`) the investigation
-ends
-`incomplete` with the reason, and no outcome is claimed. The verdict engine decides every level, share and the outcome; the model
-only supplies checks to run and text labels that code gates. `planner_only` mode: the model only picks the next check.
-"""
+Budgets: at most `cfg.model_calls` (10) model calls, a step being one call, repairs included (`CallBudget`), and `cfg.tool_calls`
+(20) tool calls (a zoom counts). A repeated call (same id = same tool and arguments) is blocked by code: it runs no tool and uses
+no planner step (the model call that proposed it still counts toward the hard cap, so the cap of 10 holds by construction). The
+loop keeps `reserve_calls` back for the critic and the reporter; if the budget still runs out (`BudgetExhausted`) the
+investigation ends `incomplete` with the reason, and no outcome is claimed. The verdict engine decides every level, share and the
+outcome; the model only supplies checks to run and text labels that code gates. `planner_only` mode: the model only picks the next
+check."""
 
 import json
 from dataclasses import dataclass, field
@@ -150,8 +148,10 @@ class State:
     verdict: Verdict | None = None
 
     def score(self) -> Verdict:
-        text = {f"text.{f.cause}": (SUPPORTS, f"text finding in {short_id(f.evidence_id)}", self.run.ids.index(f.evidence_id))
-                for f in self.findings}  # fmt: skip
+        text = {
+            f"text.{f.cause}": (SUPPORTS, f"text finding in {short_id(f.evidence_id)}", self.run.ids.index(f.evidence_id))
+            for f in self.findings
+        }
         situation = Situation(self.ctx.incident.onset, self.ctx.incident.trigger_bucket, self.seen.status)
         self.verdict = decide(self.ctx.spec, self.run.evidence, situation, text=text)
         return self.verdict
@@ -280,12 +280,21 @@ def _judged(state: State) -> tuple[RuleBaselineResult, Attribution | None]:
     verdict = state.score()
     shop = next((e for e in state.run.evidence if e.tool == "funnel_compare" and e.args.get("slice") == "all"), None)
     cells = next((e for e in state.run.evidence if e.tool == "mix_vs_rate" and e.args.get("dimension") == "cells"), None)
-    attribution = (attribute(state.ctx.spec, verdict.established, footprint_from_evidence(shop, cells))
-                   if verdict.established else None)  # fmt: skip
+    attribution = (
+        attribute(state.ctx.spec, verdict.established, footprint_from_evidence(shop, cells)) if verdict.established else None
+    )
     ranked = tuple((c.cause, c.level, c.score) for c in verdict.causes)
-    judged = RuleBaselineResult(verdict.outcome, ranked, verdict, state.seen, tuple(state.run.evidence), state.run.used,
-    attribution,
-                                state.caller.budget.used, SYSTEM)  # fmt: skip
+    judged = RuleBaselineResult(
+        verdict.outcome,
+        ranked,
+        verdict,
+        state.seen,
+        tuple(state.run.evidence),
+        state.run.used,
+        attribution,
+        state.caller.budget.used,
+        SYSTEM,
+    )
     return judged, attribution
 
 
@@ -304,9 +313,15 @@ async def _report(state: State, judged: RuleBaselineResult) -> tuple[Report, str
 
 
 async def investigate(
-    ctx: ToolContext, corpus: Path, gateway: Gateway, investigation_id: str, *, cfg: AgentConfig | None = None,
-    rag: bool = True, budget: CallBudget | None = None,
-) -> AgentResult:  # fmt: skip
+    ctx: ToolContext,
+    corpus: Path,
+    gateway: Gateway,
+    investigation_id: str,
+    *,
+    cfg: AgentConfig | None = None,
+    rag: bool = True,
+    budget: CallBudget | None = None,
+) -> AgentResult:
     """One investigation. Deterministic for a given telemetry, config and sequence of model replies."""
     cfg = cfg or load_config()
     frozen = config_hash(cfg)  # the hash of the config as loaded (the file frozen at dev-final-v1), for both systems
@@ -356,7 +371,23 @@ async def investigate(
             investigation_id, "agent_result", {"outcome": outcome, "llm_calls": caller.budget.used, "tool_calls": run.used}
         )
         return AgentResult(
-            system, outcome, incomplete, reason, None if incomplete else judged.verdict, attribution, seen, tuple(run.evidence),
-            tuple(run.ids), report, source, sentences, cited, caller.budget.used, run.used, caller.prompt_tokens,
-            caller.completion_tokens, tuple(caller.events), frozen,
-        )  # fmt: skip
+            system,
+            outcome,
+            incomplete,
+            reason,
+            None if incomplete else judged.verdict,
+            attribution,
+            seen,
+            tuple(run.evidence),
+            tuple(run.ids),
+            report,
+            source,
+            sentences,
+            cited,
+            caller.budget.used,
+            run.used,
+            caller.prompt_tokens,
+            caller.completion_tokens,
+            tuple(caller.events),
+            frozen,
+        )

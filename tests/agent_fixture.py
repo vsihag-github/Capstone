@@ -1,10 +1,9 @@
 """Helpers for the offline agent tests: a scripted fake model that answers by node, and fixture tool contexts with text.
 
 The fake model is `tests/doubles/fake_llm.FakeLLM` driven by a policy instead of a fixed queue: the policy gets the node name
-(found from the system prompt) and the request, and returns the reply text, an HTTP status or a {"text", "finish_reason"} dict.
-No endpoint, no key, no `.env`: everything is in process. The telemetry is `tools_fixture`'s hand-made database (apparel's
-add-to-cart halved from 12:00), optionally with published text artifacts and change-log entries.
-"""
+(found from the system prompt) and the request, and returns the reply text, an HTTP status or a {"text", "finish_reason"} dict. No
+endpoint, no key, no `.env`: everything is in process. The telemetry is `tools_fixture`'s hand-made database (apparel's
+add-to-cart halved from 12:00), optionally with published text artifacts and change-log entries."""
 
 import asyncio
 import json

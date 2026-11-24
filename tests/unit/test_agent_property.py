@@ -3,10 +3,9 @@
 Each run draws a config (mode, first round, planner rule, catalog) and a random model: valid replies with random menu ids, repeats
 and loops, garbage, empty text, huge replies, cut-off answers, planted instructions, wrong evidence ids, unknown causes, and HTTP
 errors (429, 500, 503, 400, 401). Whatever the model does: at most 10 model calls (a step is one call) and at most 20 tool calls,
-and the investigation ends in a defined state (an outcome the verdict engine can produce with a validated report, or
-`incomplete` with a reason and no report). Tool results are memoised per call so the 1,000 runs take seconds; the tools themselves
-are exercised by the other tests.
-"""
+and the investigation ends in a defined state (an outcome the verdict engine can produce with a validated report, or `incomplete`
+with a reason and no report). Tool results are memoised per call so the 1,000 runs take seconds; the tools themselves are
+exercised by the other tests."""
 
 import asyncio
 import json

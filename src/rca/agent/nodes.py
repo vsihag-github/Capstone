@@ -2,16 +2,13 @@
 
 Each node is stateless: it gets a brief written by code (`rca.agent.brief`), asks for one JSON object through the gateway's guided
 JSON (`Gateway.chat_guided`), validates it with `rca.safety.jsonfix` against a pydantic model, and on failure spends exactly one
-repair (a re-ask that names the error). A second failure returns None and the caller uses its code fallback. A step is one
-model call:
-the shared `CallBudget` counts every call, repairs included; `BudgetExhausted` is never caught here, so the loop ends
+repair (a re-ask that names the error). A second failure returns None and the caller uses its code fallback. A step is one model
+call: the shared `CallBudget` counts every call, repairs included; `BudgetExhausted` is never caught here, so the loop ends
 `incomplete`.
 
 What a node may change: the planner picks menu ids; the labeler proposes text labels that code accepts only through `text_gate`;
 the critic may ask for one more check of one cause; the reporter writes sentences with `{placeholders}`. None of them sets a
-level,
-a share or the outcome: `rca.agent.verdict.decide` and `rca.agent.attribution.attribute` do.
-"""
+level, a share or the outcome: `rca.agent.verdict.decide` and `rca.agent.attribution.attribute` do."""
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field
@@ -118,9 +115,14 @@ async def ask[T: BaseModel](caller: Caller, node: str, parts: list[Part], schema
             parts = [*parts, Part(cfg.prompts["repair"].format(error=error[:200]), mandatory=True)]
         try:
             reply = await caller.gateway.chat_guided(
-                system, parts, PURPOSE[node], caller.investigation_id, caller.budget, attempt=attempt,
+                system,
+                parts,
+                PURPOSE[node],
+                caller.investigation_id,
+                caller.budget,
+                attempt=attempt,
                 max_tokens=cfg.max_tokens[node],
-            )  # fmt: skip
+            )
         except BudgetExhausted:
             raise
         except ModelUnavailable as problem:
@@ -177,7 +179,7 @@ def snippets_of(evidence: Evidence, limit: int) -> list[Snippet]:
             str(s.get("kind", "text")),
             quarantine(str(s.get("text", ""))).text,
             bool(s.get("support_eligible")),
-        )  # fmt: skip
+        )
         for i, s in enumerate(raw[:limit], start=1)
     ]
 
@@ -251,15 +253,20 @@ async def critic(caller: Caller, spec: Spec, head: list[Part], verdict: Verdict)
 
 # ------------------------------------------------------------------------------------------------------------ reporter
 def reporter_brief(
-    facts: str, verdict: Verdict, shares: dict[str, float | None], ids: Sequence[str], evidence: dict[str, Evidence],
+    facts: str,
+    verdict: Verdict,
+    shares: dict[str, float | None],
+    ids: Sequence[str],
+    evidence: dict[str, Evidence],
     cfg: AgentConfig,
-) -> list[Part]:  # fmt: skip
+) -> list[Part]:
     named = [c for c in verdict.causes if c.cause in verdict.established]
     decided = "; ".join(
-        f"{c.cause} ({c.level}" + (f", explained share {format_number(round(shares[c.cause] * 100))}%" if shares.get(c.cause)
-                                   is not None else "") + ")"
+        f"{c.cause} ({c.level}"
+        + (f", explained share {format_number(round(shares[c.cause] * 100))}%" if shares.get(c.cause) is not None else "")
+        + ")"
         for c in named
-    )  # fmt: skip
+    )
     signal_rows, used = [], []
     for lab in verdict.labels:
         if lab.evidence_index is None or lab.label not in ("supports", "contradicts"):
@@ -274,7 +281,7 @@ def reporter_brief(
         Part(
             f"DECIDED BY CODE: outcome {verdict.outcome}" + (f"; causes {decided}" if decided else "; no cause is named"),
             mandatory=True,
-        ),  # fmt: skip
+        ),
         Part("SIGNALS (evidence id, signal, label):\n" + ("\n".join(signal_rows[:24]) or "- none"), mandatory=True),
     ]
     lines = [brief.evidence_line(evidence[i], i, cfg) for i in dict.fromkeys(used)]
@@ -319,9 +326,12 @@ async def report(
             claims = []
         uncertainty = clean_uncertainty(out.uncertainty) or template.uncertainty
         checked = Report(
-            investigation_id=template.investigation_id, outcome=template.outcome, causes=template.causes, claims=claims,
+            investigation_id=template.investigation_id,
+            outcome=template.outcome,
+            causes=template.causes,
+            claims=claims,
             uncertainty=uncertainty,
-        )  # fmt: skip
+        )
         found = validate_report(checked, evidence, spec)
         defects = [f"{d.code}({d.claim_id}): {d.detail}"[:120] for d in found] or ([] if claims else ["no claim"])
         if not defects:

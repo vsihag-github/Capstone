@@ -7,8 +7,7 @@
 At most `LIMITS.followup_llm_calls` (3) model calls per question, repairs included, and one lookup (`followup_tool_calls` caps it
 at 4; one is used). A question the evidence cannot answer gets an abstention with what would settle it. An answer whose claims do
 not validate is never shown: the code abstains instead. State is kept across turns in `FollowupState` (and, with a store, in the
-investigation's event log): the evidence, the report and the prior questions.
-"""
+investigation's event log): the evidence, the report and the prior questions."""
 
 from dataclasses import dataclass, field
 
@@ -65,8 +64,13 @@ class FollowupState:
     @classmethod
     def of(cls, result: AgentResult) -> "FollowupState":
         investigation = result.evidence_ids[0].rsplit(":", 1)[0] if result.evidence_ids else "investigation"
-        return cls(investigation, result.outcome, result.sentences, list(result.evidence_ids),
-                   dict(zip(result.evidence_ids, result.evidence, strict=True)))  # fmt: skip
+        return cls(
+            investigation,
+            result.outcome,
+            result.sentences,
+            list(result.evidence_ids),
+            dict(zip(result.evidence_ids, result.evidence, strict=True)),
+        )
 
 
 @dataclass(frozen=True)
@@ -101,9 +105,16 @@ def _lookups(state: FollowupState, menu: Menu | None, done: set[str], limit: int
 
 
 async def answer(
-    question: str, state: FollowupState, gateway: Gateway, spec: Spec, cfg: AgentConfig, *, executor: Executor | None = None,
-    menu: Menu | None = None, store: InvestigationStore | None = None,
-) -> Answer:  # fmt: skip
+    question: str,
+    state: FollowupState,
+    gateway: Gateway,
+    spec: Spec,
+    cfg: AgentConfig,
+    *,
+    executor: Executor | None = None,
+    menu: Menu | None = None,
+    store: InvestigationStore | None = None,
+) -> Answer:
     """One follow-up turn. `executor` and `menu` (from the investigation) allow one lookup check; without them only zooms."""
     if len(question) > LIMITS.followup_max_chars:
         return Answer((TOO_LONG,), abstained=True)
@@ -123,7 +134,7 @@ async def answer(
             [*_head(state, question, cfg), Part(brief.menu_lines(options), mandatory=True)],
             FollowPlanOut,
         )
-        # fmt: skip
+
         zoom = ""
         wanted = (plan.lookup or "").strip() if plan else ""
         chosen = next((o for o in options if o.id == wanted), None)
@@ -164,7 +175,7 @@ def _checked(out: FollowAnswerOut | None, state: FollowupState, spec: Spec) -> A
             text=c.text,
             evidence_ids=[e if ":" in e else f"{state.investigation_id}:{e.strip()}" for e in c.evidence_ids],
             quote=c.quote or None,
-        )  # fmt: skip
+        )
         for i, c in enumerate(out.claims, start=1)
     ]
     if any(validate_claim(c, state.records, spec) for c in claims):

@@ -2,15 +2,13 @@
 
 The planner (a small model) picks ids, never arguments or windows: a window the model wrote could dilute the signal several times
 over (the rule-based baseline's windows are mandatory, AGENT_DESIGN.md section 4). Each id names one tool call, so the same id
-twice
-is the same call and is blocked as a repeat. Ids:
+twice is the same call and is blocked as a repeat. Ids:
 
     funnel:<slice>   segment:<stage>:<dimension>   mix:<dimension>   checkout:<kind>   inventory:<category>   price:<category>
     latency:<category>   change_log   config_diff   replay   kpi:<slice>   text:<cause>   text:custom   docs   zoom:E<n>
 
 The rule-based checks (`rule_baseline.checks`) keep their exact arguments; the extra drill-downs use the same statistics window
-(from the trigger bucket). Nothing here reads the truth or calls a model.
-"""
+(from the trigger bucket). Nothing here reads the truth or calls a model."""
 
 import re
 from dataclasses import dataclass, field
@@ -98,9 +96,14 @@ def checklist_items(ctx: ToolContext, corpus: Path) -> list[Item]:
 def _from_check(ctx: ToolContext, check: Check, *, checklist: bool) -> Item:
     signals = tuple(check.signals)
     return Item(
-        item_id(check.tool, check.args), check.tool, dict(check.args), _causes(ctx.spec, check.tool, check.args, signals),
-        signals, _critical(ctx.spec, signals), checklist,
-    )  # fmt: skip
+        item_id(check.tool, check.args),
+        check.tool,
+        dict(check.args),
+        _causes(ctx.spec, check.tool, check.args, signals),
+        signals,
+        _critical(ctx.spec, signals),
+        checklist,
+    )
 
 
 def text_window(ctx: ToolContext) -> dict:

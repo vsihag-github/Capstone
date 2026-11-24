@@ -7,8 +7,7 @@ writes one claim) or adversarial (random faults). What this shows offline is onl
 * with a no-op model the agent gives the rule-based baseline's outcome on every incident (it starts from the same checks and the
   verdict engine decides), so the agent loop cannot lose what the baseline has;
 * the runbook planner in planner-only mode makes no model call at all and also matches the baseline;
-* an adversarial model never breaks the step cap (10), the tool cap (20) or the defined end states.
-"""
+* an adversarial model never breaks the step cap (10), the tool cap (20) or the defined end states."""
 
 import asyncio
 import random

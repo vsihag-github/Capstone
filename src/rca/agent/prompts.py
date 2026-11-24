@@ -1,8 +1,8 @@
 """Every prompt of the agent and every knob the local session may tune, in one hashable object (`AgentConfig`).
 
 Nothing else in the agent holds prompt text. A node builds its user message from a code-written brief (`rca.agent.brief`) and
-takes
-its system text, its output budget and its prompt budget from the config, so the whole model-facing surface is this one object:
+takes its system text, its output budget and its prompt budget from the config, so the whole model-facing surface is this one
+object:
 
     cfg = load_config()                      # defaults, or the JSON file named by RCA_AGENT_CONFIG (or passed in)
     cfg = load_config(Path("agent.json"))    # the same file the local session edits while tuning on dev
@@ -10,11 +10,9 @@ its system text, its output budget and its prompt budget from the config, so the
     write_config(cfg, path)                  # the file to freeze at `dev-final-v1`
 
 A JSON file holds only the keys it changes; dictionaries (budgets, prompts, text queries) are merged key by key, and an unknown
-key
-is an error, so a typo cannot silently tune nothing. Small model, 8,192-token window, thinking off: every prompt is short, asks
-for
-one JSON object, and repeats nothing the brief already says. No number in a prompt is computed by the model: code fills them.
-"""
+key is an error, so a typo cannot silently tune nothing. Small model, 8,192-token window, thinking off: every prompt is short,
+asks for one JSON object, and repeats nothing the brief already says. No number in a prompt is computed by the model: code fills
+them."""
 
 import hashlib
 import json
@@ -29,9 +27,13 @@ CONFIG_ENV = "RCA_AGENT_CONFIG"
 VERSION = "agent-v1"
 NODES = ("planner", "labeler", "critic", "reporter", "followup_plan", "followup_answer")
 PURPOSE = {  # the gateway's purposes (rca.llm.client.PURPOSE_TOKENS); a seed is per (investigation, purpose, attempt)
-    "planner": "extra_checks", "labeler": "extract", "critic": "other_suspicion", "reporter": "explain",
-    "followup_plan": "followup_plan", "followup_answer": "followup_answer",
-}  # fmt: skip
+    "planner": "extra_checks",
+    "labeler": "extract",
+    "critic": "other_suspicion",
+    "reporter": "explain",
+    "followup_plan": "followup_plan",
+    "followup_answer": "followup_answer",
+}
 CHOICES = {
     "mode": ("full", "planner_only"),
     "first_round": ("checklist", "core"),
@@ -146,7 +148,7 @@ class AgentConfig:
             "reporter": 700,
             "followup_plan": 300,
             "followup_answer": 600,
-        }  # fmt: skip
+        }
     )
     prompt_tokens: dict[str, int] = field(
         default_factory=lambda: {
@@ -156,7 +158,7 @@ class AgentConfig:
             "reporter": 4200,
             "followup_plan": 2600,
             "followup_answer": 3600,
-        }  # fmt: skip
+        }
     )
     prompts: dict[str, str] = field(default_factory=lambda: dict(PROMPTS))
     text_queries: dict[str, str] = field(default_factory=lambda: dict(TEXT_QUERIES))
