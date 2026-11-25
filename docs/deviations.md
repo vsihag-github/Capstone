@@ -571,3 +571,14 @@ Recorded for the report; details and tests in `docs/review/streams/agent.md`. No
 - **Fix.** `Tracer.investigation(..., end=True)` ends the root when the block exits, and the agent also ends it with the outcome. Tracing only:
   no prompt, setting, threshold, verdict or score changed, and the recorded results are not affected. Traces made before this fix stay
   without a root; `tools/langfuse_demo_traces.sh` makes new ones for the screenshots.
+
+## 26 Nov 2026: the final report has no AUTO blocks
+
+- **What.** `docs/report/REPORT.md` was rewritten as a concise report whose result tables are typed from the committed result files in
+  `docs/review/results/` (rescored held-out metrics, `paired_comparisons.json`, `retrieval_ablation_dev.json`, `judge_calibration_dev.json`,
+  `refusal_classifier_gold.json`) instead of AUTO blocks rendered from run folders. `tests/unit/test_build_report.py` and `test_report_charts.py`
+  were changed to match (the old tests required the AUTO blocks and chart slots).
+- **Why.** The AUTO blocks read the first run folders (`heldout-run-1`, scored before the 25 Nov abstention fix) and would have printed the
+  superseded abstention figures; several blocks had no artifacts at all. The numbers are the corrected ones.
+- **Guard kept.** A new test spot-checks the report's headline numbers against those JSON files (H3 paired difference, abstention recall,
+  the judge's J1 kappa, the refusal classifier count), so a number cannot drift from its source.

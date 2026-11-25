@@ -100,6 +100,7 @@ def test_figure_directive_embeds_a_screenshot_and_vanishes_without_one(tmp_path)
 
 def test_the_report_has_slots_for_every_figure_and_chart():
     text = (ROOT / "docs" / "report" / "REPORT.md").read_text(encoding="utf-8")
-    for key in ("langfuse-trace-list", "langfuse-span-tree", "langfuse-llm-span", "langfuse-guard-trimmed"):
+    for key in ("langfuse-trace-list", "langfuse-span-tree", "langfuse-llm-span"):
         assert f"<!-- FIGURE: {key} |" in text
-    assert "<!-- CHART: systems |" in text and "<!-- CHART: retrieval |" in text
+    # the final report has two diagrams and no charts
+    assert "<!-- DIAGRAM: system-context |" in text and "<!-- DIAGRAM: investigation-loop |" in text

@@ -120,23 +120,26 @@ def test_the_report_follows_the_outline_and_section_7_is_the_graded_section():
     assert headings[7].startswith("7. What did we do to compensate for a small model?")
     assert re.search(r"^Status: ", text, flags=re.M)
     starts = [m for m in re.findall(r"<!-- AUTO:([a-z0-9_]+) -->", text) if m != "end"]
-    assert len(starts) == text.count("<!-- AUTO:end -->") > 0
+    assert len(starts) == text.count("<!-- AUTO:end -->")  # the final report may have none (numbers are copied from result files)
 
 
-def test_no_result_number_is_typed_into_a_result_section_of_the_report():
-    """The result tables of the report are AUTO blocks, so they cannot be typed by hand."""
+def test_the_headline_numbers_of_the_report_match_the_committed_result_files():
+    """The final report has no AUTO blocks: its result numbers are copied from docs/review/results, and these are spot-checked."""
+    import json
+
     text = (ROOT / "docs" / "report" / "REPORT.md").read_text(encoding="utf-8")
-    for block in (
-        "prompting_table",
-        "failure_log",
-        "retrieval_modes",
-        "systems_table",
-        "hypotheses",
-        "context_ladder",
-        "failure_rollup",
-        "small_model_effects",
-    ):
-        assert f"<!-- AUTO:{block} -->" in text
+    results = ROOT / "docs" / "review" / "results"
+    assert "docs/review/results/" in text.split("## Summary")[0]
+    comparisons = json.loads((results / "paired_comparisons.json").read_text())["comparisons"]
+    paired = {c["comparison"]: c["difference"] for c in comparisons}
+    h3 = paired["H3 abstained correctly, agent vs prompt"]
+    assert f"{h3['point']:+.2f} [{h3['low']:+.2f}, {h3['high']:+.2f}]" in text
+    rules = json.loads((results / "rules_heldout_rescored.json").read_text())["abstention_recall"]
+    assert f"{rules['point']:.2f} [{rules['low']:.2f}, {rules['high']:.2f}]" in text
+    judge = json.loads((results / "judge_calibration_dev.json").read_text())["judge_vs_human"]["J1"]["kappa"]["point"]
+    assert f"{judge:.2f}" in text
+    classifier = json.loads((results / "refusal_classifier_gold.json").read_text())
+    assert f"**{classifier['refused']} of {classifier['refuse_items']}**" in text
 
 
 def test_the_page_budget_matches_the_outline_and_sums_to_12():
