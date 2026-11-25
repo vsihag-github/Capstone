@@ -39,6 +39,7 @@ CHOICES = {
     "first_round": ("checklist", "core"),
     "planner_rule": ("model_then_runbook", "model", "runbook"),
     "catalog": ("top2", "all"),
+    "text_mode": ("leader", "candidates"),
 }
 
 _JSON = "Answer with one JSON object and nothing else."
@@ -162,15 +163,42 @@ class AgentConfig:
     )
     prompts: dict[str, str] = field(default_factory=lambda: dict(PROMPTS))
     text_queries: dict[str, str] = field(default_factory=lambda: dict(TEXT_QUERIES))
+    # ---- v2 (AGENT_V2_PROTOCOL.md), every one off by default. A field at its default is left out of `to_dict`, so a v1 config
+    # (the defaults, `dev-final-v1`) hashes and writes exactly as before these fields existed.
+    text_mode: str = "leader"  # leader: v1 (text for the first gated cause only); candidates: rca.agent.text_v2
+    text_candidates: int = 3  # candidates mode: how many gated causes (in rank order) get a text search and a label
+    critic_first: bool = False  # the critic runs before the text step and its suspect joins the text candidates
+    custom_query: bool = False  # the planner is offered text:custom (its own words); the snippets join the labeling pool
+    prompts_v2: dict[str, str] = field(default_factory=dict)  # v2 node prompts (labeler_multi); empty in v1
 
     def to_dict(self) -> dict[str, Any]:
-        return asdict(self)
+        out = asdict(self)
+        for name, default in V2_DEFAULTS.items():
+            if out[name] == default:
+                del out[name]
+        return out
 
     def system(self, node: str) -> str:
         return self.prompts[node].format(per_step=self.calls_per_step, max_claims=self.reporter_max_claims)
 
 
+V2_DEFAULTS: dict[str, Any] = {
+    "text_mode": "leader",
+    "text_candidates": 3,
+    "critic_first": False,
+    "custom_query": False,
+    "prompts_v2": {},
+}
+V2_PROMPT_KEYS = ("labeler_multi",)
+
+
 def _check(cfg: AgentConfig) -> AgentConfig:
+    if set(cfg.prompts_v2) - set(V2_PROMPT_KEYS):
+        raise ValueError("agent config: prompts_v2 holds only " + ", ".join(V2_PROMPT_KEYS))
+    if cfg.text_mode == "candidates" and not cfg.prompts_v2.get("labeler_multi"):
+        raise ValueError("agent config: text_mode candidates needs prompts_v2.labeler_multi (the prompt is part of the config)")
+    if not 1 <= cfg.text_candidates <= 4:
+        raise ValueError("agent config: text_candidates must be between 1 and 4")
     for name, allowed in CHOICES.items():
         if getattr(cfg, name) not in allowed:
             raise ValueError(f"agent config: {name} must be one of {', '.join(allowed)}")
@@ -203,7 +231,7 @@ def from_dict(data: dict[str, Any], base: AgentConfig | None = None) -> AgentCon
         if isinstance(current, dict):
             if not isinstance(value, dict):
                 raise ValueError(f"agent config: {key} must be an object")
-            extra = sorted(set(value) - set(current))
+            extra = sorted(set(value) - set(current) - (set(V2_PROMPT_KEYS) if key == "prompts_v2" else set()))
             if extra:
                 raise ValueError(f"agent config: unknown {key} key(s) {', '.join(extra)}")
             changes[key] = {**current, **value}

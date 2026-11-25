@@ -97,10 +97,13 @@ class Caller:
         return self.budget.limit - self.budget.used
 
 
-async def ask[T: BaseModel](caller: Caller, node: str, parts: list[Part], schema: type[T]) -> T | None:
-    """One guided-JSON node call with jsonfix validation and at most one repair; None when both attempts fail."""
+async def ask[T: BaseModel](
+    caller: Caller, node: str, parts: list[Part], schema: type[T], system: str | None = None
+) -> T | None:
+    """One guided-JSON node call with jsonfix validation and at most one repair; None when both attempts fail. `system`
+    replaces the node's system text (v2 nodes that reuse a v1 node's budgets and purpose)."""
     cfg = caller.cfg
-    system = cfg.system(node)
+    system = system or cfg.system(node)
     try:
         parts = brief.fit(parts, cfg, node, system)
     except ValueError:

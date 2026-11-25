@@ -582,3 +582,17 @@ Recorded for the report; details and tests in `docs/review/streams/agent.md`. No
   superseded abstention figures; several blocks had no artifacts at all. The numbers are the corrected ones.
 - **Guard kept.** A new test spot-checks the report's headline numbers against those JSON files (H3 paired difference, abstention recall,
   the judge's J1 kappa, the refusal classifier count), so a number cannot drift from its source.
+
+## 25 Nov 2026 (night): agent v2 and a second held-out set
+
+- **What.** After the held-out result (agent pass rate 0.78 against the rules' 0.77, one item apart), the agent's text channel was
+  diagnosed (`docs/review/AGENT_DIAGNOSIS.md`) and a v2 was built behind config switches that are off by default
+  (`text_mode`, `text_candidates`, `critic_first`, `custom_query`, `prompts_v2`; `src/rca/agent/text_v2.py`). A second held-out set,
+  `eval_b/` (60 incidents, seed 3303, change ids RC-9300 to RC-9359, the first set's family mix, root `6f96f300...`, tag
+  `eval-b-frozen-v1`), was generated with `src/rca/harness/fresh.py`. The guard now reads a set's freeze tag from its manifest and
+  refuses `agent-v2` on `eval/`; `agent-v2` has its own config tag `dev-final-v2`.
+- **Why.** The first held-out set's failures were read after its run, so any change informed by them cannot be scored on it again. The
+  plan, hypotheses and decision rule were written first (`docs/review/AGENT_V2_PROTOCOL.md`).
+- **Not changed.** `eval/` and its root `b942c929...`, `dev-final-v1` (the as-loaded hash `4505867...` and the default hash
+  `ab9dba97...` are pinned by `tests/unit/test_agent_v2.py`), the verdict engine, thresholds, scoring code and scoring policy, the
+  recorded runs. The generator's output for `dev` and `heldout` is byte-identical (checked by hashing both splits before and after).

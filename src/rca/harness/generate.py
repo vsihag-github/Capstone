@@ -290,14 +290,17 @@ def pairs_for(plan: Plan, spec: Spec, rng: np.random.Generator) -> list[tuple[st
     return [(a, b) for a, b in chosen]  # type: ignore[misc]
 
 
-def generate(spec: Spec, split: str) -> list[GoldSpec]:
-    """All gold incident specs of one split (`dev` or `heldout`), deterministic in the generator seed."""
-    plan = plan_for(spec, split)
+def generate(spec: Spec, split: str, plan: Plan | None = None, prefix: str | None = None) -> list[GoldSpec]:
+    """All gold incident specs of one split (`dev` or `heldout`), deterministic in the generator seed.
+
+    `plan` and `prefix` are for a second, fresh held-out set (`rca.harness.fresh`): another seed and change-id range, the same
+    family mix. Without them the output is exactly the frozen set's."""
+    plan = plan or plan_for(spec, split)
     rng = np.random.default_rng(plan.seed)
     common = spec.generator.common
     lo, hi = plan.ids
     out: list[GoldSpec] = []
-    prefix = "GD" if split == "dev" else "GH"
+    prefix = prefix or ("GD" if split == "dev" else "GH")
 
     def effect(cause: str) -> float:
         """A requested effect inside the cause's reachable range, kept MARGIN away from both edges: the knob maps are guesses and
