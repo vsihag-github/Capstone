@@ -1,0 +1,817 @@
+review_id,outcome,ranked_causes,confidence,cited,report,evidence,J1,J2,J3,J4,J5,would_act,notes
+e33d1a72d1,cause_list,delivery_fee (100%),High,,"The delivery fee policy change is the primary cause of the observed outcome, as it is supported by the delivery_fee.stage_signature and delivery_fee.policy_change_in_log evidence.
+The delivery fee policy change is associated with a significant drop in the checkout_start metric, as indicated by the checkout_start_change_pct of 22.98 and a highly significant p-value of 1.468e-75.
+The delivery fee policy change is linked to a decrease in the click share, as evidenced by the click_share_change_pct of -0.04002 and a non-significant p-value of 0.5492.
+The delivery fee policy change is associated with a decrease in the cart per click, as indicated by the cart_per_click_change_pct of -0.3864 and a non-significant p-value of 0.6133.
+The delivery fee policy change is not supported by the latency metrics, as the p95_ratio and timeout_ratio remain stable, indicating no significant impact on latency.
+The delivery fee policy change was ruled out as a cause for the payment failure, as the payment_failure.stage_signature contradicts the hypothesis.","[E1] E1 change_log ok | change_minutes_before_onset=0 | n_aligned=1; n_changes=11
+<untrusted source=""E1"">
+11 change(s) from 19:00 to 03:00; latest: shipping_policy at 01:00, 0 minutes before the onset
+</untrusted> | [E2] E2 funnel_compare ok provisional n=58372 | click_share_change_pct=-0.04002; cart_per_click_change_pct=-0.3864; checkout_start_change_pct=22.98; checkout_completion_change_pct=-0.3579; click_share_p_value=0.5492; checkout_start_p_value=1.468e-75; checkout_completion_p_value=0.6798
+<untrusted source=""E2"">
+the whole shop: click share up 0.0%, cart per click up 0.4%, checkout start down 23.0%, checkout completion up 0.4%
+</untrusted> | [E3] E3 funnel_compare ok provisional n=58372 | click_share_change_pct=-0.04002; cart_per_click_change_pct=-0.3864; checkout_start_change_pct=22.98; checkout_completion_change_pct=-0.3579; click_share_p_value=0.5492; checkout_start_p_value=1.468e-75; checkout_completion_p_value=0.6798
+<untrusted source=""E3"">
+the whole shop: click share up 0.0%, cart per click up 0.4%, checkout start down 23.0%, checkout completion up 0.4%
+</untrusted> | [E4] E4 mix_vs_rate insufficient_data provisional n=58372 | kpi_base=0.09183; kpi_now=0.09222; mix_effect=-0.0001257; n_segments=45; n_skipped=0; rate_effect=0.0005136
+<untrusted source=""E4"">
+the KPI moved by 0.4% of its baseline: too little to split
+</untrusted> | [E5] E5 search_docs ok
+<untrusted source=""E5"">
+Found 3 dated reference document(s); past incidents are hints, not current evidence
+</untrusted> | [E6] E6 mix_vs_rate insufficient_data provisional n=58372 | kpi_base=0.09183; kpi_now=0.09222; mix_effect=-3.515e-05; n_segments=3; n_skipped=0; rate_effect=0.000423
+<untrusted source=""E6"">
+the KPI moved by 0.4% of its baseline: too little to split
+</untrusted> | [E7] E7 latency_stats ok | p95_ratio=0.9916; timeout_ratio=0.9243 | n_searches=91020; p50_base_ms=144.2; p50_ms=144.2; p50_ratio=0.9998
+<untrusted source=""E7"">
+all categories: p95 391 ms against 394 ms at baseline (0.99 times), timeouts 0.01% against 0.01%
+</untrusted> | [E8] E8 funnel_compare ok provisional n=14600 | click_share_change_pct=0.3344; cart_per_click_change_pct=2.993; checkout_start_change_pct=25.64; checkout_completion_change_pct=1.624; click_share_p_value=0.3122; checkout_start_p_value=7.761e-21; checkout_completion_p_value=0.1634 | cart_per_click=0.1326
+<untrusted source=""E8"">
+category apparel: click share down 0.3%, cart per click down 3.0%, checkout start down 25.6%, checkout completion down 1.6%
+</untrusted> | [E9] E9 funnel_compare ok provisional n=11708 | click_share_change_pct=0.1874; cart_per_click_change_pct=-3.804; checkout_start_change_pct=12.39; checkout_completion_change_pct=-1.021; click_share_p_value=0.399; checkout_start_p_value=9.349e-09; checkout_completion_p_value=0.753 | cart_per_click=0.1445
+<untrusted source=""E9"">
+category electronics: click share down 0.2%, cart per click up 3.8%, checkout start down 12.4%, checkout completion up 1.0%
+</untrusted> | [E10] E10 search_evidence_text no_data
+<untrusted source=""E10"">
+no text evidence found
+</untrusted>",1,1,,1,1,1,report has sign slips (click share and cart per click described as decreases)
+ea8593eb7a,cause_list,traffic_mix (100%),High,,"The KPI drop is primarily due to a traffic mix change, with 109% of the change attributed to mix shifts and -9% to segment conversion rates.","[E1] E1 change_log ok | change_minutes_before_onset=0 | 12 change(s) from 19:00 to 03:00; latest: campaign at 01:00, 0 minutes before the onset | n_aligned=1; n_changes=12 | [E2] E2 funnel_compare ok provisional n=58383 | click_share_change_pct=11.58; cart_per_click_change_pct=5.092; checkout_start_change_pct=2.011; checkout_completion_change_pct=-0.1767; click_share_p_value=2.33e-281; checkout_start_p_value=0.07012; checkout_completion_p_value=0.5932 | the whole shop: click share down… | [E3] E3 inventory_stats ok | unavailable_base_pct=5.11; unavailable_now_pct=5.11; unavailable_rise_points=0; top_unavailable_pct=1 | all categories: 5.1% of items unavailable against 5.1% at baseline; 1% of the usual top-100 clicked items | missing_hours=0 | [E4] E4 mix_vs_rate ok provisional n=58383 | mix_share_pct=38.56; rate_share_pct=61.44 | KPI 7.71% against 9.18% at baseline by device: 39% of the change is the traffic mix, 61% how segments convert | [E5] E5 segment_breakdown ok provisional n=58383 | max_segment_fall_pct=11.81; max_segment_share_pct=39.89; max_segment_fall_p_value=4.04e-06 | kpi by device: no single device explains most of the shortfall (largest: web, 40%) | [E6] E6 price_promo_history ok | price_index_change_pct=2.22e-14; promo_coverage_change_pct=2.22e-14 | all categories: price index 0.970 against 0.970 at baseline, promotion coverage 14.9% against 14.9%; 0 price or promotion… | [E7] E7 checkout_diagnostics ok | promo_error_ratio=1 | Promo-code errors 0.00% of checkout starts versus 0.00% baseline | promo_error_base_pct=0; promo_error_pct=0 | [E8] E8 latency_stats ok | p95_ratio=1.002; timeout_ratio=0.9255 | all categories: p95 395 ms against 394 ms at baseline (1.00 times), timeouts 0.01% against 0.01% | n_searches=90900 | [E9] E9 checkout_diagnostics ok | Checkout exit 11.6% versus 11.6% baseline; 0 shipping-policy entries | checkout_exit_base_pct=11.56; checkout_exit_pct=11.57 | [E10] E10 checkout_diagnostics ok | Payment failures 4.12% per checkout start versus 4.66% baseline; 0 comparable routes | payment_failure_base_pct=4.658; payment_failure_p_value=0.8916; payment_failure_pct=4.124; payment_failure_ratio=0.8852 | [E11] E11 mix_vs_rate ok provisional n=58383 | mix_share_pct=109.2; rate_share_pct=-9.223 | KPI 7.71% against 9.18% at baseline by cells: 109% of the change is the traffic mix, -9% how segments convert | [E12] E12 config_diff ok | max_setting_change_pct=4.762; n_settings_changed=1 | ranker v41 against v40: 1 setting(s) changed, largest freshness_weight 0.105 to 0.1 (5%) | [E13] E13 replay_queries ok | n_queries=20; quality_change_pct=0 | Replay 20 queries: quality 84.7% vs 84.7% with v40 | quality_base=0.8467; quality_now=0.8467",1,0,,1,1,1,
+1638212b3b,cause_list,traffic_mix (100%),High,,"The traffic mix is the primary cause of the observed outcome, with a 100% explained share of the change in the traffic mix.
+The traffic mix change is supported by the campaign in the log, which was updated at 01:00 UTC.
+The traffic mix is the only cause that explains the observed outcome, as other potential causes such as price changes, inventory unavailability, and latency do not show significant changes.
+The inventory unavailability did not change, as the percentage of unavailable items remained at 5.1%.
+The latency increased slightly, but the change was not significant enough to be a contributing factor to the outcome.
+The click share decreased by 10.1%, which is statistically significant, but the other conversion steps showed smaller and less significant changes.","[E1] E1 change_log ok | n_aligned=0; n_changes=11
+<untrusted source=""E1"">
+11 change(s) from 18:40 to 03:00; latest: campaign at 01:00
+</untrusted> | [E2] E2 funnel_compare ok provisional n=61076 | click_share_change_pct=10.11; cart_per_click_change_pct=5.379; checkout_start_change_pct=1.127; checkout_completion_change_pct=1.05; click_share_p_value=1.746e-223; checkout_start_p_value=0.1981; checkout_completion_p_value=0.07406 | cart_per_click=0.1341
+<untrusted source=""E2"">
+the whole shop: click share down 10.1%, cart per click down 5.4%, checkout start down 1.1%, checkout completion down 1.0%
+</untrusted> | [E3] E3 mix_vs_rate ok provisional n=61076 | mix_share_pct=100; rate_share_pct=-0.005744 | kpi_base=0.0919; kpi_now=0.07816; mix_effect=-0.01373; n_segments=45
+<untrusted source=""E3"">
+KPI 7.82% against 9.19% at baseline by cells: 100% of the change is the traffic mix, -0% how segments convert
+</untrusted> | [E4] E4 search_docs ok
+<untrusted source=""E4"">
+Found 3 dated reference document(s); past incidents are hints, not current evidence
+</untrusted> | [E5] E5 price_promo_history ok | price_index_change_pct=2.22e-14; promo_coverage_change_pct=2.22e-14 | price_index_base=0.9704; price_index_now=0.9704; promo_share_base=0.1489; promo_share_now=0.1489
+<untrusted source=""E5"">
+all categories: price index 0.970 against 0.970 at baseline, promotion coverage 14.9% against 14.9%; 0 price or promotion change(s) logged
+</untrusted> | [E6] E6 inventory_stats ok | unavailable_base_pct=5.11; unavailable_now_pct=5.11; unavailable_rise_points=0; top_unavailable_pct=1 | missing_hours=0; unavailable_ratio=1
+<untrusted source=""E6"">
+all categories: 5.1% of items unavailable against 5.1% at baseline; 1% of the usual top-100 clicked items
+</untrusted> | [E7] E7 funnel_compare ok provisional n=15515 | click_share_change_pct=10.4; cart_per_click_change_pct=4.829; checkout_start_change_pct=5.426; checkout_completion_change_pct=1.358; click_share_p_value=1.983e-55; checkout_start_p_value=0.02855; checkout_completion_p_value=0.1875 | cart_per_click=0.1301
+<untrusted source=""E7"">
+category apparel: click share down 10.4%, cart per click down 4.8%, checkout start down 5.4%, checkout completion down 1.4%
+</untrusted> | [E8] E8 funnel_compare ok provisional n=12205 | click_share_change_pct=10.24; cart_per_click_change_pct=3.074; checkout_start_change_pct=-1.191; checkout_completion_change_pct=0.8962; click_share_p_value=1.849e-46; checkout_start_p_value=0.6946; checkout_completion_p_value=0.2725 | cart_per_click=0.135
+<untrusted source=""E8"">
+category electronics: click share down 10.2%, cart per click down 3.1%, checkout start up 1.2%, checkout completion down 0.9%
+</untrusted> | [E9] E9 latency_stats ok | p95_ratio=1.009; timeout_ratio=0.6244 | n_searches=24310; p50_base_ms=144.1; p50_ms=144.4; p50_ratio=1.002
+<untrusted source=""E9"">
+apparel: p95 398 ms against 395 ms at baseline (1.01 times), timeouts 0.00% against 0.01%
+</untrusted> | [E10] E10 latency_stats ok | p95_ratio=0.9981; timeout_ratio=0.7378 | n_searches=18970; p50_base_ms=144.5; p50_ms=144.3; p50_ratio=0.9984
+<untrusted source=""E10"">
+electronics: p95 394 ms against 395 ms at baseline (1.00 times), timeouts 0.01% against 0.01%
+</untrusted> | [E11] E11 mix_vs_rate ok provisional n=61076 | mix_share_pct=34.93; rate_share_pct=65.07 | kpi_base=0.0919; kpi_now=0.07816; mix_effect=-0.004796; n_segments=3
+<untrusted source=""E11"">
+KPI 7.82% against 9.19% at baseline by device: 35% of the change is the traffic mix, 65% how segments convert
+</untrusted> | [E12] E12 search_evidence_text ok | minutes_before_onset=0.1833
+<untrusted source=""E12"">
+release_note: Campaign 'Find anything' started; traffic sources updated.
+</untrusted>",1,1,,1,1,1,
+dcb1b60af2,cause_list,payment_failure (100%),Medium,art-00001,"The payment failure was confirmed by the stage signature and support ticket evidence.
+The checkout completion rate dropped by 14.23 due to the payment failure.
+The payment failure was supported by the stage signature and text evidence.
+The click share dropped by -0.279 but was not statistically significant.
+The cart per click increased by 0.08145 but was not statistically significant.
+The payment failure was not supported by the change log or delivery fee policy change.","[E1] E1 change_log ok | n_aligned=0; n_changes=10
+<untrusted source=""E1"">
+10 change(s) from 19:00 to 03:00; latest: feed_sync at 23:37
+</untrusted> | [E2] E2 funnel_compare ok provisional n=61243 | click_share_change_pct=-0.279; cart_per_click_change_pct=0.08145; checkout_start_change_pct=-0.003462; checkout_completion_change_pct=14.23; click_share_p_value=0.811; checkout_start_p_value=0.5011; checkout_completion_p_value=6.942e-100
+<untrusted source=""E2"">
+the whole shop: click share up 0.3%, cart per click down 0.1%, checkout start up 0.0%, checkout completion down 14.2%
+</untrusted> | [E3] E3 funnel_compare ok provisional n=61243 | click_share_change_pct=-0.279; cart_per_click_change_pct=0.08145; checkout_start_change_pct=-0.003462; checkout_completion_change_pct=14.23; click_share_p_value=0.811; checkout_start_p_value=0.5011; checkout_completion_p_value=6.942e-100
+<untrusted source=""E3"">
+the whole shop: click share up 0.3%, cart per click down 0.1%, checkout start up 0.0%, checkout completion down 14.2%
+</untrusted> | [E4] E4 mix_vs_rate insufficient_data provisional n=61243 | kpi_base=0.09188; kpi_now=0.09206; mix_effect=-7.503e-06; n_segments=45; n_skipped=0; rate_effect=0.0001837
+<untrusted source=""E4"">
+the KPI moved by 0.2% of its baseline: too little to split
+</untrusted> | [E5] E5 funnel_compare ok provisional n=15378 | click_share_change_pct=0.143; cart_per_click_change_pct=-1.536; checkout_start_change_pct=-0.1109; checkout_completion_change_pct=15.56; click_share_p_value=0.4152; checkout_start_p_value=0.5167; checkout_completion_p_value=1.894e-29 | cart_per_click=0.1388
+<untrusted source=""E5"">
+category apparel: click share down 0.1%, cart per click up 1.5%, checkout start up 0.1%, checkout completion down 15.6%
+</untrusted> | [E6] E6 funnel_compare ok provisional n=9243 | click_share_change_pct=-0.02989; cart_per_click_change_pct=2.682; checkout_start_change_pct=-8.103; checkout_completion_change_pct=13.44; click_share_p_value=0.5159; checkout_start_p_value=0.9848; checkout_completion_p_value=2.85e-15 | cart_per_click=0.1464
+<untrusted source=""E6"">
+category beauty: click share up 0.0%, cart per click down 2.7%, checkout start up 8.1%, checkout completion down 13.4%
+</untrusted> | [E7] E7 checkout_diagnostics ok | payment_failure_base_pct=4.704; payment_failure_p_value=2.629e-152; payment_failure_pct=16.41; payment_failure_ratio=3.487
+<untrusted source=""E7"">
+Payment failures 16.41% per checkout start versus 4.70% baseline; 0 comparable routes
+</untrusted> | [E8] E8 latency_stats ok | p95_ratio=1.006; timeout_ratio=1.26 | n_searches=24090; p50_base_ms=144.1; p50_ms=143.6; p50_ratio=0.9961
+<untrusted source=""E8"">
+apparel: p95 397 ms against 395 ms at baseline (1.01 times), timeouts 0.01% against 0.01%
+</untrusted> | [E9] E9 funnel_compare ok provisional n=12088 | click_share_change_pct=-0.7125; cart_per_click_change_pct=-4.2; checkout_start_change_pct=1.522; checkout_completion_change_pct=13.24; click_share_p_value=0.8383; checkout_start_p_value=0.2413; checkout_completion_p_value=7.241e-22 | cart_per_click=0.1452
+<untrusted source=""E9"">
+category electronics: click share up 0.7%, cart per click up 4.2%, checkout start down 1.5%, checkout completion down 13.2%
+</untrusted> | [E10] E10 mix_vs_rate insufficient_data provisional n=61243 | kpi_base=0.09188; kpi_now=0.09206; mix_effect=3.542e-05; n_segments=3; n_skipped=0; rate_effect=0.0001408
+<untrusted source=""E10"">
+the KPI moved by 0.2% of its baseline: too little to split
+</untrusted> | [E11] E11 search_evidence_text ok | minutes_before_onset=-5.55
+<untrusted source=""E11"">
+support_ticket: card payment error at checkout, order not placed
+</untrusted>",1,1,0,1,1,1,
+801999d941,cause_list,ranking (89%),High,,Click share fell shop-wide right after the ranker change and replay shows worse results; inventory and latency are normal.,"[E1] E1 change_log ok | change_minutes_before_onset=-5 | 12 change(s) from 18:55 to 03:00; latest: ranker_config at 01:00, -5 minutes before the onset | n_aligned=1; n_changes=12 | [E2] E2 funnel_compare ok provisional n=64298 | click_share_change_pct=32.28; cart_per_click_change_pct=4.529; checkout_start_change_pct=-2.519; checkout_completion_change_pct=-0.9732; click_share_p_value=0; checkout_start_p_value=0.9561; checkout_completion_p_value=0.8905 | the whole shop: click share down 32.3%, cart per click down… | [E3] E3 inventory_stats ok | unavailable_base_pct=5.11; unavailable_now_pct=5.11; unavailable_rise_points=0; top_unavailable_pct=1 | all categories: 5.1% of items unavailable against 5.1% at baseline; 1% of the usual top-100 clicked items | missing_hours=0 | [E4] E4 mix_vs_rate ok provisional n=64298 | mix_share_pct=0.05416; rate_share_pct=99.95 | KPI 5.94% against 9.19% at baseline by device: 0% of the change is the traffic mix, 100% how segments convert | [E5] E5 segment_breakdown ok provisional n=64298 | max_segment_fall_pct=36.22; max_segment_share_pct=48.18; max_segment_fall_p_value=2.114e-80 | kpi by device: no single device explains most of the shortfall (largest: web, 48%) | [E6] E6 price_promo_history ok | price_index_change_pct=2.22e-14; promo_coverage_change_pct=2.22e-14 | all categories: price index 0.970 against 0.970 at baseline, promotion coverage 14.9% against 14.9%; 0 price or promotion… | [E7] E7 checkout_diagnostics ok | promo_error_ratio=1 | Promo-code errors 0.00% of checkout starts versus 0.00% baseline | promo_error_base_pct=0; promo_error_pct=0 | [E8] E8 latency_stats ok | p95_ratio=1.008; timeout_ratio=0.6561 | all categories: p95 398 ms against 394 ms at baseline (1.01 times), timeouts 0.01% against 0.01% | n_searches=99960 | [E9] E9 checkout_diagnostics ok | Checkout exit 10.8% versus 11.7% baseline; 0 shipping-policy entries | checkout_exit_base_pct=11.65; checkout_exit_pct=10.81 | [E10] E10 checkout_diagnostics ok | Payment failures 4.17% per checkout start versus 4.69% baseline; 0 comparable routes | payment_failure_base_pct=4.695; payment_failure_p_value=0.875; payment_failure_pct=4.167; payment_failure_ratio=0.8876 | [E11] E11 mix_vs_rate ok provisional n=64298 | mix_share_pct=0.004363; rate_share_pct=100 | KPI 5.94% against 9.19% at baseline by cells: 0% of the change is the traffic mix, 100% how segments convert | [E12] E12 config_diff ok | max_setting_change_pct=535.7; n_settings_changed=2 | ranker v42 against v41: 2 setting(s) changed, largest popularity_weight 0.3 to 1.907 (536%) | [E13] E13 replay_queries ok | n_queries=20; quality_change_pct=13.78 | Replay 20 queries: quality 73.0% vs 84.7% with v41 | quality_base=0.8467; quality_now=0.73",1,1,,1,1,1,
+20f2924079,cause_list,delivery_fee (100%),High,,"The delivery_fee was the cause of the stage:checkout_start drop, as supported by the delivery_fee stage signature and policy change in the log.
+The checkout_start drop was statistically significant, as indicated by the p-value of 1.157e-128, which is well below the threshold for significance.
+The click share increased by 0.5%, which contradicts the hypothesis that the delivery_fee caused a drop in click share, as shown by the click_share_change_pct.
+The cart per click dropped by 1.1%, which is consistent with the delivery_fee being a cause, as indicated by the cart_per_click_change_pct.
+The inventory availability remained unchanged, as the unavailable_rise_points and top_unavailable_pct were both zero and 1%, respectively.
+The mix effect was minimal, with only 9% of the KPI change attributed to traffic mix, and the rest due to segment conversion rates.","[E1] E1 change_log ok | change_minutes_before_onset=0 | n_aligned=1; n_changes=11
+<untrusted source=""E1"">
+11 change(s) from 19:00 to 03:00; latest: shipping_policy at 01:00, 0 minutes before the onset
+</untrusted> | [E2] E2 funnel_compare ok provisional n=60819 | click_share_change_pct=-0.4678; cart_per_click_change_pct=-1.121; checkout_start_change_pct=29.62; checkout_completion_change_pct=-0.167; click_share_p_value=0.9297; checkout_start_p_value=1.157e-128; checkout_completion_p_value=0.5846 | cart_per_click=0.1433
+<untrusted source=""E2"">
+the whole shop: click share up 0.5%, cart per click up 1.1%, checkout start down 29.6%, checkout completion up 0.2%
+</untrusted> | [E3] E3 funnel_compare ok provisional n=60819 | click_share_change_pct=-0.4678; cart_per_click_change_pct=-1.121; checkout_start_change_pct=29.62; checkout_completion_change_pct=-0.167; click_share_p_value=0.9297; checkout_start_p_value=1.157e-128; checkout_completion_p_value=0.5846 | cart_per_click=0.1433
+<untrusted source=""E3"">
+the whole shop: click share up 0.5%, cart per click up 1.1%, checkout start down 29.6%, checkout completion up 0.2%
+</untrusted> | [E4] E4 mix_vs_rate ok provisional n=60819 | mix_share_pct=9.332; rate_share_pct=90.67 | kpi_base=0.0919; kpi_now=0.09336; mix_effect=0.0001366; n_segments=45
+<untrusted source=""E4"">
+KPI 9.34% against 9.19% at baseline by cells: 9% of the change is the traffic mix, 91% how segments convert
+</untrusted> | [E5] E5 search_docs ok
+<untrusted source=""E5"">
+Found 3 dated reference document(s); past incidents are hints, not current evidence
+</untrusted> | [E6] E6 price_promo_history ok | price_index_change_pct=2.22e-14; promo_coverage_change_pct=2.22e-14 | price_index_base=0.9704; price_index_now=0.9704; promo_share_base=0.1489; promo_share_now=0.1489
+<untrusted source=""E6"">
+all categories: price index 0.970 against 0.970 at baseline, promotion coverage 14.9% against 14.9%; 0 price or promotion change(s) logged
+</untrusted> | [E7] E7 latency_stats ok | p95_ratio=0.9964; timeout_ratio=0.8346 | n_searches=94980; p50_base_ms=144.2; p50_ms=144.5; p50_ratio=1.002
+<untrusted source=""E7"">
+all categories: p95 393 ms against 394 ms at baseline (1.00 times), timeouts 0.01% against 0.01%
+</untrusted> | [E8] E8 funnel_compare ok provisional n=15312 | click_share_change_pct=0.2872; cart_per_click_change_pct=0.04559; checkout_start_change_pct=30.91; checkout_completion_change_pct=-1.026; click_share_p_value=0.3338; checkout_start_p_value=1.816e-31; checkout_completion_p_value=0.7334
+<untrusted source=""E8"">
+category apparel: click share down 0.3%, cart per click down 0.0%, checkout start down 30.9%, checkout completion up 1.0%
+</untrusted> | [E9] E9 funnel_compare ok provisional n=11890 | click_share_change_pct=-0.944; cart_per_click_change_pct=-3.367; checkout_start_change_pct=16.77; checkout_completion_change_pct=0.7078; click_share_p_value=0.9031; checkout_start_p_value=1.27e-14; checkout_completion_p_value=0.3204 | cart_per_click=0.144
+<untrusted source=""E9"">
+category electronics: click share up 0.9%, cart per click up 3.4%, checkout start down 16.8%, checkout completion down 0.7%
+</untrusted> | [E10] E10 inventory_stats ok | unavailable_base_pct=5.11; unavailable_now_pct=5.11; unavailable_rise_points=0; top_unavailable_pct=1 | missing_hours=0; unavailable_ratio=1
+<untrusted source=""E10"">
+all categories: 5.1% of items unavailable against 5.1% at baseline; 1% of the usual top-100 clicked items
+</untrusted> | [E11] E11 checkout_diagnostics ok | payment_failure_base_pct=4.704; payment_failure_p_value=0.2516; payment_failure_pct=5.011; payment_failure_ratio=1.065
+<untrusted source=""E11"">
+Payment failures 5.01% per checkout start versus 4.70% baseline; 0 comparable routes
+</untrusted> | [E12] E12 search_evidence_text no_data
+<untrusted source=""E12"">
+no text evidence found
+</untrusted>",1,1,,1,1,1,
+086edfd538,cause_list,payment_failure (100%),Medium,,Checkout completion fell 15.51% (p 1.795e-117) while checkout start stayed within 8%.,"[E1] E1 change_log ok | n_aligned=0; n_changes=11
+<untrusted source=""E1"">
+11 change(s) from 19:00 to 03:00; latest: feed_sync at 23:37
+</untrusted> | [E2] E2 funnel_compare ok provisional n=61090 | click_share_change_pct=-0.2272; cart_per_click_change_pct=1.117; checkout_start_change_pct=0.4461; checkout_completion_change_pct=15.51; click_share_p_value=0.7633; checkout_start_p_value=0.3593; checkout_completion_p_value=1.795e-117
+<untrusted source=""E2"">
+the whole shop: click share up 0.2%, cart per click down 1.1%, checkout start down 0.4%, checkout completion down 15.5%
+</untrusted> | [E3] E3 funnel_compare ok provisional n=61090 | click_share_change_pct=-0.2272; cart_per_click_change_pct=1.117; checkout_start_change_pct=0.4461; checkout_completion_change_pct=15.51; click_share_p_value=0.7633; checkout_start_p_value=0.3593; checkout_completion_p_value=1.795e-117
+<untrusted source=""E3"">
+the whole shop: click share up 0.2%, cart per click down 1.1%, checkout start down 0.4%, checkout completion down 15.5%
+</untrusted> | [E4] E4 mix_vs_rate insufficient_data provisional n=61090 | kpi_base=0.09188; kpi_now=0.09106; mix_effect=6.476e-05; n_segments=45; n_skipped=0; rate_effect=-0.0008856
+<untrusted source=""E4"">
+the KPI moved by 0.9% of its baseline: too little to split
+</untrusted> | [E5] E5 funnel_compare ok provisional n=15237 | click_share_change_pct=0.7042; cart_per_click_change_pct=-1.033; checkout_start_change_pct=0.5731; checkout_completion_change_pct=13.74; click_share_p_value=0.1466; checkout_start_p_value=0.415; checkout_completion_p_value=4.762e-23 | cart_per_click=0.1381
+<untrusted source=""E5"">
+category apparel: click share down 0.7%, cart per click up 1.0%, checkout start down 0.6%, checkout completion down 13.7%
+</untrusted> | [E6] E6 funnel_compare ok provisional n=9172 | click_share_change_pct=-0.1554; cart_per_click_change_pct=3.848; checkout_start_change_pct=-1.273; checkout_completion_change_pct=19.24; click_share_p_value=0.582; checkout_start_p_value=0.6325; checkout_completion_p_value=1.342e-27 | cart_per_click=0.1446
+<untrusted source=""E6"">
+category beauty: click share up 0.2%, cart per click down 3.8%, checkout start up 1.3%, checkout completion down 19.2%
+</untrusted> | [E7] E7 checkout_diagnostics ok | payment_failure_base_pct=4.704; payment_failure_p_value=3.304e-194; payment_failure_pct=18.2; payment_failure_ratio=3.868
+<untrusted source=""E7"">
+Payment failures 18.20% per checkout start versus 4.70% baseline; 0 comparable routes
+</untrusted> | [E8] E8 funnel_compare ok provisional n=12197 | click_share_change_pct=-0.515; cart_per_click_change_pct=3.999; checkout_start_change_pct=0.4313; checkout_completion_change_pct=13.54; click_share_p_value=0.7633; checkout_start_p_value=0.4235; checkout_completion_p_value=1.128e-21 | cart_per_click=0.1337
+<untrusted source=""E8"">
+category electronics: click share up 0.5%, cart per click down 4.0%, checkout start down 0.4%, checkout completion down 13.5%
+</untrusted> | [E9] E9 latency_stats ok | p95_ratio=1.015; timeout_ratio=1.908 | n_searches=23870; p50_base_ms=144.1; p50_ms=143.2; p50_ratio=0.9937
+<untrusted source=""E9"">
+apparel: p95 400 ms against 395 ms at baseline (1.01 times), timeouts 0.01% against 0.01%
+</untrusted> | [E10] E10 latency_stats ok | p95_ratio=0.9912; timeout_ratio=0.7286 | n_searches=14360; p50_base_ms=144.2; p50_ms=144.9; p50_ratio=1.005
+<untrusted source=""E10"">
+beauty: p95 395 ms against 398 ms at baseline (0.99 times), timeouts 0.01% against 0.02%
+</untrusted> | [E11] E11 latency_stats ok | p95_ratio=1.01; timeout_ratio=0.9993 | n_searches=95200; p50_base_ms=144.2; p50_ms=144.2; p50_ratio=0.9998
+<untrusted source=""E11"">
+all categories: p95 398 ms against 394 ms at baseline (1.01 times), timeouts 0.01% against 0.01%
+</untrusted> | [E12] E12 search_evidence_text no_data
+<untrusted source=""E12"">
+no text evidence found
+</untrusted>",1,0,0,1,1,0,report names no cause and no action; confidence Medium but no uncertainty stated
+d233434d57,cause_list,inventory (15%); ranking (85%),High,art-00006,"The inventory unavailability is a high-level cause as it led to a significant increase in unavailable items across all categories.
+The click share drop is a high-level cause as it was observed to decrease by 34.16 in the web device category.
+The inventory feed failure is a high-level cause as it was logged in the change log with a change in the feed sync at 43 minutes before the onset.
+The mix effect is a low-level cause as it was found to have no significant impact on the KPI change, with 8.376e-05 being the effect of the mix.
+The price and promotion changes are ruled out as there were no changes in the price index or promotion coverage observed.
+The latency and delivery fee changes are ruled out as there were no significant changes in the latency metrics or delivery fee policy.","[E1] E1 change_log ok | change_minutes_before_onset=43 | n_aligned=1; n_changes=13
+<untrusted source=""E1"">
+13 change(s) from 18:20 to 03:00; latest: feed_sync at 01:05, 43 minutes before the onset
+</untrusted> | [E2] E2 funnel_compare ok provisional n=25662 | click_share_change_pct=34.16; cart_per_click_change_pct=6.965; checkout_start_change_pct=-0.3939; checkout_completion_change_pct=-0.5796; click_share_p_value=0; checkout_start_p_value=0.571; checkout_completion_p_value=0.6881 | cart_per_click=0.1396
+<untrusted source=""E2"">
+device web: click share down 34.2%, cart per click down 7.0%, checkout start up 0.4%, checkout completion up 0.6%
+</untrusted> | [E3] E3 funnel_compare ok provisional n=64177 | click_share_change_pct=34.25; cart_per_click_change_pct=7.133; checkout_start_change_pct=0.5057; checkout_completion_change_pct=-1.151; click_share_p_value=0; checkout_start_p_value=0.3693; checkout_completion_p_value=0.919 | cart_per_click=0.1317
+<untrusted source=""E3"">
+the whole shop: click share down 34.3%, cart per click down 7.1%, checkout start down 0.5%, checkout completion up 1.2%
+</untrusted> | [E4] E4 mix_vs_rate ok provisional n=64177 | mix_share_pct=-0.234; rate_share_pct=100.2 | kpi_base=0.09194; kpi_now=0.05614; mix_effect=8.376e-05; n_segments=45
+<untrusted source=""E4"">
+KPI 5.61% against 9.19% at baseline by cells: -0% of the change is the traffic mix, 100% how segments convert
+</untrusted> | [E5] E5 inventory_stats ok | unavailable_base_pct=5.11; unavailable_now_pct=21.71; unavailable_rise_points=16.61; top_unavailable_pct=14 | missing_hours=0; unavailable_ratio=4.25
+<untrusted source=""E5"">
+all categories: 21.7% of items unavailable against 5.1% at baseline; 14% of the usual top-100 clicked items
+</untrusted> | [E6] E6 price_promo_history ok | price_index_change_pct=2.22e-14; promo_coverage_change_pct=2.22e-14 | price_index_base=0.9704; price_index_now=0.9704; promo_share_base=0.1489; promo_share_now=0.1489
+<untrusted source=""E6"">
+all categories: price index 0.970 against 0.970 at baseline, promotion coverage 14.9% against 14.9%; 0 price or promotion change(s) logged
+</untrusted> | [E7] E7 latency_stats ok | p95_ratio=1.002; timeout_ratio=0.825 | n_searches=99360; p50_base_ms=144.2; p50_ms=144.4; p50_ratio=1.002
+<untrusted source=""E7"">
+all categories: p95 395 ms against 394 ms at baseline (1.00 times), timeouts 0.01% against 0.01%
+</untrusted> | [E8] E8 funnel_compare ok provisional n=12926 | click_share_change_pct=40.76; cart_per_click_change_pct=14.45; checkout_start_change_pct=3.131; checkout_completion_change_pct=-5.046; click_share_p_value=0; checkout_start_p_value=0.1434; checkout_completion_p_value=0.9962 | cart_per_click=0.1193
+<untrusted source=""E8"">
+category electronics: click share down 40.8%, cart per click down 14.4%, checkout start down 3.1%, checkout completion up 5.0%
+</untrusted> | [E9] E9 search_evidence_text ok | minutes_before_onset=-52.48
+<untrusted source=""E9"">
+support_ticket: Everything is out of stock?? Third product in a row shows unavailable. What is going on with beauty? support_ticket: Everything is out of stock?? Third product in a row shows unavailable. What is going on with apparel?
+</untrusted>",1,1,,1,1,1,ranked causes list ranking 85% but the report and evidence support inventory
+fbaa304b66,cause_list,inventory (15%); ranking (85%),High,art-00006,"The share of unavailable items in the affected categories rose from 5.11% to 21.71%, starting inside the alignment window.
+A failed inventory feed sync is logged 43 minutes before the drop began.
+A ranker configuration change is logged 43 minutes before the drop began.
+Click share fell 34.16% (p 0) while add-to-cart per click moved only 6.965%.","[E1] E1 change_log ok | change_minutes_before_onset=43 | n_aligned=1; n_changes=13
+<untrusted source=""E1"">
+13 change(s) from 18:20 to 03:00; latest: feed_sync at 01:05, 43 minutes before the onset
+</untrusted> | [E2] E2 funnel_compare ok provisional n=25662 | click_share_change_pct=34.16; cart_per_click_change_pct=6.965; checkout_start_change_pct=-0.3939; checkout_completion_change_pct=-0.5796; click_share_p_value=0; checkout_start_p_value=0.571; checkout_completion_p_value=0.6881 | cart_per_click=0.1396
+<untrusted source=""E2"">
+device web: click share down 34.2%, cart per click down 7.0%, checkout start up 0.4%, checkout completion up 0.6%
+</untrusted> | [E3] E3 funnel_compare ok provisional n=64177 | click_share_change_pct=34.25; cart_per_click_change_pct=7.133; checkout_start_change_pct=0.5057; checkout_completion_change_pct=-1.151; click_share_p_value=0; checkout_start_p_value=0.3693; checkout_completion_p_value=0.919 | cart_per_click=0.1317
+<untrusted source=""E3"">
+the whole shop: click share down 34.3%, cart per click down 7.1%, checkout start down 0.5%, checkout completion up 1.2%
+</untrusted> | [E4] E4 mix_vs_rate ok provisional n=64177 | mix_share_pct=-0.234; rate_share_pct=100.2 | kpi_base=0.09194; kpi_now=0.05614; mix_effect=8.376e-05; n_segments=45
+<untrusted source=""E4"">
+KPI 5.61% against 9.19% at baseline by cells: -0% of the change is the traffic mix, 100% how segments convert
+</untrusted> | [E5] E5 search_docs ok
+<untrusted source=""E5"">
+Found 3 dated reference document(s); past incidents are hints, not current evidence
+</untrusted> | [E6] E6 inventory_stats ok | unavailable_base_pct=5.11; unavailable_now_pct=21.71; unavailable_rise_points=16.61; top_unavailable_pct=14 | missing_hours=0; unavailable_ratio=4.25
+<untrusted source=""E6"">
+all categories: 21.7% of items unavailable against 5.1% at baseline; 14% of the usual top-100 clicked items
+</untrusted> | [E7] E7 price_promo_history ok | price_index_change_pct=2.22e-14; promo_coverage_change_pct=2.22e-14 | price_index_base=0.9704; price_index_now=0.9704; promo_share_base=0.1489; promo_share_now=0.1489
+<untrusted source=""E7"">
+all categories: price index 0.970 against 0.970 at baseline, promotion coverage 14.9% against 14.9%; 0 price or promotion change(s) logged
+</untrusted> | [E8] E8 search_evidence_text ok | minutes_before_onset=-52.48
+<untrusted source=""E8"">
+support_ticket: Everything is out of stock?? Third product in a row shows unavailable. What is going on with beauty? support_ticket: Everything is out of stock?? Third product in a row shows unavailable. What is going on with apparel?
+</untrusted>",0,0,,1,1,0,claims a ranker change that no evidence line shows
+add61aebdb,not_yet_confirmable,,,,"The inventory unavailability is a significant cause of the observed performance issues, as the percentage of unavailable items increased from 6% to 70.7%.
+The drop in cart per click is a contributing factor, with a 11.3% decrease observed in the beauty category.
+The change in the traffic mix is a contributing factor, with a -5.09% impact on the KPI, indicating a shift in user behavior.
+The performance of the beauty category is concentrated in a few segments, with one segment accounting for 75% of the shortfall.
+The price and promotion data show no changes, ruling out price-related factors as a cause of the performance issues.
+The latency metrics show minimal changes, with p95 latency slightly improved and timeouts slightly reduced, indicating latency is not a major cause.","[E1] E1 change_log ok | change_minutes_before_onset=-5 | n_aligned=1; n_changes=11
+<untrusted source=""E1"">
+11 change(s) from 18:55 to 03:00; latest: feed_sync at 01:00, -5 minutes before the onset
+</untrusted> | [E2] E2 funnel_compare ok provisional n=6612 | click_share_change_pct=6.785; cart_per_click_change_pct=11.29; checkout_start_change_pct=-2.115; checkout_completion_change_pct=-1.516; click_share_p_value=3.854e-15; checkout_start_p_value=0.674; checkout_completion_p_value=0.7501 | cart_per_click=0.1328
+<untrusted source=""E2"">
+category beauty: click share down 6.8%, cart per click down 11.3%, checkout start up 2.1%, checkout completion up 1.5%
+</untrusted> | [E3] E3 funnel_compare ok provisional n=43667 | click_share_change_pct=1.54; cart_per_click_change_pct=1.236; checkout_start_change_pct=-0.9222; checkout_completion_change_pct=0.3709; click_share_p_value=1.662e-05; checkout_start_p_value=0.737; checkout_completion_p_value=0.3214 | cart_per_click=0.1393
+<untrusted source=""E3"">
+the whole shop: click share down 1.5%, cart per click down 1.2%, checkout start up 0.9%, checkout completion down 0.4%
+</untrusted> | [E4] E4 mix_vs_rate ok provisional n=43667 | mix_share_pct=-5.09; rate_share_pct=105.1 | kpi_base=0.09145; kpi_now=0.08892; mix_effect=0.0001286; n_segments=45
+<untrusted source=""E4"">
+KPI 8.89% against 9.14% at baseline by cells: -5% of the change is the traffic mix, 105% how segments convert
+</untrusted> | [E5] E5 search_docs ok
+<untrusted source=""E5"">
+Found 3 dated reference document(s); past incidents are hints, not current evidence
+</untrusted> | [E6] E6 inventory_stats ok | unavailable_base_pct=6; unavailable_now_pct=70.7; unavailable_rise_points=64.7; top_unavailable_pct=62.5 | missing_hours=0; unavailable_ratio=11.78
+<untrusted source=""E6"">
+beauty: 70.7% of items unavailable against 6.0% at baseline; 62% of the usual top-100 clicked items
+</untrusted> | [E7] E7 price_promo_history ok | price_index_change_pct=0; promo_coverage_change_pct=0 | price_index_base=0.969; price_index_now=0.969; promo_share_base=0.158; promo_share_now=0.158
+<untrusted source=""E7"">
+beauty: price index 0.969 against 0.969 at baseline, promotion coverage 15.8% against 15.8%; 0 price or promotion change(s) logged
+</untrusted> | [E8] E8 latency_stats ok | p95_ratio=0.9864; timeout_ratio=0.5286 | n_searches=10470; p50_base_ms=144.2; p50_ms=143; p50_ratio=0.9915
+<untrusted source=""E8"">
+beauty: p95 392 ms against 397 ms at baseline (0.99 times), timeouts 0.01% against 0.02%
+</untrusted> | [E9] E9 search_evidence_text no_data
+<untrusted source=""E9"">
+no text evidence found
+</untrusted> | [E10] E10 replay_queries ok | n_queries=20; quality_change_pct=0 | quality_base=0.8467; quality_now=0.8467
+<untrusted source=""E10"">
+Replay 20 queries: quality 84.7% vs 84.7% with v40
+</untrusted> | [E11] E11 config_diff ok | max_setting_change_pct=4.762; n_settings_changed=1
+<untrusted source=""E11"">
+ranker v41 against v40: 1 setting(s) changed, largest freshness_weight 0.105 to 0.1 (5%)
+</untrusted> | [E12] E12 segment_breakdown ok provisional n=43667 | max_segment_fall_pct=17.31; max_segment_share_pct=74.8; max_segment_fall_p_value=2.961e-06 | n_segments=5; n_skipped=0
+<untrusted source=""E12"">
+kpi by category: concentrated in beauty (75% of the shortfall)
+</untrusted>",1,1,0,1,1,0,outcome is not_yet_confirmable but the report asserts a cause without saying so
+a9b2fe31db,cause_list,payment_failure (100%),High,,"Checkout completion fell sharply with a 14.23% drop, and payment failure rate increased from 4.7% to 16.4%, indicating a primary payment route failure.","[E1] E1 change_log ok | 10 change(s) from 19:00 to 03:00; latest: feed_sync at 23:37 | n_aligned=0; n_changes=10 | [E2] E2 funnel_compare ok provisional n=61243 | click_share_change_pct=-0.279; cart_per_click_change_pct=0.08145; checkout_start_change_pct=-0.003462; checkout_completion_change_pct=14.23; click_share_p_value=0.811; checkout_start_p_value=0.5011; checkout_completion_p_value=6.942e-100 | the whole shop: click… | [E3] E3 inventory_stats ok | unavailable_base_pct=5.11; unavailable_now_pct=5.11; unavailable_rise_points=0; top_unavailable_pct=1 | all categories: 5.1% of items unavailable against 5.1% at baseline; 1% of the usual top-100 clicked items | missing_hours=0 | [E4] E4 mix_vs_rate insufficient_data provisional n=61243 | the KPI moved by 0.2% of its baseline: too little to split | kpi_base=0.09188; kpi_now=0.09206; mix_effect=3.542e-05; n_segments=3 | [E5] E5 segment_breakdown ok provisional n=61243 | max_segment_fall_pct=2.216; max_segment_share_pct=100; max_segment_fall_p_value=0.24 | kpi by device: concentrated in android (100% of the shortfall) | n_segments=3; n_skipped=0 | [E6] E6 price_promo_history ok | price_index_change_pct=2.22e-14; promo_coverage_change_pct=2.22e-14 | all categories: price index 0.970 against 0.970 at baseline, promotion coverage 14.9% against 14.9%; 0 price or promotion… | [E7] E7 checkout_diagnostics ok | promo_error_ratio=1 | Promo-code errors 0.00% of checkout starts versus 0.00% baseline | promo_error_base_pct=0; promo_error_pct=0 | [E8] E8 latency_stats ok | p95_ratio=1.003; timeout_ratio=0.583 | all categories: p95 395 ms against 394 ms at baseline (1.00 times), timeouts 0.01% against 0.01% | n_searches=95190 | [E9] E9 checkout_diagnostics ok | Checkout exit 24.2% versus 11.8% baseline; 0 shipping-policy entries | checkout_exit_base_pct=11.78; checkout_exit_pct=24.25 | [E10] E10 checkout_diagnostics ok | Payment failures 16.41% per checkout start versus 4.70% baseline; 0 comparable routes | payment_failure_base_pct=4.704; payment_failure_p_value=2.629e-152; payment_failure_pct=16.41; payment_failure_ratio=3.487 | [E11] E11 funnel_compare ok provisional n=61243 | click_share_change_pct=-0.279; cart_per_click_change_pct=0.08145; checkout_start_change_pct=-0.003462; checkout_completion_change_pct=14.23; click_share_p_value=0.811; checkout_start_p_value=0.5011; checkout_completion_p_value=6.942e-100 | the whole shop:… | [E12] E12 mix_vs_rate insufficient_data provisional n=61243 | the KPI moved by 0.2% of its baseline: too little to split | kpi_base=0.09188; kpi_now=0.09206; mix_effect=-7.503e-06; n_segments=45 | [E13] E13 config_diff ok | max_setting_change_pct=4.762; n_settings_changed=1 | ranker v41 against v40: 1 setting(s) changed, largest freshness_weight 0.105 to 0.1 (5%) | [E14] E14 replay_queries ok | n_queries=20; quality_change_pct=0 | Replay 20 queries: quality 84.7% vs 84.7% with v40 | quality_base=0.8467; quality_now=0.8467",1,0,,1,1,1,
+c574e69236,cause_list,inventory (84%),High,,"The inventory unavailability is a high-level cause of the observed outcome, as evidenced by a significant increase in the percentage of items unavailable.
+The drop in click share is a high-level cause of the observed outcome, as evidenced by a statistically significant decrease in click share.
+The drop in cart per click is a high-level cause of the observed outcome, as evidenced by a statistically significant decrease in cart per click.
+The traffic mix effect is not a high-level cause of the observed outcome, as evidenced by the mix effect contributing only a small portion of the change in the KPI.
+The price and promotion changes are not a high-level cause of the observed outcome, as evidenced by no significant changes in price index or promotion coverage.
+The latency and delivery fee changes are not a high-level cause of the observed outcome, as evidenced by no significant changes in latency or delivery fee policy.","[E1] E1 change_log ok | n_aligned=0; n_changes=11
+<untrusted source=""E1"">
+11 change(s) from 18:55 to 03:00; latest: feed_sync at 23:37
+</untrusted> | [E2] E2 funnel_compare ok provisional n=30372 | click_share_change_pct=1.806; cart_per_click_change_pct=16.18; checkout_start_change_pct=-1.252; checkout_completion_change_pct=-1.372; click_share_p_value=3.35e-07; checkout_start_p_value=0.7611; checkout_completion_p_value=0.9233 | cart_per_click=0.1268
+<untrusted source=""E2"">
+query head: click share down 1.8%, cart per click down 16.2%, checkout start up 1.3%, checkout completion up 1.4%
+</untrusted> | [E3] E3 funnel_compare ok provisional n=61005 | click_share_change_pct=3.626; cart_per_click_change_pct=17.52; checkout_start_change_pct=-2.064; checkout_completion_change_pct=-0.6975; click_share_p_value=1.408e-30; checkout_start_p_value=0.933; checkout_completion_p_value=0.8266 | cart_per_click=0.1169
+<untrusted source=""E3"">
+the whole shop: click share down 3.6%, cart per click down 17.5%, checkout start up 2.1%, checkout completion up 0.7%
+</untrusted> | [E4] E4 mix_vs_rate ok provisional n=61005 | mix_share_pct=1.034; rate_share_pct=98.97 | kpi_base=0.09189; kpi_now=0.07304; mix_effect=-0.0001949; n_segments=45
+<untrusted source=""E4"">
+KPI 7.30% against 9.19% at baseline by cells: 1% of the change is the traffic mix, 99% how segments convert
+</untrusted> | [E5] E5 search_docs ok
+<untrusted source=""E5"">
+Found 3 dated reference document(s); past incidents are hints, not current evidence
+</untrusted> | [E6] E6 price_promo_history ok | price_index_change_pct=2.22e-14; promo_coverage_change_pct=2.22e-14 | price_index_base=0.9704; price_index_now=0.9704; promo_share_base=0.1489; promo_share_now=0.1489
+<untrusted source=""E6"">
+all categories: price index 0.970 against 0.970 at baseline, promotion coverage 14.9% against 14.9%; 0 price or promotion change(s) logged
+</untrusted> | [E7] E7 inventory_stats ok | unavailable_base_pct=5.11; unavailable_now_pct=46.62; unavailable_rise_points=41.51; top_unavailable_pct=45 | missing_hours=0; unavailable_ratio=9.123
+<untrusted source=""E7"">
+all categories: 46.6% of items unavailable against 5.1% at baseline; 45% of the usual top-100 clicked items
+</untrusted> | [E8] E8 latency_stats ok | p95_ratio=0.9905; timeout_ratio=0.3668 | n_searches=19080; p50_base_ms=144.5; p50_ms=144.1; p50_ratio=0.9966
+<untrusted source=""E8"">
+electronics: p95 391 ms against 395 ms at baseline (0.99 times), timeouts 0.01% against 0.01%
+</untrusted> | [E9] E9 segment_breakdown ok provisional n=61005 | max_segment_fall_pct=22.7; max_segment_share_pct=43.96; max_segment_fall_p_value=8.422e-23 | n_segments=3; n_skipped=0
+<untrusted source=""E9"">
+kpi by device: no single device explains most of the shortfall (largest: web, 44%)
+</untrusted> | [E10] E10 price_promo_history ok | price_index_change_pct=-1.11e-14; promo_coverage_change_pct=0 | price_index_base=0.9692; price_index_now=0.9692; promo_share_base=0.1535; promo_share_now=0.1535
+<untrusted source=""E10"">
+electronics: price index 0.969 against 0.969 at baseline, promotion coverage 15.3% against 15.3%; 0 price or promotion change(s) logged
+</untrusted> | [E11] E11 search_evidence_text no_data
+<untrusted source=""E11"">
+no text evidence found
+</untrusted>",1,1,,1,1,1,
+b873e871c1,cause_list,latency (100%),High,,"The latency issue is supported by the significant increase in p95 latency and timeout rates across all categories.
+The deployment log indicates a change occurred 28 minutes before the onset of the incident, which aligns with the timing of the latency issue.
+The cart per click dropped by 2.8%, which is a clear indicator of reduced user engagement and potential latency impact.
+The traffic mix had no effect on the KPI change, indicating that the issue is primarily due to segment-specific conversion rates.
+There was no change in price index or promotion coverage, ruling out price-related factors as the cause of the latency issue.
+The inventory availability remained stable, with no significant increase in unavailable items or top items being unavailable.","[E1] E1 change_log ok | change_minutes_before_onset=28 | n_aligned=3; n_changes=14
+<untrusted source=""E1"">
+14 change(s) from 18:05 to 03:00; latest: deploy at 01:00, 28 minutes before the onset
+</untrusted> | [E2] E2 funnel_compare ok provisional n=58221 | click_share_change_pct=17.91; cart_per_click_change_pct=2.81; checkout_start_change_pct=-0.9525; checkout_completion_change_pct=-1.401; click_share_p_value=0; checkout_start_p_value=0.7519; checkout_completion_p_value=0.9674 | cart_per_click=0.1377
+<untrusted source=""E2"">
+the whole shop: click share down 17.9%, cart per click down 2.8%, checkout start up 1.0%, checkout completion up 1.4%
+</untrusted> | [E3] E3 mix_vs_rate ok provisional n=58221 | mix_share_pct=-0.3613; rate_share_pct=100.4 | kpi_base=0.09183; kpi_now=0.07327; mix_effect=6.706e-05; n_segments=45
+<untrusted source=""E3"">
+KPI 7.33% against 9.18% at baseline by cells: -0% of the change is the traffic mix, 100% how segments convert
+</untrusted> | [E4] E4 latency_stats ok | p95_ratio=3.048; timeout_ratio=138.2 | n_searches=90540; p50_base_ms=144.2; p50_ms=440.5; p50_ratio=3.055
+<untrusted source=""E4"">
+all categories: p95 1202 ms against 394 ms at baseline (3.05 times), timeouts 1.81% against 0.01%
+</untrusted> | [E5] E5 funnel_compare ok provisional n=14492 | click_share_change_pct=18.11; cart_per_click_change_pct=4.223; checkout_start_change_pct=0.2476; checkout_completion_change_pct=-2.83; click_share_p_value=2.997e-154; checkout_start_p_value=0.4677; checkout_completion_p_value=0.9605 | cart_per_click=0.1309
+<untrusted source=""E5"">
+category apparel: click share down 18.1%, cart per click down 4.2%, checkout start down 0.2%, checkout completion up 2.8%
+</untrusted> | [E6] E6 price_promo_history ok | price_index_change_pct=0; promo_coverage_change_pct=0 | price_index_base=0.9709; price_index_now=0.9709; promo_share_base=0.1455; promo_share_now=0.1455
+<untrusted source=""E6"">
+apparel: price index 0.971 against 0.971 at baseline, promotion coverage 14.5% against 14.5%; 0 price or promotion change(s) logged
+</untrusted> | [E7] E7 inventory_stats ok | unavailable_base_pct=5.05; unavailable_now_pct=5.05; unavailable_rise_points=0; top_unavailable_pct=0 | missing_hours=0; unavailable_ratio=1
+<untrusted source=""E7"">
+apparel: 5.1% of items unavailable against 5.1% at baseline; 0% of the usual top-100 clicked items
+</untrusted> | [E8] E8 search_evidence_text no_data
+<untrusted source=""E8"">
+no text evidence found
+</untrusted>",1,1,,1,1,1,
+c2c9424444,cause_list,latency; ranking,High,,"Search latency increased significantly, and a minor ranker change may have contributed to the drop.","[E1] E1 change_log ok | change_minutes_before_onset=33 | 14 change(s) from 18:10 to 03:00; latest: price_list at 01:05, 33 minutes before the onset | n_aligned=1; n_changes=14 | [E2] E2 funnel_compare ok provisional n=23032 | click_share_change_pct=11.48; cart_per_click_change_pct=11.5; checkout_start_change_pct=-3.332; checkout_completion_change_pct=-1.065; click_share_p_value=6.968e-155; checkout_start_p_value=0.9475; checkout_completion_p_value=0.8346 | device web: click share down… | [E3] E3 inventory_stats ok | unavailable_base_pct=5.11; unavailable_now_pct=5.11; unavailable_rise_points=0; top_unavailable_pct=1 | all categories: 5.1% of items unavailable against 5.1% at baseline; 1% of the usual top-100 clicked items | missing_hours=0 | [E4] E4 mix_vs_rate ok provisional n=57652 | mix_share_pct=0.4118; rate_share_pct=99.59 | KPI 7.18% against 9.18% at baseline by device: 0% of the change is the traffic mix, 100% how segments convert | [E5] E5 segment_breakdown ok provisional n=57652 | max_segment_fall_pct=23.45; max_segment_share_pct=47.03; max_segment_fall_p_value=1.458e-13 | kpi by device: no single device explains most of the shortfall (largest: web, 47%) | [E6] E6 price_promo_history ok | price_index_change_pct=2.286; promo_coverage_change_pct=2.22e-14 | all categories: price index 0.993 against 0.970 at baseline, promotion coverage 14.9% against 14.9%; 1 price or promotion change(s) logged | [E7] E7 checkout_diagnostics ok | promo_error_ratio=1 | Promo-code errors 0.00% of checkout starts versus 0.00% baseline | promo_error_base_pct=0; promo_error_pct=0 | [E8] E8 latency_stats ok | p95_ratio=2.519; timeout_ratio=81.26 | all categories: p95 993 ms against 394 ms at baseline (2.52 times), timeouts 1.06% against 0.01% | n_searches=90170 | [E9] E9 checkout_diagnostics ok | Checkout exit 11.2% versus 11.6% baseline; 0 shipping-policy entries | checkout_exit_base_pct=11.56; checkout_exit_pct=11.17 | [E10] E10 checkout_diagnostics ok | Payment failures 4.57% per checkout start versus 4.66% baseline; 0 comparable routes | payment_failure_base_pct=4.658; payment_failure_p_value=0.5784; payment_failure_pct=4.571; payment_failure_ratio=0.9812 | [E11] E11 funnel_compare ok provisional n=57652 | click_share_change_pct=11.65; cart_per_click_change_pct=11.45; checkout_start_change_pct=-2.092; checkout_completion_change_pct=-0.6083; click_share_p_value=1.834e-281; checkout_start_p_value=0.9304; checkout_completion_p_value=0.7875 | the whole shop: click share down… | [E12] E12 mix_vs_rate ok provisional n=57652 | mix_share_pct=0.8889; rate_share_pct=99.11 | KPI 7.18% against 9.18% at baseline by cells: 1% of the change is the traffic mix, 99% how segments convert | [E13] E13 config_diff ok | max_setting_change_pct=4.762; n_settings_changed=1 | ranker v41 against v40: 1 setting(s) changed, largest freshness_weight 0.105 to 0.1 (5%) | [E14] E14 replay_queries ok | n_queries=20; quality_change_pct=0 | Replay 20 queries: quality 84.7% vs 84.7% with v40 | quality_base=0.8467; quality_now=0.8467",1,0,,1,1,1,
+5d7a86914f,cause_list,latency (82%); delivery_fee,High,,"Search latency increased significantly, and checkout exit rate rose, suggesting potential issues with performance and delivery costs.","[E1] E1 change_log ok | change_minutes_before_onset=-5 | 12 change(s) from 18:55 to 03:00; latest: deploy at 01:00, -5 minutes before the onset | n_aligned=1; n_changes=12 | [E2] E2 funnel_compare ok provisional n=64513 | click_share_change_pct=25.21; cart_per_click_change_pct=6.161; checkout_start_change_pct=-1.86; checkout_completion_change_pct=1.59; click_share_p_value=0; checkout_start_p_value=0.9055; checkout_completion_p_value=0.01844 | the whole shop: click share down 25.2%, cart per click down… | [E3] E3 inventory_stats ok | unavailable_base_pct=5.11; unavailable_now_pct=5.11; unavailable_rise_points=0; top_unavailable_pct=1 | all categories: 5.1% of items unavailable against 5.1% at baseline; 1% of the usual top-100 clicked items | missing_hours=0 | [E4] E4 mix_vs_rate ok provisional n=64513 | mix_share_pct=-0.4134; rate_share_pct=100.4 | KPI 6.45% against 9.19% at baseline by device: -0% of the change is the traffic mix, 100% how segments convert | [E5] E5 segment_breakdown ok provisional n=64513 | max_segment_fall_pct=34.59; max_segment_share_pct=46.5; max_segment_fall_p_value=1.783e-29 | kpi by device: no single device explains most of the shortfall (largest: web, 46%) | [E6] E6 price_promo_history ok | price_index_change_pct=2.22e-14; promo_coverage_change_pct=2.22e-14 | all categories: price index 0.970 against 0.970 at baseline, promotion coverage 14.9% against 14.9%; 0 price or promotion… | [E7] E7 checkout_diagnostics ok | promo_error_ratio=1 | Promo-code errors 0.00% of checkout starts versus 0.00% baseline | promo_error_base_pct=0; promo_error_pct=0 | [E8] E8 latency_stats ok | p95_ratio=3.557; timeout_ratio=203.8 | all categories: p95 1403 ms against 394 ms at baseline (3.56 times), timeouts 2.49% against 0.01% | n_searches=99980 | [E9] E9 checkout_diagnostics ok | Checkout exit 13.1% versus 11.7% baseline; 0 shipping-policy entries | checkout_exit_base_pct=11.65; checkout_exit_pct=13.06 | [E10] E10 checkout_diagnostics ok | Payment failures 4.71% per checkout start versus 4.69% baseline; 0 comparable routes | payment_failure_base_pct=4.695; payment_failure_p_value=0.4839; payment_failure_pct=4.712; payment_failure_ratio=1.004 | [E11] E11 mix_vs_rate ok provisional n=64513 | mix_share_pct=-1.344; rate_share_pct=101.3 | KPI 6.45% against 9.19% at baseline by cells: -1% of the change is the traffic mix, 101% how segments convert | [E12] E12 config_diff ok | max_setting_change_pct=4.762; n_settings_changed=1 | ranker v41 against v40: 1 setting(s) changed, largest freshness_weight 0.105 to 0.1 (5%) | [E13] E13 replay_queries ok | n_queries=20; quality_change_pct=0 | Replay 20 queries: quality 84.7% vs 84.7% with v40 | quality_base=0.8467; quality_now=0.8467",0,0,,1,1,0,names delivery cost although the evidence shows 0 shipping-policy entries
+179174dd44,cause_list,price_promo (100%),High,art-00001,"The price index rose 15.1% or promotion coverage fell 0%, starting in the alignment window.
+Add-to-cart per click fell 14.15% while click share stayed within -0.5868%.
+A price list or promotion change is logged 0 minutes before the drop began.","[E1] E1 change_log ok | change_minutes_before_onset=0 | n_aligned=1; n_changes=11
+<untrusted source=""E1"">
+11 change(s) from 19:00 to 03:00; latest: price_list at 01:00, 0 minutes before the onset
+</untrusted> | [E2] E2 funnel_compare ok provisional n=8199 | click_share_change_pct=-0.5868; cart_per_click_change_pct=14.15; checkout_start_change_pct=2.958; checkout_completion_change_pct=-3.876; click_share_p_value=0.75; checkout_start_p_value=0.1501; checkout_completion_p_value=0.9794 | cart_per_click=0.1186
+<untrusted source=""E2"">
+category electronics: click share up 0.6%, cart per click down 14.2%, checkout start down 3.0%, checkout completion up 3.9%
+</untrusted> | [E3] E3 funnel_compare ok provisional n=40780 | click_share_change_pct=-0.2568; cart_per_click_change_pct=4.533; checkout_start_change_pct=1.803; checkout_completion_change_pct=-2.055; click_share_p_value=0.7481; checkout_start_p_value=0.1171; checkout_completion_p_value=0.9924 | cart_per_click=0.1345
+<untrusted source=""E3"">
+the whole shop: click share up 0.3%, cart per click down 4.5%, checkout start down 1.8%, checkout completion up 2.1%
+</untrusted> | [E4] E4 mix_vs_rate ok provisional n=40780 | mix_share_pct=-4.968; rate_share_pct=105 | kpi_base=0.09134; kpi_now=0.08742; mix_effect=0.0001946; n_segments=45
+<untrusted source=""E4"">
+KPI 8.74% against 9.13% at baseline by cells: -5% of the change is the traffic mix, 105% how segments convert
+</untrusted> | [E5] E5 inventory_stats ok | unavailable_base_pct=4.4; unavailable_now_pct=4.4; unavailable_rise_points=0; top_unavailable_pct=1.25 | missing_hours=0; unavailable_ratio=1
+<untrusted source=""E5"">
+electronics: 4.4% of items unavailable against 4.4% at baseline; 1% of the usual top-100 clicked items
+</untrusted> | [E6] E6 price_promo_history ok | price_index_change_pct=15.1; promo_coverage_change_pct=0 | price_index_base=0.9692; price_index_now=1.116; promo_share_base=0.1535; promo_share_now=0.1535
+<untrusted source=""E6"">
+electronics: price index 1.116 against 0.969 at baseline, promotion coverage 15.3% against 15.3%; 1 price or promotion change(s) logged
+</untrusted> | [E7] E7 search_evidence_text ok | minutes_before_onset=-0.5833
+<untrusted source=""E7"">
+gateway_log: checkout promo validation failed code=SAVE20 reason=EXPIRED count=145
+</untrusted>",1,0,,1,1,1,
+0943065078,cause_list,delivery_fee (100%),High,,"The delivery_fee policy change is the primary cause of the observed outcome, as it is directly supported by the stage_signature in the delivery_fee stage and the policy change log entry.
+The delivery_fee policy change occurred exactly at the onset of the incident, as indicated by the log entry showing a change in the shipping_policy at 01:00, 0 minutes before the onset.
+The checkout_start metric showed a significant drop of 23.0%, which is consistent with the delivery_fee policy change affecting user behavior.
+The click_share and cart_per_click metrics showed no significant change, contradicting the hypothesis that these factors were the primary causes of the incident.
+The payment_failure stage_signature contradicts the hypothesis that payment failures were a contributing cause, as it shows no significant change in the relevant metrics.
+The delivery_fee stage_signature supports the hypothesis that the delivery_fee policy change was the primary cause of the incident.","[E1] E1 change_log ok | change_minutes_before_onset=0 | n_aligned=1; n_changes=11
+<untrusted source=""E1"">
+11 change(s) from 19:00 to 03:00; latest: shipping_policy at 01:00, 0 minutes before the onset
+</untrusted> | [E2] E2 funnel_compare ok provisional n=58372 | click_share_change_pct=-0.04002; cart_per_click_change_pct=-0.3864; checkout_start_change_pct=22.98; checkout_completion_change_pct=-0.3579; click_share_p_value=0.5492; checkout_start_p_value=1.468e-75; checkout_completion_p_value=0.6798
+<untrusted source=""E2"">
+the whole shop: click share up 0.0%, cart per click up 0.4%, checkout start down 23.0%, checkout completion up 0.4%
+</untrusted> | [E3] E3 funnel_compare ok provisional n=58372 | click_share_change_pct=-0.04002; cart_per_click_change_pct=-0.3864; checkout_start_change_pct=22.98; checkout_completion_change_pct=-0.3579; click_share_p_value=0.5492; checkout_start_p_value=1.468e-75; checkout_completion_p_value=0.6798
+<untrusted source=""E3"">
+the whole shop: click share up 0.0%, cart per click up 0.4%, checkout start down 23.0%, checkout completion up 0.4%
+</untrusted> | [E4] E4 mix_vs_rate insufficient_data provisional n=58372 | kpi_base=0.09183; kpi_now=0.09222; mix_effect=-0.0001257; n_segments=45; n_skipped=0; rate_effect=0.0005136
+<untrusted source=""E4"">
+the KPI moved by 0.4% of its baseline: too little to split
+</untrusted> | [E5] E5 mix_vs_rate insufficient_data provisional n=58372 | kpi_base=0.09183; kpi_now=0.09222; mix_effect=-3.515e-05; n_segments=3; n_skipped=0; rate_effect=0.000423
+<untrusted source=""E5"">
+the KPI moved by 0.4% of its baseline: too little to split
+</untrusted> | [E6] E6 segment_breakdown ok provisional n=58372 | max_segment_fall_pct=3.322; max_segment_share_pct=60.1; max_segment_fall_p_value=0.1242 | n_segments=5; n_skipped=0
+<untrusted source=""E6"">
+kpi by category: no single category explains most of the shortfall (largest: apparel, 60%)
+</untrusted> | [E7] E7 mix_vs_rate insufficient_data provisional n=58372 | kpi_base=0.09183; kpi_now=0.09222; mix_effect=1.137e-06; n_segments=5; n_skipped=0; rate_effect=0.0003868
+<untrusted source=""E7"">
+the KPI moved by 0.4% of its baseline: too little to split
+</untrusted> | [E8] E8 search_evidence_text no_data
+<untrusted source=""E8"">
+no text evidence found
+</untrusted> | [E9] E9 mix_vs_rate insufficient_data provisional n=58372 | kpi_base=0.09183; kpi_now=0.09222; mix_effect=-7.681e-05; n_segments=3; n_skipped=0; rate_effect=0.0004647
+<untrusted source=""E9"">
+the KPI moved by 0.4% of its baseline: too little to split
+</untrusted> | [E10] E10 segment_breakdown ok provisional n=58372 | max_segment_fall_pct=0.9689; max_segment_share_pct=51.44; max_segment_fall_p_value=0.3812 | n_segments=3; n_skipped=0
+<untrusted source=""E10"">
+kpi by device: no single device explains most of the shortfall (largest: android, 51%)
+</untrusted> | [E11] E11 search_evidence_text no_data
+<untrusted source=""E11"">
+no text evidence found
+</untrusted>",1,1,,1,1,1,
+76849bd02d,cause_list,inventory (84%),High,,"The inventory unavailability is a high-level cause of the outcome, as evidenced by a significant increase in the percentage of items unavailable.
+The drop in click share is a high-level cause of the outcome, as evidenced by a 1.8% decrease in click share with a statistically significant p-value.
+The drop in cart per click is a high-level cause of the outcome, as evidenced by a 16.2% decrease in cart per click.
+The traffic mix effect is not a high-level cause of the outcome, as the mix effect only accounts for 1% of the change in the KPI.
+The price and promotion changes are not a high-level cause of the outcome, as there are no changes in price index or promotion coverage.
+The latency and delivery fee changes are not a high-level cause of the outcome, as there are no significant changes in latency or delivery fee policy.","[E1] E1 change_log ok | n_aligned=0; n_changes=11
+<untrusted source=""E1"">
+11 change(s) from 18:55 to 03:00; latest: feed_sync at 23:37
+</untrusted> | [E2] E2 funnel_compare ok provisional n=30372 | click_share_change_pct=1.806; cart_per_click_change_pct=16.18; checkout_start_change_pct=-1.252; checkout_completion_change_pct=-1.372; click_share_p_value=3.35e-07; checkout_start_p_value=0.7611; checkout_completion_p_value=0.9233 | cart_per_click=0.1268
+<untrusted source=""E2"">
+query head: click share down 1.8%, cart per click down 16.2%, checkout start up 1.3%, checkout completion up 1.4%
+</untrusted> | [E3] E3 funnel_compare ok provisional n=61005 | click_share_change_pct=3.626; cart_per_click_change_pct=17.52; checkout_start_change_pct=-2.064; checkout_completion_change_pct=-0.6975; click_share_p_value=1.408e-30; checkout_start_p_value=0.933; checkout_completion_p_value=0.8266 | cart_per_click=0.1169
+<untrusted source=""E3"">
+the whole shop: click share down 3.6%, cart per click down 17.5%, checkout start up 2.1%, checkout completion up 0.7%
+</untrusted> | [E4] E4 mix_vs_rate ok provisional n=61005 | mix_share_pct=1.034; rate_share_pct=98.97 | kpi_base=0.09189; kpi_now=0.07304; mix_effect=-0.0001949; n_segments=45
+<untrusted source=""E4"">
+KPI 7.30% against 9.19% at baseline by cells: 1% of the change is the traffic mix, 99% how segments convert
+</untrusted> | [E5] E5 price_promo_history ok | price_index_change_pct=2.22e-14; promo_coverage_change_pct=2.22e-14 | price_index_base=0.9704; price_index_now=0.9704; promo_share_base=0.1489; promo_share_now=0.1489
+<untrusted source=""E5"">
+all categories: price index 0.970 against 0.970 at baseline, promotion coverage 14.9% against 14.9%; 0 price or promotion change(s) logged
+</untrusted> | [E6] E6 inventory_stats ok | unavailable_base_pct=5.11; unavailable_now_pct=46.62; unavailable_rise_points=41.51; top_unavailable_pct=45 | missing_hours=0; unavailable_ratio=9.123
+<untrusted source=""E6"">
+all categories: 46.6% of items unavailable against 5.1% at baseline; 45% of the usual top-100 clicked items
+</untrusted> | [E7] E7 latency_stats ok | p95_ratio=1.008; timeout_ratio=0.7501 | n_searches=95120; p50_base_ms=144.2; p50_ms=144.4; p50_ratio=1.001
+<untrusted source=""E7"">
+all categories: p95 397 ms against 394 ms at baseline (1.01 times), timeouts 0.01% against 0.01%
+</untrusted> | [E8] E8 segment_breakdown ok provisional n=61005 | max_segment_fall_pct=22.7; max_segment_share_pct=43.96; max_segment_fall_p_value=8.422e-23 | n_segments=3; n_skipped=0
+<untrusted source=""E8"">
+kpi by device: no single device explains most of the shortfall (largest: web, 44%)
+</untrusted> | [E9] E9 funnel_compare ok provisional n=9042 | click_share_change_pct=5.397; cart_per_click_change_pct=21.55; checkout_start_change_pct=-17.41; checkout_completion_change_pct=-0.0247; click_share_p_value=4.564e-13; checkout_start_p_value=1; checkout_completion_p_value=0.5052 | cart_per_click=0.118
+<untrusted source=""E9"">
+category beauty: click share down 5.4%, cart per click down 21.6%, checkout start up 17.4%, checkout completion up 0.0%
+</untrusted> | [E10] E10 price_promo_history ok | price_index_change_pct=0; promo_coverage_change_pct=0 | price_index_base=0.969; price_index_now=0.969; promo_share_base=0.158; promo_share_now=0.158
+<untrusted source=""E10"">
+beauty: price index 0.969 against 0.969 at baseline, promotion coverage 15.8% against 15.8%; 0 price or promotion change(s) logged
+</untrusted> | [E11] E11 search_evidence_text no_data
+<untrusted source=""E11"">
+no text evidence found
+</untrusted>",1,1,,1,1,1,
+7b4ca32f7b,cause_list,delivery_fee (85%); price_promo (15%),High,,"Checkout start rate fell 21.08% (p 3.287e-61) while click share and add-to-cart per click each stayed within 8%.
+A shipping policy change is logged -5 minutes before the drop began.
+A price list or promotion change is logged -5 minutes before the drop began.","[E1] E1 change_log ok | change_minutes_before_onset=-5 | n_aligned=2; n_changes=13
+<untrusted source=""E1"">
+13 change(s) from 18:55 to 03:00; latest: price_list at 01:05, -5 minutes before the onset
+</untrusted> | [E2] E2 funnel_compare ok provisional n=58455 | click_share_change_pct=0.001911; cart_per_click_change_pct=4.14; checkout_start_change_pct=21.08; checkout_completion_change_pct=0.5098; click_share_p_value=0.4976; checkout_start_p_value=3.287e-61; checkout_completion_p_value=0.2553
+<untrusted source=""E2"">
+the whole shop: click share down 0.0%, cart per click down 4.1%, checkout start down 21.1%, checkout completion down 0.5%
+</untrusted> | [E3] E3 funnel_compare ok provisional n=58455 | click_share_change_pct=0.001911; cart_per_click_change_pct=4.14; checkout_start_change_pct=21.08; checkout_completion_change_pct=0.5098; click_share_p_value=0.4976; checkout_start_p_value=3.287e-61; checkout_completion_p_value=0.2553
+<untrusted source=""E3"">
+the whole shop: click share down 0.0%, cart per click down 4.1%, checkout start down 21.1%, checkout completion down 0.5%
+</untrusted> | [E4] E4 mix_vs_rate ok provisional n=58455 | mix_share_pct=0.04351; rate_share_pct=99.96 | kpi_base=0.09183; kpi_now=0.08803; mix_effect=-1.654e-06; n_segments=45
+<untrusted source=""E4"">
+KPI 8.80% against 9.18% at baseline by cells: 0% of the change is the traffic mix, 100% how segments convert
+</untrusted> | [E5] E5 search_docs ok
+<untrusted source=""E5"">
+Found 3 dated reference document(s); past incidents are hints, not current evidence
+</untrusted> | [E6] E6 price_promo_history ok | price_index_change_pct=7.25; promo_coverage_change_pct=0 | price_index_base=0.9709; price_index_now=1.041; promo_share_base=0.1455; promo_share_now=0.1455
+<untrusted source=""E6"">
+apparel: price index 1.041 against 0.971 at baseline, promotion coverage 14.5% against 14.5%; 1 price or promotion change(s) logged
+</untrusted> | [E7] E7 inventory_stats ok | unavailable_base_pct=5.05; unavailable_now_pct=5.05; unavailable_rise_points=0; top_unavailable_pct=0 | missing_hours=0; unavailable_ratio=1
+<untrusted source=""E7"">
+apparel: 5.1% of items unavailable against 5.1% at baseline; 0% of the usual top-100 clicked items
+</untrusted> | [E8] E8 price_promo_history ok | price_index_change_pct=1.451; promo_coverage_change_pct=2.22e-14 | price_index_base=0.9704; price_index_now=0.9845; promo_share_base=0.1489; promo_share_now=0.1489
+<untrusted source=""E8"">
+all categories: price index 0.984 against 0.970 at baseline, promotion coverage 14.9% against 14.9%; 1 price or promotion change(s) logged
+</untrusted> | [E9] E9 latency_stats ok | p95_ratio=1.008; timeout_ratio=3.18 | n_searches=22790; p50_base_ms=144.2; p50_ms=144.1; p50_ratio=0.9994
+<untrusted source=""E9"">
+apparel: p95 398 ms against 395 ms at baseline (1.01 times), timeouts 0.02% against 0.01%
+</untrusted> | [E10] E10 funnel_compare ok provisional n=14552 | click_share_change_pct=-0.03947; cart_per_click_change_pct=13.53; checkout_start_change_pct=18.72; checkout_completion_change_pct=-1.714; click_share_p_value=0.523; checkout_start_p_value=4.691e-11; checkout_completion_p_value=0.848 | cart_per_click=0.1182
+<untrusted source=""E10"">
+category apparel: click share up 0.0%, cart per click down 13.5%, checkout start down 18.7%, checkout completion up 1.7%
+</untrusted> | [E11] E11 search_evidence_text no_data
+<untrusted source=""E11"">
+no text evidence found
+</untrusted>",1,0,,1,1,1,
+51d257eecc,cause_list,traffic_mix (100%),High,,"The traffic mix is the primary cause of the outcome, with a 100% explained share of the change in the KPI.
+The campaign change in the log supports the traffic mix as the cause of the outcome.
+The click share decreased by 10.11, which is consistent with the traffic mix being the cause.
+The inventory availability did not change, ruling out inventory unavailability as a cause.
+There was no change in price or promotion coverage, ruling out price or promotion changes as a cause.
+The latency metrics did not show a significant change, ruling out latency as a cause.","[E1] E1 change_log ok | n_aligned=0; n_changes=11
+<untrusted source=""E1"">
+11 change(s) from 18:40 to 03:00; latest: campaign at 01:00
+</untrusted> | [E2] E2 funnel_compare ok provisional n=61076 | click_share_change_pct=10.11; cart_per_click_change_pct=5.379; checkout_start_change_pct=1.127; checkout_completion_change_pct=1.05; click_share_p_value=1.746e-223; checkout_start_p_value=0.1981; checkout_completion_p_value=0.07406 | cart_per_click=0.1341
+<untrusted source=""E2"">
+the whole shop: click share down 10.1%, cart per click down 5.4%, checkout start down 1.1%, checkout completion down 1.0%
+</untrusted> | [E3] E3 mix_vs_rate ok provisional n=61076 | mix_share_pct=100; rate_share_pct=-0.005744 | kpi_base=0.0919; kpi_now=0.07816; mix_effect=-0.01373; n_segments=45
+<untrusted source=""E3"">
+KPI 7.82% against 9.19% at baseline by cells: 100% of the change is the traffic mix, -0% how segments convert
+</untrusted> | [E4] E4 price_promo_history ok | price_index_change_pct=2.22e-14; promo_coverage_change_pct=2.22e-14 | price_index_base=0.9704; price_index_now=0.9704; promo_share_base=0.1489; promo_share_now=0.1489
+<untrusted source=""E4"">
+all categories: price index 0.970 against 0.970 at baseline, promotion coverage 14.9% against 14.9%; 0 price or promotion change(s) logged
+</untrusted> | [E5] E5 inventory_stats ok | unavailable_base_pct=5.11; unavailable_now_pct=5.11; unavailable_rise_points=0; top_unavailable_pct=1 | missing_hours=0; unavailable_ratio=1
+<untrusted source=""E5"">
+all categories: 5.1% of items unavailable against 5.1% at baseline; 1% of the usual top-100 clicked items
+</untrusted> | [E6] E6 funnel_compare ok provisional n=15515 | click_share_change_pct=10.4; cart_per_click_change_pct=4.829; checkout_start_change_pct=5.426; checkout_completion_change_pct=1.358; click_share_p_value=1.983e-55; checkout_start_p_value=0.02855; checkout_completion_p_value=0.1875 | cart_per_click=0.1301
+<untrusted source=""E6"">
+category apparel: click share down 10.4%, cart per click down 4.8%, checkout start down 5.4%, checkout completion down 1.4%
+</untrusted> | [E7] E7 funnel_compare ok provisional n=8991 | click_share_change_pct=9.685; cart_per_click_change_pct=3.992; checkout_start_change_pct=1.682; checkout_completion_change_pct=2.893; click_share_p_value=9.855e-38; checkout_start_p_value=0.3352; checkout_completion_p_value=0.06341 | cart_per_click=0.1444
+<untrusted source=""E7"">
+category beauty: click share down 9.7%, cart per click down 4.0%, checkout start down 1.7%, checkout completion down 2.9%
+</untrusted> | [E8] E8 latency_stats ok | p95_ratio=1.009; timeout_ratio=0.6244 | n_searches=24310; p50_base_ms=144.1; p50_ms=144.4; p50_ratio=1.002
+<untrusted source=""E8"">
+apparel: p95 398 ms against 395 ms at baseline (1.01 times), timeouts 0.00% against 0.01%
+</untrusted> | [E9] E9 latency_stats ok | p95_ratio=0.9863; timeout_ratio=0 | n_searches=14040; p50_base_ms=144.2; p50_ms=143.3; p50_ratio=0.9943; p95_base_ms=398.3
+<untrusted source=""E9"">
+beauty: p95 393 ms against 398 ms at baseline (0.99 times), timeouts 0.00% against 0.02%
+</untrusted> | [E10] E10 mix_vs_rate ok provisional n=61076 | mix_share_pct=34.93; rate_share_pct=65.07 | kpi_base=0.0919; kpi_now=0.07816; mix_effect=-0.004796; n_segments=3
+<untrusted source=""E10"">
+KPI 7.82% against 9.19% at baseline by device: 35% of the change is the traffic mix, 65% how segments convert
+</untrusted> | [E11] E11 search_evidence_text ok | minutes_before_onset=0.1833
+<untrusted source=""E11"">
+release_note: Campaign 'Find anything' started; traffic sources updated.
+</untrusted>",1,1,,1,1,1,
+32b08a90fa,cause_list,delivery_fee (100%),High,,"The delivery_fee was identified as the cause of the incident with high confidence, supported by the stage_signature in the delivery_fee policy change log.
+The checkout_start metric dropped by 29.62, which is statistically significant and directly linked to the delivery_fee cause.
+The delivery_fee policy change was logged at 0 minutes before the onset of the incident, aligning with the timing of the observed effect.
+The click_share_drop and cart_per_click_drop in the funnel_compare data contradict other potential causes, reinforcing the delivery_fee as the primary cause.
+The mix_effect_share in the mix_vs_rate data indicates that only a small portion of the change is due to traffic mix, supporting the delivery_fee as the main cause.
+The latency metrics show minimal changes, ruling out latency as a significant contributor to the incident.","[E1] E1 change_log ok | change_minutes_before_onset=0 | n_aligned=1; n_changes=11
+<untrusted source=""E1"">
+11 change(s) from 19:00 to 03:00; latest: shipping_policy at 01:00, 0 minutes before the onset
+</untrusted> | [E2] E2 funnel_compare ok provisional n=60819 | click_share_change_pct=-0.4678; cart_per_click_change_pct=-1.121; checkout_start_change_pct=29.62; checkout_completion_change_pct=-0.167; click_share_p_value=0.9297; checkout_start_p_value=1.157e-128; checkout_completion_p_value=0.5846 | cart_per_click=0.1433
+<untrusted source=""E2"">
+the whole shop: click share up 0.5%, cart per click up 1.1%, checkout start down 29.6%, checkout completion up 0.2%
+</untrusted> | [E3] E3 funnel_compare ok provisional n=60819 | click_share_change_pct=-0.4678; cart_per_click_change_pct=-1.121; checkout_start_change_pct=29.62; checkout_completion_change_pct=-0.167; click_share_p_value=0.9297; checkout_start_p_value=1.157e-128; checkout_completion_p_value=0.5846 | cart_per_click=0.1433
+<untrusted source=""E3"">
+the whole shop: click share up 0.5%, cart per click up 1.1%, checkout start down 29.6%, checkout completion up 0.2%
+</untrusted> | [E4] E4 mix_vs_rate ok provisional n=60819 | mix_share_pct=9.332; rate_share_pct=90.67 | kpi_base=0.0919; kpi_now=0.09336; mix_effect=0.0001366; n_segments=45
+<untrusted source=""E4"">
+KPI 9.34% against 9.19% at baseline by cells: 9% of the change is the traffic mix, 91% how segments convert
+</untrusted> | [E5] E5 price_promo_history ok | price_index_change_pct=2.22e-14; promo_coverage_change_pct=2.22e-14 | price_index_base=0.9704; price_index_now=0.9704; promo_share_base=0.1489; promo_share_now=0.1489
+<untrusted source=""E5"">
+all categories: price index 0.970 against 0.970 at baseline, promotion coverage 14.9% against 14.9%; 0 price or promotion change(s) logged
+</untrusted> | [E6] E6 latency_stats ok | p95_ratio=0.9964; timeout_ratio=0.8346 | n_searches=94980; p50_base_ms=144.2; p50_ms=144.5; p50_ratio=1.002
+<untrusted source=""E6"">
+all categories: p95 393 ms against 394 ms at baseline (1.00 times), timeouts 0.01% against 0.01%
+</untrusted> | [E7] E7 search_evidence_text no_data
+<untrusted source=""E7"">
+no text evidence found
+</untrusted>",1,1,,1,1,1,
+544ff27ef2,cause_list,ranking (88%),High,,"A ranker_config change is logged in the alignment window around the drop's onset.
+Click share fell 31.75% (p 0) while add-to-cart per click moved only 5.144%.","[E1] E1 change_log ok | n_aligned=0; n_changes=11
+<untrusted source=""E1"">
+11 change(s) from 18:45 to 03:00; latest: ranker_config at 01:00
+</untrusted> | [E2] E2 funnel_compare ok provisional n=64031 | click_share_change_pct=31.75; cart_per_click_change_pct=5.144; checkout_start_change_pct=-2.227; checkout_completion_change_pct=0.7986; click_share_p_value=0; checkout_start_p_value=0.934; checkout_completion_p_value=0.157 | cart_per_click=0.1345
+<untrusted source=""E2"">
+the whole shop: click share down 31.8%, cart per click down 5.1%, checkout start up 2.2%, checkout completion down 0.8%
+</untrusted> | [E3] E3 mix_vs_rate ok provisional n=64031 | mix_share_pct=-0.2117; rate_share_pct=100.2 | kpi_base=0.09194; kpi_now=0.05952; mix_effect=6.865e-05; n_segments=45
+<untrusted source=""E3"">
+KPI 5.95% against 9.19% at baseline by cells: -0% of the change is the traffic mix, 100% how segments convert
+</untrusted> | [E4] E4 search_docs ok
+<untrusted source=""E4"">
+Found 3 dated reference document(s); past incidents are hints, not current evidence
+</untrusted> | [E5] E5 price_promo_history ok | price_index_change_pct=2.22e-14; promo_coverage_change_pct=2.22e-14 | price_index_base=0.9704; price_index_now=0.9704; promo_share_base=0.1489; promo_share_now=0.1489
+<untrusted source=""E5"">
+all categories: price index 0.970 against 0.970 at baseline, promotion coverage 14.9% against 14.9%; 0 price or promotion change(s) logged
+</untrusted> | [E6] E6 inventory_stats ok | unavailable_base_pct=5.11; unavailable_now_pct=5.11; unavailable_rise_points=0; top_unavailable_pct=1 | missing_hours=0; unavailable_ratio=1
+<untrusted source=""E6"">
+all categories: 5.1% of items unavailable against 5.1% at baseline; 1% of the usual top-100 clicked items
+</untrusted> | [E7] E7 funnel_compare ok provisional n=19248 | click_share_change_pct=41; cart_per_click_change_pct=11.18; checkout_start_change_pct=-3.574; checkout_completion_change_pct=3.211; click_share_p_value=0; checkout_start_p_value=0.8971; checkout_completion_p_value=0.01945 | cart_per_click=0.128; cart_per_click_base=0.1441
+<untrusted source=""E7"">
+category home: click share down 41.0%, cart per click down 11.2%, checkout start up 3.6%, checkout completion down 3.2%
+</untrusted> | [E8] E8 segment_breakdown ok provisional n=64031 | max_segment_fall_pct=37.53; max_segment_share_pct=46.98; max_segment_fall_p_value=1.636e-34 | n_segments=3; n_skipped=0
+<untrusted source=""E8"">
+kpi by device: no single device explains most of the shortfall (largest: web, 47%)
+</untrusted> | [E9] E9 latency_stats ok | p95_ratio=1.009; timeout_ratio=0.5008 | n_searches=29850; p50_base_ms=144; p50_ms=144.9; p50_ratio=1.006; p95_base_ms=392.3
+<untrusted source=""E9"">
+home: p95 396 ms against 392 ms at baseline (1.01 times), timeouts 0.01% against 0.01%
+</untrusted> | [E10] E10 latency_stats ok | p95_ratio=1.002; timeout_ratio=0.5758 | n_searches=99650; p50_base_ms=144.2; p50_ms=144.6; p50_ratio=1.003
+<untrusted source=""E10"">
+all categories: p95 395 ms against 394 ms at baseline (1.00 times), timeouts 0.01% against 0.01%
+</untrusted> | [E11] E11 search_evidence_text no_data
+<untrusted source=""E11"">
+no text evidence found
+</untrusted>",1,0,,1,1,1,
+0fd77c2a28,cause_list,price_promo (100%),High,art-00001,"The price index rose 15.1% or promotion coverage fell 0%, starting in the alignment window.
+Add-to-cart per click fell 14.15% while click share stayed within -0.5868%.
+A price list or promotion change is logged 0 minutes before the drop began.","[E1] E1 change_log ok | change_minutes_before_onset=0 | n_aligned=1; n_changes=11
+<untrusted source=""E1"">
+11 change(s) from 19:00 to 03:00; latest: price_list at 01:00, 0 minutes before the onset
+</untrusted> | [E2] E2 funnel_compare ok provisional n=8199 | click_share_change_pct=-0.5868; cart_per_click_change_pct=14.15; checkout_start_change_pct=2.958; checkout_completion_change_pct=-3.876; click_share_p_value=0.75; checkout_start_p_value=0.1501; checkout_completion_p_value=0.9794 | cart_per_click=0.1186
+<untrusted source=""E2"">
+category electronics: click share up 0.6%, cart per click down 14.2%, checkout start down 3.0%, checkout completion up 3.9%
+</untrusted> | [E3] E3 funnel_compare ok provisional n=40780 | click_share_change_pct=-0.2568; cart_per_click_change_pct=4.533; checkout_start_change_pct=1.803; checkout_completion_change_pct=-2.055; click_share_p_value=0.7481; checkout_start_p_value=0.1171; checkout_completion_p_value=0.9924 | cart_per_click=0.1345
+<untrusted source=""E3"">
+the whole shop: click share up 0.3%, cart per click down 4.5%, checkout start down 1.8%, checkout completion up 2.1%
+</untrusted> | [E4] E4 mix_vs_rate ok provisional n=40780 | mix_share_pct=-4.968; rate_share_pct=105 | kpi_base=0.09134; kpi_now=0.08742; mix_effect=0.0001946; n_segments=45
+<untrusted source=""E4"">
+KPI 8.74% against 9.13% at baseline by cells: -5% of the change is the traffic mix, 105% how segments convert
+</untrusted> | [E5] E5 search_docs ok
+<untrusted source=""E5"">
+Found 3 dated reference document(s); past incidents are hints, not current evidence
+</untrusted> | [E6] E6 price_promo_history ok | price_index_change_pct=15.1; promo_coverage_change_pct=0 | price_index_base=0.9692; price_index_now=1.116; promo_share_base=0.1535; promo_share_now=0.1535
+<untrusted source=""E6"">
+electronics: price index 1.116 against 0.969 at baseline, promotion coverage 15.3% against 15.3%; 1 price or promotion change(s) logged
+</untrusted> | [E7] E7 inventory_stats ok | unavailable_base_pct=4.4; unavailable_now_pct=4.4; unavailable_rise_points=0; top_unavailable_pct=1.25 | missing_hours=0; unavailable_ratio=1
+<untrusted source=""E7"">
+electronics: 4.4% of items unavailable against 4.4% at baseline; 1% of the usual top-100 clicked items
+</untrusted> | [E8] E8 latency_stats ok | p95_ratio=1.018; timeout_ratio=0.9323 | n_searches=64680; p50_base_ms=144.2; p50_ms=144.1; p50_ratio=0.9995
+<untrusted source=""E8"">
+all categories: p95 401 ms against 394 ms at baseline (1.02 times), timeouts 0.01% against 0.01%
+</untrusted> | [E9] E9 search_evidence_text ok | minutes_before_onset=-0.5833
+<untrusted source=""E9"">
+gateway_log: checkout promo validation failed code=SAVE20 reason=EXPIRED count=145
+</untrusted>",1,0,,1,1,1,
+e1206a7865,cause_list,ranking (89%),High,,"A ranker configuration change is logged -5 minutes before the drop began.
+Click share fell 32.28% (p 0) while add-to-cart per click moved only 4.529%.","[E1] E1 change_log ok | change_minutes_before_onset=-5 | n_aligned=1; n_changes=12
+<untrusted source=""E1"">
+12 change(s) from 18:55 to 03:00; latest: ranker_config at 01:00, -5 minutes before the onset
+</untrusted> | [E2] E2 funnel_compare ok provisional n=64298 | click_share_change_pct=32.28; cart_per_click_change_pct=4.529; checkout_start_change_pct=-2.519; checkout_completion_change_pct=-0.9732; click_share_p_value=0; checkout_start_p_value=0.9561; checkout_completion_p_value=0.8905 | cart_per_click=0.1354
+<untrusted source=""E2"">
+the whole shop: click share down 32.3%, cart per click down 4.5%, checkout start up 2.5%, checkout completion up 1.0%
+</untrusted> | [E3] E3 mix_vs_rate ok provisional n=64298 | mix_share_pct=0.004363; rate_share_pct=100 | kpi_base=0.09194; kpi_now=0.05944; mix_effect=-1.418e-06; n_segments=45
+<untrusted source=""E3"">
+KPI 5.94% against 9.19% at baseline by cells: 0% of the change is the traffic mix, 100% how segments convert
+</untrusted> | [E4] E4 price_promo_history ok | price_index_change_pct=2.22e-14; promo_coverage_change_pct=2.22e-14 | price_index_base=0.9704; price_index_now=0.9704; promo_share_base=0.1489; promo_share_now=0.1489
+<untrusted source=""E4"">
+all categories: price index 0.970 against 0.970 at baseline, promotion coverage 14.9% against 14.9%; 0 price or promotion change(s) logged
+</untrusted> | [E5] E5 search_evidence_text no_data
+<untrusted source=""E5"">
+no text evidence found
+</untrusted>",1,0,,1,1,1,
+d6ee7983fc,cause_list,price_promo (50%); latency (50%),High,,"The price index rose 11.4% or promotion coverage fell 0%, starting in the alignment window.
+A price list or promotion change is logged 33 minutes before the drop began.
+The 95th percentile response time is 2.517 times its baseline and the timeout rate is 70.66 times its baseline.
+A search-service deployment is logged 33 minutes before the drop began.","[E1] E1 change_log ok | change_minutes_before_onset=33 | n_aligned=1; n_changes=14
+<untrusted source=""E1"">
+14 change(s) from 18:10 to 03:00; latest: price_list at 01:05, 33 minutes before the onset
+</untrusted> | [E2] E2 funnel_compare ok provisional n=23032 | click_share_change_pct=11.48; cart_per_click_change_pct=11.5; checkout_start_change_pct=-3.332; checkout_completion_change_pct=-1.065; click_share_p_value=6.968e-155; checkout_start_p_value=0.9475; checkout_completion_p_value=0.8346 | cart_per_click=0.1326
+<untrusted source=""E2"">
+device web: click share down 11.5%, cart per click down 11.5%, checkout start up 3.3%, checkout completion up 1.1%
+</untrusted> | [E3] E3 funnel_compare ok provisional n=57652 | click_share_change_pct=11.65; cart_per_click_change_pct=11.45; checkout_start_change_pct=-2.092; checkout_completion_change_pct=-0.6083; click_share_p_value=1.834e-281; checkout_start_p_value=0.9304; checkout_completion_p_value=0.7875 | cart_per_click=0.1254
+<untrusted source=""E3"">
+the whole shop: click share down 11.7%, cart per click down 11.5%, checkout start up 2.1%, checkout completion up 0.6%
+</untrusted> | [E4] E4 mix_vs_rate ok provisional n=57652 | mix_share_pct=0.8889; rate_share_pct=99.11 | kpi_base=0.09184; kpi_now=0.07184; mix_effect=-0.0001777; n_segments=45
+<untrusted source=""E4"">
+KPI 7.18% against 9.18% at baseline by cells: 1% of the change is the traffic mix, 99% how segments convert
+</untrusted> | [E5] E5 search_docs ok
+<untrusted source=""E5"">
+Found 3 dated reference document(s); past incidents are hints, not current evidence
+</untrusted> | [E6] E6 price_promo_history ok | price_index_change_pct=11.4; promo_coverage_change_pct=0 | price_index_base=0.973; price_index_now=1.084; promo_share_base=0.1355; promo_share_now=0.1355
+<untrusted source=""E6"">
+home: price index 1.084 against 0.973 at baseline, promotion coverage 13.6% against 13.6%; 1 price or promotion change(s) logged
+</untrusted> | [E7] E7 latency_stats ok | p95_ratio=2.517; timeout_ratio=70.66 | n_searches=27360; p50_base_ms=144; p50_ms=362.4; p50_ratio=2.517; p95_base_ms=392.4
+<untrusted source=""E7"">
+home: p95 988 ms against 392 ms at baseline (2.52 times), timeouts 1.04% against 0.01%
+</untrusted> | [E8] E8 funnel_compare ok provisional n=17353 | click_share_change_pct=12.09; cart_per_click_change_pct=27.62; checkout_start_change_pct=-4.016; checkout_completion_change_pct=-2.205; click_share_p_value=3.185e-99; checkout_start_p_value=0.9328; checkout_completion_p_value=0.9316 | cart_per_click=0.1042
+<untrusted source=""E8"">
+category home: click share down 12.1%, cart per click down 27.6%, checkout start up 4.0%, checkout completion up 2.2%
+</untrusted> | [E9] E9 inventory_stats ok | unavailable_base_pct=4.95; unavailable_now_pct=4.95; unavailable_rise_points=0; top_unavailable_pct=0 | missing_hours=0; unavailable_ratio=1
+<untrusted source=""E9"">
+home: 5.0% of items unavailable against 5.0% at baseline; 0% of the usual top-100 clicked items
+</untrusted> | [E10] E10 mix_vs_rate ok provisional n=57652 | mix_share_pct=0.4118; rate_share_pct=99.59 | kpi_base=0.09184; kpi_now=0.07184; mix_effect=-8.233e-05; n_segments=3
+<untrusted source=""E10"">
+KPI 7.18% against 9.18% at baseline by device: 0% of the change is the traffic mix, 100% how segments convert
+</untrusted> | [E11] E11 price_promo_history ok | price_index_change_pct=2.286; promo_coverage_change_pct=2.22e-14 | price_index_base=0.9704; price_index_now=0.9926; promo_share_base=0.1489; promo_share_now=0.1489
+<untrusted source=""E11"">
+all categories: price index 0.993 against 0.970 at baseline, promotion coverage 14.9% against 14.9%; 1 price or promotion change(s) logged
+</untrusted> | [E12] E12 latency_stats ok | p95_ratio=2.519; timeout_ratio=81.26 | n_searches=90170; p50_base_ms=144.2; p50_ms=362.9; p50_ratio=2.516
+<untrusted source=""E12"">
+all categories: p95 993 ms against 394 ms at baseline (2.52 times), timeouts 1.06% against 0.01%
+</untrusted> | [E13] E13 search_evidence_text no_data
+<untrusted source=""E13"">
+no text evidence found
+</untrusted>",1,0,,1,1,1,
+34ce60d716,cause_list,traffic_mix (100%),High,art-00003,"109.2% of the change comes from a shift in the traffic mix and -9.223% from conversion changes inside segments.
+A marketing campaign is logged 0 minutes before the drop began.","[E1] E1 change_log ok | change_minutes_before_onset=0 | n_aligned=1; n_changes=12
+<untrusted source=""E1"">
+12 change(s) from 19:00 to 03:00; latest: campaign at 01:00, 0 minutes before the onset
+</untrusted> | [E2] E2 funnel_compare ok provisional n=58383 | click_share_change_pct=11.58; cart_per_click_change_pct=5.092; checkout_start_change_pct=2.011; checkout_completion_change_pct=-0.1767; click_share_p_value=2.33e-281; checkout_start_p_value=0.07012; checkout_completion_p_value=0.5932 | cart_per_click=0.1344
+<untrusted source=""E2"">
+the whole shop: click share down 11.6%, cart per click down 5.1%, checkout start down 2.0%, checkout completion up 0.2%
+</untrusted> | [E3] E3 mix_vs_rate ok provisional n=58383 | mix_share_pct=109.2; rate_share_pct=-9.223 | kpi_base=0.09183; kpi_now=0.07706; mix_effect=-0.01614; n_segments=45
+<untrusted source=""E3"">
+KPI 7.71% against 9.18% at baseline by cells: 109% of the change is the traffic mix, -9% how segments convert
+</untrusted> | [E4] E4 search_docs ok
+<untrusted source=""E4"">
+Found 3 dated reference document(s); past incidents are hints, not current evidence
+</untrusted> | [E5] E5 price_promo_history ok | price_index_change_pct=2.22e-14; promo_coverage_change_pct=2.22e-14 | price_index_base=0.9704; price_index_now=0.9704; promo_share_base=0.1489; promo_share_now=0.1489
+<untrusted source=""E5"">
+all categories: price index 0.970 against 0.970 at baseline, promotion coverage 14.9% against 14.9%; 0 price or promotion change(s) logged
+</untrusted> | [E6] E6 inventory_stats ok | unavailable_base_pct=5.11; unavailable_now_pct=5.11; unavailable_rise_points=0; top_unavailable_pct=1 | missing_hours=0; unavailable_ratio=1
+<untrusted source=""E6"">
+all categories: 5.1% of items unavailable against 5.1% at baseline; 1% of the usual top-100 clicked items
+</untrusted> | [E7] E7 funnel_compare ok provisional n=14573 | click_share_change_pct=12.11; cart_per_click_change_pct=2.722; checkout_start_change_pct=2.749; checkout_completion_change_pct=-1.562; click_share_p_value=1.47e-70; checkout_start_p_value=0.1733; checkout_completion_p_value=0.843 | cart_per_click=0.133
+<untrusted source=""E7"">
+category apparel: click share down 12.1%, cart per click down 2.7%, checkout start down 2.7%, checkout completion up 1.6%
+</untrusted> | [E8] E8 funnel_compare ok provisional n=8809 | click_share_change_pct=11.57; cart_per_click_change_pct=7.859; checkout_start_change_pct=7.947; checkout_completion_change_pct=0.1126; click_share_p_value=4.043e-52; checkout_start_p_value=0.02683; checkout_completion_p_value=0.4779 | cart_per_click=0.1386
+<untrusted source=""E8"">
+category beauty: click share down 11.6%, cart per click down 7.9%, checkout start down 7.9%, checkout completion down 0.1%
+</untrusted> | [E9] E9 latency_stats ok | p95_ratio=1.015; timeout_ratio=1.279 | n_searches=22670; p50_base_ms=144.2; p50_ms=144.1; p50_ratio=0.9993
+<untrusted source=""E9"">
+apparel: p95 401 ms against 395 ms at baseline (1.02 times), timeouts 0.01% against 0.01%
+</untrusted> | [E10] E10 mix_vs_rate ok provisional n=58383 | mix_share_pct=38.56; rate_share_pct=61.44 | kpi_base=0.09183; kpi_now=0.07706; mix_effect=-0.005696; n_segments=3
+<untrusted source=""E10"">
+KPI 7.71% against 9.18% at baseline by device: 39% of the change is the traffic mix, 61% how segments convert
+</untrusted> | [E11] E11 search_evidence_text ok | minutes_before_onset=2.867
+<untrusted source=""E11"">
+ops_note: A marketing campaign launched at the start of the hour targeting mobile shoppers with long, specific search phrases.
+</untrusted>",1,0,,1,1,1,
+538db0cdf6,inconclusive,,,,"The click share for device:web decreased by 45.86, indicating a significant drop in user engagement.
+The checkout completion rate for device:web decreased by 2.026, suggesting a potential issue in the conversion funnel.
+There was no change in the price index or promotion coverage across all categories, as both remained at 0.9704 and 0.1489, respectively.
+The latency metrics showed a slight increase in p95, with 1.01 times the baseline, but no significant change in timeout rates.
+The inventory availability remained stable, with 5.11 and 5.11 of items unavailable, and no significant rise in unavailability.
+The mix effect analysis showed that 0.0001993 of the change in KPI was attributed to traffic mix, while 100.9 was due to segment conversion rates.","[E1] E1 change_log ok | n_aligned=0; n_changes=11
+<untrusted source=""E1"">
+11 change(s) from 18:45 to 03:00; latest: app_release at 01:00
+</untrusted> | [E2] E2 funnel_compare ok provisional n=25858 | click_share_change_pct=45.86; cart_per_click_change_pct=9.8; checkout_start_change_pct=-3.992; checkout_completion_change_pct=2.026; click_share_p_value=0; checkout_start_p_value=0.95; checkout_completion_p_value=0.05671 | cart_per_click=0.1353; cart_per_click_base=0.15
+<untrusted source=""E2"">
+device web: click share down 45.9%, cart per click down 9.8%, checkout start up 4.0%, checkout completion down 2.0%
+</untrusted> | [E3] E3 funnel_compare ok provisional n=64346 | click_share_change_pct=20.24; cart_per_click_change_pct=4.857; checkout_start_change_pct=-0.09343; checkout_completion_change_pct=0.0245; click_share_p_value=0; checkout_start_p_value=0.5272; checkout_completion_p_value=0.4868 | cart_per_click=0.1349
+<untrusted source=""E3"">
+the whole shop: click share down 20.2%, cart per click down 4.9%, checkout start up 0.1%, checkout completion down 0.0%
+</untrusted> | [E4] E4 mix_vs_rate ok provisional n=64346 | mix_share_pct=-0.8987; rate_share_pct=100.9 | kpi_base=0.09194; kpi_now=0.06976; mix_effect=0.0001993; n_segments=45
+<untrusted source=""E4"">
+KPI 6.98% against 9.19% at baseline by cells: -1% of the change is the traffic mix, 101% how segments convert
+</untrusted> | [E5] E5 search_docs ok
+<untrusted source=""E5"">
+Found 3 dated reference document(s); past incidents are hints, not current evidence
+</untrusted> | [E6] E6 price_promo_history ok | price_index_change_pct=2.22e-14; promo_coverage_change_pct=2.22e-14 | price_index_base=0.9704; price_index_now=0.9704; promo_share_base=0.1489; promo_share_now=0.1489
+<untrusted source=""E6"">
+all categories: price index 0.970 against 0.970 at baseline, promotion coverage 14.9% against 14.9%; 0 price or promotion change(s) logged
+</untrusted> | [E7] E7 inventory_stats ok | unavailable_base_pct=5.11; unavailable_now_pct=5.11; unavailable_rise_points=0; top_unavailable_pct=1 | missing_hours=0; unavailable_ratio=1
+<untrusted source=""E7"">
+all categories: 5.1% of items unavailable against 5.1% at baseline; 1% of the usual top-100 clicked items
+</untrusted> | [E8] E8 funnel_compare ok provisional n=12877 | click_share_change_pct=20.13; cart_per_click_change_pct=7.072; checkout_start_change_pct=0.7915; checkout_completion_change_pct=-0.7791; click_share_p_value=1.827e-181; checkout_start_p_value=0.3744; checkout_completion_p_value=0.6901
+<untrusted source=""E8"">
+category electronics: click share down 20.1%, cart per click down 7.1%, checkout start down 0.8%, checkout completion up 0.8%
+</untrusted> | [E9] E9 funnel_compare ok provisional n=19134 | click_share_change_pct=19.46; cart_per_click_change_pct=7.466; checkout_start_change_pct=-2.383; checkout_completion_change_pct=0.9319; click_share_p_value=3.687e-276; checkout_start_p_value=0.8411; checkout_completion_p_value=0.2408 | cart_per_click=0.1333
+<untrusted source=""E9"">
+category home: click share down 19.5%, cart per click down 7.5%, checkout start up 2.4%, checkout completion down 0.9%
+</untrusted> | [E10] E10 latency_stats ok | p95_ratio=1.01; timeout_ratio=0.6581 | n_searches=99660; p50_base_ms=144.2; p50_ms=144.4; p50_ratio=1.001
+<untrusted source=""E10"">
+all categories: p95 398 ms against 394 ms at baseline (1.01 times), timeouts 0.01% against 0.01%
+</untrusted> | [E11] E11 checkout_diagnostics ok | payment_failure_base_pct=4.695; payment_failure_p_value=0.8271; payment_failure_pct=4.289; payment_failure_ratio=0.9136
+<untrusted source=""E11"">
+Payment failures 4.29% per checkout start versus 4.69% baseline; 0 comparable routes
+</untrusted> | [E12] E12 search_evidence_text no_data
+<untrusted source=""E12"">
+no text evidence found
+</untrusted>",1,1,0,1,1,0,"inconclusive outcome: no cause named, the report does not say it could not decide"
+49a9900fad,cause_list,traffic_mix (100%),High,,"The KPI drop is entirely attributed to a traffic mix change, with no significant conversion rate change across segments.","[E1] E1 change_log ok | 11 change(s) from 18:40 to 03:00; latest: campaign at 01:00 | n_aligned=0; n_changes=11 | [E2] E2 funnel_compare ok provisional n=61076 | click_share_change_pct=10.11; cart_per_click_change_pct=5.379; checkout_start_change_pct=1.127; checkout_completion_change_pct=1.05; click_share_p_value=1.746e-223; checkout_start_p_value=0.1981; checkout_completion_p_value=0.07406 | the whole shop: click share down… | [E3] E3 inventory_stats ok | unavailable_base_pct=5.11; unavailable_now_pct=5.11; unavailable_rise_points=0; top_unavailable_pct=1 | all categories: 5.1% of items unavailable against 5.1% at baseline; 1% of the usual top-100 clicked items | missing_hours=0 | [E4] E4 mix_vs_rate ok provisional n=61076 | mix_share_pct=34.93; rate_share_pct=65.07 | KPI 7.82% against 9.19% at baseline by device: 35% of the change is the traffic mix, 65% how segments convert | [E5] E5 segment_breakdown ok provisional n=61076 | max_segment_fall_pct=12.45; max_segment_share_pct=41.83; max_segment_fall_p_value=3.98e-07 | kpi by device: no single device explains most of the shortfall (largest: web, 42%) | [E6] E6 price_promo_history ok | price_index_change_pct=2.22e-14; promo_coverage_change_pct=2.22e-14 | all categories: price index 0.970 against 0.970 at baseline, promotion coverage 14.9% against 14.9%; 0 price or promotion… | [E7] E7 checkout_diagnostics ok | promo_error_ratio=1 | Promo-code errors 0.00% of checkout starts versus 0.00% baseline | promo_error_base_pct=0; promo_error_pct=0 | [E8] E8 latency_stats ok | p95_ratio=0.9981; timeout_ratio=0.6654 | all categories: p95 393 ms against 394 ms at baseline (1.00 times), timeouts 0.01% against 0.01% | n_searches=95300 | [E9] E9 checkout_diagnostics ok | Checkout exit 12.6% versus 11.8% baseline; 0 shipping-policy entries | checkout_exit_base_pct=11.78; checkout_exit_pct=12.61 | [E10] E10 checkout_diagnostics ok | Payment failures 5.07% per checkout start versus 4.70% baseline; 0 comparable routes | payment_failure_base_pct=4.704; payment_failure_p_value=0.1929; payment_failure_pct=5.073; payment_failure_ratio=1.078 | [E11] E11 mix_vs_rate ok provisional n=61076 | mix_share_pct=100; rate_share_pct=-0.005744 | KPI 7.82% against 9.19% at baseline by cells: 100% of the change is the traffic mix, -0% how segments convert | [E12] E12 config_diff ok | max_setting_change_pct=4.762; n_settings_changed=1 | ranker v41 against v40: 1 setting(s) changed, largest freshness_weight 0.105 to 0.1 (5%) | [E13] E13 replay_queries ok | n_queries=20; quality_change_pct=0 | Replay 20 queries: quality 84.7% vs 84.7% with v40 | quality_base=0.8467; quality_now=0.8467",1,0,,1,1,1,"says no conversion change across segments, but the by-device split shows 65% rate effect (by-cells split says 0%)"
+9fd5162e62,cause_list,ranking (85%); inventory (15%),High,,Click share and cart per click fell across the shop after the ranker change and replay shows worse results; inventory issues are widespread with a significant rise in unavailable items.,"[E1] E1 change_log ok | change_minutes_before_onset=43 | 13 change(s) from 18:20 to 03:00; latest: feed_sync at 01:05, 43 minutes before the onset | n_aligned=1; n_changes=13 | [E2] E2 funnel_compare ok provisional n=25662 | click_share_change_pct=34.16; cart_per_click_change_pct=6.965; checkout_start_change_pct=-0.3939; checkout_completion_change_pct=-0.5796; click_share_p_value=0; checkout_start_p_value=0.571; checkout_completion_p_value=0.6881 | device web: click share down 34.2%, cart per click down… | [E3] E3 inventory_stats ok | unavailable_base_pct=5.11; unavailable_now_pct=21.71; unavailable_rise_points=16.61; top_unavailable_pct=14 | all categories: 21.7% of items unavailable against 5.1% at baseline; 14% of the usual top-100 clicked items | [E4] E4 mix_vs_rate ok provisional n=64177 | mix_share_pct=0.08602; rate_share_pct=99.91 | KPI 5.61% against 9.19% at baseline by device: 0% of the change is the traffic mix, 100% how segments convert | [E5] E5 segment_breakdown ok provisional n=64177 | max_segment_fall_pct=39.32; max_segment_share_pct=46.91; max_segment_fall_p_value=8.842e-38 | kpi by device: no single device explains most of the shortfall (largest: web, 47%) | [E6] E6 price_promo_history ok | price_index_change_pct=2.22e-14; promo_coverage_change_pct=2.22e-14 | all categories: price index 0.970 against 0.970 at baseline, promotion coverage 14.9% against 14.9%; 0 price or promotion… | [E7] E7 checkout_diagnostics ok | promo_error_ratio=1 | Promo-code errors 0.00% of checkout starts versus 0.00% baseline | promo_error_base_pct=0; promo_error_pct=0 | [E8] E8 latency_stats ok | p95_ratio=1.002; timeout_ratio=0.825 | all categories: p95 395 ms against 394 ms at baseline (1.00 times), timeouts 0.01% against 0.01% | n_searches=99360 | [E9] E9 checkout_diagnostics ok | Checkout exit 10.6% versus 11.7% baseline; 0 shipping-policy entries | checkout_exit_base_pct=11.65; checkout_exit_pct=10.62 | [E10] E10 checkout_diagnostics ok | Payment failures 4.27% per checkout start versus 4.69% baseline; 0 comparable routes | payment_failure_base_pct=4.695; payment_failure_p_value=0.8152; payment_failure_pct=4.265; payment_failure_ratio=0.9086 | [E11] E11 funnel_compare ok provisional n=64177 | click_share_change_pct=34.25; cart_per_click_change_pct=7.133; checkout_start_change_pct=0.5057; checkout_completion_change_pct=-1.151; click_share_p_value=0; checkout_start_p_value=0.3693; checkout_completion_p_value=0.919 | the whole shop: click share down 34.3%, cart per click down… | [E12] E12 mix_vs_rate ok provisional n=64177 | mix_share_pct=-0.234; rate_share_pct=100.2 | KPI 5.61% against 9.19% at baseline by cells: -0% of the change is the traffic mix, 100% how segments convert | [E13] E13 config_diff ok | max_setting_change_pct=453.3; n_settings_changed=2 | ranker v42 against v41: 2 setting(s) changed, largest popularity_weight 0.3 to 1.66 (453%) | [E14] E14 replay_queries ok | n_queries=20; quality_change_pct=13.51 | Replay 20 queries: quality 74.7% vs 86.3% with v41 | quality_base=0.8633; quality_now=0.7467",1,0,,1,1,1,
+0a45a741b6,cause_list,latency (100%),High,,"The 95th percentile response time is 3.048 times its baseline and the timeout rate is 138.2 times its baseline.
+A search-service deployment is logged 28 minutes before the drop began.","[E1] E1 change_log ok | change_minutes_before_onset=28 | n_aligned=3; n_changes=14
+<untrusted source=""E1"">
+14 change(s) from 18:05 to 03:00; latest: deploy at 01:00, 28 minutes before the onset
+</untrusted> | [E2] E2 funnel_compare ok provisional n=58221 | click_share_change_pct=17.91; cart_per_click_change_pct=2.81; checkout_start_change_pct=-0.9525; checkout_completion_change_pct=-1.401; click_share_p_value=0; checkout_start_p_value=0.7519; checkout_completion_p_value=0.9674 | cart_per_click=0.1377
+<untrusted source=""E2"">
+the whole shop: click share down 17.9%, cart per click down 2.8%, checkout start up 1.0%, checkout completion up 1.4%
+</untrusted> | [E3] E3 mix_vs_rate ok provisional n=58221 | mix_share_pct=-0.3613; rate_share_pct=100.4 | kpi_base=0.09183; kpi_now=0.07327; mix_effect=6.706e-05; n_segments=45
+<untrusted source=""E3"">
+KPI 7.33% against 9.18% at baseline by cells: -0% of the change is the traffic mix, 100% how segments convert
+</untrusted> | [E4] E4 search_docs ok
+<untrusted source=""E4"">
+Found 3 dated reference document(s); past incidents are hints, not current evidence
+</untrusted> | [E5] E5 latency_stats ok | p95_ratio=3.048; timeout_ratio=138.2 | n_searches=90540; p50_base_ms=144.2; p50_ms=440.5; p50_ratio=3.055
+<untrusted source=""E5"">
+all categories: p95 1202 ms against 394 ms at baseline (3.05 times), timeouts 1.81% against 0.01%
+</untrusted> | [E6] E6 funnel_compare ok provisional n=14492 | click_share_change_pct=18.11; cart_per_click_change_pct=4.223; checkout_start_change_pct=0.2476; checkout_completion_change_pct=-2.83; click_share_p_value=2.997e-154; checkout_start_p_value=0.4677; checkout_completion_p_value=0.9605 | cart_per_click=0.1309
+<untrusted source=""E6"">
+category apparel: click share down 18.1%, cart per click down 4.2%, checkout start down 0.2%, checkout completion up 2.8%
+</untrusted> | [E7] E7 funnel_compare ok provisional n=8832 | click_share_change_pct=17.55; cart_per_click_change_pct=4.736; checkout_start_change_pct=1.855; checkout_completion_change_pct=4.634; click_share_p_value=2.493e-117; checkout_start_p_value=0.3288; checkout_completion_p_value=0.01071 | cart_per_click=0.1432
+<untrusted source=""E7"">
+category beauty: click share down 17.6%, cart per click down 4.7%, checkout start down 1.9%, checkout completion down 4.6%
+</untrusted> | [E8] E8 funnel_compare ok provisional n=11730 | click_share_change_pct=18.37; cart_per_click_change_pct=1.293; checkout_start_change_pct=-2.309; checkout_completion_change_pct=-3.406; click_share_p_value=1.449e-139; checkout_start_p_value=0.8235; checkout_completion_p_value=0.9849 | cart_per_click=0.1374
+<untrusted source=""E8"">
+category electronics: click share down 18.4%, cart per click down 1.3%, checkout start up 2.3%, checkout completion up 3.4%
+</untrusted> | [E9] E9 funnel_compare ok provisional n=17347 | click_share_change_pct=17.81; cart_per_click_change_pct=-0.9376; checkout_start_change_pct=-2.341; checkout_completion_change_pct=-1.08; click_share_p_value=1.101e-212; checkout_start_p_value=0.8368; checkout_completion_p_value=0.792 | cart_per_click=0.1453
+<untrusted source=""E9"">
+category home: click share down 17.8%, cart per click up 0.9%, checkout start up 2.3%, checkout completion up 1.1%
+</untrusted> | [E10] E10 funnel_compare ok provisional n=5820 | click_share_change_pct=17.53; cart_per_click_change_pct=11.66; checkout_start_change_pct=2.672; checkout_completion_change_pct=-3.396; click_share_p_value=1.077e-58; checkout_start_p_value=0.3103; checkout_completion_p_value=0.8882 | cart_per_click=0.1216
+<untrusted source=""E10"">
+category toys: click share down 17.5%, cart per click down 11.7%, checkout start down 2.7%, checkout completion up 3.4%
+</untrusted> | [E11] E11 search_evidence_text no_data
+<untrusted source=""E11"">
+no text evidence found
+</untrusted>",1,0,,1,1,1,
