@@ -1,0 +1,12 @@
+{
+  "by_class": {
+    "F4": 4,
+    "F5": 6
+  },
+  "by_kind": {
+    "truncated_or_unseen": 3,
+    "unknown_cause": 6,
+    "wrong_keys": 1
+  },
+  "strategy": "c"
+}

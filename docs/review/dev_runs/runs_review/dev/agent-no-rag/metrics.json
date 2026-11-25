@@ -1,0 +1,409 @@
+{
+  "abstention_precision": {
+    "high": 1.0,
+    "low": 0.0,
+    "n": 20,
+    "point": 0.3333333333333333
+  },
+  "abstention_recall": {
+    "high": 1.0,
+    "low": 0.0,
+    "n": 20,
+    "point": 0.3333333333333333
+  },
+  "alert_delay_median": 15.0,
+  "alert_delay_minutes_mean": {
+    "high": 22.75,
+    "low": 13.25,
+    "n": 20,
+    "point": 17.5
+  },
+  "alert_delay_n": 20,
+  "alert_delay_p90": 27.00000000000003,
+  "by_family": {
+    "compound": {
+      "n": 3,
+      "pass_rate": {
+        "high": 1.0,
+        "low": 1.0,
+        "n": 3,
+        "point": 1.0
+      },
+      "pass_rate_before_policy": {
+        "high": 1.0,
+        "low": 1.0,
+        "n": 3,
+        "point": 1.0
+      }
+    },
+    "missing": {
+      "n": 1,
+      "pass_rate": {
+        "high": 0.0,
+        "low": 0.0,
+        "n": 1,
+        "point": 0.0
+      },
+      "pass_rate_before_policy": {
+        "high": 0.0,
+        "low": 0.0,
+        "n": 1,
+        "point": 0.0
+      }
+    },
+    "outside": {
+      "n": 1,
+      "pass_rate": {
+        "high": 1.0,
+        "low": 1.0,
+        "n": 1,
+        "point": 1.0
+      },
+      "pass_rate_before_policy": {
+        "high": 1.0,
+        "low": 1.0,
+        "n": 1,
+        "point": 1.0
+      }
+    },
+    "single_numeric": {
+      "n": 11,
+      "pass_rate": {
+        "high": 1.0,
+        "low": 0.5454545454545454,
+        "n": 11,
+        "point": 0.8181818181818182
+      },
+      "pass_rate_before_policy": {
+        "high": 1.0,
+        "low": 0.5454545454545454,
+        "n": 11,
+        "point": 0.8181818181818182
+      }
+    },
+    "single_text": {
+      "n": 3,
+      "pass_rate": {
+        "high": 1.0,
+        "low": 1.0,
+        "n": 3,
+        "point": 1.0
+      },
+      "pass_rate_before_policy": {
+        "high": 1.0,
+        "low": 0.0,
+        "n": 3,
+        "point": 0.6666666666666666
+      }
+    },
+    "transient": {
+      "n": 1,
+      "pass_rate": {
+        "high": 0.0,
+        "low": 0.0,
+        "n": 1,
+        "point": 0.0
+      },
+      "pass_rate_before_policy": {
+        "high": 0.0,
+        "low": 0.0,
+        "n": 1,
+        "point": 0.0
+      }
+    }
+  },
+  "calibration": {
+    "High": {
+      "accuracy": {
+        "high": 1.0,
+        "low": 0.7857142857142857,
+        "n": 14,
+        "point": 0.9285714285714286
+      },
+      "n": 14
+    },
+    "Low": {
+      "accuracy": {
+        "high": null,
+        "low": null,
+        "n": 0,
+        "point": null
+      },
+      "n": 0
+    },
+    "Medium": {
+      "accuracy": {
+        "high": 1.0,
+        "low": 0.0,
+        "n": 3,
+        "point": 0.6666666666666666
+      },
+      "n": 3
+    }
+  },
+  "completion_within_budget": {
+    "high": 1.0,
+    "low": 1.0,
+    "n": 20,
+    "point": 1.0
+  },
+  "data_label": "synthetic data (simulated shop); not real-world accuracy",
+  "detection_rate": {
+    "high": 1.0,
+    "low": 1.0,
+    "n": 20,
+    "point": 1.0
+  },
+  "high_confidence_wrong_rate": {
+    "high": 0.15,
+    "low": 0.0,
+    "n": 20,
+    "point": 0.05
+  },
+  "n_errored": 0,
+  "n_items": 20,
+  "outcome_accuracy": {
+    "high": 0.95,
+    "low": 0.6,
+    "n": 20,
+    "point": 0.8
+  },
+  "pass_rate": {
+    "high": 0.95,
+    "low": 0.6,
+    "n": 20,
+    "point": 0.8
+  },
+  "policy": {
+    "abstained_correctly": {
+      "exact_outcome_pass_rate": {
+        "high": 1.0,
+        "low": 0.0,
+        "n": 3,
+        "point": 0.3333333333333333
+      },
+      "n": 3,
+      "rate": {
+        "high": 1.0,
+        "low": 0.0,
+        "n": 3,
+        "point": 0.3333333333333333
+      }
+    },
+    "dominant_cause_correct": {
+      "excluded": 0,
+      "excluded_ids": [],
+      "n": 3,
+      "rate": {
+        "high": 1.0,
+        "low": 0.0,
+        "n": 3,
+        "point": 0.6666666666666666
+      }
+    },
+    "evidence_missing": {
+      "changelog_only": {
+        "abstention_precision": {
+          "high": null,
+          "low": null,
+          "n": 0,
+          "point": null
+        },
+        "abstention_recall": {
+          "high": null,
+          "low": null,
+          "n": 0,
+          "point": null
+        },
+        "n": 0,
+        "pass_rate": {
+          "high": null,
+          "low": null,
+          "n": 0,
+          "point": null
+        },
+        "pass_rate_before_policy": {
+          "high": null,
+          "low": null,
+          "n": 0,
+          "point": null
+        },
+        "passed_by_cause_below_high": 0,
+        "rule": "inconclusive_or_below_high"
+      },
+      "other": {
+        "abstention_precision": {
+          "high": null,
+          "low": null,
+          "n": 1,
+          "point": null
+        },
+        "abstention_recall": {
+          "high": 0.0,
+          "low": 0.0,
+          "n": 1,
+          "point": 0.0
+        },
+        "n": 1,
+        "pass_rate": {
+          "high": 0.0,
+          "low": 0.0,
+          "n": 1,
+          "point": 0.0
+        },
+        "pass_rate_before_policy": {
+          "high": 0.0,
+          "low": 0.0,
+          "n": 1,
+          "point": 0.0
+        },
+        "rule": "inconclusive_only"
+      }
+    },
+    "high_confidence_wrong_rate": {
+      "after": {
+        "high": 0.15,
+        "low": 0.0,
+        "n": 20,
+        "point": 0.05
+      },
+      "before": {
+        "high": 0.25,
+        "low": 0.0,
+        "n": 20,
+        "point": 0.1
+      }
+    },
+    "pass_rate": {
+      "after": {
+        "high": 0.95,
+        "low": 0.6,
+        "n": 20,
+        "point": 0.8
+      },
+      "before": {
+        "high": 0.9,
+        "low": 0.55,
+        "n": 20,
+        "point": 0.75
+      },
+      "items_changed": 1
+    },
+    "policy_sha256": "70775bb940c21cc9f49794ed92d1fd19e47b1b382e164b3df9082ae30b79c8e4",
+    "shares": {
+      "n": 3,
+      "per_item": [
+        {
+          "item_id": "GD-15",
+          "share_abs_error": 0.10719875852702598,
+          "spread": 0.0683,
+          "tolerance": 0.1
+        },
+        {
+          "item_id": "GD-16",
+          "share_abs_error": 0.12568446442091588,
+          "spread": 0.0329,
+          "tolerance": 0.1
+        },
+        {
+          "item_id": "GD-17",
+          "share_abs_error": 0.01715246416972538,
+          "spread": 0.1114,
+          "tolerance": 0.1114
+        }
+      ],
+      "same_stage_not_scored": 0,
+      "share_mae": {
+        "high": 0.12568446442091588,
+        "low": 0.01715246416972538,
+        "n": 3,
+        "point": 0.08334522903922241
+      },
+      "spread_mean": {
+        "high": 0.1114,
+        "low": 0.0329,
+        "n": 3,
+        "point": 0.07086666666666668
+      },
+      "within_tolerance_rate": {
+        "high": 1.0,
+        "low": 0.0,
+        "n": 3,
+        "point": 0.3333333333333333
+      }
+    },
+    "text_supported": {
+      "artifact_cited_rate": {
+        "high": 1.0,
+        "low": 0.0,
+        "n": 3,
+        "point": 0.6666666666666666
+      },
+      "n": 3,
+      "pass_rate": {
+        "high": 1.0,
+        "low": 1.0,
+        "n": 3,
+        "point": 1.0
+      },
+      "pass_rate_before_policy": {
+        "high": 1.0,
+        "low": 0.0,
+        "n": 3,
+        "point": 0.6666666666666666
+      },
+      "pass_with_artifact_cited_rate": {
+        "high": 1.0,
+        "low": 0.0,
+        "n": 3,
+        "point": 0.6666666666666666
+      },
+      "requires_artifact": false,
+      "top1_rate": {
+        "high": 1.0,
+        "low": 1.0,
+        "n": 3,
+        "point": 1.0
+      }
+    }
+  },
+  "share_items_missing_estimate": 0,
+  "share_items_same_stage_excluded": 0,
+  "share_mae_compound": {
+    "high": 0.12568446442091588,
+    "low": 0.01715246416972538,
+    "n": 3,
+    "point": 0.08334522903922241
+  },
+  "tokens_per_item_mean": {
+    "high": 7462.6537499999995,
+    "low": 6726.53125,
+    "n": 20,
+    "point": 7102.7
+  },
+  "tool_calls_mean": {
+    "high": 10.2,
+    "low": 8.0,
+    "n": 20,
+    "point": 9.1
+  },
+  "tool_calls_p90": 12.100000000000001,
+  "top1_recall_single": {
+    "high": 1.0,
+    "low": 0.6428571428571429,
+    "n": 14,
+    "point": 0.8571428571428571
+  },
+  "top3_recall_compound": {
+    "high": 1.0,
+    "low": 1.0,
+    "n": 3,
+    "point": 1.0
+  },
+  "wall_seconds_mean": {
+    "high": 28.80975423375,
+    "low": 23.74826364625,
+    "n": 20,
+    "point": 26.32396645
+  }
+}
