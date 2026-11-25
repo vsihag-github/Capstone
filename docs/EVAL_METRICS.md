@@ -195,6 +195,25 @@ Items that fail, in both agent runs: GD-03 and GD-04 (the agent answers "not yet
 - Agent and agent-without-retrieval give the same outcomes on all 20 items (the same six fail), and token counts differ only slightly, so on dev retrieval made no measurable difference. That is not evidence that retrieval does not help: the report notes it is equally consistent with retrieval being rarely used on these items.
 - By default the agent's first round runs the rule-based checklist, so its evidence matches the rule-based system's and the model adds only drill-down checks, text labels, a critic and the report. Whether tuning on dev improves on this is exactly what the next stage tests. The single-prompt and rule-based baselines are recorded first, as the gate requires.
 
+### The agent tuned on dev (25 Nov), the frozen configuration
+
+Source: `docs/review/results/agent_tuning_report.md` (local session report; five iterations, dev only, one run per setting; only the agent's configuration file was edited). Frozen as `docs/review/configs/dev-final-v1.json` (config hash `1013ccedd3f38dc090c2a72d2fee58733704e008735357acc6f582813652ffd4`, verified against the file). Dev; synthetic; n = 20.
+
+| Iteration | Change | Pass rate | Top-3 (two-cause) | High-confidence-wrong | Tool calls | Tokens per item |
+|---|---|---|---|---|---|---|
+| 0 | untuned defaults | 0.70 | 1 of 3 | 0.15 | 18.3 | 10,735 |
+| 1 | planner rule "model" | 0.70 | 1 of 3 | 0.15 | 18.2 | 10,479 |
+| 2 | stage gate 5 to 10 percent | 0.70 | 1 of 3 | 0.15 | 18.25 | 10,482 |
+| 3 | **first round: three core checks (funnel, change log, traffic mix), the model chooses the rest** | **0.80** | **3 of 3** | **0.05** | **9.05** | **6,989** |
+| 4 | rewritten planner and labeler prompts | 0.80 | 3 of 3 | 0.05 | 9.5 | 7,604 |
+| 5 | iteration 3 repeated | 0.80 | 3 of 3 | 0.05 | 9.1 | 6,999 |
+
+Final dev numbers (iteration 3, repeated in 5): pass rate 0.80 [0.60, 0.95], outcome accuracy 0.80, top-1 on single-cause items 12 of 14, top-3 on two-cause items 3 of 3, abstention precision and recall 0.33 and 0.33, high-confidence-wrong 0.05 (1 of 20), 9.1 tool calls and about 7,000 tokens per item.
+
+**What changed and what did not.** One change helped: starting each investigation with the three core checks and letting the model choose the rest halved the tool calls, cut tokens by a third, and fixed the two two-cause items that were named at High confidence but failed (top-3 from 1 of 3 to 3 of 3). The planner rule and the stage gate changed little, and a rewritten prompt gave the same results at higher cost. The same four items fail in every run from iteration 3: two single-cause items answered "not yet confirmable" (GD-03, GD-04), a transient dip answered with a cause (GD-19) and a missing-evidence item answered with a cause at High (GD-20). Abstention did not move in any iteration: the verdict engine owns outcome and confidence, and the tuning surface only changes which checks run and how text is labelled.
+
+**How far to trust it.** The gain from 0.70 to 0.80 is two items; the intervals overlap completely; the settings were chosen on the same 20 items that are reported, so the numbers are optimistic. Equal to the single prompt's dev pass rate (0.80) at about 2.2 times its tokens, with a lower high-confidence-wrong rate (0.05 against 0.20). The held-out run is the only honest test.
+
 ## 5. Follow-ups, refusals, safety
 
 | Eval | Items | Metric | Threshold [T] | State |
