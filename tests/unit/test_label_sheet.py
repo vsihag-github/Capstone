@@ -49,3 +49,16 @@ def test_labelling_saves_each_answer_and_resumes(tmp_path, monkeypatch):
     assert tool.label(sheet) == 0
     _, rows = tool.load(sheet)
     assert [r["would_act"] for r in rows] == ["0", "1", "0"]
+
+
+def test_review_keeps_with_enter_and_changes_with_new_marks(tmp_path, monkeypatch):
+    sheet = tmp_path / "rater_a.csv"
+    write(sheet, 2)
+    answers = iter(["1 1 1 1 1 1", "1 1 1 1 1 1"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(answers))
+    tool.label(sheet)
+    answers = iter(["", "0 0 - 1 1 0"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(answers))
+    assert tool.review(sheet) == 0
+    _, rows = tool.load(sheet)
+    assert [r["J1"] for r in rows] == ["1", "0"] and rows[1]["J3"] == "" and rows[1]["would_act"] == "0"

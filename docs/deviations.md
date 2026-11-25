@@ -550,3 +550,14 @@ Recorded for the report; details and tests in `docs/review/streams/agent.md`. No
 - **H2 framing (finding B1).** The agent makes one `search_docs` call and keeps only the titles of the top three results as a planner hint;
   the verdict engine never reads documents. Held-out run 2 is therefore expected to be close to run 1, and the report says so in advance.
   A null result on H2 describes this design (a hint channel with no path to the verdict), not the value of retrieval in general.
+
+## 25 Nov 2026 (evening): the judge-calibration labels are written by a language model and reviewed by a person
+
+- **What.** The 30 dev outputs of the human-review sheet were labelled (J1 to J5 and would_act) by Claude, and the person responsible
+  reviews every row (`tools/label_sheet.py --review`) and changes any mark they disagree with. The plan (`EVAL_PLAN.md` 2.3) had two humans
+  label them. The labeller sees only what the judge sees (report, confidence, evidence), never the truth or the system name.
+- **Why.** Time before the submission: the person found the sheet hard to fill and asked for it to be done and then reviewed.
+- **What it changes in the claim.** The judge's agreement is measured against model-written labels that a person checked, not against an
+  independent human. The report says so, gives the number of marks the person changed, and treats the agreement as a consistency check on
+  the judge, not as proof of validity. The labeller is outside the evaluated system (no model of the evaluated system is involved), so the
+  Track B rule "no frontier model in the evaluated system" is not touched; the mentor is to be told.
