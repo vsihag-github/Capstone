@@ -34,6 +34,7 @@ Start with the [project README](../README.md). Words you do not know are in the 
 | [review/OVERNIGHT.md](review/OVERNIGHT.md) | The overnight job for the session on the user's machine (dev-only runs, rules) |
 | [review/NEXT_SESSIONS.md](review/NEXT_SESSIONS.md) | Paste-ready prompts for the build sessions gated by the freeze tag |
 | [review/TASKS.md](review/TASKS.md) | Tasks, status, checkpoints, and the pending list for 24 Nov |
+| [MENTOR_FEEDBACK_RESPONSE.md](MENTOR_FEEDBACK_RESPONSE.md) | Answers to the mentor's two points: incident correctness and the small model's reasoning and prompts, with evidence and commands to verify |
 | [MENTOR_MEETING.md](MENTOR_MEETING.md) | The mentor meeting: what to say, show, ask and expect; the agent plan in brief ([PDF](MENTOR_MEETING.pdf)) |
 | [TERMINOLOGY.md](TERMINOLOGY.md) | Project-specific words, the standard terms they stand for, and what was renamed |
 | [PROJECT_GUIDE.md](PROJECT_GUIDE.md) | New to the project? The whole story in plain words: problem, system, synthetic and gold data, metrics, ablations, status, template alignment, glossary ([PDF](PROJECT_GUIDE.pdf)) |
