@@ -1,5 +1,7 @@
 # Demo narration (10 minutes, about 1,250 words)
 
+Status: written on 26 Nov 2026 to go with [DEMO_SCRIPT.md](DEMO_SCRIPT.md); the beats and the numbers match the final report.
+
 Read this aloud while you record. Each block is one beat: what is on screen, then what to say. Speak slowly, about 125 words a minute, and pause a second after each click. All data is synthetic. Numbers are the final held-out results (`docs/EVAL_METRICS.md`).
 
 **Before you press record:** the incident is raised and `INV-1` is `completed`; four tabs open (app at 127.0.0.1:8501, Langfuse trace list, README with the architecture diagram, the report PDF at the results page); browser zoom 125%; notifications off; microphone on.
