@@ -137,11 +137,16 @@ def test_judged_results_flatten_to_output_ids_and_skip_missing_labels():
 
 def worse(item):
     answer = perfect(item)
+    answer["report"] = "A short report."
     if item["item_id"] in ("h1", "d1"):
         answer.update(ranked=[{"cause": "ranking", "share": None}], confidence="High")
     if item["item_id"] == "h3":
         answer.update(outcome="cause_list", ranked=[{"cause": "latency", "share": None}])
     return answer
+
+
+def explained(item):
+    return {**perfect(item), "report": "A short report."}
 
 
 @pytest.fixture
@@ -150,7 +155,7 @@ def runs(tmp_path):
     config = tmp_path / "config.json"
     reader = tags(digest, make_config(config))
     runs_dir = tmp_path / "runs"
-    for name, function in (("agent", perfect), ("prompt", worse)):
+    for name, function in (("agent", explained), ("prompt", worse)):
         run.register_system(name, function)
         run.evaluate_split(name, "dev", eval_dir, runs_dir)
         run.evaluate_split(name, "heldout", eval_dir, runs_dir, config=config, confirmed_by="me", tag_reader=reader)
@@ -463,3 +468,18 @@ def test_the_failure_log_tool_renders_f7_and_the_four_classes(tmp_path):
         [sys.executable, str(root / "tools/render_failure_log.py"), str(source)], capture_output=True, text=True, check=True
     ).stdout
     assert "| F7 | retrieval miss" in text and "| retrieval miss | 2 |" in text and "| hallucination | 1 |" in text
+
+
+def test_review_text_falls_back_to_the_trace_summary_and_empty_outputs_are_not_sampled(tmp_path):
+    assert review.text_of({"report": "full", "trace": {"summary": "short"}}) == "full"
+    assert review.text_of({"report": None, "trace": {"summary": "short"}}) == "short"
+    assert review.text_of({"outcome": "inconclusive"}) == ""
+    run_dir = tmp_path / "run"
+    run_dir.mkdir()
+    rows = [
+        {"system": "prompt", "item_id": "a", "outcome": "cause_list", "trace": {"summary": "s"}},
+        {"system": "prompt", "item_id": "b", "outcome": "inconclusive"},
+    ]
+    (run_dir / "items.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+    (run_dir / "scored.jsonl").write_text('{"item_id": "a", "passed": true}\n{"item_id": "b", "passed": false}\n', encoding="utf-8")
+    assert [e["item_id"] for e in review.collect_outputs([run_dir])] == ["a"]

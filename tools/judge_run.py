@@ -32,9 +32,11 @@ def sheet_ids(pack: Path) -> list[str]:
 
 def document_for(output: dict) -> dict:
     """What the judge may see of one output: report, confidence, evidence (and the listed actions for the code check)."""
+    from rca.harness import review
+
     trace = output.get("trace") or {}
     return {
-        "item_id": output["item_id"], "system": output["system"], "report": output.get("report") or "",
+        "item_id": output["item_id"], "system": output["system"], "report": review.text_of(output),
         "confidence": output.get("confidence"), "evidence": trace.get("evidence") or [],
         "evidence_missing": bool(trace.get("evidence_missing")),
     }
