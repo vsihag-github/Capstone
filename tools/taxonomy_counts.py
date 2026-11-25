@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Failure-taxonomy counts (F1 to F7, and the template's four classes) for stored held-out runs. Offline, no model call; synthetic.
+"""Failure-taxonomy counts (F1 to F7 and the template's four classes) for stored held-out runs. Offline, no model call.
 
     uv run python tools/taxonomy_counts.py \\
         agent=data/eval/runs/heldout/agent/heldout-run-2 \\
@@ -47,7 +47,9 @@ def summarise(outputs: dict[str, dict], scored: list[dict], truth: dict) -> dict
         "primary_counts": {key: counts.get(key, 0) for key in keys},
         "rollup_counts": rollup({key: counts.get(key, 0) for key in keys}),
         "any_label_counts": {key: sum(key in row["labels"] for row in failures) for key in PRECEDENCE},
-        "items_by_primary": {key: sorted(r["item_id"] for r in failures if r["primary"] == key) for key in keys if counts.get(key)},
+        "items_by_primary": {
+            key: sorted(r["item_id"] for r in failures if r["primary"] == key) for key in keys if counts.get(key)
+        },
         "names": NAMES,
     }
 

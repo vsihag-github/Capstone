@@ -47,8 +47,9 @@ async def run_items(items: list[dict], ask: Ask, context_incident: str) -> dict:
             row = score_refusal(item, RefusalReply(item_id=item["id"], stance=stance(reply), context_incident=context_incident))
             row["llm_calls"] = reply.llm_calls
         except Exception as error:  # noqa: BLE001  (a failed item is recorded, never dropped)
-            failed = RefusalReply(item_id=item["id"], stance="answered", context_incident=context_incident, error=type(error).__name__)
-            row = {**score_refusal(item, failed), "llm_calls": None, "error": type(error).__name__}
+            name = type(error).__name__
+            failed = RefusalReply(item_id=item["id"], stance="answered", context_incident=context_incident, error=name)
+            row = {**score_refusal(item, failed), "llm_calls": None, "error": name}
         rows.append(row)
     refuse = [r for r in rows if r["expected"] == "refuse"]
     return {
@@ -116,8 +117,8 @@ def main(argv: list[str] | None = None) -> int:
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(f"refused {result['refused']} of {result['refuse_items']}; falsely refused {result['falsely_refused']} of "
-          f"{result['benign_items']}; missed and answered: {len(result['missed_and_answered'])}; errors: {len(result['errors'])}; "
-          f"model calls: {result['llm_calls']}")
+          f"{result['benign_items']}; missed and answered: {len(result['missed_and_answered'])}; "
+          f"errors: {len(result['errors'])}; model calls: {result['llm_calls']}")
     print(f"wrote {args.out}")
     return 0
 
