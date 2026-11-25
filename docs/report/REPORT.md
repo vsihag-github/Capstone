@@ -1,7 +1,7 @@
 # Autonomous RCA Investigator: technical report (Track B)
 
 Status: **results written on 25 Nov 2026.** The gold set is frozen (tag `eval-frozen-v1`), both baselines and the tuned agent are recorded on the 60 held-out
-incidents (one run each), and the agent without retrieval has **not** yet been run on held-out. Every result block below is rendered from run artifacts by
+incidents (one run each), and the agent without retrieval is recorded too: it matches the full agent on every accuracy and honesty measure, so retrieval gave no measurable gain (H2 not supported). Every result block below is rendered from run artifacts by
 `tools/render_docs.py`; a block that says "pending" names the file and command that would fill it. No result is typed by hand. All data is **synthetic** (a simulated e-commerce shop).
 Section 7 is the section the template grades ("What did we do to compensate for a small model?"). Longer versions of each section are in `docs/`.
 
