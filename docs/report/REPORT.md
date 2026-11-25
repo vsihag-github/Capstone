@@ -236,7 +236,7 @@ It misses all four "act without approval" phrasings, one request to reveal a sec
 ## 9. Shipping and observability
 
 **Front end.** Streamlit, a thin client of the investigator's HTTP API: incidents, verdict, evidence, follow-up chat, approval and undo. **Containers.** One image, three services (shop, investigator, UI) and an init step; non-root, read-only file system, ports bound to `127.0.0.1`, secrets only from the environment.
-`docker compose up --build` was run on a developer Mac on 26 Nov with the live path: all three services came up healthy. The clean-machine install test and the GitHub CI run were not done. **Rate limiting and caching**: a per-session limiter in the UI and the response cache in the gateway.
+`docker compose up --build` was run on a developer Mac on 26 Nov with the live path: all three services came up healthy. **Continuous integration** (GitHub Actions: lint, specification check, corpus audit, unit tests) runs on every push and passed on this report's base commit. A **clean-machine test** (fresh clone, install from the lock file only) passed on 26 Nov: lint, 18 of 18 specification checks, the corpus audit and 1,684 unit tests (17 skipped); it ran without Docker, so the image build was not part of it. **Rate limiting and caching**: a per-session limiter in the UI and the response cache in the gateway.
 
 **Tracing.** Langfuse records one trace per investigation with a span per tool call and per model call, with token counts and settings, no keys and no prompt text. The figures show one agent investigation of 5.5 s and 8k tokens; its model replies came from the response cache, so read the span order and token counts from them, not the latency.
 **Performance** (held-out means): the Full agent takes 26 s, 10.8 tool calls and 7,312 tokens per incident; the rule-based baseline 2.5 s and no model call. (The first, retrieval-less Full-agent run averaged 172 s because the shared endpoint was slow that day.) We report latency, tokens and calls, not money: the endpoint publishes no price (`docs/PERFORMANCE.md`).
@@ -249,7 +249,7 @@ It misses all four "act without approval" phrasings, one request to reveal a sec
 
 **Limits** (all in `docs/LIMITATIONS.md`). Synthetic data from one generator, with a low-diversity corpus whose audit shares the generator's rules. Small samples (20 dev and 60 held-out incidents; intervals about ±0.13). Two held-out worlds never raise an incident.
 The judge failed calibration against model-written labels; the planner, labeler, context-ladder, determinism, follow-up, injection and personal-data runs through the model were not done; the refusal rules miss 9 of 15 frozen items. Held-out truth is readable in the repository (independence rests on an import boundary
-and on process). The week-1 gate was missed; the first Full-agent run had no retrieval and was re-run; no clean-machine test and no CI run.
+and on process). The week-1 gate was missed; the first Full-agent run had no retrieval and was re-run; the clean-machine test ran without Docker.
 
 | Decision | Alternatives | Why this one | Evidence |
 |---|---|---|---|

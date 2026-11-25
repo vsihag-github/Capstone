@@ -166,7 +166,7 @@ Measured effects of each mechanism are in section 7 of the report.
 
 ## What has been measured, and what has not
 
-Measured (synthetic): retrieval on 36 dev-anchored queries (hybrid success@5 0.42 against about 0.04 by chance), the three prompting strategies on dev, the agent's dev tuning, all four systems on the 60 held-out incidents with paired tests, a model-judge calibration (it failed its gate, so no judge number is used), and the refusal rules on the 30 frozen refusal items (6 of 15 refused, 0 false refusals). Not run: the planner and labeler evaluations, a determinism study, follow-up and refusal items through the model, the paired injection and personal-data runs, confirmed failure-taxonomy counts, a clean-machine install and the GitHub CI run. Details: [docs/EVAL_METRICS.md](docs/EVAL_METRICS.md), [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
+Measured (synthetic): retrieval on 36 dev-anchored queries (hybrid success@5 0.42 against about 0.04 by chance), the three prompting strategies on dev, the agent's dev tuning, all four systems on the 60 held-out incidents with paired tests, a model-judge calibration (it failed its gate, so no judge number is used), and the refusal rules on the 30 frozen refusal items (6 of 15 refused, 0 false refusals). Not run: the planner and labeler evaluations, a determinism study, follow-up and refusal items through the model, the paired injection and personal-data runs, confirmed failure-taxonomy counts, a clean-machine test that includes the Docker image build (the clean-machine test passed without Docker on 26 Nov; CI runs on every push). Details: [docs/EVAL_METRICS.md](docs/EVAL_METRICS.md), [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
 
 ## Architecture
 
