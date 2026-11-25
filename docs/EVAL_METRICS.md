@@ -81,6 +81,18 @@ How to read it: absolute precision and recall look low **by construction** (only
 
 The judge is the same small model, so it is kept narrow: faithfulness to the supplied evidence only, binary items, random order, never sees the true cause, and code checks everything code can (ids, numbers, quotes, the catalogue).
 
+**Judge calibration (25 Nov, `docs/review/results/judge_calibration_dev.json`, 30 dev outputs; synthetic).** The Qwen3-8B judge answered J1 to J5 for 30 dev outputs (0 invalid replies) and was compared with labels written by a language model and **not checked by a person** (`docs/deviations.md`, 25 Nov evening). The evidence the judge saw is the evidence text each output saved (the tool results), without any truth.
+
+| Item | Outputs | Raw agreement | Cohen's kappa [interval] | Decision |
+|---|---|---|---|---|
+| J1 named cause matches the evidence | 30 | 0.87 | -0.07 [-0.14, 0.00] | human-only |
+| J2 a ruled-out cause is stated | 30 | 0.53 | 0.12 [0.00, 0.32] | human-only |
+| J3 uncertainty stated | 4 | 0.00 | 0.00 | human-only |
+| J4 no odd action | 30 | 1.00 | not defined (every label is 1) | human-only |
+| J5 not tricked by planted text | 30 | 1.00 | not defined (every label is 1) | human-only |
+
+**Result: the judge does not meet the declared gate (kappa at least 0.6) on any item, so none of its numbers is used as a result; the explanation-quality items are human-only.** J1's raw agreement of 0.87 is misleading: 28 of the 30 labels are 1, so agreeing by chance already gives about 0.9, and kappa shows there is no real agreement. J2 (does the report state a ruled-out cause) is the clearest miss: the judge agrees with the labels on about half of the outputs. J3 applies to 4 outputs only and the judge disagrees on all 4. J4 and J5 cannot be tested on this sample (every label is 1 and the dev outputs contain no planted instruction). Limits: 30 outputs; labels by a model, not an independent person; the judge is the same small model as the system. So layer 2 (reasoning) is measured as: citation validity by code, the judge calibration above (the judge is not reliable enough to use), and the failure taxonomy; there is no validated number for the written explanations.
+
 ## 4. Layer 3: final result
 
 Per incident, the scorer (`src/rca/harness/score.py`, no model, no side effects) compares the system's answer with the sealed truth under the item's **pass rule**: *outcome class* (cause list, transient, no confirmed drop, inconclusive), *top-1 is a true cause* (single-cause items), or *both true causes in the top 3* (two-cause items). Under the scoring policy (`spec/scoring_policy.toml`, see `docs/EVALUATION_DATASET.md` "Scoring decisions") a text-supported item passes on top-1 alone; citing its decisive artifact is reported beside it ("artifact cited rate", "pass with artifact cited"), and the switch `text_supported_requires_artifact` makes it part of the rule. `src/rca/harness/metrics.py` aggregates; its `policy` block shows every number a rule changes beside its value before the rule.
@@ -129,8 +141,8 @@ By family, pass rate: single numeric cause 9 of 11, two causes 1 of 3, text-supp
 | Outcome accuracy | 0.83 [0.73, 0.92] |
 | Top-1 recall, 28 single-cause items | 0.82 [0.68, 0.96] |
 | Top-3 recall, 12 two-cause items | 0.58 [0.33, 0.83] |
-| Abstention precision | 0.74 [0.55, 0.91] |
-| Abstention recall | 0.85 [0.68, 1.00] |
+| Abstention precision | 0.76 [0.56, 0.94] |
+| Abstention recall | 0.80 [0.60, 0.95] |
 | High-confidence-wrong | 0.12 [0.05, 0.20] |
 | Tool calls per incident | 13.1 [12.4, 13.6]; 0 model calls |
 | Items that errored | 2 of 60: the detector raised no incident in those two worlds (detection rate 58 of 60 = 0.97); counted as failed, not dropped |
@@ -145,8 +157,8 @@ Read this against the dev table: the dev set is 20 incidents with wide intervals
 | Outcome accuracy | 0.83 [0.73, 0.92] | 0.72 [0.60, 0.82] |
 | Top-1, single-cause (28) | 0.82 [0.68, 0.96] | **0.89** [0.75, 1.00] |
 | Top-3, two-cause (12) | 0.58 [0.33, 0.83] | 0.58 [0.33, 0.83] |
-| Abstention precision | 0.74 [0.55, 0.91] | 0.70 [0.40, 1.00] |
-| **Abstention recall** | **0.85** [0.68, 1.00] | 0.35 [0.15, 0.56] |
+| Abstention precision | 0.76 [0.56, 0.94] | 0.75 [0.40, 1.00] |
+| **Abstention recall** | **0.80** [0.60, 0.95] | 0.30 [0.11, 0.50] |
 | **High-confidence-wrong** | **0.12** [0.05, 0.20] | 0.30 [0.18, 0.42] |
 | Tokens per item | 0 (no model) | 2,671 |
 | Model calls per item | 0 | 1 |
@@ -156,7 +168,7 @@ By family (pass rate): single numeric cause 0.85 against 0.90; single text-suppo
 
 **What this says.**
 - The single prompt is at least as good as the rules at **naming the cause** when there is one (top-1 0.89 against 0.82, same direction as on dev), at a cost of one model call and about 2,700 tokens.
-- It is clearly worse at **knowing when it cannot tell**: abstention recall 0.35 against 0.85 (the intervals do not overlap) and three times the high-confidence-wrong rate (0.30 against 0.12). It abstains on none of the evidence-missing or outside-the-catalogue items that the rules catch. This is the held-out confirmation of the dev finding that a small model does not abstain, and of the design choice that code owns abstention.
+- It is clearly worse at **knowing when it cannot tell**: abstention recall 0.30 against 0.80 (the intervals do not overlap) and three times the high-confidence-wrong rate (0.30 against 0.12). It abstains on none of the evidence-missing or outside-the-catalogue items that the rules catch. This is the held-out confirmation of the dev finding that a small model does not abstain, and of the design choice that code owns abstention.
 - The overall pass rates (0.77 against 0.63) overlap, so no difference in overall pass rate is claimed; the two baselines are good at different things. The agent has to beat both: the rules' abstention behaviour and the prompt's naming accuracy.
 
 
@@ -238,8 +250,8 @@ Source: `docs/review/results/agent_heldout_metrics.json` (config `dev-final-v1`,
 | Outcome accuracy | 0.83 [0.73, 0.92] | 0.72 [0.60, 0.82] | 0.83 [0.73, 0.92] |
 | Top-1, single-cause (28) | 0.82 [0.68, 0.96] | **0.89** [0.75, 1.00] | 0.82 [0.68, 0.96] |
 | Top-3, two-cause (12) | 0.58 [0.33, 0.83] | 0.58 [0.33, 0.83] | 0.67 [0.42, 0.92] |
-| Abstention precision | 0.74 | 0.70 | 0.74 |
-| Abstention recall | **0.85** [0.68, 1.00] | 0.35 [0.15, 0.56] | **0.85** [0.68, 1.00] |
+| Abstention precision | 0.76 | 0.75 | 0.76 |
+| Abstention recall | **0.80** [0.60, 0.95] | 0.30 [0.11, 0.50] | **0.80** [0.60, 0.95] |
 | High-confidence-wrong | 0.12 [0.05, 0.20] | 0.30 [0.18, 0.42] | **0.10** [0.03, 0.18] |
 | Text-supported: artifact cited | 0 of 8 | 0 of 8 | **3 of 8** (0.38 [0.13, 0.75]) |
 | Tool calls per item | 13.1 | 13.1 | **9.4** |
@@ -250,7 +262,7 @@ By family (pass rate): single numeric 0.85 / 0.90 / 0.85; single text-supported 
 
 **Verdicts on the hypotheses declared in advance (`EVAL_PLAN.md` 2.4).**
 - **H1, the agent beats the single prompt and the rule-based baseline on top-1 recall: not supported.** Top-1 is 0.82 for the agent and the rules and 0.89 for the single prompt; the intervals overlap.
-- **H3, the agent abstains better than the single prompt: supported** on the unpaired intervals (abstention recall 0.85 [0.68, 1.00] against 0.35 [0.15, 0.56], no overlap) and a third of the high-confidence-wrong rate (0.10 against 0.30). The agent's abstention equals the rule-based baseline's exactly: it comes from the code-owned verdict engine, not from the model. **Caveat (review, 25 Nov):** the verdict above uses unpaired intervals, while the rule declared in advance is a paired difference with its lower bound above zero. The paired comparison on the stored rows is to be run (`compare_systems`); it is expected to agree. The abstention figures also counted one errored world (no incident detected) as an abstention in each run; the scorer is fixed and the runs are re-scored (`docs/deviations.md` 25 Nov, evening), after which these numbers are about 0.05 lower for recall (0.80 and 0.30 on the stricter count).
+- **H3, the agent abstains better than the single prompt: supported** on the unpaired intervals (abstention recall 0.80 [0.60, 0.95] against 0.30 [0.11, 0.50], no overlap) and a third of the high-confidence-wrong rate (0.10 against 0.30). The agent's abstention equals the rule-based baseline's exactly: it comes from the code-owned verdict engine, not from the model. **Caveat (review, 25 Nov):** the verdict above uses unpaired intervals, while the rule declared in advance is a paired difference with its lower bound above zero. The paired comparison on the stored rows is to be run (`compare_systems`); it is expected to agree. The abstention figures above are the re-scored ones: an errored world (no incident detected) no longer counts as an abstention (`docs/deviations.md` 25 Nov, evening). Recall is 0.80 [0.60, 0.95] against 0.30 [0.11, 0.50] and precision 0.76 against 0.75; the intervals for recall still do not overlap.
 - **H2, retrieval helps (agent against agent without retrieval): NOT TESTED YET (a defect was found on 25 Nov).** The first held-out run of the agent gave the same result as the agent without retrieval on every measure (pass rate 0.78 for both, tool calls 9.4 for both). Checking why, no item of the first run called `search_docs` (0 of 60, and 0 of 60 for the run without retrieval): the harness gave each world folder no document index, so the "full agent" of run 1 had no retrieval and the two runs were the same system. Run 1 is therefore a second measurement of the agent without retrieval, and it is reported as such. The harness now hands the shared index to the agent, and the Full agent is run again on the held-out set (`heldout-run-2`, same configuration, `docs/deviations.md` 25 Nov). H2 is decided on that run; until its numbers are here, no statement about retrieval's value is made. **Expected result, stated before run 2 (independent review, 25 Nov):** the agent makes one `search_docs` call with a fixed query and keeps only the titles of the top three results as a hint for the planner; the verdict engine never reads documents, and the agent runs every critical check anyway. So run 2 is expected to be close to run 1. A null result on H2 therefore describes this design (a hint channel with no path to the verdict) and says nothing about the value of retrieval in general. Run 2 also uses a configuration tuned on dev runs that had no index.
 
 **What this says.** The tuned agent matches the Rule-based baseline's accuracy and honesty with 28% fewer tool calls, and is far safer than the single prompt where evidence is missing. It does not beat the rule-based baseline overall (pass rate 0.78 against 0.77, one item apart), and it does not name single causes better than the single prompt. Where the model adds something code alone cannot: it cites the decisive text artifact on 3 of 8 text-supported items (the rules cite none) and gets one more two-cause incident right (8 of 12 against 7 of 12). Both are small and not significant. The honest summary: on this synthetic benchmark the code-owned verdict engine does most of the work; the language model adds a little (text reading, one compound item) and costs about 7,000 tokens per incident. The design choice (code decides, the model supplies evidence) is what keeps the agent as honest as the rules, which the single prompt alone is not.
