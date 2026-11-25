@@ -54,6 +54,19 @@ def alarmed(detections) -> dict:
 
 
 # ------------------------------------------------------------------------------------------------------------ fault-free
+def test_baseline_falls_back_to_older_clean_week_when_recent_incidents_exclude_all_days(clean):
+    # Recent clean history is exhausted, but older same-hour data still exists.
+    db = open_read_only(clean)
+    hour = at(12)
+    def excluded(start, end):
+        return start >= hour - timedelta(days=2)
+    baselines = Baselines(db, MONITORS, SPEC.shop.cells(), SPEC.thresholds.gap_rules.min_minutes_present,
+                          excluded, history_days=2)
+    assert baselines._compute(hour, range(1, 3))["all"] is None
+    assert all(rate is not None for rate in baselines.rates_at(hour).values())
+    db.close()
+
+
 def test_a_fault_free_day_raises_no_alarm_and_every_monitor_is_ok(clean):
     detector = engine(clean)
     assert [d for d in detector.process(END) if d.alarm] == []

@@ -43,19 +43,27 @@ class Baselines:
         self._cache: dict[tuple[datetime, int], dict[str, Rate | None]] = {}
 
     def rates_at(self, bucket_start: datetime) -> dict[str, Rate | None]:
-        """For a bucket, the baseline rate of every monitor (None where there is nothing usable to compare with)."""
+        """Use the last seven same-hour days; only missing monitors may fall back to older clean history."""
         hour = bucket_start.replace(minute=0, second=0, microsecond=0)
         if hour not in self._cache:
             if len(self._cache) > 200:
                 self._cache.clear()
-            self._cache[hour] = self._compute(hour)
+            rates = self._compute(hour, range(1, self.history_days + 1))
+            missing = [name for name, rate in rates.items() if rate is None]
+            if missing:
+                # A long incident can exclude every day in the usual week. Do not use
+                # incident data as baseline; look back at most one *additional* clean week.
+                older = self._compute(hour, range(self.history_days + 1, 2 * self.history_days + 1))
+                for name in missing:
+                    rates[name] = older[name]
+            self._cache[hour] = rates
         return self._cache[hour]
 
-    def _compute(self, hour: datetime) -> dict[str, Rate | None]:
+    def _compute(self, hour: datetime, days: range) -> dict[str, Rate | None]:
         width = timedelta(minutes=LIMITS.bucket_minutes)
         tables = [
             read_table(self.db, hour - timedelta(days=day), hour - timedelta(days=day) + timedelta(hours=1), self.cell_index)
-            for day in range(1, self.history_days + 1)
+            for day in days
         ]
         counts = np.concatenate([table.counts for table in tables])
         usable = ~np.concatenate([table.missing(self.min_minutes_present) for table in tables])

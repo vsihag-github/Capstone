@@ -90,9 +90,12 @@ def collect_pending(
         final_end = reader.last_final_end(clock.now(), LIMITS.bucket_minutes, LIMITS.session_window_minutes)
         if final_end >= reader.floor_to(onset, LIMITS.bucket_minutes) + timedelta(minutes=30):
             if investigations.claim(pending["id"]):
-                investigations.finish_incomplete(
-                    pending["id"], "no new detector alarm by the 30-minute deadline; check telemetry coverage"
-                )
+                reason = "no new detector alarm by the 30-minute deadline; check telemetry coverage"
+                if service.detector is None:
+                    reason = "detector unavailable; cannot assess post-injection data"
+                elif all(state.detail == "no baseline" for state in service.detector.view().values()):
+                    reason = "detector has no usable clean baseline; no alarm or diagnosis is possible"
+                investigations.finish_incomplete(pending["id"], reason)
             skipped.append(pending["id"])
             continue
         skipped.append(pending["id"])

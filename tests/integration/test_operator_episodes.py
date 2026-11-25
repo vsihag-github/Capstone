@@ -61,6 +61,25 @@ def test_old_alarms_still_settling_do_not_attach_to_new_episode(tmp_path):
     assert len(manager.store.incidents()) == 1  # no spurious pre-injection detector incident
 
 
+def test_queued_episode_reports_missing_baseline_instead_of_no_alarm(tmp_path):
+    from rca.detector.engine import MonitorState
+
+    clock = FakeClock(datetime(2026, 1, 8, 12, tzinfo=UTC))
+    manager = make_manager(tmp_path)
+    service = IncidentService(manager.store, manager, clock, load_spec())
+    service.detector = type("DetectorWithoutBaseline", (), {"view": lambda self: {
+        "all": MonitorState(status="unknown", detail="no baseline")
+    }})()
+    investigations = InvestigationStore(tmp_path / "investigator.db", clock)
+    incident_id = manager.open_injected_episode(1, clock.now())
+    investigation_id = f"INV-{incident_id}"
+    investigations.start(investigation_id, str(incident_id))
+    clock.advance(45 * 60)
+    assert collect_pending(service, investigations, tmp_path, clock) is None
+    assert investigations.get(investigation_id)["state"] == "incomplete"
+    assert "no usable clean baseline" in investigations.events_after(0, investigation_id)[-1]["payload"]
+
+
 def test_queued_episode_exits_if_no_alarm_by_deadline(tmp_path):
     clock = FakeClock(datetime(2026, 1, 8, 12, tzinfo=UTC))
     manager = make_manager(tmp_path)
@@ -72,4 +91,4 @@ def test_queued_episode_exits_if_no_alarm_by_deadline(tmp_path):
     clock.advance(45 * 60)
     assert collect_pending(service, investigations, tmp_path, clock) is None
     assert investigations.get(investigation_id)["state"] == "incomplete"
-    assert "no new detector alarm" in investigations.events_after(0, investigation_id)[-1]["payload"]
+    assert "detector unavailable" in investigations.events_after(0, investigation_id)[-1]["payload"]
