@@ -1,0 +1,29 @@
+{
+  "change_ids": [
+    9300,
+    9399
+  ],
+  "counts": {
+    "gold/incidents.jsonl": 60,
+    "truth/incidents.jsonl": 60
+  },
+  "files": {
+    "gold/incidents.jsonl": "ce3731ac4b62865d3b2a08fedb08759cbc65400f17cd3a25ae8d21e9586157a6",
+    "truth/incidents.jsonl": "ec37f348551c3b964f1b39666e0b7df5afe8e360b5a6c66319d0bf429fbd2015"
+  },
+  "generator_spec_sha256": "2a5dc555d5d32fe25c91463f2cc3055b27e9bf2bd66d56adfc59b87aa722b25f",
+  "note": "Second held-out set (fresh seed), same family mix as eval/; truth from the simulator. Not looked at.",
+  "prefix": "GB",
+  "root_hash": "6f96f300d6a9a1d5094d1d8c5f20c0c89a4d32ec113a76b0f7f8797bbac4a34c",
+  "seed": 3303,
+  "seeds_declared": [
+    3303,
+    3304,
+    3305,
+    3306
+  ],
+  "seeds_refused": [],
+  "synthetic": true,
+  "tag": "eval-b-frozen-v1",
+  "version": 1
+}
