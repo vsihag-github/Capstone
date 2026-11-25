@@ -100,7 +100,8 @@ def test_figure_directive_embeds_a_screenshot_and_vanishes_without_one(tmp_path)
 
 def test_the_report_has_slots_for_every_figure_and_chart():
     text = (ROOT / "docs" / "report" / "REPORT.md").read_text(encoding="utf-8")
-    for key in ("langfuse-trace-list", "langfuse-span-tree", "langfuse-llm-span"):
+    for key in ("langfuse-span-tree", "langfuse-llm-span"):  # the span tree also shows the trace list (real executions)
         assert f"<!-- FIGURE: {key} |" in text
-    # the final report has two diagrams and no charts
-    assert "<!-- DIAGRAM: system-context |" in text and "<!-- DIAGRAM: investigation-loop |" in text
+    # the final report has one overview diagram (who decides what, including the loop) and no charts
+    assert "<!-- DIAGRAM: report-overview |" in text
+    assert build_report.find_diagram(ROOT, "report-overview") is not None
