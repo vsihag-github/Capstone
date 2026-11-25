@@ -45,7 +45,7 @@ The incident appears 10 to 15 minutes after injection by design (a 5-minute buck
 | 3, agent investigation | Not a live run (minutes on a shared endpoint). Show the agent's report for one dev incident from the review sheet or run folder, then its Langfuse trace (below) | `data/eval/runs_review/dev/agent/`, Langfuse |
 | 4, failure | One failure with its class from the taxonomy; the honest point is the small model's limit: the single prompt never abstains and says High when evidence is missing | `docs/EVAL_METRICS.md`, `docs/MENTOR_FEEDBACK_RESPONSE.md` |
 
-The two mentor concerns get one sentence each in the 9:00 to 10:00 minute: **incident correctness** (the first 450 records were audited and found defective, regenerated, now 0 findings in 1,000; the gold set was reviewed and frozen before any agent code) and **small-model limits** (measured: the single prompt cannot abstain; code owns the verdict, the model only supplies evidence and text).
+The two mentor concerns get one sentence each in the 9:00 to 10:00 minute: **incident correctness** (the first audit of the records found them defective, they were regenerated, and the 1,000-record corpus now has 0 findings; the gold set was reviewed and frozen before any agent code) and **small-model limits** (measured: the single prompt cannot abstain; code owns the verdict, the model only supplies evidence and text).
 
 ## Langfuse: what to capture and show
 
