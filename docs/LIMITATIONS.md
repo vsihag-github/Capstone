@@ -36,7 +36,7 @@ known limits, stated plainly. Where a number appears it is cited to its file. Wh
 |---|---|---|
 | L17 | **The agent loop is not built.** Full agent and Agent without retrieval do not exist; Single-prompt baseline is not run | design only (`docs/review/AGENT_DESIGN.md`); blocked by the freeze tag |
 | L18 | **No live evaluation numbers.** No held-out run, no judge calibration, no reranker measurement, no determinism check, no live guardrail runs | EVALUATION_RESULTS.md renders "pending" until the artifacts exist |
-| L19 | **Docker has not been built or run**, and the CI workflow has not run on GitHub | only static tests (`tests/unit/test_docker_files.py`) |
+| L19 | **Docker ran once, on one Mac (26 Nov)**: the three services came up healthy with the live path; the clean-machine install test and the GitHub CI workflow have not run | `docs/DEPLOYMENT.md` status; static tests (`tests/unit/test_docker_files.py`) |
 | L20 | **Calls per investigation, latency of long outputs, and the effect of thinking off are assumptions or extrapolations** | 45 tokens per second is measured; a 700-token reporter output (about 15 s) is extrapolated (EVAL_PLAN s4) |
 | L21 | **A real Langfuse trace of a real investigation does not exist yet.** The smoke trace (23 Nov) shows the wiring works | `docs/report/OUTLINE.md` R6 |
 | L22 | **Rule-based baseline passes 12 of 13 scripted incidents.** CL-13 (a delivery-fee change and a price promotion) finds only the delivery fee, because the backfill writes no promo-code errors | `streams/s2.md` (`xfail`); re-check on live shop data |

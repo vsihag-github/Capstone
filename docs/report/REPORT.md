@@ -253,8 +253,8 @@ pending: `data/eval/runs/*/*/scored.jsonl` is missing. Produce it with: uv run r
 ## 10. Limits and design choices
 
 **Limits** (all in `docs/LIMITATIONS.md`): synthetic data from one generator; a corpus with low lexical diversity; no hand-written records; small samples (20 and 60 incidents) and wide intervals; counterfactual share
-noise of up to 0.12; same-stage causes cannot be separated from aggregate telemetry; one model and one endpoint; an 8B judge validated on about 30 items; LLM-drafted wording of the gold text items; the held-out truth readable in the
-repository; the missed week-1 gate; the agent, the live evaluation and Docker not yet run.
+noise of up to 0.12; same-stage causes cannot be separated from aggregate telemetry; one model and one endpoint; an 8B judge that failed its calibration on 30 dev items against model-written labels (so it is not used); LLM-drafted wording of the gold text items; the held-out truth readable in the
+repository; the missed week-1 gate; no independent human labels for the judge calibration, no clean-machine install test and no GitHub CI run.
 
 | Decision | Alternatives | Why this one | Evidence |
 |---|---|---|---|

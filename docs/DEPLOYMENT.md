@@ -1,6 +1,7 @@
 # Deployment with Docker Compose
 
-Status: **written but not run.** The sandbox this page was written in has the Docker client (Docker 29.10.0, Compose 5.7.1) but **no Docker
+Status: **run once on a developer Mac on 26 Nov 2026** (`docker compose up --build` from the repository folder, image `rca-investigator:local`, built from the code of that day, the live path included): `docker compose ps` showed `shop`, `investigator` and `ui` as `Up (healthy)` on `127.0.0.1:8100`, `8200` and `8501`; `curl localhost:8100/healthz` answered `{"status":"ok","program":"world"}`, `localhost:8200/healthz` answered `{"status":"ok","program":"investigator"}` and the UI answered HTTP 200. **Not run:** `tools/clean_machine_test.sh` and the GitHub CI workflow. The rest of this page was written earlier, in a sandbox with the Docker client but **no Docker
+daemon** (nothing was built there). The sandbox this page was written in has the Docker client (Docker 29.10.0, Compose 5.7.1) but **no Docker
 daemon**, so **nothing was built and no container was started**. What *was* done, by running it on 22 Nov 2026:
 
 | Check | Result |
