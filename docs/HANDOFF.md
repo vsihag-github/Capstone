@@ -80,6 +80,8 @@ Order matters: the gate decides it. Key time is exclusive endpoint time from `do
 | **E. Held-out run** (you start it) | once, in the window **Thu 26, 13:00 to 17:00** | `rca eval-run --split heldout --system agent-no-rag ...` then `--system agent ...` (both with `--config docs/review/configs/dev-final-v1.json --confirmed-by "<your name>"`), then the judge over the three systems, follow-ups, refusals, injection and personal-data runs | about 1.9 h | `data/eval/runs/heldout/` | lock files exist for each system; no rerun |
 | **F. After the run** | human review (30 outputs) and judge validation, failure taxonomy, Langfuse screenshots, results rendered into the docs, 12-page report, demo recording, clean-machine test, tag `v1.0-submission` (you confirm) | `rca eval-review-pack`, `rca eval-report`, `python tools/render_docs.py`, `python tools/build_report.py`, `tools/clean_machine_test.sh` | 0 | `docs/review/results/`, `data/report/REPORT.pdf` | report is exactly 12 pages; docs checker passes |
 
+The last two held-out runs (agent, then agent without retrieval) are one command: `bash tools/finish_heldout.sh "<your name>"` (it checks the tag, runs each system once, and pushes only the aggregate metrics file).
+
 If a held-out command is refused, read the message: it names the rule (tag missing, hash different, lock exists, no confirmation). Never edit a frozen file to get past it.
 
 ## 6. What to commit and what to hand back
