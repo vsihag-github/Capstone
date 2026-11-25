@@ -1,8 +1,8 @@
 # Autonomous RCA Investigator: technical report (Track B)
 
-Status: **draft written from the design on 24 Nov 2026; results pending.** The agent loop is not built, the held-out run has not happened and the
-evaluation tag `eval-frozen-v1` does not exist yet. Every result block below is rendered from run artifacts by `tools/render_docs.py` and says
-"pending" with the file and command that would fill it. No result is typed by hand. All data is **synthetic** (a simulated e-commerce shop).
+Status: **results written on 25 Nov 2026.** The gold set is frozen (tag `eval-frozen-v1`), both baselines and the tuned agent are recorded on the 60 held-out
+incidents (one run each), and the agent without retrieval has **not** yet been run on held-out. Every result block below is rendered from run artifacts by
+`tools/render_docs.py`; a block that says "pending" names the file and command that would fill it. No result is typed by hand. All data is **synthetic** (a simulated e-commerce shop).
 Section 7 is the section the template grades ("What did we do to compensate for a small model?"). Longer versions of each section are in `docs/`.
 
 ## Summary
@@ -17,8 +17,8 @@ Results pending: no evaluation run exists yet. pending: `data/eval/runs/*/*/scor
 <!-- AUTO:end -->
 
 **What we did not claim:** real-world accuracy (the data is synthetic and from one generator); that hybrid retrieval beats keyword retrieval; any absolute
-retrieval quality; any difference smaller than its interval; cost in money; and, until the held-out run exists, any held-out number. `docs/LIMITATIONS.md` lists
-thirty-two limits. We also missed the week-1 gate (freeze the evaluation set and record baselines before agent code); section 1 says how we kept the order afterwards.
+retrieval quality; any difference smaller than its interval; cost in money; and any claim that the language-model agent is more accurate than the rule-based system: on the held-out set it is not (section 6). `docs/LIMITATIONS.md` lists
+thirty-seven limits. We also missed the week-1 gate (freeze the evaluation set and record baselines before agent code); section 1 says how we kept the order afterwards.
 
 ## 1. Task decomposition
 
@@ -35,9 +35,11 @@ inside data (`docs/RESPONSIBLE_AI.md`). A fix exists only as a plan built by cod
 
 **The gold set, frozen before agent code.** 80 incidents (20 dev for tuning, 60 held-out for one run), 30 follow-up questions, 30 refusal items (15 refuse, 15 benign),
 80 retrieval queries and 35 guardrail items; counts from `eval/MANIFEST.json`. Incidents come from a seeded generator and the real simulator and operator; truth comes
-from simulator re-runs; the wording of text items was drafted by a language model and audited by code (rules R1-R6), answers derived by code. A **human review of the
-cards has not happened yet**, and the freeze tag is a person's decision. The week-1 gate was missed: some foundation code predates the freeze. We kept the order that still
-protects independence: tag, then the rule-based and single-prompt (Single-prompt baseline) baselines, then any model node. Held-out truth is committed in the repository (a tag
+from simulator re-runs; the wording of text items was drafted by a language model and audited by code (rules R1-R6), answers derived by code. The set was critiqued
+by an independent pre-screen (six must-fix problems, all fixed), read in full by a second independent reviewer (a model; no wrong gold answer found), and a person confirmed
+the contested scoring decisions; the freeze tag `eval-frozen-v1` records the root hash. The week-1 gate was missed: some foundation code predates the freeze, and the model-facing code
+was written after the pre-screen but before the tag, offline and without access to the gold set (`docs/deviations.md`). The order that protects independence was kept for the runs: tag,
+then the rule-based and single-prompt baselines recorded on held-out (`baseline-recorded-v1`), then agent tuning on dev only, then one held-out run of the frozen agent (`dev-final-v1`). Held-out truth is committed in the repository (a tag
 must point at a commit that contains the files); independence rests on an import boundary and on process (`docs/EVALUATION_DATASET.md`).
 
 | Group | Dev | Held-out |
@@ -108,7 +110,7 @@ pending: `docs/review/results/retrieval_v2_hosted.json` is missing. Produce it w
 
 ## 5. Agent layer
 
-**Design only: the loop is not built** (it is blocked by the freeze tag). Nodes are stateless, each given a code-written brief (incident facts, hypothesis table, digests, remaining budget):
+**Built and run on the real model** (offline-tested first, then tuned on dev and run once on held-out). Nodes are stateless, each given a code-written brief (incident facts, hypothesis table, digests, remaining budget):
 
 <!-- DIAGRAM: investigation-loop | The investigation loop -->
 
@@ -229,7 +231,7 @@ pending: `data/reports/eval/pii.json` is missing. Produce it with: the harness s
 ## 9. Shipping and observability
 
 **Front end.** Streamlit (the template requires Streamlit or React), a thin client of the investigator's HTTP API; screens are tested with Streamlit's `AppTest`. **Containers.** One image, three roles (shop, investigator,
-UI) plus an init step; non-root, read-only filesystem, capabilities dropped, ports on `127.0.0.1`, secrets only from the environment. **The image has not been built or run**; only static checks exist.
+UI) plus an init step; non-root, read-only filesystem, capabilities dropped, ports on `127.0.0.1`, secrets only from the environment. **The image was built and ran healthy once (23 Nov), before the live rule-based path was added; a rebuild with the live path is part of the final checks.**
 **Rate limiting** per session (20 actions a minute) and the endpoint's one-request queue; **caching and replay** make the demo safe. **Tracing.** Langfuse spans for each model and tool call with token counts and no keys or prompt text;
 a smoke trace reached the dashboard on 23 Nov (auth, one model call, one tool span). **Traces of real investigations do not exist yet.** Performance and cost are reported as latency, tokens, calls and exclusive key-hours,
 with no price because the endpoint publishes none (`docs/PERFORMANCE.md`, `docs/COST_ANALYSIS.md`):
