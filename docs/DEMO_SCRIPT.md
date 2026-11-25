@@ -41,7 +41,7 @@ The incident appears 10 to 15 minutes after injection by design (a 5-minute buck
 | Slot | Say | Source |
 |---|---|---|
 | 1, systems | Pass rate: Rule-based baseline 0.77, Single-prompt baseline 0.63, Full agent 0.78 (run 1, no retrieval; replace with run 2 when it is in). Abstention recall 0.80, 0.30, 0.80. High-confidence-wrong 0.12, 0.30, 0.10 | `docs/EVAL_METRICS.md`, `docs/review/results/*_heldout_metrics.json` |
-| 2, claims | H1 (agent beats both on top-1): not supported. H3 (agent abstains better than the single prompt): supported, and the abstention comes from the code-owned verdict engine, not from the model. H2 (retrieval helps): decided on held-out run 2; before that, say "being re-run after a harness defect I found" | `docs/EVAL_METRICS.md` section 4 |
+| 2, claims | H1 (agent beats both on top-1): not supported. H3 (agent abstains better than the single prompt): supported, and the abstention comes from the code-owned verdict engine, not from the model. H2 (retrieval helps): not supported; run 2 with retrieval connected passes or fails exactly the same 60 items as the agent without retrieval (and say that the first run had no index, a defect found on 25 Nov and fixed). Paired: H3 +0.50 [+0.30, +0.70] | `docs/EVAL_METRICS.md` section 4 |
 | 3, agent investigation | Not a live run (minutes on a shared endpoint). Show the agent's report for one dev incident from the review sheet or run folder, then its Langfuse trace (below) | `data/eval/runs_review/dev/agent/`, Langfuse |
 | 4, failure | One failure with its class from the taxonomy; the honest point is the small model's limit: the single prompt never abstains and says High when evidence is missing | `docs/EVAL_METRICS.md`, `docs/MENTOR_FEEDBACK_RESPONSE.md` |
 
