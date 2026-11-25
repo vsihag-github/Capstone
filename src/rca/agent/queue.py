@@ -46,7 +46,13 @@ def sync_operator_episodes(service: IncidentService, investigations: Investigati
 def enqueue_waiting(service: IncidentService, investigations: InvestigationStore) -> list[str]:
     """Mirror detector waiting incidents oldest-first, without overwriting existing work."""
     created = []
+    with service.store.connect() as db:
+        latest_reset = db.execute(
+            "SELECT ts FROM events WHERE kind='reset_episode_applied' ORDER BY id DESC LIMIT 1"
+        ).fetchone()
     for incident in service.manager.queue():
+        if latest_reset and incident["trigger_bucket"] and incident["trigger_bucket"] < latest_reset["ts"]:
+            continue  # a pre-reset replay is not a new incident to investigate
         investigation_id = f"INV-{incident['id']}"
         if investigations.start(investigation_id, str(incident["id"])):
             created.append(investigation_id)

@@ -118,6 +118,13 @@ class IncidentManager:
             ).fetchone()
             if known:  # a replay after a restart: nothing to do, nothing to say
                 return Outcome(known["incident_id"], "duplicate")
+            latest_reset = db.execute(
+                "SELECT ts FROM events WHERE kind='reset_episode_applied' ORDER BY id DESC LIMIT 1"
+            ).fetchone()
+            if latest_reset and text(detection.bucket_start) < latest_reset["ts"]:
+                # Replay may rediscover an old alarm whose incident was closed on reset.
+                # It must not open a new incident or claim the current injection's evidence.
+                return Outcome(0, "stale")
             episode = db.execute(
                 "SELECT i.id FROM incidents i JOIN events e ON e.incident_id=i.id "
                 "WHERE i.state='waiting' AND e.kind='injection_episode_started' AND i.opened_at <= ? "

@@ -52,6 +52,29 @@ def test_alarm_after_injection_attaches_new_episode_not_old_one(tmp_path):
     assert manager.store.alarms(fresh)[0]["bucket"] == at(30).strftime("%Y-%m-%dT%H:%M:%S")
 
 
+def test_restart_replay_cannot_open_incident_from_pre_reset_bucket(tmp_path):
+    manager = make_manager(tmp_path)
+    manager.close_for_reset(1, at(20))
+    fresh = manager.open_injected_episode(2, at(25))
+    outcome = manager.handle_alarm(alarm("category:home", minutes=5))
+    assert outcome.action == "stale"
+    assert len(manager.store.incidents()) == 1
+    assert manager.store.alarms(fresh) == []
+
+
+def test_queue_skips_historical_pre_reset_incident(tmp_path):
+    clock = FakeClock(datetime(2026, 1, 8, 12, tzinfo=UTC))
+    manager = make_manager(tmp_path)
+    manager.close_for_reset(1, at(20))
+    with manager.store.connect(write=True) as db:
+        db.execute("""INSERT INTO incidents (state,source,opened_at,estimated_onset,trigger_bucket,title,metric,
+                   metrics,slices,last_activity) VALUES ('waiting','detector',?,?,?,?, 'kpi','[\"kpi\"]','[]',?)""",
+                   (at(0).isoformat(), at(0).isoformat(), at(0).isoformat(), "Old replay", at(0).isoformat()))
+    service = IncidentService(manager.store, manager, clock, load_spec())
+    investigations = InvestigationStore(tmp_path / "investigator.db", clock)
+    assert enqueue_waiting(service, investigations) == []
+
+
 def test_old_alarms_still_settling_do_not_attach_to_new_episode(tmp_path):
     manager = make_manager(tmp_path)
     fresh = manager.open_injected_episode(1, at(5))

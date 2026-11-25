@@ -42,6 +42,10 @@ The world now serves `/store/metrics` and `/shop/metrics/history?hours=2|3` for 
 | 12 | Proof of the 92 edge cases | not started |
 | 13 | Demo readiness | not started |
 
+## Restart replay guard after baseline recovery (2026-11-25)
+
+Restoring a usable baseline replayed a previously unrecorded November 23 alarm after the November 25 reset; the old detector opened INC-11 and queued INV-11 from pre-reset data. The detector now rejects alarm buckets older than the latest applied reset, and the queue skips pre-reset triggered incidents even if one already exists. This prevents future replay-generated investigations; it does not erase INC-11 or its append-only investigation history. No new injection or reset was performed to repair these records. Do not mistake a replay-confirmed historical re-test for an investigation of INV-10.
+
 ## Baseline exhaustion on INV-10 (2026-11-25)
 
 INV-10 was queued at 18:12 and marked incomplete at 18:45 without any alarm or evidence. At inspection every monitor was `unknown` / `no baseline`, despite telemetry continuing. Its seven previous same-hour days had no usable clean buckets because of overlapping long incident exclusion windows (especially INC-9, open for more than 27 hours); a read-only baseline calculation showed all 14 monitors recover when using clean older same-hour history. The baseline calculator now consults *only* the next seven earlier same-hour days when a monitor has no baseline in the normal week, preserving exclusions and leaving the normal calibration untouched when recent clean data exists. No incident data is substituted as baseline. The queue reports missing detector/baseline explicitly when it cannot alert. INV-10's incomplete record remains immutable; this fix cannot retroactively turn it into a validated diagnosis. Whether the price-list fault crosses calibrated thresholds is a separate question; no successful end-to-end run is claimed.
