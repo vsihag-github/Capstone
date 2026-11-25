@@ -34,7 +34,7 @@ untrusted text (corpus documents, tickets, log lines, change notes, tool text)
 |---|---|---|
 | Text source to model | tickets, log lines, notes, corpus documents, tool text | all of it is **data, never instruction**; wrapped, instruction-like sentences removed |
 | Model to code | tool requests, labels, report text | the model proposes; code checks the tool name, the arguments, the JSON shape, the citations; code owns the verdict |
-| Investigator to sealed truth | nothing | import boundary: no investigator, harness-free package or UI module may import `rca.truth` or call `/operator` |
+| Investigator to sealed truth | nothing | import boundary: no investigator, harness-free package or UI module may import `rca.truth`; none may call `/operator`, except `ui/client.py`, which the UI's *Demo controls* page uses to start or reset a demo fault on the demo shop (`docs/ARCHITECTURE.md`); the investigator never calls it |
 | Code to the shop | one of six catalogue actions | only after a typed approval, only on the demo shop host |
 | Machine to hosted services | prompts and embeddings text, over TLS | verification always on; keys come from the environment only |
 | Team to held-out set | one run | manifest hash, config hash and a lock |

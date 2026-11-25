@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from rca.core.spec import get_spec
-from rca.corpus.audit import ROOT_CAUSE_WORDS, RULES, audit, load_records
+from rca.corpus.audit import REPORT_RULES, ROOT_CAUSE_WORDS, RULES, audit, load_records, report_only
 from rca.corpus.facts import cards
 from rca.corpus.overlap import SimilarityIndex, shingles, too_similar
 from rca.corpus.rules import KPI_STAGE, cause_stage, cause_stages, expected_detect_minutes, reachable, stage_baselines
@@ -210,3 +210,39 @@ def test_similarity_index_applies_the_checkers_sixty_percent_rule():
     assert index.collides(shingles("one two three four five six seven eight nine ten eleven thirteen")) == "a"
     assert index.collides(shingles("alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu")) is None
     assert too_similar(a, a) and not too_similar(a, shingles("completely different words in another order entirely"))
+
+
+# Report-only rules (review M4): they count contradictions in the text and never fail the audit
+
+
+def report_hit(meta, body):
+    return {finding.rule for finding in report_only([(meta, body)], SPEC)}
+
+
+def test_report_only_counts_on_the_committed_records_and_no_blocker():
+    found = report_only(RECORDS, SPEC)
+    counts = {rule: sum(f.rule == rule for f in found) for rule in REPORT_RULES}
+    assert counts == {"R1": 50, "R2": 128, "R3": 41}
+    assert {f.severity for f in found} == {"report"} and audit(RECORDS, SPEC) == []
+
+
+def test_r1_alert_after_the_dip_recovered():
+    meta, body = pick(kind="transient")
+    meta["facts"]["detect_minutes"], meta["facts"]["dip_minutes"] = "14", "7"
+    assert "R1" in report_hit(meta, body)
+    meta["facts"]["detect_minutes"] = "5"
+    assert "R1" not in report_hit(meta, body)
+
+
+def test_r2_baseline_set_against_the_new_figures():
+    meta, body = pick(kind="single")
+    assert "R2" not in report_hit(meta, body.replace("set against the new figures", "taken from the week before"))
+    assert "R2" in report_hit(meta, body + "\n- the baseline for the slice was set against the new figures at click share.\n")
+
+
+def test_r3_multi_cause_inventory_over_the_whole_shop():
+    meta, body = next((copy.deepcopy(m), b) for m, b in RECORDS if m["kind"] == "multi" and "inventory" in m["causes"])
+    meta["categories"] = list(SPEC.shop.mix.category)
+    assert "R3" in report_hit(meta, body)
+    meta["categories"] = meta["categories"][:2]
+    assert "R3" not in report_hit(meta, body)

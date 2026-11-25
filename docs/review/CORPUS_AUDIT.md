@@ -9,6 +9,12 @@ evaluation set (see "What this is and is not" below).
 All 450 records had at least one defect; 365 had a blocker (a numeric or logical contradiction). After the fix, **0 of 450 have a
 finding**, the structural checker passes, and the audit is now a unit-tested module that runs on any future set (including 1,000 records).
 
+**Read "0 findings" narrowly (review M4, 25 Nov).** Rules A1-A17 import the generator's own rules from `rca/corpus/rules.py`
+(`expected_detect_minutes`, `reachable`, `cause_stages`, `stage_baselines`). "0 findings" therefore means the records agree with the
+generator that wrote them, not that they are independently correct. `corpus/REVIEW.md` is **unsigned**: no person has read and signed a
+sample yet. Three report-only rules (R1-R3, below) count contradictions A1-A17 do not look for; on the 1,000 committed records they find
+**50, 128 and 41** records.
+
 ## What was wrong (first run, against the committed records)
 
 | Rule | Severity | Records | What it caught | Example (before) |
@@ -75,6 +81,22 @@ sample, and queries that carry symptoms the way the investigator will phrase the
 - The audit checks consistency with the specification. It cannot judge realism; a human reviewer still has to (the 45-record review
   pack: `python -m rca.corpus --review-pack`).
 
+## Report-only rules R1-R3 (added 25 Nov 2026, review M4)
+
+`python -m rca.corpus.audit` prints these after A1-A17. They never make the audit fail, and the records were **not** changed:
+regenerating would change the corpus hashes and the retrieval index that the recorded runs used. Counts on the 1,000 committed records
+(test: `tests/unit/test_corpus_audit.py::test_report_only_counts_on_the_committed_records_and_no_blocker`):
+
+| Rule | Records | What it counts | Example |
+|---|---:|---|---|
+| R1 | 50 of 50 transient | The text says the alert fired (or detection came), yet `detect_minutes` is later than `dip_minutes`, so the dip had already recovered when the alert is said to have fired | `inc-0876`: a 7-minute dip, "detection came 14 minutes after onset" |
+| R2 | 128 | Wording "the baseline for the slice was set against the new figures" (a baseline must come from before the fall; the sentence comes from one template in `rca/corpus/stories.py`) | `inc-0009` |
+| R3 | 41 | Multi-cause records with inventory that list every category, although inventory hits only some; 27 of them also say "the affected categories" in the evidence (A13 checks single-cause inventory records only) | `inc-0009`: inventory + payment failure over the whole shop |
+
+What a reader should take from this: the numbers, causes, ruled-out causes and actions agree with the specification (the review read
+15 records in full and found them consistent), but the narrative text has these three systematic contradictions. A person still has to
+sign a hand-read sample in `corpus/REVIEW.md`.
+
 ## Scaling to 1,000 (done 23 Nov 2026)
 
 The corpus is now **1,000 scripted incident records + 23 reference documents = 1,023 documents** (Track B: 500-2,000). What changed:
@@ -85,7 +107,7 @@ limits are enforced while rendering), and the tests that pinned 450.
 | Gate | Result on 1,000 records |
 |---|---|
 | `python -m rca.corpus --check` (structural, incl. five-word overlap) | passes |
-| `python -m rca.corpus.audit` (A1-A17) | 0 findings |
+| `python -m rca.corpus.audit` (A1-A17) | 0 findings (report-only R1-R3: 50 / 128 / 41, see above) |
 | `rca spec-check` | 18 of 18 |
 | Facts-table fingerprints distinct | 988 of 1,000 |
 
