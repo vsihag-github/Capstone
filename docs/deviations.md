@@ -551,13 +551,14 @@ Recorded for the report; details and tests in `docs/review/streams/agent.md`. No
   the verdict engine never reads documents. Held-out run 2 is therefore expected to be close to run 1, and the report says so in advance.
   A null result on H2 describes this design (a hint channel with no path to the verdict), not the value of retrieval in general.
 
-## 25 Nov 2026 (evening): the judge-calibration labels are written by a language model and reviewed by a person
+## 25 Nov 2026 (evening): the judge-calibration labels are written by a language model, not reviewed by a person
 
-- **What.** The 30 dev outputs of the human-review sheet were labelled (J1 to J5 and would_act) by Claude, and the person responsible
-  reviews every row (`tools/label_sheet.py --review`) and changes any mark they disagree with. The plan (`EVAL_PLAN.md` 2.3) had two humans
-  label them. The labeller sees only what the judge sees (report, confidence, evidence), never the truth or the system name.
-- **Why.** Time before the submission: the person found the sheet hard to fill and asked for it to be done and then reviewed.
-- **What it changes in the claim.** The judge's agreement is measured against model-written labels that a person checked, not against an
-  independent human. The report says so, gives the number of marks the person changed, and treats the agreement as a consistency check on
-  the judge, not as proof of validity. The labeller is outside the evaluated system (no model of the evaluated system is involved), so the
-  Track B rule "no frontier model in the evaluated system" is not touched; the mentor is to be told.
+- **What.** The 30 dev outputs of the review sheet were labelled (J1 to J5 and would_act) by Claude. The plan (`EVAL_PLAN.md` 2.3) had two humans
+  label them. A review mode exists (`tools/label_sheet.py --review`) but the person responsible skipped it for lack of time, so **no person has
+  checked these labels**. The labeller saw only what the judge sees (report, confidence, evidence), never the truth or the system name.
+  The labelled sheet is `docs/review/results/judge_sheet_dev_labelled_by_model.csv`, with a note on each unusual row.
+- **Why.** Time before the submission: the sheet was hard to fill by hand.
+- **What it changes in the claim.** The judge's agreement is measured against model-written labels, not an independent human. The report says
+  so and treats the agreement as a consistency check on the judge, not as validity. Only J1, J2 and would_act vary in this sample (J3 applies to
+  4 rows, J4 and J5 are 1 everywhere), so agreement for J3 to J5 is undefined and is reported as not measurable. The labeller is outside the
+  evaluated system, so the Track B rule "no frontier model in the evaluated system" is not touched; the mentor is to be told.
