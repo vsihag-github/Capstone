@@ -3,10 +3,10 @@
 
     uv run python tools/paired_compare.py
 
-Reads <run>/rescored/scored.jsonl (made by tools/rescore_run.py) for the five held-out runs. For each comparison it prints the number
-of paired items, how many differ, the difference with its bootstrap interval and the exact McNemar p-value. A claim "A beats B" needs
-the lower bound of the difference above 0 (EVAL_PLAN 2.4). Per-item rows are never written out: only aggregates go to the JSON
-(docs/review/results/paired_comparisons.json).
+Reads <run>/rescored/scored.jsonl (made by tools/rescore_run.py) for the five held-out runs. For each comparison it
+prints the number of paired items, how many differ, the difference with its bootstrap interval and the exact McNemar
+p-value. A claim "A beats B" needs the lower bound of the difference above 0 (EVAL_PLAN 2.4). Per-item rows are never
+written out: only aggregates go to the JSON (docs/review/results/paired_comparisons.json).
 """
 
 import argparse
