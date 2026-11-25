@@ -5,6 +5,10 @@ the questions a reviewer asks: is the baseline the right one for the stage it na
 does the corrective action belong to the cause, is the slice one this cause can have, is the "ruled out" cause really ruled out by
 the stage that fell, does the text name the root cause. Every rule is derived from `spec/` through `rca.corpus.rules`.
 
+Limits (review M4, 25 Nov): rules A1-A17 import the generator's own rules (`expected_detect_minutes`, `reachable`, `cause_stages`,
+`stage_baselines`), so "0 findings" shows the records agree with the generator, not that they are independently correct. The
+report-only rules R1-R3 check what the generator's rules cannot see (the text against itself); they print counts and never fail.
+
     python -m rca.corpus.audit                 # print a table of findings, exit 1 if any blocker
     python -m rca.corpus.audit --json out.json # also write every finding
 """
@@ -67,6 +71,16 @@ RULES = {
         "the KPI is said to fall less than a click- or cart-stage fall that is part of it (KPI = click share x cart rate)",
     ),
 }
+
+# Report-only rules (review M4): counted and printed, never a blocker; the records are not changed (a fix would change the hashes)
+REPORT_RULES = {
+    "R1": "transient record says the alert fired, but detection came after the dip had already recovered",
+    "R2": "wording says the baseline was set against the new figures (a baseline must come from before the fall)",
+    "R3": "multi-cause record with inventory lists the whole shop, although inventory hits only some categories",
+}
+ALERT_CLAIM = re.compile(r"alert|detect|flagged", re.I)
+BASELINE_AFTER = "set against the new figures"
+AFFECTED_CATEGORIES = "affected categories"
 
 
 def load_records(root: Path) -> list[tuple[dict, str]]:
@@ -248,6 +262,38 @@ def audit(records: list[tuple[dict, str]], spec: Spec, spec_dir: Path = REPO_ROO
     return findings
 
 
+def report_only(records: list[tuple[dict, str]], spec: Spec) -> list[Finding]:
+    """Rules R1-R3: contradictions inside the text that A1-A17 (built on the generator's own rules) do not look for."""
+    every_category = set(spec.shop.mix.category)
+    found: list[Finding] = []
+    for meta, body in records:
+        rid, facts = meta["id"], meta["facts"]
+        causes = [c for c in meta["causes"] if c != "none"]
+        if meta["kind"] == "transient" and ALERT_CLAIM.search(body) and "dip_minutes" in facts:
+            detect, dip = float(facts["detect_minutes"]), float(facts["dip_minutes"])
+            if detect > dip:
+                found.append(Finding("R1", "report", rid, f"alert after {detect:g} min, but the dip lasted {dip:g} min"))
+        if BASELINE_AFTER in body:
+            found.append(Finding("R2", "report", rid, f"says the baseline was '{BASELINE_AFTER}'"))
+        if len(causes) > 1 and "inventory" in causes and set(meta["categories"]) == every_category:
+            says = "; text says 'the affected categories'" if AFFECTED_CATEGORIES in body else ""
+            found.append(Finding("R3", "report", rid, f"{causes} over every category{says}"))
+    return found
+
+
+def summarise_report(found: list[Finding], n_records: int) -> str:
+    by_rule = Counter(f.rule for f in found)
+    lines = ["", "Report-only rules (never fail the audit; the records are left as they are):"]
+    for rule, what in REPORT_RULES.items():
+        lines.append(f"{rule:<5}{'report':<9}{by_rule.get(rule, 0):>8}  {what}")
+        example = next((f for f in found if f.rule == rule), None)
+        if example:
+            lines.append(f"{'':<22}e.g. {example.record}: {example.detail}")
+    wording = sum(1 for f in found if f.rule == "R3" and AFFECTED_CATEGORIES in f.detail)
+    lines.append(f"{'':<22}R3: {wording} of {by_rule.get('R3', 0)} also say '{AFFECTED_CATEGORIES}' ({n_records} records read)")
+    return "\n".join(lines)
+
+
 def summarise(findings: list[Finding], n_records: int) -> str:
     by_rule: dict[str, list[Finding]] = defaultdict(list)
     for finding in findings:
@@ -272,8 +318,10 @@ def main() -> int:
     records = load_records(args.root)
     findings = audit(records, get_spec())
     print(summarise(findings, len(records)))
+    reported = report_only(records, get_spec())
+    print(summarise_report(reported, len(records)))
     if args.json:
-        args.json.write_text(json.dumps([asdict(f) for f in findings], indent=1), encoding="utf-8")
+        args.json.write_text(json.dumps([asdict(f) for f in findings + reported], indent=1), encoding="utf-8")
         print(f"findings written to {args.json}  (most common: {Counter(f.rule for f in findings).most_common(3)})")
     return int(any(f.severity == "blocker" for f in findings))
 
