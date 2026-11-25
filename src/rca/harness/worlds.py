@@ -24,6 +24,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
 
+from rca.core.config import get_settings
 from rca.core.spec import Spec, load_spec
 from rca.detector.incidents import IncidentManager
 from rca.detector.monitors import build_monitors
@@ -45,11 +46,15 @@ class WorldHandle:
     spec: Spec
     as_of: datetime
     excluded: object = field(repr=False, default=None)
+    corpus_path: Path | None = None  # the shared, read-only document index (data/corpus.db); a world folder never holds one
 
     def tool_context(self, context: IncidentContext) -> ToolContext:
         """A fresh read-only tool context (the caller closes ``.telemetry``)."""
         more = {"excluded": self.excluded} if self.excluded else {}
-        return ToolContext.open(self.data_dir, self.spec, self.as_of, context, **more)
+        tools = ToolContext.open(self.data_dir, self.spec, self.as_of, context, **more)
+        if tools.corpus_path is None and self.corpus_path is not None:
+            tools.corpus_path = self.corpus_path  # else `search_docs` says "retrieval unavailable" and the agent has no RAG
+        return tools
 
 
 def incident_context(incident: dict, alarms: list[dict]) -> IncidentContext:
@@ -99,8 +104,10 @@ class Opened:
 class WorldProvider:
     """Builds the shared base once, then one throwaway world per item."""
 
-    def __init__(self, base: Path | None = None, spec: Spec | None = None) -> None:
+    def __init__(self, base: Path | None = None, spec: Spec | None = None, corpus: Path | None = None) -> None:
         self.spec = spec or load_spec()
+        index = Path(corpus) if corpus else get_settings().data_dir / "corpus.db"
+        self.corpus = index if index.is_file() else None
         self._owned = None
         if base is None:
             self._owned = tempfile.TemporaryDirectory(prefix="rca-base-")
@@ -136,7 +143,7 @@ class WorldProvider:
             context = incident_context(first, built.alarms[first["id"]])
         monitors, cells = build_monitors(self.spec.thresholds), self.spec.shop.cells()
         manager = IncidentManager(Store(built.folder / "investigator.db"), cells, monitors)
-        handle = WorldHandle(built.folder, self.spec, built.end, manager.excluded)
+        handle = WorldHandle(built.folder, self.spec, built.end, manager.excluded, self.corpus)
         request = {"item_id": item.item_id, "split": item.split, "world": handle, "context": context}
         detection = detection_record(built.incidents, built.start + timedelta(hours=FAULT_HOUR))
         return Opened(request, {"decisive_artifacts": decisive, "world_digest": built.digest, **detection})

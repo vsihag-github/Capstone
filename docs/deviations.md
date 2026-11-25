@@ -519,3 +519,21 @@ Recorded for the report; details and tests in `docs/review/streams/agent.md`. No
 - **How it is used.** `tools/review_rerun.sh` repeats the 20 dev incidents for the three model systems into `data/eval/runs_review/`
   (the recorded dev results in `data/eval/runs/dev/` are untouched). Only those re-runs feed the 30-output labelling sheet and the judge
   calibration. Dev split only, so no held-out guard is involved.
+
+## 25 Nov 2026: the first held-out run of the Full agent had no retrieval; held-out run 2
+
+- **What happened.** The harness opens each simulated shop in a fresh folder that holds the telemetry and the incident catalogue but not the
+  document index (`corpus.db`). The agent only searches documents when its tool context has an index, so in every harness run (dev and held-out)
+  the "Full agent" had no retrieval: 0 of 60 held-out items called `search_docs`, for the agent and for the agent without retrieval. The two
+  held-out aggregates were identical on every accuracy and honesty measure (tool calls 9.367 for both), which is what exposed it.
+  The unit test that compares the two systems used a folder with an index, so it did not catch this.
+- **What was fixed.** The world handle now passes the shared read-only index (`data/corpus.db`) to the tool context (`harness/worlds.py`),
+  with tests. No prompt, setting, threshold or scoring rule changed; the agent configuration (`dev-final-v1`) is the same.
+- **How the held-out rule is kept.** Run 1 stays recorded and is reported as what it was: a second measurement of the agent without retrieval.
+  Run 2 (`--rerun`, `heldout-run-2`) is the same frozen configuration with retrieval connected, started by the person responsible. Both runs
+  are listed in the report. The change was decided after seeing that the two aggregates were equal, but it is a defect fix, not a tuning
+  step: nothing was chosen by looking at which held-out items passed.
+- **What it invalidates.** The statements that retrieval made no difference on dev and on held-out are withdrawn (`docs/EVAL_METRICS.md`).
+  The rule-based baseline and the single prompt are unaffected: both are defined without document search.
+- **Dev check.** The dev re-run for the review sheet (`tools/review_rerun.sh`) now runs with retrieval connected, so it also shows that
+  `search_docs` is called before the held-out re-run is started.
