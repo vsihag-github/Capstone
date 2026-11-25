@@ -90,8 +90,10 @@ def to_output(result: graph.AgentResult) -> dict:
     }
 
 
-async def run_with(request: dict, *, rag: bool, gateway: Gateway | None = None, config: AgentConfig | None = None) -> dict:
-    system = graph.SYSTEM if rag else graph.SYSTEM_NO_RAG
+async def run_with(
+    request: dict, *, rag: bool, gateway: Gateway | None = None, config: AgentConfig | None = None, system: str | None = None
+) -> dict:
+    system = system or (graph.SYSTEM if rag else graph.SYSTEM_NO_RAG)
     context = request.get("context")
     if context is None:  # the detector never raised an incident: no investigation would have been queued
         return {"outcome": "inconclusive", "completed": False, "error": "the detector raised no incident for this world"}
@@ -99,6 +101,8 @@ async def run_with(request: dict, *, rag: bool, gateway: Gateway | None = None, 
         raise ValueError(f"a held-out agent run needs {CONFIG_ENV} naming the frozen dev-final-v1 file (the --config file)")
     gateway = gateway or make_gateway(request.get("split", "dev"))
     cfg = config or load_config()
+    if (system == SYSTEM_V2) != (cfg.version == V2_VERSION):
+        raise ValueError(f"system {system} needs a config of its own version (got {cfg.version}): agent-v2 runs only a v2 file")
     tool_context = request["world"].tool_context(context)
     try:
         result = await graph.investigate(tool_context, CORPUS, gateway, investigation_id(system, request), cfg=cfg, rag=rag)
@@ -113,3 +117,15 @@ def run_item(request: dict):
 
 run_item.needs_world = True  # type: ignore[attr-defined]
 run_item.needs_corpus = True  # type: ignore[attr-defined]  # the Full agent must have the document index (else it is not the Full agent)
+
+SYSTEM_V2, V2_VERSION = "agent-v2", "agent-v2"
+
+
+def run_item_v2(request: dict):
+    """The v2 agent (id `agent-v2`, AGENT_V2_PROTOCOL.md): the same graph with a v2 config file (version agent-v2). Its own
+    investigation ids (so its cache entries and seeds never mix with v1's) and its own config tag, `dev-final-v2`."""
+    return run_with(request, rag=True, system=SYSTEM_V2)
+
+
+run_item_v2.needs_world = True  # type: ignore[attr-defined]
+run_item_v2.needs_corpus = True  # type: ignore[attr-defined]

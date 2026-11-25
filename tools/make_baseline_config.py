@@ -48,7 +48,7 @@ def build(system: str, prompts_file: Path | None) -> dict:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--system", required=True, choices=("rules", "prompt", "agent-no-rag", "agent"))
+    parser.add_argument("--system", required=True, choices=("rules", "prompt", "agent-no-rag", "agent", "agent-v2"))
     parser.add_argument("--prompts-file", type=Path, default=None)
     args = parser.parse_args()
     config = build(args.system, args.prompts_file)

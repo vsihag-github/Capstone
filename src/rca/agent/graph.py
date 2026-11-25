@@ -17,7 +17,7 @@ import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from rca.agent import brief, live_report, nodes
+from rca.agent import brief, live_report, nodes, text_v2
 from rca.agent.attribution import Attribution, attribute, footprint_from_evidence
 from rca.agent.digest import EvidenceBook, short_id
 from rca.agent.plan_menu import Item, Menu, build_menu, clean_query, core_ids, text_item
@@ -194,7 +194,10 @@ async def _planner_loop(state: State) -> None:
             return
         shown = state.menu.available(run.done, state.top(), cfg.catalog, cfg.menu_max)
         zoom = "\n".join(run.zooms[-1:])
-        out = await nodes.plan(caller, state.head(), state.lines(), state.hints, zoom, brief.menu_lines(shown))
+        menu = brief.menu_lines(shown)
+        if cfg.custom_query and "text:custom" not in run.done:  # v2: the planner may search in its own words
+            menu += "\n" + text_v2.CUSTOM_LINE
+        out = await nodes.plan(caller, state.head(), state.lines(), state.hints, zoom, menu)
         if out is None:
             steps += 1
             fallback = state.menu.runbook_next(run.done) if cfg.planner_rule == "model_then_runbook" else None
@@ -259,13 +262,14 @@ async def _labeler(state: State) -> None:
         return  # one cause per investigation: one agreement pair (labeler_calls)
 
 
-async def _critic(state: State) -> None:
+async def _critic(state: State) -> str | None:
+    """The critic's suspect (after its extra checks ran), or None."""
     if state.caller.left <= 1:
-        return
+        return None
     verdict = state.score()
     cause = await nodes.critic(state.caller, state.ctx.spec, state.head(), verdict)
     if cause is None:
-        return
+        return None
     state.caller.event("critic", "suspect", cause=cause)
     added = 0
     for key in state.menu.order + list(state.menu.items):
@@ -274,6 +278,7 @@ async def _critic(state: State) -> None:
             break
         if cause in item.causes and key not in state.run.done and item.tool != "search_docs":
             added += state.run.run(item) is not None
+    return cause
 
 
 def _judged(state: State) -> tuple[RuleBaselineResult, Attribution | None]:
@@ -354,7 +359,12 @@ async def investigate(
                 await _planner_loop(state)
             if cfg.complete_critical:
                 _complete_critical(state)
-            if cfg.mode == "full":
+            if cfg.mode == "full" and cfg.text_mode == "candidates":  # v2 (rca.agent.text_v2)
+                suspect = await _critic(state) if cfg.critic and cfg.critic_first else None
+                await text_v2.text_step(state, suspect)
+                if cfg.critic and not cfg.critic_first:
+                    await _critic(state)
+            elif cfg.mode == "full":
                 await _labeler(state)
                 if cfg.critic:
                     await _critic(state)
