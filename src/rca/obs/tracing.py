@@ -107,6 +107,7 @@ class Tracer:
             root = self.client.start_observation(
                 name="investigation",
                 as_type="span",
+                input={"investigation_id": scrub(investigation_id, 80), **event_summary(meta)},  # ids and counts only, no text
                 metadata={"investigation_id": scrub(investigation_id, 80), **event_summary(meta)},
             )
             self._roots[investigation_id] = root
