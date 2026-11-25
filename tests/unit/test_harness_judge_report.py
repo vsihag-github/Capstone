@@ -481,5 +481,6 @@ def test_review_text_falls_back_to_the_trace_summary_and_empty_outputs_are_not_s
         {"system": "prompt", "item_id": "b", "outcome": "inconclusive"},
     ]
     (run_dir / "items.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
-    (run_dir / "scored.jsonl").write_text('{"item_id": "a", "passed": true}\n{"item_id": "b", "passed": false}\n', encoding="utf-8")
+    scored = [{"item_id": "a", "passed": True}, {"item_id": "b", "passed": False}]
+    (run_dir / "scored.jsonl").write_text("".join(json.dumps(r) + "\n" for r in scored), encoding="utf-8")
     assert [e["item_id"] for e in review.collect_outputs([run_dir])] == ["a"]
