@@ -1,6 +1,6 @@
 # Demo script (10 minutes)
 
-Status: rewritten on 24 Nov 2026 for the **live rule-based path** (`stream/s7`) and the pre-warm script. Verified once by hand on CL-01 (incident raised 12 minutes after injection, verdict `ranking`, approve, execute and undo; `docs/review/streams/s7.md`); **not rehearsed end to end, and Docker was not run for it.** The live report is written by code from templates, with 0 model calls; no model-written explanation exists until the agent loop does. Slots marked **[AGENT SLOT]** are filled by the local session from run artifacts (never from memory); until then the script says "pending" and moves on. All data is synthetic.
+Status: rewritten on 24 Nov 2026 for the **live rule-based path** (`stream/s7`) and the pre-warm script. Verified once by hand on CL-01 (incident raised 12 minutes after injection, verdict `ranking`, approve, execute and undo; `docs/review/streams/s7.md`); **not rehearsed end to end, and Docker was not run for it.** The live report is written by code from templates, with 0 model calls; the model-written explanations come from the agent's evaluation runs (shown from a run folder or a replay, not live). Slots marked **[AGENT SLOT]** are filled below from the committed results (updated 26 Nov with the final held-out numbers). All data is synthetic.
 
 ## Before the meeting
 
@@ -40,12 +40,12 @@ The incident appears 10 to 15 minutes after injection by design (a 5-minute buck
 
 | Slot | Say | Source |
 |---|---|---|
-| 1, systems | Pass rate: Rule-based baseline 0.77, Single-prompt baseline 0.63, Full agent 0.78 (run 1, no retrieval; replace with run 2 when it is in). Abstention recall 0.80, 0.30, 0.80. High-confidence-wrong 0.12, 0.30, 0.10 | `docs/EVAL_METRICS.md`, `docs/review/results/*_heldout_metrics.json` |
+| 1, systems | Pass rate: Rule-based baseline 0.77, Single-prompt baseline 0.63, Agent without retrieval 0.78, Full agent 0.78 (run 2, retrieval connected). Abstention recall 0.80, 0.30, 0.80. High-confidence-wrong 0.12, 0.30, 0.10 | `docs/EVAL_METRICS.md`, `docs/review/results/*_heldout_metrics.json` |
 | 2, claims | H1 (agent beats both on top-1): not supported. H3 (agent abstains better than the single prompt): supported, and the abstention comes from the code-owned verdict engine, not from the model. H2 (retrieval helps): not supported; run 2 with retrieval connected passes or fails exactly the same 60 items as the agent without retrieval (and say that the first run had no index, a defect found on 25 Nov and fixed). Paired: H3 +0.50 [+0.30, +0.70] | `docs/EVAL_METRICS.md` section 4 |
 | 3, agent investigation | Not a live run (minutes on a shared endpoint). Show the agent's report for one dev incident from the review sheet or run folder, then its Langfuse trace (below) | `data/eval/runs_review/dev/agent/`, Langfuse |
 | 4, failure | One failure with its class from the taxonomy; the honest point is the small model's limit: the single prompt never abstains and says High when evidence is missing | `docs/EVAL_METRICS.md`, `docs/MENTOR_FEEDBACK_RESPONSE.md` |
 
-The two mentor concerns get one sentence each in the 9:00 to 10:00 minute: **incident correctness** (the first audit of the records found them defective, they were regenerated, and the 1,000-record corpus now has 0 findings; the gold set was reviewed and frozen before any agent code) and **small-model limits** (measured: the single prompt cannot abstain; code owns the verdict, the model only supplies evidence and text).
+The two mentor concerns get one sentence each in the 9:00 to 10:00 minute: **incident correctness** (the first audit of the records found them defective, they were regenerated, and the 1,000-record corpus now has 0 findings; the gold set was reviewed and frozen before the agent was tuned or evaluated; say plainly that some foundation code predates the freeze) and **small-model limits** (measured: the single prompt cannot abstain; code owns the verdict, the model only supplies evidence and text).
 
 ## Langfuse: what to capture and show
 
