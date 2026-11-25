@@ -37,6 +37,7 @@ def make_tree(root: Path, files: dict[str, str]) -> Path:
         ("remediation/exec.py", "url = base + '/operator/reset'\n", "remediation/exec.py: mentions '/operator'"),
         ("console/panel.py", "client.post('/operator/inject')\n", "console/panel.py: mentions '/operator'"),
         ("shop/search.py", "from rca.truth.store import TruthStore\n", "shop/search.py: imports rca.truth"),
+        ("ui/pages.py", "client.post('/operator/inject')\n", "ui/pages.py: mentions '/operator'"),
     ],
 )
 def test_a_deliberate_breach_is_found(tmp_path, relative, text, expected):
@@ -50,6 +51,7 @@ def test_the_modules_that_may_use_the_truth_and_the_one_operator_client_are_not_
         "shop/app.py": "from rca.truth.store import TruthStore\n",
         "harness/scoring.py": "from rca.truth.store import TruthStore\n",
         "console/operator_client.py": "PATH = '/operator/inject'\n",
+        "ui/client.py": "PATH = '/operator/reset'\n",
         "inject.py": "URL = '/operator/reset'\n",
     }
     assert violations(make_tree(tmp_path, allowed)) == []

@@ -44,7 +44,8 @@ single prompt and the agent, judge calibration, held-out run); Docker re-run wit
 - Code computes every number; the model never does arithmetic. Report only measured numbers; label synthetic and pilot data as such.
 - Every departure from the plan goes in `docs/deviations.md` with a date and a reason. Do not rewrite working code just to match the doc pack.
 - Style and guards: ruff, line length 130; files under 600 lines; no system clock outside `core/clock.py` (a meta test enforces it);
-  nothing in the investigator packages or `rca/ui` may import `rca.truth` or call `/operator` (a boundary test enforces it).
+  nothing in the investigator packages or `rca/ui` may import `rca.truth` or call `/operator` (a boundary test enforces it); one exception: `rca/ui/client.py` calls the
+  operator routes for the Demo controls page, on the demo shop only.
 - Commit small and often with clear messages; push to `feature/upgrad-endpoints` only.
 
 ## Work is organised as tasks and streams

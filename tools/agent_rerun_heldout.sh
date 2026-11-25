@@ -7,7 +7,7 @@ NAME="${1:?usage: bash tools/agent_rerun_heldout.sh \"<your name>\"}"
 cd "$(dirname "$0")/.."
 CONFIG=docs/review/configs/dev-final-v1.json
 git rev-parse -q --verify refs/tags/dev-final-v1 >/dev/null || { echo "STOP: the tag dev-final-v1 is missing"; exit 1; }
-[ -f data/corpus.db ] || { echo "STOP: data/corpus.db is missing (run: uv run rca build-corpus)"; exit 1; }
+[ -f data/corpus.db ] || { echo "STOP: data/corpus.db is missing (run: uv run rca build-corpus --allow-incomplete; a clean checkout has no team-authored records)"; exit 1; }
 if pgrep -f "rca eval-run" >/dev/null; then echo "STOP: an eval run is going"; exit 1; fi
 KEEP=""; command -v caffeinate >/dev/null && KEEP="caffeinate -dims"
 METRICS=data/eval/runs/heldout/agent/heldout-run-2/metrics.json
