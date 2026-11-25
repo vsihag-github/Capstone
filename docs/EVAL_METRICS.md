@@ -214,6 +214,33 @@ Final dev numbers (iteration 3, repeated in 5): pass rate 0.80 [0.60, 0.95], out
 
 **How far to trust it.** The gain from 0.70 to 0.80 is two items; the intervals overlap completely; the settings were chosen on the same 20 items that are reported, so the numbers are optimistic. Equal to the single prompt's dev pass rate (0.80) at about 2.2 times its tokens, with a lower high-confidence-wrong rate (0.05 against 0.20). The held-out run is the only honest test.
 
+### The tuned agent on the 60 held-out incidents, with the two baselines (25 Nov, one run each)
+
+Source: `docs/review/results/agent_heldout_metrics.json` (config `dev-final-v1`, hash `1013cced...`, tag verified), `prompt_heldout_metrics.json`, `rules_heldout_run2_metrics.json`. Held-out; synthetic; 95% bootstrap intervals, **unpaired** (a paired test on the item rows is the proper test of a difference and has not been run). The two undetected worlds fail for every system.
+
+| Metric (held-out, 60) | Rule-based baseline | Single prompt (a) | Agent (tuned) |
+|---|---|---|---|
+| Pass rate | 0.77 [0.65, 0.87] | 0.63 [0.52, 0.75] | **0.78** [0.67, 0.88] |
+| Outcome accuracy | 0.83 [0.73, 0.92] | 0.72 [0.60, 0.82] | 0.83 [0.73, 0.92] |
+| Top-1, single-cause (28) | 0.82 [0.68, 0.96] | **0.89** [0.75, 1.00] | 0.82 [0.68, 0.96] |
+| Top-3, two-cause (12) | 0.58 [0.33, 0.83] | 0.58 [0.33, 0.83] | 0.67 [0.42, 0.92] |
+| Abstention precision | 0.74 | 0.70 | 0.74 |
+| Abstention recall | **0.85** [0.68, 1.00] | 0.35 [0.15, 0.56] | **0.85** [0.68, 1.00] |
+| High-confidence-wrong | 0.12 [0.05, 0.20] | 0.30 [0.18, 0.42] | **0.10** [0.03, 0.18] |
+| Text-supported: artifact cited | 0 of 8 | 0 of 8 | **3 of 8** (0.38 [0.13, 0.75]) |
+| Tool calls per item | 13.1 | 13.1 | **9.4** |
+| Tokens per item | 0 | 2,671 | 6,999 |
+| Model calls per item | 0 | 1 | about 5 to 7 |
+
+By family (pass rate): single numeric 0.85 / 0.90 / 0.85; single text-supported 0.75 / 0.88 / 0.75; two causes 0.58 / 0.58 / 0.67; transient 1.0 / 1.0 / 1.0; evidence missing 0.50 / 0.0 / 0.50; outside the catalogue 1.0 / 0.0 / 1.0. Latency note: the agent's mean time per item was 172 s (wide interval, 24 to 413 s) because the shared endpoint was slow during the run; on dev it was about 20 s per item. Do not read the held-out latency as the agent's own speed.
+
+**Verdicts on the hypotheses declared in advance (`EVAL_PLAN.md` 2.4).**
+- **H1, the agent beats the single prompt and the rule-based baseline on top-1 recall: not supported.** Top-1 is 0.82 for the agent and the rules and 0.89 for the single prompt; the intervals overlap.
+- **H3, the agent abstains better than the single prompt: supported** on the unpaired intervals (abstention recall 0.85 [0.68, 1.00] against 0.35 [0.15, 0.56], no overlap) and a third of the high-confidence-wrong rate (0.10 against 0.30). The agent's abstention equals the rule-based baseline's exactly: it comes from the code-owned verdict engine, not from the model.
+- **H2, retrieval helps (agent against agent without retrieval): not tested.** The agent-without-retrieval held-out run has not been done.
+
+**What this says.** The tuned agent matches the Rule-based baseline's accuracy and honesty with 28% fewer tool calls, and is far safer than the single prompt where evidence is missing. It does not beat the rule-based baseline overall (pass rate 0.78 against 0.77, one item apart), and it does not name single causes better than the single prompt. Where the model adds something code alone cannot: it cites the decisive text artifact on 3 of 8 text-supported items (the rules cite none) and gets one more two-cause incident right (8 of 12 against 7 of 12). Both are small and not significant. The honest summary: on this synthetic benchmark the code-owned verdict engine does most of the work; the language model adds a little (text reading, one compound item) and costs about 7,000 tokens per incident. The design choice (code decides, the model supplies evidence) is what keeps the agent as honest as the rules, which the single prompt alone is not.
+
 ## 5. Follow-ups, refusals, safety
 
 | Eval | Items | Metric | Threshold [T] | State |
