@@ -27,7 +27,8 @@ Start with the [project README](../README.md). Words you do not know are in the 
 | [DESIGN_DECISIONS.md](DESIGN_DECISIONS.md) | Each choice, its alternatives, why one won |
 | [TRADE_OFFS.md](TRADE_OFFS.md) | What was given up |
 | [review/EVAL_PLAN.md](review/EVAL_PLAN.md) | The three-layer evaluation plan, targets, schedule |
-| [review/AGENT_DESIGN.md](review/AGENT_DESIGN.md) | The agent design (not built) |
+| [review/AGENT_DESIGN.md](review/AGENT_DESIGN.md) | The agent design (built; evaluated in the report) |
+| [review/REPORT_REVIEW.md](review/REPORT_REVIEW.md) | Strict review of the final report: scorecard, red flags, the gaps ranked by value with commands (26 Nov) |
 | [GOLD_REVIEW_GUIDE.md](GOLD_REVIEW_GUIDE.md) | How to review the gold set before the freeze tag: what, how, decisions, time ([log template](review/GOLD_REVIEW_LOG.md)) |
 | [review/results/agent_tuning_report.md](review/results/agent_tuning_report.md) | The agent's tuning on the 20 dev incidents: five iterations and the frozen configuration (25 Nov) |
 | [review/results/agent_dev_report.md](review/results/agent_dev_report.md) | The untuned agent and the agent without retrieval on the 20 dev incidents (real model, 25 Nov) |
