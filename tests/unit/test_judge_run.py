@@ -51,3 +51,8 @@ def test_score_reports_agreement_per_item(tmp_path):
     assert report["judge_vs_human"]["J1"]["decision"] == "usable"
     assert report["human_vs_human"]["J1"]["n"] == 8
     assert report["n_outputs_judged"] == 8 and (tmp_path / "out.json").is_file()
+
+
+def test_a_single_rater_sheet_is_enough(tmp_path):
+    sheet(tmp_path / "rater_a.csv", [{"review_id": "x"}, {"review_id": "y"}])
+    assert tool.sheet_ids(tmp_path) == ["x", "y"]

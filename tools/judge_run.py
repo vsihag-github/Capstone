@@ -22,10 +22,13 @@ sys.path.insert(0, str(ROOT / "src"))
 
 
 def sheet_ids(pack: Path) -> list[str]:
-    """Review ids on either rater sheet, once each, in sheet order."""
+    """Review ids on the rater sheets, once each, in sheet order (rater_b.csv is optional: one rater is allowed)."""
     seen: list[str] = []
     for name in ("rater_a.csv", "rater_b.csv"):
-        with (pack / name).open(encoding="utf-8", newline="") as handle:
+        path = pack / name
+        if not path.is_file():
+            continue
+        with path.open(encoding="utf-8", newline="") as handle:
             seen += [row["review_id"] for row in csv.DictReader(handle)]
     return list(dict.fromkeys(seen))
 
