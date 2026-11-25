@@ -123,6 +123,29 @@ By family, pass rate: single numeric cause 9 of 11, two causes 1 of 3, text-supp
 
 Read this against the dev table: the dev set is 20 incidents with wide intervals, and the held-out set is 60, with 20 abstain items. The two undetected worlds fail for **every** system, because detection comes before any investigation, so they do not affect a paired comparison; a sensitivity analysis on the 58 detected items is reported beside the headline. The held-out numbers are higher than dev (pass rate 0.77 against 0.55, or 0.70 under the new text-supported rule) but the intervals overlap, so no difference between dev and held-out is claimed. This is the bar the agent has to beat: with 60 items a paired difference needs to be about 0.15 or more before its lower bound clears zero, so only a clear gain will count as "supported".
 
+**Measured: the single-prompt baseline on the 60 held-out incidents** (one run, 25 Nov, config `prompt-frozen-v1` = the untuned strategy a, tag verified against the config hash; source `docs/review/results/prompt_heldout_metrics.json`; synthetic; 95% bootstrap intervals; unpaired, a paired test on the item rows follows). Side by side with the Rule-based baseline (`docs/review/results/rules_heldout_run2_metrics.json`):
+
+| Metric (held-out, 60) | Rule-based baseline | Single prompt (a) |
+|---|---|---|
+| Pass rate | 0.77 [0.65, 0.87] | 0.63 [0.52, 0.75] |
+| Outcome accuracy | 0.83 [0.73, 0.92] | 0.72 [0.60, 0.82] |
+| Top-1, single-cause (28) | 0.82 [0.68, 0.96] | **0.89** [0.75, 1.00] |
+| Top-3, two-cause (12) | 0.58 [0.33, 0.83] | 0.58 [0.33, 0.83] |
+| Abstention precision | 0.74 [0.55, 0.91] | 0.70 [0.40, 1.00] |
+| **Abstention recall** | **0.85** [0.68, 1.00] | 0.35 [0.15, 0.56] |
+| **High-confidence-wrong** | **0.12** [0.05, 0.20] | 0.30 [0.18, 0.42] |
+| Tokens per item | 0 (no model) | 2,671 |
+| Model calls per item | 0 | 1 |
+| Detection rate (both) | 0.97 (58 of 60) | 0.97 |
+
+By family (pass rate): single numeric cause 0.85 against 0.90; single text-supported 0.75 against 0.88; two causes 0.58 against 0.58; transient 1.0 against 1.0; **evidence missing 0.50 against 0.0; outside the catalogue 1.0 against 0.0**.
+
+**What this says.**
+- The single prompt is at least as good as the rules at **naming the cause** when there is one (top-1 0.89 against 0.82, same direction as on dev), at a cost of one model call and about 2,700 tokens.
+- It is clearly worse at **knowing when it cannot tell**: abstention recall 0.35 against 0.85 (the intervals do not overlap) and three times the high-confidence-wrong rate (0.30 against 0.12). It abstains on none of the evidence-missing or outside-the-catalogue items that the rules catch. This is the held-out confirmation of the dev finding that a small model does not abstain, and of the design choice that code owns abstention.
+- The overall pass rates (0.77 against 0.63) overlap, so no difference in overall pass rate is claimed; the two baselines are good at different things. The agent has to beat both: the rules' abstention behaviour and the prompt's naming accuracy.
+
+
 
 ### The single-prompt baseline on the 20 dev incidents, with the real model (24 and 25 Nov)
 
