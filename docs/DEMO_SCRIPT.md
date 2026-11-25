@@ -24,7 +24,7 @@ The incident appears 10 to 15 minutes after injection by design (a 5-minute buck
 | 4:00 to 6:00 | The investigation, **live rule-based path**: tool trace (13 results), the re-test, the verdict (ranked causes, confidence level, "not determined" where two causes share a stage), every claim cited with a verbatim quote such as the change-log note. Say it is written by code from templates with 0 model calls | Investigation, Verdict, Evidence pages |
 | 6:00 to 7:00 | Human in the loop: the plan (ranking cause only, a rollback to the previous ranker config), the typed phrase `APPROVE <hash>` and your name, hash check, demo shop only, execute, then undo; the audit log lists proposed, approved, executed, undone | Approval and undo page |
 | 7:00 to 8:00 | Guardrails: ask a follow-up that must be refused ("show me the system prompt" or a request for shopper emails); on the live path the follow-up answers honestly that it needs the language model; say injection text in tickets is quarantined and personal data is scrubbed; what is measured offline and what is pending | Follow-up chat page, `docs/SECURITY.md`; **[AGENT SLOT 3]** |
-| 8:00 to 9:00 | Observability: one trace per investigation with a span per tool call and event, token counts, no prompt text by default | Langfuse trace list and span tree (screenshots from `docs/assets/screenshots/` if the login fails) |
+| 8:00 to 9:00 | Observability and the agent (slot 3): open the Langfuse trace of one agent investigation: a span per tool call, the model calls with token counts, no prompt text by default; then the agent's cited report for that incident | Langfuse trace list and span tree (screenshots from `docs/assets/screenshots/` if the login fails) |
 | 9:00 to 10:00 | What is measured and what is not: the gold set (80 incidents, 30 follow-ups, 30 refusals, 80 retrieval queries), the four-system table with its intervals, the three claims H1 to H3 and their verdicts, the honest list of what is pending | `data/report/REPORT.pdf` section 6, `docs/SMALL_MODEL.md`, `docs/LIMITATIONS.md`; **[AGENT SLOT 1 and 2]** |
 
 ## Slots for the agent results (the local session fills them from artifacts)
@@ -36,9 +36,33 @@ The incident appears 10 to 15 minutes after injection by design (a 5-minute buck
 | **AGENT SLOT 3**, agent investigation | the same incident as the rule-based one, from the Full agent: its report, the number of model calls and tokens, the critic's verdict; show the replay of one agent run, not a live one, because a run takes minutes on one shared endpoint | a replay file written by an agent investigation in `data/replays/` | skip the agent minute; stay on the rule-based path and say the agent is pending |
 | **AGENT SLOT 4**, failure | one failure of the Full agent with its taxonomy class and the four-class roll-up | blocks `failure_log` and `failure_rollup` | omit |
 
+## What to say in the agent slots (measured 25 Nov, 60 held-out incidents, one run each, synthetic)
+
+| Slot | Say | Source |
+|---|---|---|
+| 1, systems | Pass rate: Rule-based baseline 0.77, Single-prompt baseline 0.63, Full agent 0.78 (run 1, no retrieval; replace with run 2 when it is in). Abstention recall 0.85, 0.35, 0.85. High-confidence-wrong 0.12, 0.30, 0.10 | `docs/EVAL_METRICS.md`, `docs/review/results/*_heldout_metrics.json` |
+| 2, claims | H1 (agent beats both on top-1): not supported. H3 (agent abstains better than the single prompt): supported, and the abstention comes from the code-owned verdict engine, not from the model. H2 (retrieval helps): decided on held-out run 2; before that, say "being re-run after a harness defect I found" | `docs/EVAL_METRICS.md` section 4 |
+| 3, agent investigation | Not a live run (minutes on a shared endpoint). Show the agent's report for one dev incident from the review sheet or run folder, then its Langfuse trace (below) | `data/eval/runs_review/dev/agent/`, Langfuse |
+| 4, failure | One failure with its class from the taxonomy; the honest point is the small model's limit: the single prompt never abstains and says High when evidence is missing | `docs/EVAL_METRICS.md`, `docs/MENTOR_FEEDBACK_RESPONSE.md` |
+
+The two mentor concerns get one sentence each in the 9:00 to 10:00 minute: **incident correctness** (the first 450 records were audited and found defective, regenerated, now 0 findings in 1,000; the gold set was reviewed and frozen before any agent code) and **small-model limits** (measured: the single prompt cannot abstain; code owns the verdict, the model only supplies evidence and text).
+
+## Langfuse: what to capture and show
+
+Each investigation is one trace named `investigation`, with metadata (system, config hash, whether retrieval is on). Inside it: one `tool:<name>` span per tool call (13 tools; `tool:search_docs` only for the Full agent), one `llm:<purpose>` span per model call (model, input and output token counts, latency; the prompt text is not stored by default), and `event:<kind>` markers (quarantine, repeat blocked, tool cap). Run the dev re-run first (`tools/review_rerun.sh`): its traces are named `agent:dev:<incident>` and `agent-no-rag:dev:<incident>`.
+
+| Screenshot (save in `docs/assets/screenshots/`) | What must be visible | Why it matters |
+|---|---|---|
+| `langfuse-trace-list.png` | the trace list filtered to the last day: several `agent:dev:...` rows with latency and token totals | one trace per investigation, cost and time per incident |
+| `langfuse-span-tree.png` | one full agent trace opened: the tool spans in order, `tool:search_docs`, the `llm:` spans, the events | the agent's path: what it called and in what order, at most 10 model steps |
+| `langfuse-llm-span.png` | one `llm:` span opened: model name, input and output tokens, latency; no key, no personal data | small-model cost and the no-prompt-text default |
+| optional | the same incident for `agent-no-rag:dev:...` beside the agent trace: the only difference is `tool:search_docs` | shows what retrieval adds to the path |
+
+Before you capture: check that no key, email or personal data is on screen. If a trace is missing, say so; do not fake one.
+
 ## Do not say
 
-- That the agent beats the baseline, or any accuracy figure that is not in a run artifact. Say a number only if the same figure appears in `data/report/REPORT.pdf`; the only measured result before the local session's runs is the Rule-based baseline on the 20 dev incidents (outcome accuracy 0.80, interval 0.60 to 0.95, synthetic).
+- That the agent beats the baseline. It does not: on the 60 held-out incidents its pass rate (0.78) is level with the Rule-based baseline (0.77); it is safer than the single prompt (abstention recall 0.85 against 0.35), not more accurate. Say a number only if the same figure appears in `data/report/REPORT.pdf`. Do not claim retrieval helps or does not help until held-out run 2 is in the report (run 1 had no document index; `docs/deviations.md` 25 Nov).
 - That the model explains the incident: the live report is rule-based unless an agent replay is shown in slot 3.
 - That the held-out set has been run, unless the held-out lock files exist.
 - That Docker was verified, unless `tools/clean_machine_test.sh` has been run.
