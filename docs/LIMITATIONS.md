@@ -1,8 +1,8 @@
 # Limitations
 
 Status: written from the design, `docs/deviations.md`, `docs/review/CORPUS_AUDIT.md` and the stream summaries on 24 Nov 2026. These are
-known limits, stated plainly. Where a number appears it is cited to its file. Whether each limit shows up in the measured results is
-**pending**: the held-out run has not happened.
+known limits, stated plainly. Where a number appears it is cited to its file. The held-out runs happened on 25 Nov and 26 Nov 2026; where a limit shows up in
+those results the row says so.
 
 ## What the results can and cannot say
 
@@ -20,7 +20,7 @@ known limits, stated plainly. Where a number appears it is cited to its file. Wh
 | L10 | **The judge is the same small model** and is validated on about 30 outputs per round; the kappa interval is about +/-0.25 | the judge result is "weakly validated"; items below kappa 0.6 become human-only | EVAL_PLAN 2.3 and s7 |
 | L11 | **Wording of the gold text items is drafted by a model.** Answers are derived by code, but follow-ups, refusal prompts, retrieval queries (including the 30 "free-written" ones) and planted items were drafted by Claude and audited by code | a style that the model finds easy may favour the evaluated 8B model, and a human review of the cards has not happened yet | `streams/s1.md` departures 5 and 6 |
 | L12 | **Held-out truth is readable in the repository** (`eval/truth/`) | independence rests on process and an import boundary, not on a sealed store | `docs/deviations.md` 23 Nov |
-| L13 | **The week-1 gate was missed.** The evaluation set was not frozen before the first agent foundation code; the tag `eval-frozen-v1` does not exist yet | a reviewer may doubt independence; mitigation: no LLM node is written before the tag and the Rule-based baseline and Single-prompt baseline baselines | `docs/deviations.md`; EVAL_PLAN 1.6 |
+| L13 | **The week-1 gate was missed.** The evaluation set was not frozen before the first agent foundation code; the tag `eval-frozen-v1` exists and the order was kept afterwards | a reviewer may doubt independence; mitigation: no LLM node is written before the tag and the Rule-based baseline and Single-prompt baseline baselines | `docs/deviations.md`; EVAL_PLAN 1.6 |
 | L14 | **Text-decisive incidents are weak-number incidents.** The simulator cannot hide the numbers, so "the text decides" means "the numbers are close to the 10% floor and three artifacts point at the cause" | the text-reading skill is tested less purely than intended | `docs/deviations.md` 23 Nov |
 | L15 | **The generator's effect knobs are starting guesses.** Requested and measured effects differ (for example ranking asked 0.30, measured 0.357 on a dev incident) | the cards quote the measured effect; do not read requested values | `streams/s1.md` |
 | L16 | **The trigger-bucket window is a departure from the old checklist.** The agent must use it too | results cannot be compared with the older window; effects are about 5x less diluted | `docs/deviations.md` 23 Nov |
@@ -34,11 +34,11 @@ known limits, stated plainly. Where a number appears it is cited to its file. Wh
 
 | # | Limitation | State |
 |---|---|---|
-| L17 | **The agent loop is not built.** Full agent and Agent without retrieval do not exist; Single-prompt baseline is not run | design only (`docs/review/AGENT_DESIGN.md`); blocked by the freeze tag |
-| L18 | **No live evaluation numbers.** No held-out run, no judge calibration, no reranker measurement, no determinism check, no live guardrail runs | EVALUATION_RESULTS.md renders "pending" until the artifacts exist |
+| L17 | **Superseded:** the agent loop, the Single-prompt baseline and the Agent without retrieval are built and each has one held-out run (`docs/EVAL_METRICS.md`) | design only (`docs/review/AGENT_DESIGN.md`); blocked by the freeze tag |
+| L18 | **Partly superseded:** held-out runs, the reranker comparison and a (negative) judge calibration are done. Still not run: the determinism check, live injection and personal-data runs, follow-up questions through the model, the planner and labeler evaluations, the context ladder | EVALUATION_RESULTS.md renders "pending" until the artifacts exist |
 | L19 | **Docker ran once, on one Mac (26 Nov)**: the three services came up healthy with the live path; the clean-machine install test and the GitHub CI workflow have not run | `docs/DEPLOYMENT.md` status; static tests (`tests/unit/test_docker_files.py`) |
 | L20 | **Calls per investigation, latency of long outputs, and the effect of thinking off are assumptions or extrapolations** | 45 tokens per second is measured; a 700-token reporter output (about 15 s) is extrapolated (EVAL_PLAN s4) |
-| L21 | **A real Langfuse trace of a real investigation does not exist yet.** The smoke trace (23 Nov) shows the wiring works | `docs/report/OUTLINE.md` R6 |
+| L21 | **Superseded (26 Nov): real Langfuse traces of agent investigations exist and are in the report.** Earlier text: The smoke trace (23 Nov) shows the wiring works | `docs/report/OUTLINE.md` R6 |
 | L22 | **Rule-based baseline passes 12 of 13 scripted incidents.** CL-13 (a delivery-fee change and a price promotion) finds only the delivery fee, because the backfill writes no promo-code errors | `streams/s2.md` (`xfail`); re-check on live shop data |
 
 ## Product limits
@@ -62,3 +62,6 @@ known limits, stated plainly. Where a number appears it is cited to its file. Wh
 Real-world accuracy; that hybrid retrieval beats keyword retrieval; any absolute retrieval quality (chance is 0.30 / 0.43 on the old 50 queries);
 that the judge is validated beyond its measured agreement; any difference smaller than its interval; cost in money; any held-out number from a second
 run presented as the first; and that an 80-token digest is sufficient before the fidelity evaluation on live data says so (EVAL_PLAN s7).
+
+| L39 | **Confidence is ordinal, not calibrated.** On held-out, accuracy at High confidence is below accuracy at Medium for the rule-based system (0.72 against 1.00) and the agent (0.81 against 1.00) | read High / Medium / Low as an ordering of the evidence, not a probability (`docs/review/REPORT_REVIEW.md`) | `docs/report/REPORT.md` section 6 |
+| L40 | **The model path cannot decline.** In the follow-up code the model's output type has no decline field, so only the code rules can refuse; running the 30 refusal items through the model cannot raise the 6 of 15 | the refusal target of 15 of 15 is not met | `refusal_classifier_gold.json`, `docs/review/REPORT_REVIEW.md` |

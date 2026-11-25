@@ -596,3 +596,10 @@ Recorded for the report; details and tests in `docs/review/streams/agent.md`. No
 - **Not changed.** `eval/` and its root `b942c929...`, `dev-final-v1` (the as-loaded hash `4505867...` and the default hash
   `ab9dba97...` are pinned by `tests/unit/test_agent_v2.py`), the verdict engine, thresholds, scoring code and scoring policy, the
   recorded runs. The generator's output for `dev` and `heldout` is byte-identical (checked by hashing both splits before and after).
+
+## 26 Nov 2026: the report's figures changed to keep 12 pages readable
+
+- The overview diagram (`docs/assets/diagrams/04-report-overview.svg`) replaces the system-context and investigation-loop figures, and one of the three
+  Langfuse screenshots was dropped from the PDF (the two kept are the trace tree and the model call; the list is still in `docs/assets/screenshots/`).
+  The system-context figure was unreadable at print size. No number changed (`docs/review/REPORT_REVIEW.md`).
+- The CI workflow had run on every push (run 143 on the base commit succeeded); earlier documents saying it had not run were wrong and are corrected.
