@@ -49,14 +49,14 @@ The two mentor concerns get one sentence each in the 9:00 to 10:00 minute: **inc
 
 ## Langfuse: what to capture and show
 
-Each investigation is one trace named `investigation`, with metadata (system, config hash, whether retrieval is on). Inside it: one `tool:<name>` span per tool call (13 tools; `tool:search_docs` only for the Full agent), one `llm:<purpose>` span per model call (model, input and output token counts, latency; the prompt text is not stored by default), and `event:<kind>` markers (quarantine, repeat blocked, tool cap). Run the dev re-run first (`tools/review_rerun.sh`): its traces are named `agent:dev:<incident>` and `agent-no-rag:dev:<incident>`.
+Each investigation is one trace named `investigation`, with metadata (system, config hash, whether retrieval is on). Inside it: one `tool:<name>` span per tool call (13 tools; `tool:search_docs` only for the Full agent), one `llm:<purpose>` span per model call (model, input and output token counts, latency; the prompt text is not stored by default), and `event:<kind>` markers (quarantine, repeat blocked, tool cap). Every trace is named `investigation`; the incident and system are in its metadata (`investigation_id` such as `agent:dev:GD-01`). The dev re-run (`tools/review_rerun.sh`) and `tools/langfuse_demo_traces.sh` create them; filter the trace list by metadata `investigation_id` containing `agent:dev:`. A model call answered from the response cache shows `cache_hit` true and must not be used for a latency number.
 
 | Screenshot (save in `docs/assets/screenshots/`) | What must be visible | Why it matters |
 |---|---|---|
-| `langfuse-trace-list.png` | the trace list filtered to the last day: several `agent:dev:...` rows with latency and token totals | one trace per investigation, cost and time per incident |
-| `langfuse-span-tree.png` | one full agent trace opened: the tool spans in order, `tool:search_docs`, the `llm:` spans, the events | the agent's path: what it called and in what order, at most 10 model steps |
+| `langfuse-trace-list.png` | the trace list filtered to the last day: several `investigation` rows (agent runs) with latency and token totals | one trace per investigation, cost and time per incident |
+| `langfuse-span-tree.png` | one full agent trace opened (metadata `investigation_id` `agent:dev:...`): the tool spans in order, `tool:search_docs`, the `llm:` spans, the events | the agent's path: what it called and in what order, at most 10 model steps |
 | `langfuse-llm-span.png` | one `llm:` span opened: model name, input and output tokens, latency; no key, no personal data | small-model cost and the no-prompt-text default |
-| optional | the same incident for `agent-no-rag:dev:...` beside the agent trace: the only difference is `tool:search_docs` | shows what retrieval adds to the path |
+| optional | the same incident traced as `agent-no-rag:dev:...` beside the agent trace: the only difference is `tool:search_docs` | shows what retrieval adds to the path |
 
 Before you capture: check that no key, email or personal data is on screen. If a trace is missing, say so; do not fake one.
 
