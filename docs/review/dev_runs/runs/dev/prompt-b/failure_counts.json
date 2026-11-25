@@ -1,0 +1,13 @@
+{
+  "by_class": {
+    "F4": 3,
+    "F5": 1,
+    "F6": 1
+  },
+  "by_kind": {
+    "budget_exhausted": 1,
+    "unknown_cause": 1,
+    "wrong_keys": 3
+  },
+  "strategy": "b"
+}
