@@ -54,6 +54,20 @@ Worked example: top 5 returns [A, x, B, y, z] and A, B are two of the 5 relevant
 
 **Hosted embeddings (25 Nov, `docs/review/results/retrieval_v2_hosted.json`).** The same evaluation rebuilt with the upGrad embeddings endpoint, on the scored set after the review's exclusions (82 queries with a cause; RQ-26 and RQ-40 symptom forms excluded). The numbers match the local-model run: MRR keyword 0.270 (0.266 local), hybrid 0.187 (0.187), vector 0.111 (0.114), chance 0.024; success@5 keyword 0.402, hybrid 0.366, vector 0.195. So the hosted endpoint and the local model give the same retrieval, as the vector parity check (cosine 1.0000) predicted. By phrasing, keyword on structured queries has MRR 0.418 and on symptom queries 0.115. The structured queries scored at stage level (the same-stage rule of the scoring policy) give keyword 0.355, hybrid 0.169, vector 0.099. Hybrid still does not beat keyword. The held-out-anchored queries are report-only; nothing is tuned on them.
 
+**Reranker and chunking comparison (25 Nov, `docs/review/results/retrieval_ablation_dev.json`, 36 dev-anchored queries with a cause; synthetic).** Three search modes, two chunkings (A: the corpus's own structure; B: fixed windows) and the model reranker on or off, 12 cells. Held-out-anchored queries were left out because this comparison chooses settings (scoring policy rule 9). Success@5 and MRR with 95% intervals; chance MRR is 0.024 in every cell.
+
+| Cell (mode / chunking / rerank) | success@5 | MRR |
+|---|---|---|
+| hybrid / A / none (the one in use) | 0.42 [0.25, 0.58] | 0.21 [0.12, 0.31] |
+| hybrid / A / rerank | 0.33 [0.19, 0.50] | 0.26 [0.14, 0.38] |
+| keyword / A / none | 0.39 [0.22, 0.56] | 0.22 [0.13, 0.32] |
+| keyword / A / rerank | 0.36 [0.19, 0.53] | 0.29 [0.17, 0.42] |
+| vector / A / none | 0.19 [0.08, 0.33] | 0.11 [0.05, 0.20] |
+| hybrid / B / none | 0.25 [0.11, 0.39] | 0.17 [0.08, 0.28] |
+| hybrid / B / rerank | 0.28 [0.14, 0.42] | 0.15 [0.08, 0.24] |
+
+The other five cells (keyword and vector with B, vector with rerank) are in the JSON. **The comparison declared in advance** (hybrid against the better single mode, keyword): no claim; MRR difference -0.010 [-0.10, +0.08], success@5 difference +0.03 [-0.14, +0.19], exact McNemar p = 1.0 (9 discordant queries). **Exploratory, no claim:** vector alone is worse than hybrid (MRR -0.10 [-0.19, -0.01]); the reranker raises MRR a little (hybrid +0.05 [-0.01, +0.12]; keyword +0.08 [-0.02, +0.18]) but lowers success@5 for hybrid (0.42 to 0.33), so it reorders the top results without finding more relevant records; chunking A is better than B for hybrid (MRR -0.04 [-0.12, +0.05] for B; success@5 0.42 against 0.25). Every cell is far above chance (success@5 0.19 to 0.42 against about 0.04), but the best one still finds a relevant past record in the top five for fewer than half of the queries: retrieval works, and it is weak. With 36 queries these intervals are wide, so hybrid with the original chunking stays as the configuration and the reranker is not adopted.
+
 How to read it: absolute precision and recall look low **by construction** (only 5 of about 90 equally good records count as relevant), so read each number against chance and against the other modes. Every mode is well above chance (keyword MRR is about 11 times chance). **Hybrid does not beat keyword** on this rule, so we do not claim it does; vector is weakest because records of one cause read alike. By phrasing, keyword on structured queries has MRR 0.42 and success@5 0.67; on symptom queries 0.11 and 0.12. Pre-declared target [T]: each mode's recall@5 lower bound above chance (met). Caveats: synthetic corpus from one generator, relevance is "same cause set", hosted embeddings not used in this run, reranker comparison and the 30 hand-written queries (pooled human judging) pending.
 
 ## 3. Layer 2: reasoning
