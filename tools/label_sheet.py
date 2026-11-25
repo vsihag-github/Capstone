@@ -114,12 +114,37 @@ def label(sheet: Path) -> int:
     return 0
 
 
+def review(sheet: Path) -> int:
+    """Check someone else's marks: each output with its marks; Enter keeps them, six marks replace them, q saves and quits."""
+    fields, rows = load(sheet)
+    changed = 0
+    for index, row in enumerate(rows):
+        show(row, index + 1, len(rows))
+        current = " ".join(row.get(mark) or "-" for mark in MARKS)
+        text = input(f"marks now: {current}   Enter keeps, or type six marks to change, q quit > ").strip().lower()
+        if text == "q":
+            break
+        if text:
+            answer = parse_answer(text)
+            if answer is None:
+                print("not six valid marks; kept as they were")
+                continue
+            for mark, value in zip(MARKS, answer, strict=True):
+                row[mark] = value
+            changed += 1
+            save(sheet, fields, rows)
+    save(sheet, fields, rows)
+    print(f"review done: {changed} output(s) changed in {sheet}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--sheet", type=Path, default=ROOT / "data" / "eval" / "review" / "rater_a.csv")
+    parser.add_argument("--review", action="store_true", help="go through a sheet that already has marks and keep or change each")
     args = parser.parse_args(argv)
     try:
-        return label(args.sheet)
+        return review(args.sheet) if args.review else label(args.sheet)
     except (KeyboardInterrupt, EOFError):
         print("\nstopped; everything answered so far is saved")
         return 0
