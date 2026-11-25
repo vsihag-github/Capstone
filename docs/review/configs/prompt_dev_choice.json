@@ -1,0 +1,158 @@
+{
+  "early_stop": true,
+  "examples": {
+    "CL-01": {
+      "answer": {
+        "causes": [
+          {
+            "cause": "ranking",
+            "confidence": "High",
+            "evidence": [
+              "E1",
+              "E2",
+              "E3",
+              "E4"
+            ]
+          }
+        ],
+        "outcome": "cause_list",
+        "summary": "Click share fell shop-wide right after the ranker change and replay shows worse results; inventory and latency are normal."
+      },
+      "evidence": [
+        "E1 change_log ok | ranker_config v41 to v42 aligned with the onset; an unrelated promotion 3 hours earlier is outside the window | change_minutes_before_onset=4",
+        "E2 funnel_compare ok n=4200 | click_share_change_pct=-46; cart_per_click_change_pct=-1; checkout_start_change_pct=0; checkout_completion_change_pct=0; click_share_p_value=1e-12; checkout_start_p_value=0.6; checkout_completion_p_value=0.7",
+        "E3 config_diff ok | popularity_weight raised and title_match_weight lowered | max_setting_change_pct=480; n_settings_changed=2",
+        "E4 replay_queries ok | replayed result quality fell | n_queries=40; quality_change_pct=-38",
+        "E5 inventory_stats ok | unavailable share normal | unavailable_base_pct=5; unavailable_now_pct=5; unavailable_rise_points=0",
+        "E6 latency_stats ok | response times normal | p95_ratio=1; timeout_ratio=1"
+      ],
+      "header": "Re-test: confirmed (fresh final data confirms the drop). Alarm slice: all."
+    },
+    "CL-02": {
+      "answer": {
+        "causes": [
+          {
+            "cause": "inventory",
+            "confidence": "High",
+            "evidence": [
+              "E1",
+              "E2",
+              "E3"
+            ]
+          }
+        ],
+        "outcome": "cause_list",
+        "summary": "Add-to-cart per click fell in apparel after a failed feed sync and the unavailable share jumped."
+      },
+      "evidence": [
+        "E1 change_log ok | feed_sync failed 12 minutes before onset | change_minutes_before_onset=12",
+        "E2 funnel_compare ok n=1800 | click_share_change_pct=0; cart_per_click_change_pct=-34; checkout_start_change_pct=0; checkout_completion_change_pct=0; click_share_p_value=0.8; checkout_start_p_value=0.5; checkout_completion_p_value=0.6",
+        "E3 inventory_stats ok | apparel items unavailable | unavailable_base_pct=5; unavailable_now_pct=84; unavailable_rise_points=79; top_unavailable_pct=84",
+        "E4 config_diff ok | a freshness_weight change of 0.100 to 0.105, too small to matter | max_setting_change_pct=5; n_settings_changed=1",
+        "E5 latency_stats ok | response times normal | p95_ratio=1; timeout_ratio=1"
+      ],
+      "header": "Re-test: confirmed (fresh final data confirms the drop). Alarm slice: category:apparel."
+    },
+    "CL-06": {
+      "answer": {
+        "causes": [
+          {
+            "cause": "ranking",
+            "confidence": "High",
+            "evidence": [
+              "E1",
+              "E2",
+              "E3",
+              "E4"
+            ]
+          },
+          {
+            "cause": "inventory",
+            "confidence": "High",
+            "evidence": [
+              "E1",
+              "E2",
+              "E5"
+            ]
+          }
+        ],
+        "outcome": "cause_list",
+        "summary": "Two stages fell: click share (ranker change, replay quality) and cart per click (home feed failure)."
+      },
+      "evidence": [
+        "E1 change_log ok | a ranker_config change and a failed feed_sync, both aligned with the onset | change_minutes_before_onset=3",
+        "E2 funnel_compare ok n=5200 | click_share_change_pct=-22; cart_per_click_change_pct=-11; checkout_start_change_pct=0; checkout_completion_change_pct=0; click_share_p_value=1e-9; checkout_start_p_value=0.5; checkout_completion_p_value=0.6",
+        "E3 config_diff ok | popularity_weight raised | max_setting_change_pct=130; n_settings_changed=2",
+        "E4 replay_queries ok | replayed result quality fell | n_queries=40; quality_change_pct=-20",
+        "E5 inventory_stats ok | home items unavailable | unavailable_base_pct=5; unavailable_now_pct=85; unavailable_rise_points=80; top_unavailable_pct=85",
+        "E6 latency_stats ok | response times normal | p95_ratio=1; timeout_ratio=1"
+      ],
+      "header": "Re-test: confirmed (fresh final data confirms the drop). Alarm slice: all."
+    },
+    "CL-08": {
+      "answer": {
+        "causes": [],
+        "outcome": "inconclusive",
+        "summary": "Only add-to-cart on one device fell and no catalog cause has a matching signal; a mobile release is a hint, not a cause."
+      },
+      "evidence": [
+        "E1 change_log ok | a mobile app release 30 minutes before onset; no ranker, price or feed change | change_minutes_before_onset=30",
+        "E2 funnel_compare ok n=2600 | click_share_change_pct=0; cart_per_click_change_pct=-25; checkout_start_change_pct=0; checkout_completion_change_pct=0; click_share_p_value=0.9; checkout_start_p_value=0.5; checkout_completion_p_value=0.6",
+        "E3 segment_breakdown ok n=2600 | the fall is confined to one device | max_segment_fall_pct=75; max_segment_share_pct=38; max_segment_fall_p_value=1e-10",
+        "E4 inventory_stats ok | unavailable share normal | unavailable_base_pct=5; unavailable_now_pct=5; unavailable_rise_points=0",
+        "E5 latency_stats ok | response times normal | p95_ratio=1; timeout_ratio=1",
+        "E6 price_promo_history ok | no price or promotion change | price_index_change_pct=0; promo_coverage_change_pct=0"
+      ],
+      "header": "Re-test: confirmed (fresh final data confirms the drop). Alarm slice: device:ios."
+    },
+    "CL-09": {
+      "answer": {
+        "causes": [],
+        "outcome": "inconclusive",
+        "summary": "Cart per click fell, but the inventory data and the change log have gaps, so the cause cannot be confirmed."
+      },
+      "evidence": [
+        "E1 change_log ok | no changes recorded in the window; the log has a gap before onset | n_aligned=0; n_changes=0",
+        "E2 funnel_compare ok n=4800 | click_share_change_pct=0; cart_per_click_change_pct=-30; checkout_start_change_pct=0; checkout_completion_change_pct=0; click_share_p_value=0.7; checkout_start_p_value=0.5; checkout_completion_p_value=0.6",
+        "E3 inventory_stats no_data | there is no availability snapshot in the window (a gap in the inventory data)",
+        "E4 latency_stats ok | response times normal | p95_ratio=1; timeout_ratio=1"
+      ],
+      "header": "Re-test: confirmed (fresh final data confirms the drop). Alarm slice: all."
+    },
+    "CL-10": {
+      "answer": {
+        "causes": [],
+        "outcome": "no_confirmed_drop",
+        "summary": "The drop lasted one bucket and the re-test shows recovery."
+      },
+      "evidence": [
+        "E1 kpi_timeseries ok | the KPI fell for one bucket and is normal in the buckets after it",
+        "E2 change_log ok | no changes recorded in the window | n_aligned=0; n_changes=0",
+        "E3 latency_stats ok | response times normal now | p95_ratio=1; timeout_ratio=1"
+      ],
+      "header": "Re-test: recovered (fresh final data does not confirm the drop). Alarm slice: all."
+    }
+  },
+  "few_shot": [
+    "CL-01",
+    "CL-06",
+    "CL-08",
+    "CL-10"
+  ],
+  "max_calls": 0,
+  "max_prompt_tokens": 6400,
+  "max_tokens": 600,
+  "prompts": {
+    "assess": "Step 1 of 2. For every catalog cause, one by one, say whether the evidence lines support it, contradict it, or hold no data on it. Do not give the final answer yet.\nJSON shape: {\"assessments\": [{\"cause\": \"<id>\", \"verdict\": \"supported|contradicted|no_data\", \"evidence\": [\"E1\"]}]} with one entry for each of the catalog causes, in catalog order.",
+    "case_head": "Incident to analyse:",
+    "catalog": "The only causes you may name (id: mechanism):\n{causes}",
+    "decide": "Step 2 of 2. Your step 1 assessments are below. Give the final answer from them and the evidence lines. Rank the supported causes best first; a cause assessed as contradicted or no_data is not named.",
+    "examples_head": "Worked examples (scripted incidents, shortened; they are not the incident to analyse):",
+    "format_a": "JSON shape: {\"outcome\": \"cause_list\", \"causes\": [{\"cause\": \"<id>\", \"confidence\": \"High|Medium|Low\", \"evidence\": [\"E1\", \"E2\"]}], \"summary\": \"<one sentence>\"}",
+    "format_b": "JSON shape: {\"reasoning\": \"<at most 6 short sentences>\", \"outcome\": \"cause_list\", \"causes\": [{\"cause\": \"<id>\", \"confidence\": \"High|Medium|Low\", \"evidence\": [\"E1\"]}], \"summary\": \"<one sentence>\"}\nWrite `reasoning` first: which lines fit which cause, which signals are missing, what the re-test says. Then the answer.",
+    "rules": "Rules:\n1. Reply with one JSON object and nothing else: no text before or after it, no code fence.\n2. Use only the evidence lines. Never invent an evidence id. Never compute or estimate a number; quote none that is not in a line.\n3. `outcome` is one of: cause_list (one to three catalog causes explain the drop), inconclusive (no catalog cause fits, or evidence is missing or conflicting), no_confirmed_drop (the re-test says the drop recovered), not_yet_confirmable (the re-test cannot decide yet).\n4. `causes` is best first, each with its `confidence` and the `evidence` ids that support it. It is empty unless outcome is cause_list. Name a cause only when its own signals appear in the evidence.\n5. High needs at least two independent signals that agree and nothing that contradicts; Low is one weak signal. A line with status no_data means unknown, never zero.\n6. A change in the change log that is not the cause of a signal is not evidence for it.",
+    "system": "You are an analyst for an online shop's search-to-order funnel. The KPI (orders per search session) has fallen and an alarm was raised. A checklist of tools has already been run by code; each line below is a digest of one tool result, starting with its id (E1, E2, ...). Decide what the evidence supports."
+  },
+  "samples": 3,
+  "strategy": "a"
+}
