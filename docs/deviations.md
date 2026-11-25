@@ -508,3 +508,14 @@ Recorded for the report; details and tests in `docs/review/streams/agent.md`. No
   `heldout-run-2`; the evaluation report lists both runs and marks run 1 as interrupted with no results. The lock file was not deleted or edited.
 - **Reason it does not weaken the held-out rule.** Held-out must run once so that nothing can be tuned on it. Run 1 produced no output
   to tune on; run 2 is the first run with results, and the configuration (`rules-frozen-v1`) and the scoring policy are unchanged.
+
+## 25 Nov 2026: the evidence text is now kept in each output's trace (for the human review and the judge)
+
+- **What changed.** The agent and the Single-prompt baseline now write the evidence lines the model saw into `trace.evidence` (id and text,
+  at most 700 characters per line). Before, the output files held only tool names, so the review sheet's `evidence` column was empty and
+  rubric item J1 could not be checked against evidence by a person or by the judge.
+- **What did not change.** No prompt, setting, threshold, verdict rule or score: the field is added after the answer is produced and
+  the scorers do not read it. The held-out results already recorded were produced before this change and have no `trace.evidence`.
+- **How it is used.** `tools/review_rerun.sh` repeats the 20 dev incidents for the three model systems into `data/eval/runs_review/`
+  (the recorded dev results in `data/eval/runs/dev/` are untouched). Only those re-runs feed the 30-output labelling sheet and the judge
+  calibration. Dev split only, so no held-out guard is involved.

@@ -17,7 +17,8 @@ a JSON file); cache mode: ``RCA_LLM_CACHE_MODE`` (readwrite, replay or off)."""
 import os
 from pathlib import Path
 
-from rca.agent import graph
+from rca.agent import brief, graph
+from rca.agent.digest import short_id
 from rca.agent.prompts import CONFIG_ENV, AgentConfig, load_config
 from rca.core.config import Settings
 from rca.harness.gold import LABEL_OUTCOMES
@@ -39,6 +40,9 @@ def make_gateway(split: str, settings: Settings | None = None, environ: dict[str
     return Gateway(settings, log=CallLog(settings.data_dir / "investigator.db"), cache=cache)
 
 
+SHOWN = AgentConfig(evidence_text_chars=700)  # per evidence line kept in the trace
+
+
 def investigation_id(system: str, request: dict) -> str:
     return f"{system}:{request.get('split', 'dev')}:{request['item_id']}"
 
@@ -53,6 +57,10 @@ def to_output(result: graph.AgentResult) -> dict:
             "report_source": result.report_source,
             "events": list(result.events),
             "notes": list(result.verdict.notes) if result.verdict else [],
+            "evidence": [  # what the tools returned, as the model saw it: the human review and the judge read this
+                {"id": short_id(evidence_id), "text": brief.evidence_line(item, evidence_id, SHOWN).text}
+                for item, evidence_id in zip(result.evidence, result.evidence_ids, strict=False)
+            ],
         }
     )
     trace["config_hash"] = result.config_hash  # a hash of public config, not a secret (the scrubber masks long hex strings)

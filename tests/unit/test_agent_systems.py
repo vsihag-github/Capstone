@@ -150,6 +150,8 @@ def test_the_harness_systems_return_a_valid_system_output(tmp_path):
         assert output.steps == len(llm.requests) <= 10 and output.tool_calls <= 20 and output.completed
         assert output.outcome == "inconclusive" and output.trace["config_hash"] == config_hash(AgentConfig())
         assert output.report == "Add-to-cart per click fell 50%."
+        shown = output.trace["evidence"]  # what the tools returned is kept for the human review and the judge
+        assert shown and all(set(row) == {"id", "text"} and row["text"] for row in shown)
 
 
 def test_an_incomplete_investigation_is_scored_as_not_completed_with_no_cause():
@@ -158,6 +160,7 @@ def test_an_incomplete_investigation_is_scored_as_not_completed_with_no_cause():
         verdict=None,
         events=(),
         evidence=(),
+        evidence_ids=(),
         outcome=graph.INCOMPLETE,
         reason="budget",
         report_source="none",

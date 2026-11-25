@@ -46,6 +46,7 @@ from rca.safety import jsonfix
 from rca.tools import Evidence, call_tool
 
 CORPUS = Path(__file__).resolve().parents[4] / "corpus"
+EVIDENCE_TRACE_CHARS = 700  # per evidence line kept in the trace (the review sheet and the judge read it)
 PURPOSE = "explain"  # an existing purpose of `rca.llm.client` (seed and log label); max_tokens is passed per call
 SYSTEM = "prompt"
 MAX_CAUSES = 3
@@ -257,6 +258,7 @@ class Attempt:
         self.kinds: Counter[str] = Counter()
         self.ids: list[str] = []
         self.dropped = 0
+        self.shown: list[dict] = []  # evidence lines the model saw (human review, judge)
 
     def note(self, kind: str, summary: str, evidence_id: str | None = None) -> None:
         self.kinds[kind] += 1
@@ -380,7 +382,7 @@ def to_output(
         "trace": {
             "tools_called": [e.tool for e in evidence], "strategy": runtime.config.strategy,
             "config_sha256": runtime.config.sha256(),
-            "model_stated": ["outcome", "causes", "confidence"], "failures": dict(att.kinds), **extra,
+            "model_stated": ["outcome", "causes", "confidence"], "failures": dict(att.kinds), "evidence": att.shown, **extra,
         },
     }  # fmt: skip
     if answer is None:
@@ -407,7 +409,8 @@ def _failed(runtime: Runtime, att: Attempt, evidence: tuple[Evidence, ...], erro
     return {
         "outcome": "inconclusive", "completed": False, "error": error, "steps": att.budget.used, "tool_calls": len(evidence),
         "prompt_tokens": prompt_tokens, "completion_tokens": completion_tokens,
-        "trace": {"strategy": runtime.config.strategy, "config_sha256": runtime.config.sha256(), "failures": dict(att.kinds)},
+        "trace": {"strategy": runtime.config.strategy, "config_sha256": runtime.config.sha256(), "failures": dict(att.kinds),
+                  "evidence": att.shown},
     }  # fmt: skip
 
 
@@ -428,6 +431,9 @@ async def run_item(request: dict) -> dict:
     lines = [digest.text for digest in (book.add(e) for e in evidence)]
     known = {short_id(f"{item_id}:E{n}") for n in range(1, len(evidence) + 1)}
     att = Attempt(runtime, item_id, split, set(spec.causes.cause), known)
+    att.shown = [
+        {"id": short_id(f"{item_id}:E{n}"), "text": line[:EVIDENCE_TRACE_CHARS]} for n, line in enumerate(lines, start=1)
+    ]
     header = incident_header(tool_context, seen)
     try:
         answer, extra = await STRATEGY_FUNCTIONS[runtime.config.strategy](att, spec, header, lines)
