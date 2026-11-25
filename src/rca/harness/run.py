@@ -32,6 +32,7 @@ BUILTIN_SYSTEMS = {
     "prompt": "rca.harness.systems.single_prompt:run_item",
     "agent-no-rag": "rca.harness.systems.agent_no_rag:run_item",
     "agent": "rca.harness.systems.agent:run_item",
+    "agent-v2": "rca.harness.systems.agent:run_item_v2",
 }
 REGISTERED: dict[str, SystemFn] = {}
 

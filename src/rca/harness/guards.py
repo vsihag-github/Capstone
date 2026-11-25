@@ -21,12 +21,28 @@ from rca.core.clock import Clock, RealClock
 from rca.harness.schema import MANIFEST_FILE
 
 FREEZE_TAG, CONFIG_TAG = "eval-frozen-v1", "dev-final-v1"
+FRESH_TAG = "eval-b-frozen-v1"  # the second held-out set (rca.harness.fresh, eval_b/)
+FREEZE_TAGS = (FREEZE_TAG, FRESH_TAG)
 BASELINE_SYSTEMS = ("rules", "prompt")
+V2_SYSTEMS = {"agent-v2": "dev-final-v2"}  # changed after the first held-out run: may run on the fresh set only
+SPENT = {FREEZE_TAG: frozenset(V2_SYSTEMS)}  # held-out sets that a system may not be scored on
 
 
 def config_tag(system: str) -> str:
-    """The tag with the frozen configuration hash for a system: its own for a baseline, else `dev-final-v1`."""
+    """The tag with the frozen configuration hash for a system: its own for a baseline, `dev-final-v2` for the v2 agent, else
+    `dev-final-v1`."""
+    if system in V2_SYSTEMS:
+        return V2_SYSTEMS[system]
     return f"{system}-frozen-v1" if system in BASELINE_SYSTEMS else CONFIG_TAG
+
+
+def freeze_tag(eval_dir: Path) -> str:
+    """The freeze tag a held-out set names in its manifest (`eval-frozen-v1` when it names none, or names an unknown one)."""
+    try:
+        named = json.loads((Path(eval_dir) / MANIFEST_FILE).read_text(encoding="utf-8")).get("tag")
+    except (OSError, ValueError):
+        return FREEZE_TAG
+    return named if named in FREEZE_TAGS else FREEZE_TAG
 
 # "root_hash: <hex>" (our own tags) and "Root hash <hex>" (the text S1's freeze writes into the tag message)
 HASH = re.compile(r"\b(root[_ ]hash|config[_ ]hash)(?:\s*[:=]\s*|\s+)([0-9a-f]{64})\b", re.IGNORECASE)
@@ -110,11 +126,14 @@ def acquire_heldout(
     clock = clock or RealClock()
     if not confirmed_by or not confirmed_by.strip():
         raise HeldOutRefused("a held-out run needs a named human confirmation (--confirmed-by NAME)")
-    frozen = tag_value(read(FREEZE_TAG), "root_hash")
+    set_tag = freeze_tag(eval_dir)
+    if system in SPENT.get(set_tag, ()):
+        raise HeldOutRefused(f"{system} was changed after the {set_tag} run: score it on the fresh set ({FRESH_TAG}) only")
+    frozen = tag_value(read(set_tag), "root_hash")
     if frozen is None:
-        raise HeldOutRefused(f"the tag {FREEZE_TAG} does not exist or carries no root_hash")
+        raise HeldOutRefused(f"the tag {set_tag} does not exist or carries no root_hash")
     if verify_manifest(eval_dir) != frozen:
-        raise HeldOutRefused(f"the manifest hash is not the one in the tag {FREEZE_TAG}")
+        raise HeldOutRefused(f"the manifest hash is not the one in the tag {set_tag}")
     config_tag_name = config_tag(system)
     wanted = tag_value(read(config_tag_name), "config_hash")
     if wanted is None:
