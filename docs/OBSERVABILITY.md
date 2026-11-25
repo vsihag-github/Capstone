@@ -3,8 +3,7 @@
 Status: **code and offline tests verified by running on 22 Nov 2026** (`tests/unit/test_obs.py`, part of the unit suite that passed: it uses a
 fake client and the real Langfuse SDK with an in-memory exporter). **The live dashboard was not reached from this sandbox**, so
 `tools/smoke_langfuse.py` was not run here. The team's own first live trace is recorded in `docs/deviations.md` (23 Nov, US cloud region; three
-spans, server token counts, no secret key or prompt text); this page cites it and does not repeat it as its own result. **No screenshots exist
-yet**: the slots in section 7 are empty on purpose until the evaluation runs. All data is synthetic.
+spans, server token counts, no secret key or prompt text); this page cites it and does not repeat it as its own result. The dashboard screenshots are in section 7 (26 Nov). All data is synthetic.
 
 ## 1. What Langfuse is used for
 
@@ -96,18 +95,24 @@ Set `RCA_TRACE_CONTENT=1` (exactly `1`; `true` does **not** count) to also attac
 tool's one-line summary (300), **after scrubbing**. Use it for a demo or a debugging session on synthetic data only, never with real customer text.
 `check_env.py` warns when the value is anything other than `1` or empty. The smoke test prints `content capture=on` or `off (metadata only)`.
 
-## 7. Dashboard screenshots (to add after the evaluation runs)
+## 7. Dashboard screenshots
 
-Nothing below exists yet; each slot is filled from a real run and its trace id is written beside it. Do not add a picture that was not produced
-from a recorded run.
+Taken on 26 Nov 2026 (Langfuse time) from the project's US-cloud dashboard, from real runs on the synthetic dev incidents:
+`tools/langfuse_demo_traces.sh` (the agent and the agent without retrieval on the first three dev incidents each, run twice). Model replies
+were served from the response cache where the request was identical, so the `llm:` spans show `cache_hit` true and `wire_ms` 0: **read tokens,
+model, settings and span order from these pictures, not latency** (tool spans are not cached, so their timings are real). The keys are not
+visible; the SDK's `scope.attributes.public_key` row was cropped out.
 
-| Slot | What it should show | Source run | Status |
-|---|---|---|---|
-| S1 | trace list: one trace per dev investigation, with latency and token totals | the dev run of the agent | **pending** (agent loop not built) |
-| S2 | one investigation's span tree: `investigation` with `tool:` and `llm:` children | one dev incident | **pending** |
-| S3 | an `llm:` span's usage and metadata (tokens, `queue_ms`, `wire_ms`, `guard_ladder`) | the same | **pending** |
-| S4 | a failed or guard-trimmed call (level `ERROR` or a non-empty ladder) | a run that shows one | **pending** |
-| S5 | the smoke-test trace (`INV-SMOKE-...`) | `tools/smoke_langfuse.py`, live | **pending** (needs the keys; the team's 23 Nov trace is not reproduced here) |
+| Slot | Picture | What it shows |
+|---|---|---|
+| S1 | `docs/assets/screenshots/langfuse-trace-list.png` | the trace list with the root filter on: one row named `investigation` per investigation (12 in the project at that moment) |
+| S2 | `docs/assets/screenshots/langfuse-span-tree.png` | one agent investigation: `investigation` (5.5 s with the cache, 8k tokens, output `{outcome}`) with its `tool:` spans in order, `tool:search_docs` and three `llm:extra_checks` calls with their token counts |
+| S3 | `docs/assets/screenshots/langfuse-llm-span.png` | an `llm:explain` span (the reporter): model `Qwen/Qwen3-8B`, `max_tokens` 700, temperature 0, `finish_reason` stop, estimated prompt tokens and the server-counted usage |
+| S4 | not captured | a failed or guard-trimmed call: no such call occurred in these runs |
+| S5 | not captured | the 23 Nov smoke-test trace is recorded in `docs/deviations.md` and is not reproduced here |
+
+A tool span at level `WARNING` (for example `tool:search_evidence_text` with "no text evidence found") is the tracer marking a tool status that is not
+plain `ok`; it is not an error.
 
 ## 8. Troubleshooting
 

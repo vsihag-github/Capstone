@@ -1,6 +1,6 @@
 # Screenshots for the report
 
-Status: slot list for the Langfuse evidence (task W12); no screenshot exists yet. Nothing in the report is claimed from them until they do.
+Status: the three Langfuse screenshots exist (26 Nov 2026, synthetic dev runs; see `docs/OBSERVABILITY.md` section 7 for what each shows and why latency must not be read from them).
 
 `tools/build_report.py` embeds a file here wherever `docs/report/REPORT.md` has `<!-- FIGURE: key | caption -->` and the file name contains
 `key` (png, jpg or svg). A missing file makes the directive vanish; nothing is padded.

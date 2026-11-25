@@ -240,7 +240,7 @@ with no price because the endpoint publishes none (`docs/PERFORMANCE.md`, `docs/
 
 <!-- FIGURE: langfuse-span-tree | Langfuse span tree of one investigation: a span per tool call and per model call -->
 
-<!-- FIGURE: langfuse-llm-span | One `llm:` span: token counts, latency and the call purpose, no prompt text -->
+<!-- FIGURE: langfuse-llm-span | One `llm:explain` span: model, settings, token counts and the call purpose, no prompt text (answered from the response cache, so its latency is not a measurement) -->
 
 <!-- FIGURE: langfuse-guard-trimmed | A call the token guard trimmed before sending -->
 
