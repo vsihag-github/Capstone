@@ -361,3 +361,14 @@ def test_the_trace_hooks_cost_nothing_when_tracing_is_off(tmp_path):
         assert evidence.status.value == "ok"
     finally:
         set_tracer(None)
+
+
+def test_a_harness_investigation_ends_its_root_span_when_asked(traced):
+    """Without an end the root span is never exported (a trace with no root and no name in the dashboard)."""
+    client, tracer = traced
+    with tracer.investigation("inv-a", end=True):
+        pass
+    with tracer.investigation("inv-b"):
+        pass
+    first, second = client.roots
+    assert first.ended and not second.ended

@@ -331,7 +331,7 @@ async def investigate(
     caller = nodes.Caller(gateway, budget or CallBudget(limit=cfg.model_calls), investigation_id, cfg)
     allowed = whitelist.registered_tools() - (set() if rag else {"search_docs"})
     run = Executor(ctx, EvidenceBook(investigation_id), frozenset(allowed), cfg.tool_calls, caller.events)
-    with get_tracer().investigation(investigation_id, system=system, config_hash=frozen, rag=rag):
+    with get_tracer().investigation(investigation_id, end=True, system=system, config_hash=frozen, rag=rag):
         seen = retest(ctx)
         menu = build_menu(ctx, corpus, cfg.text_queries, with_docs=rag and ctx.corpus_path is not None)
         state = State(ctx, cfg, menu, run, caller, seen, rag)
@@ -372,6 +372,7 @@ async def investigate(
         trace_event(
             investigation_id, "agent_result", {"outcome": outcome, "llm_calls": caller.budget.used, "tool_calls": run.used}
         )
+        get_tracer().end_investigation(investigation_id, outcome)
         return AgentResult(
             system,
             outcome,

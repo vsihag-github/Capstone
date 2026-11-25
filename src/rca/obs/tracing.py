@@ -58,7 +58,7 @@ class NoopTracer:
         return None
 
     @contextlib.contextmanager
-    def investigation(self, investigation_id: str, **meta: Any) -> Iterator[None]:
+    def investigation(self, investigation_id: str, *, end: bool = False, **meta: Any) -> Iterator[None]:
         yield
 
     def llm_start(self, *args: Any, **kwargs: Any) -> _NoSpan:
@@ -131,14 +131,19 @@ class Tracer:
         self._guard(run)
 
     @contextlib.contextmanager
-    def investigation(self, investigation_id: str, **meta: Any) -> Iterator[None]:
-        """Everything traced inside (tool calls included, which carry no id of their own) belongs to this investigation."""
+    def investigation(self, investigation_id: str, *, end: bool = False, **meta: Any) -> Iterator[None]:
+        """Everything traced inside (tool calls included, which carry no id of their own) belongs to this investigation.
+
+        With ``end=True`` the root span is ended when the block exits (the harness path has no store event to end it).
+        """
         self.begin(investigation_id, **meta)
         token = CURRENT_INVESTIGATION.set(investigation_id)
         try:
             yield
         finally:
             CURRENT_INVESTIGATION.reset(token)
+            if end:
+                self.end_investigation(investigation_id)  # a root that is never ended is never exported: the trace has no root
 
     # ---- spans
     def llm_start(

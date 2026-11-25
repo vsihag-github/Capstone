@@ -562,3 +562,12 @@ Recorded for the report; details and tests in `docs/review/streams/agent.md`. No
   so and treats the agreement as a consistency check on the judge, not as validity. Only J1, J2 and would_act vary in this sample (J3 applies to
   4 rows, J4 and J5 are 1 everywhere), so agreement for J3 to J5 is undefined and is reported as not measurable. The labeller is outside the
   evaluated system, so the Track B rule "no frontier model in the evaluated system" is not touched; the mentor is to be told.
+
+## 25 Nov 2026 (night): agent traces had no root span in Langfuse
+
+- **What happened.** In the harness path the agent opened its trace but nothing ended the root `investigation` span (the live path ends it by
+  a store event). An unended span is never exported, so the dashboard showed about 7,000 child spans (tool, model call, event) with no root
+  row, no trace name and no per-investigation latency.
+- **Fix.** `Tracer.investigation(..., end=True)` ends the root when the block exits, and the agent also ends it with the outcome. Tracing only:
+  no prompt, setting, threshold, verdict or score changed, and the recorded results are not affected. Traces made before this fix stay
+  without a root; `tools/langfuse_demo_traces.sh` makes new ones for the screenshots.
