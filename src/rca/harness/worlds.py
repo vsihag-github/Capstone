@@ -104,10 +104,14 @@ class Opened:
 class WorldProvider:
     """Builds the shared base once, then one throwaway world per item."""
 
-    def __init__(self, base: Path | None = None, spec: Spec | None = None, corpus: Path | None = None) -> None:
+    def __init__(
+        self, base: Path | None = None, spec: Spec | None = None, corpus: Path | None = None, require_corpus: bool = False
+    ) -> None:
         self.spec = spec or load_spec()
         index = Path(corpus) if corpus else get_settings().data_dir / "corpus.db"
         self.corpus = index if index.is_file() else None
+        if require_corpus and self.corpus is None:
+            raise FileNotFoundError(f"the Full agent needs the document index {index}: build it first (rca build-corpus)")
         self._owned = None
         if base is None:
             self._owned = tempfile.TemporaryDirectory(prefix="rca-base-")

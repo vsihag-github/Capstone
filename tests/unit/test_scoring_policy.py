@@ -210,6 +210,18 @@ def test_abstained_correctly_is_reported_beside_the_exact_outcome_pass():
     assert block["n"] == 1 and block["rate"]["point"] == 1.0 and block["exact_outcome_pass_rate"]["point"] == 0.0
 
 
+def test_an_errored_world_is_not_counted_as_an_abstention():
+    """A world where no system ran (no incident detected) must not raise abstention precision or recall (Opus review M1)."""
+    item = _item("GH-57", "missing", "label")
+    truth = TruthRow(item_id="GH-57", causes=["inventory"], expected_outcome="inconclusive")
+    errored = score_item(item, _out("GH-57", "inconclusive", error="the detector raised no incident for this world"), truth)
+    assert errored["errored"] and not errored["abstained"] and errored["abstained_correctly"] is False
+    answered = score_item(item, _out("GH-57", "inconclusive"), truth)
+    assert answered["abstained"] and answered["abstained_correctly"] is True
+    metrics = compute_metrics([errored, answered])
+    assert metrics["abstention_recall"]["point"] == 0.5 and metrics["abstention_precision"]["point"] == 1.0
+
+
 # --- the policy hash in the frozen configs --------------------------------------------------------------------------------------
 
 

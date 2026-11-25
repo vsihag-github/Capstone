@@ -344,8 +344,10 @@ async def investigate(
             if rag and cfg.docs_hint and "docs" in menu.items:
                 docs = run.run(menu.items["docs"])
                 if docs:
-                    found = run.evidence[run.ids.index(docs)].data.get("documents") or []
+                    looked = run.evidence[run.ids.index(docs)]
+                    found = looked.data.get("documents") or []
                     state.hints = brief.hints_block(found, cfg.docs_hints_max)
+                    run.events.append({"node": "docs", "event": "hints", "status": looked.status.value, "documents": len(found)})
             if cfg.planner_rule == "runbook":
                 _runbook(state, run.left)
             else:

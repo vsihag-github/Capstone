@@ -175,7 +175,11 @@ def evaluate_split(
         from rca.harness.systems import single_prompt
 
         single_prompt.configure(prompt_settings, out_dir=out_dir)
-    provider = WorldProvider(base) if getattr(function, "needs_world", False) else None
+    provider = (
+        WorldProvider(base, require_corpus=getattr(function, "needs_corpus", False))
+        if getattr(function, "needs_world", False)
+        else None
+    )
     try:
         outputs = run_items(items, function, system, out_dir, clock=clock, resume=resume, provider=provider)
     finally:

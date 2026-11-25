@@ -537,3 +537,16 @@ Recorded for the report; details and tests in `docs/review/streams/agent.md`. No
   The rule-based baseline and the single prompt are unaffected: both are defined without document search.
 - **Dev check.** The dev re-run for the review sheet (`tools/review_rerun.sh`) now runs with retrieval connected, so it also shows that
   `search_docs` is called before the held-out re-run is started.
+
+## 25 Nov 2026 (evening): changes after the independent review (`stream/opus-review`, `docs/review/OPUS_REVIEW.md`)
+
+- **Abstention numbers (finding M1).** `abstained` counted an errored world (the detector raised no incident, so no system ran) as an
+  abstention, which raised abstention precision and recall by one item in all four held-out runs (for example recall 0.85 where the
+  exact-outcome policy figure was 0.80). The scorer now requires `error is None`; `tools/rescore_run.py` re-scores the stored rows offline
+  (no model call, the originals untouched, results in `<run>/rescored/`). Every abstention number quoted before the re-score is superseded by
+  the re-scored one. H3 is not expected to change (0.80 against 0.30 on the stricter count).
+- **The Full agent needs the index (finding B2).** An agent run now refuses to start without `data/corpus.db`, and the agent records a
+  `docs/hints` event with the status and the document count of its single search. No prompt, setting or threshold changed.
+- **H2 framing (finding B1).** The agent makes one `search_docs` call and keeps only the titles of the top three results as a planner hint;
+  the verdict engine never reads documents. Held-out run 2 is therefore expected to be close to run 1, and the report says so in advance.
+  A null result on H2 describes this design (a hint channel with no path to the verdict), not the value of retrieval in general.

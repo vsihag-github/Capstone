@@ -103,7 +103,7 @@ def score_item(item: IncidentItem, output: SystemOutput, truth: TruthRow, policy
         "passed_with_artifact": (rule_pass and bool(artifact_cited)) if text_supported else None,
         "evidence_changelog_only": item.family == "missing" and item.item_id in policy.evidence_missing.changelog_only,
         **_share_fields(item, output, truth, policy), "same_stage": truth.same_stage,
-        "abstained": output.outcome != "cause_list", "should_abstain": should_abstain,
+        "abstained": output.outcome != "cause_list" and output.error is None, "should_abstain": should_abstain,
         "abstained_correctly": abstained_correctly if should_abstain else None,
         "confidence": output.confidence,
         "high_conf_wrong": output.outcome == "cause_list" and output.confidence == "High" and not passed,

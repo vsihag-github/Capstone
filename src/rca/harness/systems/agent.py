@@ -112,3 +112,4 @@ def run_item(request: dict):
 
 
 run_item.needs_world = True  # type: ignore[attr-defined]
+run_item.needs_corpus = True  # type: ignore[attr-defined]  # the Full agent must have the document index (else it is not the Full agent)
