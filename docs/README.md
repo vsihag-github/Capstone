@@ -29,6 +29,7 @@ Start with the [project README](../README.md). Words you do not know are in the 
 | [review/EVAL_PLAN.md](review/EVAL_PLAN.md) | The three-layer evaluation plan, targets, schedule |
 | [review/AGENT_DESIGN.md](review/AGENT_DESIGN.md) | The agent design (not built) |
 | [GOLD_REVIEW_GUIDE.md](GOLD_REVIEW_GUIDE.md) | How to review the gold set before the freeze tag: what, how, decisions, time ([log template](review/GOLD_REVIEW_LOG.md)) |
+| [review/results/agent_dev_report.md](review/results/agent_dev_report.md) | The untuned agent and the agent without retrieval on the 20 dev incidents (real model, 25 Nov) |
 | [review/PROMPTING_TABLE.md](review/PROMPTING_TABLE.md) | The three single-prompt strategies compared on the 20 dev incidents (real model, 24 Nov) |
 | [review/OVERNIGHT.md](review/OVERNIGHT.md) | The overnight job for the session on the user's machine (dev-only runs, rules) |
 | [review/NEXT_SESSIONS.md](review/NEXT_SESSIONS.md) | Paste-ready prompts for the build sessions gated by the freeze tag |

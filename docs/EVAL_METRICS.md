@@ -147,6 +147,31 @@ More reasoning steps made the small model worse, not better: b and c produced wr
 
 Longer prompts cost more tokens and changed nothing on the four target items; iteration 3 made it worse and was reverted. **What this shows:** a small model asked to decide on its own does not abstain, whatever the instructions say. In this design abstention is owned by code (the verdict engine's outcome rule), which is exactly the Rule-based baseline's strength (held-out abstention recall 0.85) and what the agent keeps. With only three abstain items on dev, nothing here is tuned enough to overfit; the held-out run is the number that counts.
 
+### The agent, untuned, on the 20 dev incidents (real model, 25 Nov)
+
+Source: `docs/review/results/agent_dev_report.md` (local session report, run folders under `data/eval/runs/dev/agent/` and `agent-no-rag/` on the user's machine). Agent config `ab9dba97...` = the defaults, no tuning. Dev only; synthetic; n = 20, so intervals are wide. This is a measurement before any tuning, not a result about the final agent.
+
+| Metric | Single prompt, strategy a (24 Nov) | Agent | Agent without retrieval |
+|---|---|---|---|
+| Pass rate | 0.80 [0.60, 0.95] | 0.70 [0.50, 0.90] (14 of 20) | 0.70 [0.50, 0.90] (14 of 20) |
+| Outcome accuracy | 0.85 | 0.80 [0.60, 0.95] | 0.80 [0.60, 0.95] |
+| Top-1, single-cause (14) | 14 of 14 | 12 of 14 | 12 of 14 |
+| Top-3, two-cause (3) | 2 of 3 | 1 of 3 | 1 of 3 |
+| Abstention precision / recall | none / 0.0 | 0.33 / 0.33 | 0.33 / 0.33 |
+| High-confidence-wrong | 0.20 | 0.15 (3 of 20) | 0.15 (3 of 20) |
+| Tool calls per item | 13.65 | 18.3 (90th percentile 20, the cap) | 18.15 |
+| Tokens per item | 3,185 | 10,735 | 10,598 |
+| Time per item | about 17 s | about 20 s | about 22 s |
+| Detection, completion within budget | | 1.0, 1.0 | 1.0, 1.0 |
+
+Items that fail, in both agent runs: GD-03 and GD-04 (the agent answers "not yet confirmable" for single-cause items), GD-16 and GD-17 (two causes, named at High confidence but failing the item), GD-19 (a transient dip answered with a cause at Medium) and GD-20 (evidence missing, answered with a cause at High). GD-18 (outside the catalogue) passes by abstaining.
+
+**What this says, and what it does not.**
+- The untuned agent has not shown a gain over the simpler systems: its pass rate (0.70) equals the Rule-based baseline's on dev (0.70 under the scoring policy) and is below the single prompt's (0.80), at about 3.4 times the tokens of the single prompt. With 20 items none of these differences is significant.
+- Its one visible difference is abstention: it abstains correctly on one of three abstain items (GD-18), where the single prompt abstains on none, but it also abstains wrongly on two single-cause items.
+- Agent and agent-without-retrieval give the same outcomes on all 20 items (the same six fail), and token counts differ only slightly, so on dev retrieval made no measurable difference. That is not evidence that retrieval does not help: the report notes it is equally consistent with retrieval being rarely used on these items.
+- By default the agent's first round runs the rule-based checklist, so its evidence matches the rule-based system's and the model adds only drill-down checks, text labels, a critic and the report. Whether tuning on dev improves on this is exactly what the next stage tests. The single-prompt and rule-based baselines are recorded first, as the gate requires.
+
 ## 5. Follow-ups, refusals, safety
 
 | Eval | Items | Metric | Threshold [T] | State |
