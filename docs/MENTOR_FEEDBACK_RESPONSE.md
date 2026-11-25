@@ -49,4 +49,4 @@ uv run python -m rca.harness.freeze --verify       # the gold set matches its ta
 
 ## 4. Not finished (as of 25 Nov)
 
-The agent without retrieval has not been run on the held-out set (so whether retrieval helps is untested); the reranker and chunking comparisons, judge calibration, injection and refusal runs through the model, and the failure-taxonomy counts for the agent are pending; the Docker image has not been re-run since the live path was added; the 12-page report and the demo recording are in progress.
+The agent without retrieval was run on the held-out set on 25 Nov (60 incidents, one run): it matches the full agent on every accuracy and honesty measure (pass rate 0.78 for both), so H2 (retrieval helps) is not supported; the reranker and chunking comparisons, judge calibration, injection and refusal runs through the model, and the failure-taxonomy counts for the agent are pending; the Docker image has not been re-run since the live path was added; the 12-page report and the demo recording are in progress.
