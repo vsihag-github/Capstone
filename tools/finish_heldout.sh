@@ -13,17 +13,25 @@ cd "$(dirname "$0")/.."
 CONFIG=docs/review/configs/dev-final-v1.json
 
 git rev-parse -q --verify refs/tags/dev-final-v1 >/dev/null || { echo "STOP: the tag dev-final-v1 does not exist yet; create it first"; exit 1; }
-if pgrep -f "rca eval-run" >/dev/null; then echo "STOP: another eval run is going; the key allows one request at a time"; exit 1; fi
 export RCA_AGENT_CONFIG="$CONFIG"
 KEEP=""; command -v caffeinate >/dev/null && KEEP="caffeinate -dims"
 
 run_one() {
   local system="$1" out="$2"
-  echo "=== $system: held-out run (one time) ==="
-  $KEEP uv run --env-file .env rca eval-run --split heldout --system "$system" --config "$CONFIG" --confirmed-by "$NAME"
-  cp "data/eval/runs/heldout/$system/heldout-run-1/metrics.json" "docs/review/results/$out"
+  local metrics="data/eval/runs/heldout/$system/heldout-run-1/metrics.json"
+  if [ -f "$metrics" ]; then
+    echo "=== $system: already run, saving its aggregate ==="
+  else
+    if pgrep -f "rca eval-run" >/dev/null; then
+      echo "STOP: an eval run is still going (check with: pgrep -fl 'rca eval-run'); wait for it to finish, then run this script again"
+      exit 1
+    fi
+    echo "=== $system: held-out run (one time) ==="
+    $KEEP uv run --env-file .env rca eval-run --split heldout --system "$system" --config "$CONFIG" --confirmed-by "$NAME"
+  fi
+  cp "$metrics" "docs/review/results/$out"
   git add "docs/review/results/$out"
-  git commit -q -m "Held-out metrics: $system (aggregate only)"
+  git commit -q -m "Held-out metrics: $system (aggregate only)" || echo "(nothing new to commit for $system)"
   git pull -q --no-rebase origin feature/upgrad-endpoints
   git push -q origin feature/upgrad-endpoints
   echo "pushed docs/review/results/$out"
