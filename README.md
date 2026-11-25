@@ -1,6 +1,19 @@
 # Autonomous RCA Investigator
 
-Status: as of 24 Nov 2026 the simulated shop, detector, 13 evidence tools, verdict engine (Rule-based baseline baseline), 1,000-record retrieval corpus, guardrails, approval flow, tracing, evaluation harness and Streamlit screens are **built and unit-tested**. **The live path runs end to end without a language model**: the detector raises an incident, the rule-based Rule-based baseline investigator re-tests it and writes a validated, cited report (0 model calls) that the Verdict, Evidence and Approval pages show. The 80-incident gold set is generated, pre-screened, fixed and re-frozen (root hash `b942c929...`), but **a person has not yet reviewed the flagged cards, so the tag `eval-frozen-v1` does not exist**. **The language-model agent loop is not built, no live evaluation has been run, and Docker has run once (23 Nov) but not with the new live path.** All data is synthetic. Numbers appear only where a run artifact exists; "pending" means not measured.
+Status: **final, 26 Nov 2026.** All four systems (rule-based baseline, single-prompt baseline, agent without retrieval, full agent) are built and were each run once on 60 held-out incidents after the gold set was frozen (tag `eval-frozen-v1`). The live demo path, approval with undo, tracing and Docker run. All data is **synthetic** (a simulated shop). Read the result first, then the 12-page report: [docs/report/REPORT.pdf](docs/report/REPORT.pdf) ([Markdown](docs/report/REPORT.md)).
+
+## Headline result
+
+On 60 held-out synthetic incidents the language-model agent (Qwen3-8B) is **as accurate and as cautious as a code-only checklist, not better**: pass rate 0.78 [0.67, 0.88] against 0.77 [0.65, 0.87], one incident apart. Both are far more cautious than the same model asked to decide alone: correct "cannot tell" answers 0.80 against 0.30 (paired difference +0.50 [+0.30, +0.70], p = 0.002), and high-confidence wrong answers 0.10 against 0.30. Retrieval changed no verdict. The lesson the project measured: **an 8B model became usable when code took over every number and the verdict, not when it was prompted harder.** Sources: `docs/review/results/` (paired comparisons and the re-scored held-out metrics); limits and what was not run: [docs/LIMITATIONS.md](docs/LIMITATIONS.md) and section 10 of the report.
+
+| Held-out, 60 incidents [95% interval] | Rule-based | Single prompt | Agent without retrieval | Full agent |
+|---|---|---|---|---|
+| Pass rate | 0.77 [0.65, 0.87] | 0.63 [0.52, 0.75] | 0.78 [0.67, 0.88] | 0.78 [0.67, 0.88] |
+| Abstention recall (20 items) | 0.80 [0.60, 0.95] | 0.30 [0.11, 0.50] | 0.80 [0.60, 0.95] | 0.80 [0.60, 0.95] |
+| High-confidence wrong | 0.12 | 0.30 [0.18, 0.42] | 0.10 | 0.10 [0.03, 0.18] |
+| Tool calls / tokens per incident | 13.1 / 0 | 13.1 / 2,671 | 9.4 / 6,975 | 10.8 / 7,312 |
+
+**Run it in three commands** (Python 3.12 and [uv](https://docs.astral.sh/uv/); details in [Quick start](#quick-start)): `uv sync --group ui`, `uv run rca start`, then `uv run python -m rca.ui` and open http://127.0.0.1:8501. Or `docker compose up --build`. Without model keys the live path still runs end to end (rule-based verdict, cited report, approval and undo).
 
 ## What it is
 
@@ -37,7 +50,7 @@ The system has **two paths that share the same investigator code**: a *live path
 | 12 | Plan and approval | A confirmed cause with a catalogue action becomes a fix plan. A person types an approval phrase; the plan hash is checked twice; it runs on the demo shop only; every step is audited and can be undone | human + code | `src/rca/remediation`, Approval page |
 | 13 | Follow-up and tracing | The user can ask follow-up questions answered from the stored evidence, or refused. Every investigation, model call and tool call is a Langfuse span | model + code | `src/rca/ui`, `src/rca/obs` |
 
-Today steps 0 to 9 and 12 run in code, tested. Step 11's model-written wording and the model-chosen tool order in step 6 are the **agent loop that is not built yet** (design: [docs/review/AGENT_DESIGN.md](docs/review/AGENT_DESIGN.md)); a rule-based report for the live path is being wired in (`stream/s7`, see [docs/deviations.md](docs/deviations.md) when merged). Until then the live Verdict page may say "evidence only, no diagnosis".
+Steps 0 to 9 and 12 run in code, tested. The live demo path writes the report with code templates (0 model calls); the language-model agent (model-chosen checks in step 6, model-written wording in step 11; design: [docs/review/AGENT_DESIGN.md](docs/review/AGENT_DESIGN.md)) runs in the evaluation path and was evaluated on the held-out set.
 
 ### Why an incident appears 10 to 15 minutes after a fault, and is that realistic?
 
@@ -71,16 +84,18 @@ Everything is **synthetic**. The only real data are public seed lists used to ma
 | Retrieval corpus | 1,000 synthetic past-incident records plus 23 reference documents (runbooks, architecture, config), audited by 17 rules (`python -m rca.corpus.audit`, must report 0 findings) | `corpus/`, audit in `src/rca/corpus/` | yes |
 | **Gold set** | The frozen test: 80 incidents (20 dev for tuning, 60 held-out for one final run), 30 follow-up questions, 30 refusal prompts (15 to refuse, 15 benign controls), 80 retrieval queries, 35 guardrail items | `eval/gold/*.jsonl` | yes |
 | **Gold truth** | The answers: true cause(s), pass rule, counterfactual shares, follow-up answers, relevant documents. Held-out truth is committed here, so **a session that writes prompts or agent code must not read it** | `eval/truth/*.jsonl` | yes |
-| Freeze manifest | Row counts, hashes and a root hash of `eval/`; the tag `eval-frozen-v1` marks the freeze (not created yet) | `eval/MANIFEST.json` | yes |
+| Freeze manifest | Row counts, hashes and a root hash of `eval/`; the tag `eval-frozen-v1` marks the freeze | `eval/MANIFEST.json` | yes |
 | Gold review | A readable checklist of cards for the human review; the pre-screen verdict | `data/review/gold_review.md` (git-ignored), `docs/review/GOLD_PRESCREEN.md` | partly |
 | Eval harness | Builds worlds, runs systems, scores, computes metrics and intervals, judge, failure taxonomy | `src/rca/harness/` | yes |
 | Eval results | Run outputs and reports; the Results page and the docs render only from these | `reports/eval/`, `data/reports/` | not yet produced |
 | Caches and tapes | Model response cache and replay, so a repeat costs no call | `src/rca/llm/cache.py` | no |
 | Tests | Unit and integration tests, including the boundary tests (investigator must not import the truth) | `tests/` | yes |
 
-The three kinds of data must not be confused: **runtime synthetic data** (the shop you see in the app, regenerated at will), the **retrieval corpus** (what the agent may read), and the **gold set** (what a system is graded on; the agent never sees its truth). Gold-set status: generated, pre-screened and fixed (the 6 must-fix findings, 23 Nov), **not tagged** until a person reviews the flagged items ([docs/EVALUATION_DATASET.md](docs/EVALUATION_DATASET.md), [docs/review/streams/goldfix.md](docs/review/streams/goldfix.md)).
+The three kinds of data must not be confused: **runtime synthetic data** (the shop you see in the app, regenerated at will), the **retrieval corpus** (what the agent may read), and the **gold set** (what a system is graded on; the agent never sees its truth). Gold-set status: generated, pre-screened, fixed (the 6 must-fix findings, 23 Nov), reviewed, and frozen with the tag `eval-frozen-v1` ([docs/EVALUATION_DATASET.md](docs/EVALUATION_DATASET.md), [docs/review/streams/goldfix.md](docs/review/streams/goldfix.md)).
 
-## Headline result
+## Re-rendered from local run folders
+
+The block below is re-rendered by `tools/render_docs.py` from the run folders under `data/eval/runs/`, which are not in git; on a fresh clone it says "pending". The committed result is the table at the top of this page.
 
 <!-- AUTO:readme_headline -->
 Results pending: no evaluation run exists yet. pending: `data/eval/runs/*/*/scored.jsonl` is missing. Produce it with: uv run rca eval-run --split dev --system rules   (then prompt, agent-no-rag, agent when they exist)
@@ -95,7 +110,7 @@ Results pending: no evaluation run exists yet. pending: `data/eval/runs/*/*/scor
 | `src/rca/truth` | The sealed record of which fault was injected. Only the scorer reads it; the investigator must not import it (a test enforces this) |
 | `src/rca/detector` | CUSUM change detection on 14 monitors; opens an incident when the conversion rate drops |
 | `src/rca/tools` | The 13 read-only evidence tools (KPI, funnel, segments, changes, price, inventory, latency, replay, checkout, logs, text) |
-| `src/rca/agent` | Verdict engine, attribution estimator, digest reducer, citation validator, Rule-based baseline baseline. The language-model nodes are designed in `docs/review/AGENT_DESIGN.md` but not written |
+| `src/rca/agent` | Verdict engine, attribution estimator, digest reducer, citation validator, the rule-based baseline, and the language-model agent loop (planner, labeler, critic, reporter; `graph.py`, `nodes.py`) |
 | `src/rca/rag`, `corpus/` | Hybrid retrieval (keyword + vector) over 1,000 synthetic past-incident records plus 23 reference documents; audited by `rca.corpus.audit` |
 | `src/rca/llm` | The only client of the chat model: queue, retries, call budget, exact token counting, 8,192-token guard, cache and replay |
 | `src/rca/safety`, `remediation` | Guardrails (untrusted text, PII, refusals, JSON repair) and the plan, typed approval, audit and undo flow |
@@ -108,12 +123,12 @@ Results pending: no evaluation run exists yet. pending: `data/eval/runs/*/*/scor
 
 | System | What it is | Model calls |
 |---|---|---|
-| Rule-based baseline | Fixed checklist of the 13 tools plus the verdict engine. **The strong baseline.** Built; dev run: outcome accuracy 0.80 on 20 synthetic dev incidents (95% interval 0.60 to 0.95) | 0 |
+| Rule-based baseline | Fixed checklist of the 13 tools plus the verdict engine. **The strong baseline.** | 0 |
 | Single-prompt baseline | One prompt that sees a digest of the evidence, three prompting strategies | at most 1, plus 2 retries |
 | Agent without retrieval | The agent without retrieval (ablation) | at most 10 |
 | Full agent | The full agent: planner, labeler, critic, reporter around the code nodes | at most 10 |
 
-Single-prompt baseline, Agent without retrieval and Full agent are **not run yet**. The claim to test is whether the agent beats Rule-based baseline on held-out incidents; if it does not, that is reported as it is.
+All four ran once on the 60 held-out incidents (table at the top). The claim tested was whether the agent beats the rule-based baseline; it does not, and that is reported as it is.
 
 ## Design choices (each with its alternatives in [docs/DESIGN_DECISIONS.md](docs/DESIGN_DECISIONS.md))
 
@@ -126,7 +141,7 @@ Single-prompt baseline, Agent without retrieval and Full agent are **not run yet
 | Unavailable evidence is never treated as zero | Treat missing as "no" | Absence of data is not evidence of absence; it blocks High confidence |
 | Digest reducer, 80 tokens per result with an `evidence(id)` zoom | Raw tool output | The window is 8,192 tokens and numbers cost about a token per digit |
 | Stateless model nodes with a code-written brief | One long chat history | History fills the window and the model loses the thread |
-| Hybrid retrieval (RRF) plus an optional listwise reranker | Vector only | Keyword wins on exact ids and codes; vectors on paraphrase; measured on dev, hybrid did not beat keyword on MRR (0.20 against 0.29) |
+| Hybrid retrieval (RRF) plus an optional listwise reranker | Vector only | Keyword wins on exact ids and codes; vectors on paraphrase; measured on 36 dev queries, hybrid equals keyword (MRR difference -0.01 [-0.10, +0.08]), so no gain is claimed |
 | Typed human approval, demo shop only, undo | Autonomous fixes | Safety: the investigator never changes the shop itself |
 | Gold set frozen before agent code | Tune on the test set | Prevents leakage; the freeze tag is a human step |
 
@@ -139,19 +154,19 @@ The only generative model is Qwen3-8B on a shared endpoint: 8,192 tokens for pro
 | Weakness | What we do | State |
 |---|---|---|
 | Bad arithmetic and ranking | Code computes all numbers; the model writes `{placeholders}` that code fills from cited evidence; verdict and attribution are rules | built |
-| Loses the thread in a long prompt | Digest reducer; stateless nodes with a code-written brief; exact tokenizer and a pre-flight guard that trims, shrinks or rejects before sending | reducer, guard built; nodes designed |
-| Misreads evidence | Verdict engine labels signals by rule; abstention ("inconclusive") instead of a guess; a critic node | engine built; critic designed |
+| Loses the thread in a long prompt | Digest reducer; stateless nodes with a code-written brief; exact tokenizer and a pre-flight guard that trims, shrinks or rejects before sending | built |
+| Misreads evidence | Verdict engine labels signals by rule; abstention ("inconclusive") instead of a guess; a critic node | built |
 | Breaks the output format | Guided JSON, validation, one mechanical repair, one re-ask, then a code-written fallback | built |
 | Invents support | Citation validator: evidence ids must exist and quotes must occur word for word (100 of 100 seeded defects caught, 0 false alarms in 100 clean reports) | built |
 | Loops or wanders | At most 10 model calls and 20 tool calls; a repeated tool call is blocked by code | built |
 | Steered by text it reads | Untrusted text is fenced and instruction-like sentences are removed | built; live paired runs pending |
 | Slow and shared | Response cache and replay, so a repeat costs no call; thinking off, temperature 0, fixed seed | built |
 
-If the agent loop is late, the fallback is a planner-only agent: the model picks the next tool and the verdict stays with code.
+Measured effects of each mechanism are in section 7 of the report.
 
-## What has been measured so far
+## What has been measured, and what has not
 
-Only offline and dev numbers on synthetic data: Rule-based baseline dev accuracy (above), the citation-validator seeded-defect test, digest sizes (median 56.5 tokens, maximum 109 over 48 samples) and a first retrieval comparison. Nothing about the agent, and nothing on the held-out set. The evaluation has three layers (retrieval: recall, precision, MRR; reasoning: judged by a model against a rubric; final result: pass rate with intervals) and is planned in [docs/review/EVAL_PLAN.md](docs/review/EVAL_PLAN.md). Limitations are in [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
+Measured (synthetic): retrieval on 36 dev-anchored queries (hybrid success@5 0.42 against about 0.04 by chance), the three prompting strategies on dev, the agent's dev tuning, all four systems on the 60 held-out incidents with paired tests, a model-judge calibration (it failed its gate, so no judge number is used), and the refusal rules on the 30 frozen refusal items (6 of 15 refused, 0 false refusals). Not run: the planner and labeler evaluations, a determinism study, follow-up and refusal items through the model, the paired injection and personal-data runs, confirmed failure-taxonomy counts, a clean-machine test that includes the Docker image build (the clean-machine test passed without Docker on 26 Nov; CI runs on every push). Details: [docs/EVAL_METRICS.md](docs/EVAL_METRICS.md), [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
 
 ## Architecture
 

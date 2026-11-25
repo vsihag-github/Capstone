@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 300" role="img" aria-label="System overview: who decides what" font-family="Inter, Helvetica, Arial, sans-serif">
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5b6573"/></marker>
+</defs>
+<style>
+.code{fill:#e8eff7;stroke:#1f4e79;stroke-width:1.2}
+.model{fill:#fff4d6;stroke:#d9a62e;stroke-width:1.2}
+.person{fill:#e6f4ea;stroke:#2e7d4f;stroke-width:1.2}
+.world{fill:#f3f6fa;stroke:#5b6573;stroke-width:1}
+.t{font-size:10px;font-weight:600;fill:#1b1f24}
+.s{font-size:8.2px;fill:#3b4350}
+.l{font-size:8px;fill:#5b6573;font-style:italic}
+.e{stroke:#5b6573;stroke-width:1.1;fill:none;marker-end:url(#a)}
+</style>
+<path class="e" d="M645,60 L645,14 L65,14 L65,38" stroke-dasharray="4 3"/>
+<text class="l" x="355" y="10" text-anchor="middle">approved fix: a catalogue action, run on the demo shop only, audited, can be undone</text>
+<rect class="world" x="10" y="40" width="110" height="50" rx="4"/>
+<text class="t" x="65" y="60" text-anchor="middle">Simulated shop</text>
+<text class="s" x="65" y="74" text-anchor="middle">shoppers, telemetry,</text>
+<text class="s" x="65" y="84" text-anchor="middle">fault injector, sealed truth</text>
+<rect class="code" x="10" y="125" width="110" height="50" rx="4"/>
+<text class="t" x="65" y="145" text-anchor="middle">Detector</text>
+<text class="s" x="65" y="159" text-anchor="middle">14 monitors on the</text>
+<text class="s" x="65" y="169" text-anchor="middle">order rate per session</text>
+<path class="e" d="M65,90 L65,123"/>
+<path class="e" d="M120,150 L138,150"/>
+<text class="l" x="129" y="143" text-anchor="middle">incident</text>
+<rect x="140" y="22" width="425" height="244" rx="6" fill="none" stroke="#1f4e79" stroke-width="1" stroke-dasharray="2 2"/>
+<text class="t" x="150" y="36" fill="#1f4e79">Investigator: at most 10 model calls and 20 tool calls per incident</text>
+<rect class="model" x="155" y="48" width="95" height="44" rx="4"/>
+<text class="t" x="202" y="65" text-anchor="middle">Planner</text>
+<text class="s" x="202" y="79" text-anchor="middle">next check, or stop</text>
+<rect class="model" x="262" y="48" width="85" height="44" rx="4"/>
+<text class="t" x="304" y="65" text-anchor="middle">Labeler</text>
+<text class="s" x="304" y="79" text-anchor="middle">reads text: supports</text>
+<text class="s" x="304" y="88" text-anchor="middle">/ contradicts + quote</text>
+<rect class="model" x="359" y="48" width="95" height="44" rx="4"/>
+<text class="t" x="406" y="65" text-anchor="middle">Critic</text>
+<text class="s" x="406" y="79" text-anchor="middle">one more suspect?</text>
+<rect class="model" x="466" y="48" width="84" height="44" rx="4"/>
+<text class="t" x="508" y="65" text-anchor="middle">Reporter</text>
+<text class="s" x="508" y="79" text-anchor="middle">sentences with</text>
+<text class="s" x="508" y="88" text-anchor="middle">{placeholders}</text>
+<rect class="code" x="155" y="130" width="95" height="44" rx="4"/>
+<text class="t" x="202" y="147" text-anchor="middle">Executor</text>
+<text class="s" x="202" y="161" text-anchor="middle">13 read-only tools</text>
+<rect class="code" x="262" y="130" width="85" height="44" rx="4"/>
+<text class="t" x="304" y="147" text-anchor="middle">Digest</text>
+<text class="s" x="304" y="161" text-anchor="middle">about 80 tokens</text>
+<text class="s" x="304" y="170" text-anchor="middle">per tool result</text>
+<rect class="code" x="359" y="130" width="95" height="44" rx="4"/>
+<text class="t" x="406" y="147" text-anchor="middle">Verdict engine</text>
+<text class="s" x="406" y="161" text-anchor="middle">outcome, confidence,</text>
+<text class="s" x="406" y="170" text-anchor="middle">ranking, abstention</text>
+<rect class="code" x="466" y="130" width="84" height="44" rx="4"/>
+<text class="t" x="508" y="147" text-anchor="middle">Attribution</text>
+<text class="s" x="508" y="161" text-anchor="middle">share of the drop</text>
+<text class="s" x="508" y="170" text-anchor="middle">per cause</text>
+<rect class="code" x="466" y="208" width="84" height="44" rx="4"/>
+<text class="t" x="508" y="224" text-anchor="middle">Citation check</text>
+<text class="s" x="508" y="237" text-anchor="middle">ids exist, numbers</text>
+<text class="s" x="508" y="246" text-anchor="middle">match, exact quotes</text>
+<rect class="world" x="155" y="208" width="95" height="44" rx="4"/>
+<text class="t" x="202" y="224" text-anchor="middle">Past incidents</text>
+<text class="s" x="202" y="237" text-anchor="middle">hybrid search; titles</text>
+<text class="s" x="202" y="246" text-anchor="middle">only, as a planner hint</text>
+<rect class="code" x="262" y="208" width="192" height="44" rx="4" stroke-dasharray="3 2"/>
+<text class="t" x="358" y="224" text-anchor="middle">Gateway (every model call)</text>
+<text class="s" x="358" y="237" text-anchor="middle">exact token count and an 8,192-token guard,</text>
+<text class="s" x="358" y="246" text-anchor="middle">JSON repair, cache and replay, Langfuse</text>
+<path class="e" d="M202,92 L202,128"/>
+<path class="e" d="M250,152 L260,152"/>
+<path class="e" d="M304,130 L304,94"/>
+<path class="e" d="M347,152 L357,152"/>
+<path class="e" d="M340,92 L370,128"/>
+<path class="e" d="M454,152 L464,152"/>
+<path class="e" d="M406,130 L406,94"/>
+<path class="e" d="M454,70 L464,70"/>
+<path class="e" d="M508,174 L508,206"/>
+<path class="e" d="M550,70 L558,70 L558,226 L552,226"/>
+<path class="e" d="M202,208 L202,176"/>
+<path class="e" d="M155,160 L147,160 L147,70 L153,70"/>
+<text class="l" x="144" y="118" text-anchor="end">loop</text>
+<rect class="world" x="582" y="200" width="128" height="55" rx="4"/>
+<text class="t" x="646" y="219" text-anchor="middle">Report</text>
+<text class="s" x="646" y="233" text-anchor="middle">cause, confidence, share,</text>
+<text class="s" x="646" y="243" text-anchor="middle">cited evidence, fix plan</text>
+<path class="e" d="M550,230 L580,230"/>
+<rect class="person" x="582" y="60" width="128" height="55" rx="4"/>
+<text class="t" x="646" y="79" text-anchor="middle">Person</text>
+<text class="s" x="646" y="93" text-anchor="middle">types APPROVE &lt;hash&gt;;</text>
+<text class="s" x="646" y="103" text-anchor="middle">a typed undo phrase</text>
+<path class="e" d="M646,200 L646,117"/>
+<rect class="code" x="150" y="279" width="12" height="9" rx="1"/><text class="s" x="167" y="287">code decides (every number, the verdict)</text>
+<rect class="model" x="345" y="279" width="12" height="9" rx="1"/><text class="s" x="362" y="287">Qwen3-8B (reads text, chooses checks, writes words)</text>
+<rect class="person" x="585" y="279" width="12" height="9" rx="1"/><text class="s" x="602" y="287">a person</text>
+</svg>
