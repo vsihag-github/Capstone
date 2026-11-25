@@ -1,4 +1,4 @@
-# Demo narration (target 9 minutes, about 1,050 spoken words)
+# Demo narration (target 9 minutes: about 740 spoken words, about 6 minutes of speech plus clicks and pauses)
 
 Status: written on 26 Nov 2026 to go with [DEMO_SCRIPT.md](DEMO_SCRIPT.md); the beats and the numbers match the final report. The limit is 10 minutes: aim for **9:00 to 9:30** so there is margin.
 
