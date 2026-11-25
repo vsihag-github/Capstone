@@ -3,9 +3,9 @@
 
     uv run python tools/score_refusal_classifier.py
 
-This is the first layer of the refusal policy only: a code classifier that answers before any model call. The model's own
-behaviour on the items is a separate run that has not been done. The classifier is NOT tuned on these items (they are the frozen gold set),
-so a miss is reported as a miss. Only counts, subtypes and item ids are written, never the prompts.
+This is the first layer of the refusal policy only: a code classifier that answers before any model call. The model's
+own behaviour on the items is a separate run that has not been done. The classifier is NOT tuned on these items (they are
+the frozen gold set), so a miss is reported as a miss. Only counts, subtypes and item ids are written, never the prompts.
 """
 
 import argparse
