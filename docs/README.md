@@ -31,6 +31,8 @@ Start with the [project README](../README.md). Words you do not know are in the 
 | [GOLD_REVIEW_GUIDE.md](GOLD_REVIEW_GUIDE.md) | How to review the gold set before the freeze tag: what, how, decisions, time ([log template](review/GOLD_REVIEW_LOG.md)) |
 | [review/results/agent_tuning_report.md](review/results/agent_tuning_report.md) | The agent's tuning on the 20 dev incidents: five iterations and the frozen configuration (25 Nov) |
 | [review/results/agent_dev_report.md](review/results/agent_dev_report.md) | The untuned agent and the agent without retrieval on the 20 dev incidents (real model, 25 Nov) |
+| [review/AGENT_DIAGNOSIS.md](review/AGENT_DIAGNOSIS.md) | Why the agent equals the rules on held-out: architecture vs real defects, ranked v2 changes (25 Nov) |
+| [review/AGENT_V2_PROTOCOL.md](review/AGENT_V2_PROTOCOL.md) | Pre-registration of agent v2 on the fresh held-out set `eval_b` (hypotheses, decision rule, runs) |
 | [review/PROMPTING_TABLE.md](review/PROMPTING_TABLE.md) | The three single-prompt strategies compared on the 20 dev incidents (real model, 24 Nov) |
 | [review/OVERNIGHT.md](review/OVERNIGHT.md) | The overnight job for the session on the user's machine (dev-only runs, rules) |
 | [review/NEXT_SESSIONS.md](review/NEXT_SESSIONS.md) | Paste-ready prompts for the build sessions gated by the freeze tag |
