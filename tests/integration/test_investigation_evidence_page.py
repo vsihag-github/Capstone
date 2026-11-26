@@ -101,7 +101,7 @@ def test_scroll_friendly_trace_groups_keep_events_and_decisions_visible(tmp_path
         assert response.text.count("Tool: <code>read_tool_") == 3
         assert "LLM call finished" in response.text and "Stopped without diagnosis" in response.text
         assert 'href="#event-trace"' in response.text
-        assert '<summary class="cursor-pointer text-xl font-semibold">Saved investigations' in response.text
+        assert '<summary class="cursor-pointer text-xl font-semibold">Other investigations' in response.text
         assert structure.details == 0  # nested tool details and trace groups close correctly
     finally:
         app.state.investigations = previous
@@ -158,12 +158,17 @@ def test_ranking_summary_precedes_collapsed_audit_and_keeps_each_issue(tmp_path)
         assert page.status_code == 200
         assert page.text.index("At a glance") < page.text.index("4 · Model ranking")
         assert page.text.index("4 · Model ranking") < page.text.index("Expand technical event trace")
-        assert "Latest top candidate: <strong>price_promo</strong> (unverified)" in page.text
-        assert "Rejected (2 issue(s))" in page.text
-        assert "Expand 2 validation issue(s)" in page.text
+        assert "Latest model suggestion: <strong>price_promo</strong> · unverified" in page.text
+        assert "Rejected · 2 issue(s)" in page.text
+        assert "Review 2 validation issue(s)" in page.text
+        assert 'aria-label="Validation issues for proposal 1"' in page.text
+        assert "Why it was rejected" in page.text
+        assert page.text.index("Why it was rejected") < page.text.index("Model-suggested causes")
+        assert page.text.index("At a glance") < page.text.index('id="saved-investigations"')
         assert "unacknowledged counter-evidence</li>" in page.text
         assert "no cited support for alternative</li>" in page.text
         assert '<details id="event-trace"' in page.text
+        assert '<details open class="group rounded-lg border border-warning' in page.text
         assert "Model ranking proposed — unverified" in page.text  # retained within audit
     finally:
         app.state.investigations = previous
