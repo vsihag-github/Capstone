@@ -7,7 +7,7 @@ speed of 25 Nov (about 172 s per incident). Synthetic data throughout.
 ## Before you start (no key, about 5 minutes)
 
 ```bash
-git fetch origin stream/agent-v2 && git checkout stream/agent-v2 && uv sync --group ui
+git checkout feature/upgrad-endpoints && git pull --no-rebase origin feature/upgrad-endpoints && uv sync --group ui   # stream/agent-v2 is already merged here
 uv run pytest tests/unit/test_agent_v2.py -q                    # 16 passed
 ls data/corpus.db                                               # the document index must exist (else: uv run rca build-corpus --allow-incomplete)
 uv run python -m rca.harness.fresh --verify --out eval_b        # root 6f96f300...; it prints the tag command:
@@ -65,7 +65,7 @@ uv run python tools/make_baseline_config.py --system agent-v2 --prompts-file dat
 git tag -a dev-final-v2 -m 'Config frozen (synthetic). config_hash: <the printed hash>'
 # put the hash in AGENT_V2_PROTOCOL.md section 7, then:
 git add docs/review/configs/dev-final-v2.json docs/review/AGENT_V2_PROTOCOL.md docs/review/results/agent_v2_tuning_report.md
-git commit -m "Freeze dev-final-v2 (dev tuning table, config hash)" && git push origin stream/agent-v2
+git commit -m "Freeze dev-final-v2 (dev tuning table, config hash)" && git push origin feature/upgrad-endpoints
 ```
 
 The tag must exist before step 5; the commit with the hash goes out before step 5 starts (it is the proof the config was frozen first).
@@ -79,7 +79,7 @@ The tag must exist before step 5; the commit with the hash goes out before step 
 ```bash
 bash tools/agent_v2_fresh.sh "<your name>" compare
 git add docs/review/results/agent_v2_fresh_comparisons.json docs/review/results/fresh_*_metrics.json
-git commit -m "Fresh held-out set: rules, agent-v2 (and v1), pre-registered comparisons (aggregates only)" && git push origin stream/agent-v2
+git commit -m "Fresh held-out set: rules, agent-v2 (and v1), pre-registered comparisons (aggregates only)" && git push origin feature/upgrad-endpoints
 git push origin eval-b-frozen-v1 dev-final-v2
 ```
 
