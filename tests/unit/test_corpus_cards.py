@@ -31,11 +31,11 @@ def stub_facts(task: dict) -> dict:
     if kind == "transient":
         return {"signals": [], "ruled_out": [], "decoy": None}
     percent_at = {h["stage"]: int(h["relative_drop_percent"]) / 100 for h in task["headlines"]}
-    by_cause = task["signals_by_cause"]
+    confirmed, rule_out_signals = task["confirmed_signals"], task["rule_out_signals"]
     signals = []
     if kind != "inconclusive":
         for cause in task["confirmed_causes"]:
-            for brief in by_cause[cause]:
+            for brief in confirmed[cause]:
                 stage = {"click_share_drop": "click_share", "cart_per_click_drop": "cart_per_click"}.get(brief["id"].split(".")[1])
                 if stage is None and brief["id"].endswith("stage_signature"):
                     stage = {"delivery_fee": "checkout_start", "payment_failure": "checkout_completion"}[cause]
@@ -46,7 +46,7 @@ def stub_facts(task: dict) -> dict:
                 else:
                     signals.append({"id": brief["id"], "status": "supports", "measures": _measures(brief["supports_tests"], percent_at.get(stage))})
     other = task["rule_out"]
-    brief = next(b for b in by_cause[other] if b["contradicts_when"])
+    brief = next(b for b in rule_out_signals if b["contradicts_when"])
     entry = {"cause": other, "signal_id": brief["id"]}
     if brief["log_change_types"]:
         entry["logged_change"] = None
@@ -54,7 +54,7 @@ def stub_facts(task: dict) -> dict:
         entry["measures"] = _measures(brief["contradicts_tests"], None)
     decoy = None
     if kind == "false_lead":
-        types = sorted({t for b in by_cause[other] for t in (b["log_change_types"] or [])}) or ["deploy"]
+        types = sorted({t for b in rule_out_signals for t in (b["log_change_types"] or [])}) or ["deploy"]
         decoy = {"change_type": types[0], "text": f"{types[0]} logged near onset"}
     return {"signals": signals, "ruled_out": [entry], "decoy": decoy}
 
@@ -173,7 +173,7 @@ def test_prompt_pins_code_owned_fields_and_lists_the_spec_tests():
     system, user = build_prompt(_card("single", "payment_failure"), SPEC)
     task = json.loads(user)
     assert task["confirmed_causes"] == ["payment_failure"] and task["headlines"][0]["stage"] == "checkout_completion"
-    ids = {b["id"] for b in task["signals_by_cause"]["payment_failure"]}
+    ids = {b["id"] for b in task["confirmed_signals"]["payment_failure"]}
     assert ids == {"payment_failure.stage_signature", "payment_failure.route_failure_rate"}
     assert "fractions" in system and "api" not in user.lower().replace("capital", "")
 
@@ -204,3 +204,95 @@ def test_client_config_comes_from_env_and_never_leaks_the_key():
     env = {"CORPUS_LLM_URL": "http://x/v1/chat/completions", "CORPUS_LLM_MODEL": "m", "CORPUS_LLM_KEY": "sk-secret", "CORPUS_LLM_HOST": "h.internal"}
     client = ChatClient.from_env(env)
     assert client._headers["Host"] == "h.internal" and "sk-secret" not in repr(client.__dict__.get("url"))
+
+
+def test_prompt_keeps_the_ruled_out_causes_signals_out_of_the_readings_list():
+    """Regression: a merged list made the model file the ruled-out cause's signals as readings of the confirmed cause."""
+    card = _card("single", "price_promo")
+    task = json.loads(build_prompt(card, SPEC)[1])
+    confirmed = {b["id"] for briefs in task["confirmed_signals"].values() for b in briefs}
+    ruled = {b["id"] for b in task["rule_out_signals"]}
+    assert confirmed and ruled and not confirmed & ruled
+    assert all(i.startswith(("price.", "price_promo.")) for i in confirmed)
+    assert "Never put a rule_out_signals id" in task["where_things_go"]
+
+
+def test_prompt_hands_over_the_exact_fraction_so_units_cannot_slip():
+    card = _card("single", "payment_failure")
+    row = json.loads(build_prompt(card, SPEC)[1])["headlines"][0]
+    assert row["required_drop_measure"] == int(card.facts["change_percent"]) / 100
+
+
+def test_a_signal_filed_under_the_wrong_cause_gets_actionable_feedback():
+    card = _card("single", "price_promo")
+    data = _good(card).model_dump()
+    data["signals"].append({"id": "payment_failure.route_failure_rate", "status": "supports", "measures": {"ratio": 3.0}})
+    errors = cardcheck.validate(card, LlmFacts.model_validate(data), SPEC)
+    assert any("goes in 'ruled_out'" in e for e in errors), errors
+
+
+# ---- rate limits and endpoint failures ---------------------------------------------------------------------------------
+
+def test_retry_delay_honours_retry_after_and_is_capped():
+    from rca.corpus.llm import retry_delay
+
+    assert retry_delay(0, "7") == 7 and retry_delay(0, "0") == 1 and retry_delay(0, "9999") == 120
+    assert [retry_delay(n, None) for n in range(5)] == [5, 10, 20, 40, 60]
+    assert retry_delay(1, "soon") == 10
+
+
+class _Response:
+    def __init__(self, status, body=None, headers=None):
+        self.status_code, self._body, self.headers = status, body or {}, headers or {}
+
+    def json(self):
+        return self._body
+
+    def raise_for_status(self):
+        import httpx
+
+        if self.status_code >= 400:
+            raise httpx.HTTPStatusError("boom", request=None, response=self)
+
+
+def _client(monkeypatch, responses):
+    sleeps = []
+    monkeypatch.setattr("rca.corpus.llm.time.sleep", sleeps.append)
+    queue = iter(responses)
+    monkeypatch.setattr("rca.corpus.llm.httpx.post", lambda *a, **k: next(queue))
+    return ChatClient("http://x/v1/chat/completions", "m", "sk-secret", min_interval=0, retries=3), sleeps
+
+
+def test_a_429_is_retried_with_the_servers_wait_then_succeeds(monkeypatch):
+    ok = _Response(200, {"choices": [{"message": {"content": "{}"}}]})
+    client, sleeps = _client(monkeypatch, [_Response(429, headers={"Retry-After": "9"}), _Response(429), ok])
+    assert client.complete("s", "u") == "{}"
+    assert sleeps == [9.0, 10.0]
+
+
+def test_persistent_429_raises_a_clear_error_without_the_key(monkeypatch):
+    client, sleeps = _client(monkeypatch, [_Response(429)] * 4)
+    with pytest.raises(RuntimeError) as error:
+        client.complete("s", "u")
+    assert "429" in str(error.value) and "rate limited" in str(error.value) and "sk-secret" not in str(error.value)
+    assert len(sleeps) == 3
+
+
+def test_the_run_survives_an_endpoint_error_and_stops_after_three_in_a_row(tmp_path):
+    class Flaky(StubChat):
+        def __init__(self, failing):
+            super().__init__()
+            self.failing = failing
+
+        def complete(self, system, user, **kw):
+            if len(self.calls) in self.failing:
+                self.calls.append(user)
+                raise RuntimeError("model endpoint returned HTTP 429 (rate limited)")
+            return super().complete(system, user, **kw)
+
+    log = []
+    one_bad = generate_cards(SPEC, Flaky({1}), tmp_path / "a", limit=4, progress=log.append)
+    assert [r.status for r in one_bad] == ["written", "error", "written", "written"]
+    always = generate_cards(SPEC, Flaky(set(range(100))), tmp_path / "b", limit=10, progress=log.append)
+    assert [r.status for r in always] == ["error"] * 3 and any("stopping" in line for line in log)
+    assert not list((tmp_path / "b").glob("*.json"))

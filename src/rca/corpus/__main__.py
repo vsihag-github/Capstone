@@ -38,8 +38,9 @@ def main() -> int:
             parser.error(str(error))
         results = generate_cards(spec, chat, args.cards_dir, limit=args.limit, force=args.force)
         written = sum(r.status == "written" for r in results)
-        print(f"{written} written, {sum(r.status == 'rejected' for r in results)} rejected, {sum(r.status == 'skipped' for r in results)} skipped")
-        return int(any(r.status == "rejected" for r in results))
+        counts = {s: sum(r.status == s for r in results) for s in ("rejected", "error", "skipped")}
+        print(f"{written} written, {counts['rejected']} rejected, {counts['error']} endpoint errors, {counts['skipped']} skipped")
+        return int(bool(counts["rejected"] or counts["error"]))
     if args.audit:
         results = audit(args.root, spec)
         print(summarize(results))

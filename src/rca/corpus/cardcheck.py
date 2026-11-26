@@ -87,7 +87,10 @@ def _signal_errors(card: Card, facts: LlmFacts, spec: Spec) -> list[str]:
             errors.append(f"{reading.id}: duplicate reading")
         seen.add(reading.id)
         if owner.get(reading.id) not in card.causes and card.kind != "inconclusive":
-            errors.append(f"{reading.id}: belongs to {owner.get(reading.id)}, not to {list(card.causes)}")
+            errors.append(
+                f"{reading.id}: belongs to {owner.get(reading.id)}, not to {list(card.causes)}; 'signals' may only use "
+                f"signals of the confirmed causes (the ruled-out cause's signal goes in 'ruled_out')"
+            )
             continue
         if reading.id.startswith("text."):
             errors.append(f"{reading.id}: text signals are not modelled on cards")

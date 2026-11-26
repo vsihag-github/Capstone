@@ -31,15 +31,14 @@ KIND_RULES = {
     "false_lead": "Same as single, and also give a decoy: a harmless change of the kind the ruled-out cause would be blamed for.",
     "multi": "Give at least one 'supports' reading for each confirmed cause. Include every critical signal of each.",
     "transient": "The dip recovered. Return empty signals, empty ruled_out and decoy null.",
-    "inconclusive": "No cause was confirmed: no reading may be 'supports'. Use 'missing' and 'contradicts' readings only, "
-    "and rule out the named cause with one of its own signals.",
+    "inconclusive": "No cause was confirmed. Return empty 'signals'. Rule out the named cause in 'ruled_out' with one of its own signals.",
 }
 
 
 @dataclass
 class Outcome:
     card_id: str
-    status: str  # written | rejected | skipped
+    status: str  # written | rejected | skipped | error
     attempts: int = 0
     errors: list[str] = field(default_factory=list)
 
@@ -68,11 +67,12 @@ def _headlines(card: Card) -> list[dict]:
     rows = [{"stage": facts["stage"], "setting": facts["setting"], "relative_drop_percent": facts["change_percent"]}]
     if "second_stage" in facts:
         rows.append({"stage": facts["second_stage"], "setting": facts["second_setting"], "relative_drop_percent": facts["second_change_percent"]})
+    for row in rows:  # readings use fractions, the card headline is a percent: hand over the exact number to avoid a unit slip
+        row["required_drop_measure"] = round(int(row["relative_drop_percent"]) / 100, 2)
     return rows
 
 
 def build_prompt(card: Card, spec: Spec) -> tuple[str, str]:
-    causes = [*card.causes, *([card.other] if card.other and card.other not in card.causes else [])]
     task = {
         "kind": card.kind,
         "confirmed_causes": list(card.causes),
@@ -81,7 +81,14 @@ def build_prompt(card: Card, spec: Spec) -> tuple[str, str]:
         "slice": {"category": card.categories[0], "device": card.devices[0], "query_type": card.query_types[0]},
         "headlines": _headlines(card),
         "instruction": KIND_RULES[card.kind],
-        "signals_by_cause": {cause: _signal_brief(spec, cause) for cause in causes},
+        "where_things_go": (
+            "'signals' holds readings ONLY for signal ids in confirmed_signals. 'ruled_out' holds exactly one entry for the rule_out "
+            "cause, using one signal id from rule_out_signals (read as contradicting that cause). Never put a rule_out_signals id in "
+            "'signals'. For a stage-drop signal at a stage listed in headlines, measures.drop must equal that stage's "
+            "required_drop_measure."
+        ),
+        "confirmed_signals": {cause: _signal_brief(spec, cause) for cause in card.causes},
+        "rule_out_signals": _signal_brief(spec, card.other) if card.other else [],
         "change_types": spec.changes.types.all,
         "json_schema": LlmFacts.model_json_schema(),
     }
@@ -135,15 +142,28 @@ def card_record(card: Card, facts: LlmFacts, outcome: Outcome, digest: str, mode
     }
 
 
+MAX_CONSECUTIVE_ERRORS = 3  # endpoint failures in a row before the run stops instead of hammering it
+
+
 def generate_cards(spec: Spec, chat: Chat, out_dir: Path, *, limit: int, repairs: int = 2, force: bool = False, progress=print) -> list[Outcome]:
     out_dir.mkdir(parents=True, exist_ok=True)
-    results = []
+    results, consecutive_errors = [], 0
     for card in select(cards(spec), limit):
         path = out_dir / f"{card.id}.json"
         if path.exists() and not force:
             results.append(Outcome(card.id, "skipped"))
             continue
-        facts, outcome, digest = generate_card(card, spec, chat, repairs=repairs)
+        try:
+            facts, outcome, digest = generate_card(card, spec, chat, repairs=repairs)
+        except RuntimeError as error:  # transport or HTTP failure after the client's own retries: not a card defect
+            consecutive_errors += 1
+            results.append(Outcome(card.id, "error", errors=[str(error)]))
+            progress(f"{card.id} {card.kind:<12} error: {error}")
+            if consecutive_errors >= MAX_CONSECUTIVE_ERRORS:
+                progress(f"stopping: {consecutive_errors} endpoint errors in a row. Re-run the same command to resume; finished cards are kept.")
+                break
+            continue
+        consecutive_errors = 0
         if facts is not None:
             path.write_text(json.dumps(card_record(card, facts, outcome, digest, chat.model), indent=1, sort_keys=True) + "\n", encoding="utf-8")
         progress(f"{card.id} {card.kind:<12} {outcome.status} after {outcome.attempts} attempt(s)" + (f": {outcome.errors[:2]}" if outcome.errors else ""))
