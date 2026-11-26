@@ -1,6 +1,7 @@
 """Real saved evidence is rendered, errors are explicit and follow-up stays gated."""
 
 from datetime import UTC, datetime
+from html.parser import HTMLParser
 
 from fastapi.testclient import TestClient
 
@@ -9,6 +10,31 @@ from rca.console.app import app
 from rca.core.clock import FakeClock
 from rca.llm.gateway import CallLog
 from rca.tools import Evidence, Status
+
+
+class TraceStructure(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.details = 0
+        self.groups = []
+        self.open_groups = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "details":
+            self.details += 1
+        if tag == "summary":
+            self.groups.append("")
+            self.open_groups.append(self.details)
+
+    def handle_endtag(self, tag):
+        if tag == "details":
+            self.details -= 1
+        if tag == "summary":
+            self.open_groups.pop()
+
+    def handle_data(self, data):
+        if self.open_groups:
+            self.groups[-1] += data
 
 
 def test_tool_calls_have_collapsible_persisted_results_and_safe_text(tmp_path):
@@ -45,6 +71,38 @@ def test_tool_calls_have_collapsible_persisted_results_and_safe_text(tmp_path):
         assert "no verdict: re-test and labels not implemented" in page.text
         assert 'id="followup-question"' in page.text and "Ask question — unavailable" in page.text
         assert "disabled" in page.text and "require a finalized investigation report" in page.text
+    finally:
+        app.state.investigations = previous
+
+
+def test_scroll_friendly_trace_groups_keep_events_and_decisions_visible(tmp_path):
+    store = InvestigationStore(tmp_path / "investigator.db", FakeClock(datetime(2026, 1, 1, tzinfo=UTC)))
+    store.start("INV-3", "3")
+    store.claim("INV-3")
+    for number in range(3):
+        tool = f"read_tool_{number}"
+        store.event("INV-3", "tool_called", {"tool": tool, "signals": []})
+        store.add_evidence("INV-3", Evidence(tool=tool, args={}, as_of="2026-01-01",
+                                             status=Status.ERROR if number == 2 else Status.OK, summary=tool))
+    store.event("INV-3", "step_finished", {"step": "checks"})
+    for signal, label in (("price.change_in_log", "supports"), ("inventory.unavailable_rise", "contradicts")):
+        store.event("INV-3", "evidence_labelled", {"signal": signal, "label": label, "evidence_ids": []})
+    store.event("INV-3", "model_call_finished", {"error": "model unavailable"})
+    store.finish_incomplete("INV-3", "no diagnosis")
+    previous = app.state.investigations
+    app.state.investigations = store
+    try:
+        response = TestClient(app).get("/investigations/INV-3")
+        assert response.status_code == 200
+        structure = TraceStructure()
+        structure.feed(response.text)
+        assert any("Tool calls · 3 recorded · 1 not OK" in group for group in structure.groups)
+        assert any("Signal labels · 2 checked · 1 support · 1 contradict" in group for group in structure.groups)
+        assert response.text.count("Tool: <code>read_tool_") == 3
+        assert "LLM call finished" in response.text and "Stopped without diagnosis" in response.text
+        assert 'href="#event-trace"' in response.text
+        assert '<summary class="cursor-pointer text-xl font-semibold">Saved investigations' in response.text
+        assert structure.details == 0  # nested tool details and trace groups close correctly
     finally:
         app.state.investigations = previous
 

@@ -47,6 +47,7 @@ def list_investigations(request: Request):
             "reviews": store.reviews_pending(),
             "selected": None,
             "events": [],
+            "groups": [],
             "evidence": {},
             "notice": "The checklist collects evidence and re-tests detector data. Reviewer notes are unverified; "
             "a validated diagnosis and remediation are not implemented.",
@@ -59,6 +60,38 @@ def safe_review_note(note: str) -> str:
     if re.search(r"(?i)(api[_-]?key|bearer\s|password|token\s*=|secret\s*=)", note):
         return "[Review note hidden: may contain credentials. Rotate any exposed key; configure the model locally.]"
     return note
+
+
+def trace_groups(trace: list[dict]) -> list[dict]:
+    """Collapse adjacent repetitive events without reordering or dropping the audit trace."""
+    groups: list[dict] = []
+    for event in trace:
+        kind = event["type"]
+        group_kind = (
+            "tools" if kind in ("tool_result", "tool_called") else
+            "signals" if kind == "evidence_labelled" else
+            "waiting" if kind == "waiting_for_retest" or
+            (kind == "retest_result" and event["data"].get("status") == "waiting") else None
+        )
+        if group_kind and groups and groups[-1]["kind"] == group_kind:
+            groups[-1]["events"].append(event)
+        else:
+            groups.append({"kind": group_kind, "events": [event]})
+    for group in groups:
+        if group["kind"] == "tools":
+            failures = sum(event["type"] == "tool_called" or
+                           not event.get("result") or event["result"].get("status") != "ok"
+                           for event in group["events"])
+            group["title"] = f"Tool calls · {len(group['events'])} recorded · {failures} not OK"
+        elif group["kind"] == "signals":
+            counts = {label: sum(event["data"].get("label") == label for event in group["events"])
+                      for label in ("supports", "contradicts", "neutral", "unavailable")}
+            group["title"] = (f"Signal labels · {len(group['events'])} checked · "
+                              f"{counts['supports']} support · {counts['contradicts']} contradict · "
+                              f"{counts['neutral']} neutral · {counts['unavailable']} unavailable")
+        elif group["kind"] == "waiting":
+            group["title"] = f"Re-test waiting updates · {len(group['events'])}"
+    return groups
 
 
 def trace_rows(events: list[dict], evidence: dict[str, dict]) -> list[dict]:
@@ -121,7 +154,7 @@ def detail(request: Request, investigation_id: str):
             **overview(request, store),
             "reviews": store.reviews_pending(),
             "selected": row,
-            "events": trace_rows(events, evidence),
+            "groups": trace_groups(trace_rows(events, evidence)),
             "evidence": evidence,
             "review_token": REVIEW_TOKEN,
             "latest_event_seq": events[-1]["seq"] if events else 0,

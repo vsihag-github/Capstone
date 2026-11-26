@@ -10,8 +10,12 @@
 <p>UNVERIFIED DEMO REVIEW. Reviewer notes are not validated diagnoses.</p>
 <ul class="list-disc list-inside">{% for review in reviews %}<li><a class="link" href="/investigations/{{ review.id | urlencode }}">{{ review.id }}</a> · incident {{ review.incident_id }}</li>{% endfor %}</ul>
 </section>{% endif %}
-<h2 class="text-xl font-semibold">Saved investigations</h2>
-<p>Display numbers are consecutive; stable investigation IDs are kept for links and evidence (gaps mean no investigation was started for that detector incident).</p>
+{% if selected %}<nav aria-label="Investigation detail shortcuts" class="mb-4 flex flex-wrap gap-4">
+<a class="link" href="#trace-title">Current investigation</a><a class="link" href="#event-trace">Event trace</a>
+<a class="link" href="#followup-title">Follow-up status</a></nav>{% endif %}
+<details {% if not selected %}open{% endif %} class="rounded-lg border border-base-300 p-4">
+<summary class="cursor-pointer text-xl font-semibold">Saved investigations · {{ rows | length }}</summary>
+<p class="mt-2">Display numbers are consecutive; stable investigation IDs are kept for links and evidence (gaps mean no investigation was started for that detector incident).</p>
 {% if rows %}
 <div class="overflow-x-auto"><table class="table table-zebra">
 <caption class="sr-only">Saved investigation states and tool-call counts</caption>
@@ -21,6 +25,7 @@
 <td>{{ row.incident_id }}</td><td>{% if row.state == 'queued' %}Queued — awaiting detector data{% elif row.state == 'awaiting_retest' %}Waiting for final post-trigger data{% elif row.state == 'awaiting_human_review' %}Human review required — no diagnosis yet{% elif row.state == 'awaiting_model_configuration' %}Retry requested — waiting for local model settings{% elif row.state == 'incomplete' %}Incomplete — evidence only, no diagnosis{% elif row.state == 'closed_reset' %}Closed on shop reset — history retained{% else %}{{ row.state }}{% endif %}</td><td>{{ row.tool_calls }}</td>
 </tr>{% endfor %}</tbody></table></div>
 {% else %}<p>No investigations have been collected yet.</p>{% endif %}
+</details>
 {% if selected %}
 <section aria-labelledby="trace-title" class="mt-8 space-y-5">
 <h2 id="trace-title" class="text-2xl font-semibold">Investigation #{{ (rows | selectattr('id', 'equalto', selected.id) | first).display_number }} · {{ selected.id }}</h2>
@@ -64,8 +69,12 @@
 <button type="submit" class="btn btn-warning">Save review response</button>
 </form></section>
 {% endif %}
-<h3 class="text-xl font-semibold">Event trace</h3>
-<ol class="space-y-3" aria-label="Recorded investigation events">{% for event in events %}
+<h3 id="event-trace" class="text-xl font-semibold">Event trace</h3>
+<p class="text-sm">Tool calls, signal labels and repeated waiting updates are collapsed by default. Open a group to inspect every recorded event in order; model responses and decisions remain visible.</p>
+<div class="space-y-3" aria-label="Recorded investigation events">{% for group in groups %}
+{% if group.kind %}<details class="rounded-lg border border-base-300 p-3 min-w-0">
+<summary class="cursor-pointer font-semibold">{{ group.title }} · #{{ group.events[0].seq }}–#{{ group.events[-1].seq }}</summary>{% endif %}
+<ol class="space-y-3 {% if group.kind %}mt-3{% endif %}" aria-label="{{ group.title if group.kind else 'Investigation milestone' }}">{% for event in group.events %}
 <li class="rounded-lg border border-base-300 p-4 min-w-0">
 <p class="text-sm opacity-80"><span class="sr-only">Event {{ event.seq }}. </span><time datetime="{{ event.time }}">{{ event.time | replace('T', ' ') }}</time> · #{{ event.seq }}</p>
 {% if event.type == 'tool_result' %}
@@ -132,7 +141,7 @@
 {% elif event.type == 'investigation_started' %}<h4 class="font-semibold">Evidence collection started{% if event.duplicate_start %} · duplicate historical start event{% endif %}</h4>
 {% elif event.type == 'investigation_interrupted' %}<h4 class="font-semibold">Collection interrupted · checkpoint saved</h4>
 {% else %}<h4 class="font-semibold">{{ event.type | replace('_', ' ') }}</h4>{% endif %}
-</li>{% endfor %}</ol></section>
+</li>{% endfor %}</ol>{% if group.kind %}</details>{% endif %}{% endfor %}</div></section>
 <section aria-labelledby="followup-title" class="mt-8 border-t border-base-300 pt-5">
 <h2 id="followup-title" class="text-xl font-semibold">Ask a follow-up question</h2>
 <p id="followup-reason">Questions require a finalized investigation report. This run has no report, so answers cannot be verified yet. A follow-up note will not change the verdict.</p>
