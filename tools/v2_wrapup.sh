@@ -12,10 +12,12 @@ if pgrep -f "rca eval-run" >/dev/null; then echo "STOP: another eval run is goin
 git pull -q --no-rebase origin feature/upgrad-endpoints
 
 echo "### 1/5 freeze the untuned v2"
-uv run python tools/agent_config.py --write-v2 data/agent/agent_v2.json | tee /tmp/v2_hash.txt
-grep -q "$UNTUNED" /tmp/v2_hash.txt || { echo "STOP: data/agent/agent_v2.json is not the untuned v2"; exit 1; }
+FROZEN=data/agent/agent_v2_untuned.json   # its own file, so an existing or edited data/agent/agent_v2.json cannot matter
+rm -f "$FROZEN"
+uv run python tools/agent_config.py --write-v2 "$FROZEN" | tee /tmp/v2_hash.txt
+grep -q "$UNTUNED" /tmp/v2_hash.txt || { echo "STOP: the untuned v2 did not hash to $UNTUNED (is this the merged branch?)"; exit 1; }
 if ! git rev-parse -q --verify refs/tags/dev-final-v2 >/dev/null; then
-  uv run python tools/make_baseline_config.py --system agent-v2 --prompts-file data/agent/agent_v2.json | tee /tmp/v2_cfg.txt
+  uv run python tools/make_baseline_config.py --system agent-v2 --prompts-file "$FROZEN" | tee /tmp/v2_cfg.txt
   HASH=$(grep -o 'config_hash: [0-9a-f]\{64\}' /tmp/v2_cfg.txt | head -1 | grep -o '[0-9a-f]\{64\}')
   [ -n "$HASH" ] || { echo "STOP: no config hash printed"; exit 1; }
   python3 - "$HASH" <<'P'
