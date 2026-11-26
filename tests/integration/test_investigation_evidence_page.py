@@ -185,8 +185,9 @@ def test_historical_duplicate_start_and_tool_error_remain_visible(tmp_path):
     try:
         page = TestClient(app).get("/investigations/INV-2")
         assert page.status_code == 200
-        assert page.text.count("Evidence collection started") == 2
-        assert "duplicate historical start event" in page.text
+        assert page.text.count("Evidence collection started") == 1
+        assert "Expand start/resume bookkeeping · 1 record" in page.text
+        assert "evidence collection resumed" in page.text
         assert page.text.count("Tool: <code>search_docs</code>") == 1
         assert page.text.count("Tool: <code>inventory_stats</code>") == 1
         assert "no HTTP model request was sent" in page.text

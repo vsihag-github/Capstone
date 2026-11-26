@@ -141,6 +141,9 @@ def detail(request: Request, investigation_id: str):
         if event["type"] == "review_responded":
             event["data"]["note"] = safe_review_note(event["data"]["note"])
     evidence = {item["id"]: json.loads(item["record"]) for item in store.evidence_for(investigation_id)}
+    trace = trace_rows(events, evidence)
+    repeated_starts = [event for event in trace if event.get("duplicate_start")]
+    visible_trace = [event for event in trace if not event.get("duplicate_start")]
     try:
         settings = get_settings()
         model_configured, model_config_error = settings.llm_configured, None
@@ -154,7 +157,8 @@ def detail(request: Request, investigation_id: str):
             **overview(request, store),
             "reviews": store.reviews_pending(),
             "selected": row,
-            "groups": trace_groups(trace_rows(events, evidence)),
+            "groups": trace_groups(visible_trace),
+            "repeated_starts": repeated_starts,
             "evidence": evidence,
             "review_token": REVIEW_TOKEN,
             "latest_event_seq": events[-1]["seq"] if events else 0,

@@ -144,7 +144,14 @@
 {% elif event.type == 'investigation_started' %}<h4 class="font-semibold">Evidence collection started{% if event.duplicate_start %} · duplicate historical start event{% endif %}</h4>
 {% elif event.type == 'investigation_interrupted' %}<h4 class="font-semibold">Collection interrupted · checkpoint saved</h4>
 {% else %}<h4 class="font-semibold">{{ event.type | replace('_', ' ') }}</h4>{% endif %}
-</li>{% endfor %}</ol>{% if group.kind %}</details>{% endif %}{% endfor %}</div></section>
+</li>{% endfor %}</ol>{% if group.kind %}</details>{% endif %}{% endfor %}
+{% if repeated_starts %}<details class="rounded-lg border border-base-300 p-3 min-w-0">
+<summary class="cursor-pointer rounded-lg p-2 font-semibold hover:bg-base-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-info">＋ Expand start/resume bookkeeping · {{ repeated_starts | length }} {{ 'record' if repeated_starts | length == 1 else 'records' }}</summary>
+<p class="mt-2">These are worker resume records, not new investigations or new diagnoses. Original timestamps and event numbers are retained.</p>
+<ol class="mt-3 space-y-2" aria-label="Repeated evidence-collection start records">
+{% for event in repeated_starts %}<li><time datetime="{{ event.time }}">{{ event.time | replace('T', ' ') }}</time> · #{{ event.seq }} · evidence collection resumed</li>{% endfor %}
+</ol></details>{% endif %}
+</div></section>
 <section aria-labelledby="followup-title" class="mt-8 border-t border-base-300 pt-5">
 <h2 id="followup-title" class="text-xl font-semibold">Ask a follow-up question</h2>
 <p id="followup-reason">Questions require a finalized investigation report. This run has no report, so answers cannot be verified yet. A follow-up note will not change the verdict.</p>
