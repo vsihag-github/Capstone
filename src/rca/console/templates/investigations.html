@@ -70,10 +70,13 @@
 </form></section>
 {% endif %}
 <h3 id="event-trace" class="text-xl font-semibold">Event trace</h3>
-<p class="text-sm">Tool calls, signal labels and repeated waiting updates are collapsed by default. Open a group to inspect every recorded event in order; model responses and decisions remain visible.</p>
+<p class="text-sm">Select <strong>Expand</strong> on a group to see every recorded event in order. Select it again to collapse. Model responses and decisions remain visible.</p>
 <div class="space-y-3" aria-label="Recorded investigation events">{% for group in groups %}
-{% if group.kind %}<details class="rounded-lg border border-base-300 p-3 min-w-0">
-<summary class="cursor-pointer font-semibold">{{ group.title }} · #{{ group.events[0].seq }}–#{{ group.events[-1].seq }}</summary>{% endif %}
+{% if group.kind %}<details class="group rounded-lg border border-base-300 p-3 min-w-0">
+<summary class="cursor-pointer rounded-lg p-2 font-semibold hover:bg-base-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-info">
+<span class="inline-block rounded border border-base-300 px-2 py-1 text-sm group-open:hidden">＋ Expand</span>
+<span class="hidden rounded border border-base-300 px-2 py-1 text-sm group-open:inline-block">− Collapse</span>
+{{ group.title }} · #{{ group.events[0].seq }}–#{{ group.events[-1].seq }}</summary>{% endif %}
 <ol class="space-y-3 {% if group.kind %}mt-3{% endif %}" aria-label="{{ group.title if group.kind else 'Investigation milestone' }}">{% for event in group.events %}
 <li class="rounded-lg border border-base-300 p-4 min-w-0">
 <p class="text-sm opacity-80"><span class="sr-only">Event {{ event.seq }}. </span><time datetime="{{ event.time }}">{{ event.time | replace('T', ' ') }}</time> · #{{ event.seq }}</p>
