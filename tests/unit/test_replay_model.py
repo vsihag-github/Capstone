@@ -4,6 +4,7 @@ import asyncio
 import importlib.util
 import json
 import sqlite3
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -58,6 +59,28 @@ def test_snapshot_reads_saved_records_without_truth(tmp_path):
         replay_model.save_private(target, result)
         replay_model.save_private(target, result)
     assert target.stat().st_mode & 0o777 == 0o600
+
+
+def test_prepare_uses_new_default_name_without_overwriting(tmp_path, monkeypatch, capsys):
+    db_path = tmp_path / "investigator.db"
+    db_path.touch()
+    monkeypatch.setattr(replay_model, "snapshot", lambda db, investigation_id: {"id": investigation_id})
+    monkeypatch.chdir(tmp_path)
+    argv = ["replay_model.py", "prepare", "INV-11", "--db", str(db_path)]
+    monkeypatch.setattr(sys, "argv", argv)
+    assert replay_model.main() == 0
+    original = tmp_path / "data/replays/INV-11-snapshot.json"
+    original_bytes = original.read_bytes()
+    assert replay_model.main() == 0
+    second = tmp_path / "data/replays/INV-11-snapshot-2.json"
+    assert original.read_bytes() == original_bytes
+    assert second.exists()
+    assert second.stat().st_mode & 0o777 == 0o600
+    assert "snapshot-2.json" in capsys.readouterr().out
+
+    monkeypatch.setattr(sys, "argv", [*argv, "--out", str(original)])
+    assert replay_model.main() == 1  # explicit destination still protects the existing file
+    assert original.read_bytes() == original_bytes
 
 
 def test_model_abstention_is_scored_after_validation_without_truth_in_prompt():

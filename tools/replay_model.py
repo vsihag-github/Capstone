@@ -55,6 +55,18 @@ def snapshot(db_path: Path, investigation_id: str) -> dict:
             "evidence_ids": sorted(evidence)}
 
 
+def next_available(path: Path) -> Path:
+    """Pick an unused default output name; explicit --out stays strict."""
+    if not path.exists():
+        return path
+    number = 2
+    while True:
+        candidate = path.with_name(f"{path.stem}-{number}{path.suffix}")
+        if not candidate.exists():
+            return candidate
+        number += 1
+
+
 def save_private(path: Path, value: dict) -> None:
     if path.exists():
         raise FileExistsError(f"refusing to overwrite {path}")
@@ -144,7 +156,8 @@ def main() -> int:
     try:
         if args.command == "prepare":
             prepared = snapshot(args.db, args.investigation_id)
-            destination = args.out or Path(f"data/replays/{args.investigation_id}-snapshot.json")
+            default_path = Path(f"data/replays/{args.investigation_id}-snapshot.json")
+            destination = args.out if args.out is not None else next_available(default_path)
             save_private(destination, prepared)
             print(f"Prepared {destination} (truth-free; no network call)")
         else:
