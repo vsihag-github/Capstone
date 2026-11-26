@@ -7,6 +7,8 @@ from rca.core.spec import REPO_ROOT, get_spec
 from rca.corpus.audit import audit, summarize, write_log
 from rca.corpus.author import write_drafts
 from rca.corpus.check import check
+from rca.corpus.generate import generate_cards
+from rca.corpus.llm import ChatClient, NotConfigured
 from rca.corpus.review import write_review_pack
 
 
@@ -16,15 +18,28 @@ def main() -> int:
     group.add_argument("--author", action="store_true", help="write deterministic synthetic drafts without overwriting edits")
     group.add_argument("--check", action="store_true", help="check draft corpus")
     group.add_argument("--audit", action="store_true", help="semantic audit of scripted records (corpus/AUDIT_GUIDELINES.md)")
+    group.add_argument("--gen-cards", action="store_true", help="LLM-write draft fact cards (needs CORPUS_LLM_* env vars)")
     group.add_argument("--review-pack", type=Path, metavar="OUTPUT", help="write an unsigned human review pack")
     parser.add_argument("--root", type=Path, default=REPO_ROOT / "corpus")
     parser.add_argument("--audit-log", type=Path, help="with --audit: write per-record findings as JSON")
+    parser.add_argument("--limit", type=int, default=30, help="with --gen-cards: how many cards (stratified)")
+    parser.add_argument("--cards-dir", type=Path, default=REPO_ROOT / "corpus" / "cards")
+    parser.add_argument("--force", action="store_true", help="with --gen-cards: overwrite existing draft cards")
     parser.add_argument("--require-handwritten", action="store_true", help="require all 50 team-written records")
     args = parser.parse_args()
     spec = get_spec()
     if args.author:
         write_drafts(args.root, spec)
         return 0
+    if args.gen_cards:
+        try:
+            chat = ChatClient.from_env()
+        except NotConfigured as error:
+            parser.error(str(error))
+        results = generate_cards(spec, chat, args.cards_dir, limit=args.limit, force=args.force)
+        written = sum(r.status == "written" for r in results)
+        print(f"{written} written, {sum(r.status == 'rejected' for r in results)} rejected, {sum(r.status == 'skipped' for r in results)} skipped")
+        return int(any(r.status == "rejected" for r in results))
     if args.audit:
         results = audit(args.root, spec)
         print(summarize(results))
