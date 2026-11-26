@@ -83,6 +83,18 @@ def test_prepare_uses_new_default_name_without_overwriting(tmp_path, monkeypatch
     assert original.read_bytes() == original_bytes
 
 
+def test_truth_id_is_selected_explicitly_and_placeholder_is_rejected(tmp_path):
+    with pytest.raises(ValueError, match="INV-11: TRUTH-0006"):
+        replay_model.read_truth(tmp_path / "nonexistent.db", "TRUTH-XXXX")
+    db_path = tmp_path / "truth.db"
+    with sqlite3.connect(db_path) as db:
+        db.execute("CREATE TABLE incidents (id TEXT,kind TEXT,causes TEXT)")
+        db.execute("INSERT INTO incidents VALUES ('TRUTH-0006','single','[\"latency\"]')")
+    assert replay_model.read_truth(db_path, "TRUTH-0006")["causes"] == ["latency"]
+    with pytest.raises(ValueError, match="unknown truth ID"):
+        replay_model.read_truth(db_path, "TRUTH-0011")
+
+
 def test_model_abstention_is_scored_after_validation_without_truth_in_prompt():
     prepared = {"investigation_id": "INV-1", "prepared_at": "today", "prompt": "test packet",
                 "system": "test system", "evidence_ids": ["INV-1:E1"], "findings": {}}

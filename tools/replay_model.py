@@ -86,6 +86,8 @@ def compare(ranking: Ranking, truth: dict) -> dict:
 
 
 def read_truth(path: Path, truth_id: str) -> dict:
+    if truth_id == "TRUTH-XXXX":
+        raise ValueError("TRUTH-XXXX is a placeholder; use the verified truth ID for this incident (INV-11: TRUTH-0006)")
     with sqlite3.connect(f"file:{path.resolve()}?mode=ro", uri=True) as db:
         row = db.execute("SELECT id,kind,causes FROM incidents WHERE id=?", (truth_id,)).fetchone()
     if row is None:
