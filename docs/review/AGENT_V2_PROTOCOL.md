@@ -30,6 +30,7 @@ v2 is the same graph with these switches on (`tools/agent_config.py --write-v2`,
 | `text_queries` | 4-6 words | 2 words | the text tool keeps a snippet only if half the query's words occur verbatim; the v1 queries match 10 of 48 of their own cause's templates (latency 0 of 7) |
 | `custom_query`, planner prompt | off | on | the planner is offered `text:custom` and its own words; the snippets join the labeling pool |
 | `critic_first` | off | on | the critic runs before the text step, so its suspect can be text-checked |
+| `lenient_ids` | off | on | a planner id copied with its menu text (`price:beauty: price_promo_history`) is cut at ": " instead of rejected (added 26 Nov from the dev traces, before any v2 run; see AGENT_DIAGNOSIS.md section 7) |
 | `labeler_snippets`, `reserve_calls` | 3, 2 | 6, 4 | the pooled snippets, and the model calls kept for critic, label pair and reporter |
 
 Unchanged: the verdict engine, thresholds, the stage gate, two-call agreement, verbatim quotes, the text window, text alone capped
@@ -37,13 +38,13 @@ at Medium, the 10-call and 20-tool caps, the reporter and validator, retrieval (
 
 ## 3. Dev tuning (dev only, bounded)
 
-At most **3 dev iterations** after the untuned v2 run (so at most 4 dev runs of 20). Tunable: `text_queries`, `text_candidates`
+At most **3 dev iterations** after the untuned v2 run (so at most 4 dev runs of 20). Tunable: `text_queries`, `lenient_ids`, `text_candidates`
 (1-3), `labeler_snippets` (3-6), `critic_first`, `custom_query`, and the text of `prompts_v2.labeler_multi` and `prompts.planner`.
 Choice rule: highest dev pass rate; ties go to fewer tokens per item; if no iteration beats the untuned v2 run, the untuned v2 is
 frozen. The table of iterations goes to `docs/review/results/agent_v2_tuning_report.md` (all iterations, kept or not). Then:
 `tools/make_baseline_config.py --system agent-v2 --prompts-file data/agent/agent_v2.json` writes
 `docs/review/configs/dev-final-v2.json`; a person tags `dev-final-v2` with its `config_hash`; the hash is copied into section 7 of
-this file in the same commit as the tag. The untuned v2 file hashes to `f567a15f5ee531a5c1c5425c7d32434c6b00d4092c63a486992f57e721b041ad`
+this file in the same commit as the tag. The untuned v2 file hashes to `1be8dda65af4cb05473a4cf4d9ca371526698a5668bd7c961a545098243035a6` (was `f567a15f...` before `lenient_ids` was added on 26 Nov)
 (as loaded by `rca.agent.prompts.config_hash`).
 
 ## 4. Hypotheses, metrics and the decision rule

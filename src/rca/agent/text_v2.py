@@ -81,6 +81,7 @@ def v2_overrides() -> dict:
         "text_candidates": 3,
         "critic_first": True,
         "custom_query": True,
+        "lenient_ids": True,
         "labeler_snippets": 6,
         "reserve_calls": 4,
         "text_queries": dict(QUERIES_V2),

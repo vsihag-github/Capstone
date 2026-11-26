@@ -603,3 +603,6 @@ Recorded for the report; details and tests in `docs/review/streams/agent.md`. No
   Langfuse screenshots was dropped from the PDF (the two kept are the trace tree and the model call; the list is still in `docs/assets/screenshots/`).
   The system-context figure was unreadable at print size. No number changed (`docs/review/REPORT_REVIEW.md`).
 - The CI workflow had run on every push (run 143 on the base commit succeeded); earlier documents saying it had not run were wrong and are corrected.
+- **Addendum 26 Nov.** One more v2 switch, `lenient_ids` (off by default), added after reading the dev traces in `docs/review/dev_runs/`
+  (14 of 36 rejected planner ids in the tuned dev run were menu lines copied whole). Added before any v2 run; dev data only; the
+  untuned v2 hash moved from `f567a15f...` to `1be8dda6...` (`AGENT_V2_PROTOCOL.md` section 3).
