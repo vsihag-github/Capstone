@@ -5,61 +5,69 @@
 <p class="mt-2">Evidence trace and unverified human responses. Synthetic data, demo shop.</p></header>
 <nav aria-label="Investigator pages" class="mb-6"><a class="link" href="/">Overview</a> · <a class="link" href="/api/incidents">Incidents (JSON)</a></nav>
 <div role="status" class="alert alert-warning mb-6">{{ notice }}</div>
-{% if not selected %}{% if reviews %}<section aria-labelledby="reviews-title" class="mb-6 rounded-lg border border-warning p-4">
+{% if reviews %}<section aria-labelledby="reviews-title" class="mb-6 rounded-lg border border-warning p-4">
 <h2 id="reviews-title" class="text-xl font-semibold">Human review required — no diagnosis yet</h2>
 <p>UNVERIFIED DEMO REVIEW. Reviewer notes are not validated diagnoses.</p>
 <ul class="list-disc list-inside">{% for review in reviews %}<li><a class="link" href="/investigations/{{ review.id | urlencode }}">{{ review.id }}</a> · incident {{ review.incident_id }}</li>{% endfor %}</ul>
-</section>{% endif %}{% endif %}
+</section>{% endif %}
 {% if selected %}<nav aria-label="Investigation detail shortcuts" class="mb-4 flex flex-wrap gap-4">
-<a class="link" href="#ranking-details">Ranking</a><a class="link" href="#event-trace">Technical trace</a>
-<a class="link" href="#saved-investigations">Other investigations</a><a class="link" href="#followup-title">Follow-up status</a></nav>{% endif %}
+<a class="link" href="#trace-title">Current investigation</a><a class="link" href="#event-trace">Event trace</a>
+<a class="link" href="#followup-title">Follow-up status</a></nav>{% endif %}
+<details {% if not selected %}open{% endif %} class="rounded-lg border border-base-300 p-4">
+<summary class="cursor-pointer text-xl font-semibold">Saved investigations · {{ rows | length }}</summary>
+<p class="mt-2">Display numbers are consecutive; stable investigation IDs are kept for links and evidence (gaps mean no investigation was started for that detector incident).</p>
+{% if rows %}
+<div class="overflow-x-auto"><table class="table table-zebra">
+<caption class="sr-only">Saved investigation states and tool-call counts</caption>
+<thead><tr><th scope="col">#</th><th scope="col">Investigation ID</th><th scope="col">Incident ID</th><th scope="col">State</th><th scope="col">Tools</th></tr></thead>
+<tbody>{% for row in rows %}<tr>
+<th scope="row">{{ row.display_number }}</th><td><a class="link" href="/investigations/{{ row.id | urlencode }}">{{ row.id }}</a></td>
+<td>{{ row.incident_id }}</td><td>{% if row.state == 'queued' %}Queued — awaiting detector data{% elif row.state == 'awaiting_retest' %}Waiting for final post-trigger data{% elif row.state == 'awaiting_human_review' %}Human review required — no diagnosis yet{% elif row.state == 'awaiting_model_configuration' %}Retry requested — waiting for local model settings{% elif row.state == 'incomplete' %}Incomplete — evidence only, no diagnosis{% elif row.state == 'closed_reset' %}Closed on shop reset — history retained{% else %}{{ row.state }}{% endif %}</td><td>{{ row.tool_calls }}</td>
+</tr>{% endfor %}</tbody></table></div>
+{% else %}<p>No investigations have been collected yet.</p>{% endif %}
+</details>
 {% if selected %}
-<section aria-labelledby="trace-title" class="space-y-6">
+<section aria-labelledby="trace-title" class="mt-8 space-y-8">
 <h2 id="trace-title" class="text-2xl font-semibold">Investigation #{{ (rows | selectattr('id', 'equalto', selected.id) | first).display_number }} · {{ selected.id }}</h2>
+<div class="grid gap-3 md:grid-cols-3">
+<div class="rounded-lg border border-base-300 p-4"><h3 class="font-semibold">Outcome</h3><p>{% if selected.state == 'incomplete' %}Evidence only — no diagnosis{% elif selected.state == 'queued' %}Queued — awaiting detector data{% elif selected.state == 'awaiting_retest' %}Waiting for final post-trigger data{% elif selected.state == 'awaiting_human_review' %}Human review required — no diagnosis yet{% elif selected.state == 'awaiting_model_configuration' %}Retry requested — waiting for local model settings{% elif selected.state == 'closed_reset' %}Closed on shop reset — no further work{% else %}{{ selected.state | replace('_', ' ') }}{% endif %}</p></div>
+<div class="rounded-lg border border-base-300 p-4"><h3 class="font-semibold">Tool calls</h3><p>{{ selected.tool_calls }} recorded · read-only</p></div>
+<div class="rounded-lg border border-base-300 p-4"><h3 class="font-semibold">LLM calls</h3><p>{{ selected.model_calls }} recorded{% if selected.model_calls == 0 %} — no HTTP model request was sent{% endif %}</p></div>
+</div>
 {% if selected.state == 'queued' %}<p role="status">Waiting for a fresh, final detector alarm from this episode before evidence collection. Old monitor alarms cannot be reused. If no new alarm arrives by the 30-minute deadline, this investigation will become incomplete rather than stay queued or invent a cause.</p>{% endif %}
-<section aria-labelledby="at-a-glance" class="rounded-xl border-l-4 {% if reading.validated %}border-success{% elif reading.proposals and reading.proposals[-1].errors %}border-warning{% else %}border-info{% endif %} bg-base-200 p-5 space-y-3">
-<p class="text-sm font-semibold uppercase tracking-wide">At a glance · incident {{ selected.incident_id }}</p>
-<h3 id="at-a-glance" class="text-2xl font-bold">{% if selected.state == 'queued' %}Queued — awaiting detector data{% elif selected.state == 'awaiting_retest' %}Waiting for final post-trigger data{% elif selected.state == 'closed_reset' %}Closed on shop reset — no further work{% elif reading.validated %}Ranking validated · no finalized diagnosis{% elif reading.proposals %}No validated ranking · no diagnosis{% elif selected.state == 'incomplete' %}Evidence only — no diagnosis{% elif selected.state == 'awaiting_human_review' %}Human review required — no diagnosis yet{% else %}{{ selected.state | replace('_', ' ') }} · no diagnosis{% endif %}</h3>
-<p><strong>Ranking status:</strong> {% if reading.validated %}Validated ranking; no finalized report{% elif reading.proposals %}No validated ranking{% else %}No ranking proposed{% endif %}.</p>
-{% if reading.stop_reason %}<p><strong>What happened:</strong> {{ reading.stop_reason }}</p>{% endif %}
-{% if reading.proposals and reading.proposals[-1].candidates %}<p>Latest model suggestion: <strong>{{ reading.proposals[-1].candidates[0].cause }}</strong> · unverified, not an accepted cause.</p>{% endif %}
-{% if reading.proposals and reading.proposals[-1].errors %}<p><a class="link font-semibold" href="#ranking-details">Review {{ reading.proposals[-1].errors | length }} validation issue(s) ↓</a></p>{% endif %}
-<p class="text-sm">{{ selected.tool_calls }} tool call(s) · {{ selected.model_calls }} recorded model call(s){% if selected.model_calls == 0 %} — no HTTP model request was sent{% endif %}. No report or remediation has been issued.</p>
+<p>{% if selected.state == 'incomplete' %}Checklist evidence, conservative signal labels and any re-test result are recorded; no validated diagnosis exists.{% elif selected.state == 'awaiting_human_review' %}Human review is pending; no ranking or report is accepted. UNVERIFIED DEMO REVIEW.{% else %}No cause is inferred from this evidence-only trace.{% endif %}</p>
+<section aria-labelledby="at-a-glance" class="rounded-lg border border-base-300 p-4 space-y-3">
+<h3 id="at-a-glance" class="text-xl font-semibold">At a glance</h3>
+<p><strong>Ranking:</strong> {% if reading.validated %}Validated ranking; no finalized report{% elif reading.proposals %}No validated ranking{% else %}No ranking proposed{% endif %}.
+{% if reading.proposals and reading.proposals[-1].candidates %}Latest top candidate: <strong>{{ reading.proposals[-1].candidates[0].cause }}</strong> (unverified).{% endif %}</p>
+{% if reading.stop_reason %}<p><strong>Why work stopped:</strong> {{ reading.stop_reason }}</p>{% endif %}
+{% if reading.proposals and reading.proposals[-1].errors %}<p><strong>Latest validation:</strong> {{ reading.proposals[-1].errors | length }} issue(s). <a class="link" href="#ranking-details">See ranking details</a>.</p>{% endif %}
 </section>
-<section aria-labelledby="steps-title" class="space-y-3">
-<h3 id="steps-title" class="text-xl font-semibold">How the investigation progressed</h3>
-<ol class="grid gap-3 md:grid-cols-3 list-none p-0">
-<li class="rounded-lg border border-base-300 p-4"><h4 class="font-semibold">1 · Evidence collected</h4><p>{{ selected.tool_calls }} tool call(s); {{ reading.tool_errors }} recorded result(s) not OK.</p><p class="text-sm">Full results in the <a class="link" href="#event-trace">technical trace</a>.</p></li>
-<li class="rounded-lg border border-base-300 p-4"><h4 class="font-semibold">2 · Signals checked</h4><p>{{ reading.labels.supports }} support · {{ reading.labels.contradicts }} contradict · {{ reading.labels.neutral }} neutral · {{ reading.labels.unavailable }} unavailable.</p></li>
-<li class="rounded-lg border border-base-300 p-4"><h4 class="font-semibold">3 · Fresh-data re-test</h4><p>{% if reading.retest %}{{ reading.retest.status | replace('_', ' ') }} — {{ reading.retest.reason }}{% else %}Not recorded{% endif %}</p></li>
-</ol>
-<section id="ranking-details" aria-labelledby="ranking-title" class="rounded-lg border border-base-300 p-4 space-y-4">
-<h4 id="ranking-title" class="text-xl font-semibold">4 · Model ranking</h4>
+<section aria-labelledby="steps-title" class="space-y-5">
+<h3 id="steps-title" class="text-xl font-semibold">Investigation steps</h3>
+<div class="grid gap-3 md:grid-cols-3">
+<div class="rounded-lg border border-base-300 p-4"><h4 class="font-semibold">1 · Evidence collected</h4><p>{{ selected.tool_calls }} tool result(s); {{ reading.tool_errors }} not OK.</p><p class="text-sm">Full results are in the technical trace.</p></div>
+<div class="rounded-lg border border-base-300 p-4"><h4 class="font-semibold">2 · Signals checked</h4><p>{{ reading.labels.supports }} support · {{ reading.labels.contradicts }} contradict · {{ reading.labels.neutral }} neutral · {{ reading.labels.unavailable }} unavailable.</p></div>
+<div class="rounded-lg border border-base-300 p-4"><h4 class="font-semibold">3 · Fresh-data re-test</h4><p>{% if reading.retest %}{{ reading.retest.status | replace('_', ' ') }} — {{ reading.retest.reason }}{% else %}Not recorded{% endif %}</p></div>
+</div>
+<section id="ranking-details" aria-labelledby="ranking-title" class="rounded-lg border border-base-300 p-4 space-y-5">
+<h4 id="ranking-title" class="text-lg font-semibold">4 · Model ranking</h4>
 {% if reading.proposals %}
-<p class="text-sm">{{ reading.proposals | length }} proposal(s). Earlier proposals are collapsed; the latest opens below. Network retries and response details are in the technical trace.</p>
+<p>{{ reading.proposals | length }} proposal(s) · {{ reading.network_retries }} unsuccessful HTTP attempt(s) · {{ reading.network_successes }} successful HTTP response(s). Transport retries are not extra ranking proposals.</p>
 {% for proposal in reading.proposals %}
-<details {% if loop.last %}open{% endif %} class="group rounded-lg border {% if proposal.errors %}border-warning{% else %}border-base-300{% endif %} p-4">
-<summary class="cursor-pointer rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-info font-semibold">
-<span class="inline-block mr-2 text-sm group-open:hidden">＋ Expand</span><span class="hidden mr-2 text-sm group-open:inline">− Collapse</span>
-Proposal {{ loop.index }}{% if loop.last %} · latest{% endif %} · {% if proposal.errors %}Rejected · {{ proposal.errors | length }} issue(s){% elif proposal.abstain %}Abstained — no diagnosis{% elif reading.validated and loop.last %}Validated ranking, not a report{% else %}Validation status in technical trace{% endif %}
-</summary>
-<div class="mt-4 space-y-3">
-{% if proposal.errors %}<section aria-label="Validation issues for proposal {{ loop.index }}" class="rounded-lg bg-warning/10 p-3">
-<h5 class="font-semibold">Why it was rejected</h5><ol class="list-decimal pl-6 mt-2 space-y-2">{% for error in proposal.errors %}<li>{{ error }}</li>{% endfor %}</ol></section>{% endif %}
-{% if proposal.candidates %}<h5 class="font-semibold">Model-suggested causes · not verified</h5>
-<ol class="space-y-3 list-none p-0" aria-label="Proposed causes for attempt {{ loop.index }}">
-{% for candidate in proposal.candidates %}<li class="rounded-lg border border-base-300 p-3 min-w-0">
-<p class="font-semibold">#{{ loop.index }} · {{ candidate.cause }} <span class="text-sm font-normal">· {{ candidate.confidence }} model confidence · unverified</span></p>
-<p class="text-sm break-words"><strong>Cited support:</strong> {{ candidate.supports | join(', ') if candidate.supports else 'none cited' }}<br><strong>Cited contradictions:</strong> {{ candidate.contradicts | join(', ') if candidate.contradicts else 'none cited' }}</p>
-{% if candidate.rationale %}<p class="text-sm break-words">{{ candidate.rationale }}</p>{% endif %}</li>{% endfor %}</ol>
-{% else %}<p>No causes ranked{% if proposal.abstain %}; the model abstained{% endif %}.</p>{% endif %}
+<article class="rounded-lg border border-base-300 p-3 space-y-2">
+<h5 class="font-semibold">Proposal {{ loop.index }} · {% if proposal.errors %}Rejected ({{ proposal.errors | length }} issue(s)){% elif proposal.abstain %}Abstained — no diagnosis{% elif reading.validated and loop.last %}Validated ranking, not a report{% else %}No validation errors; see technical trace{% endif %}</h5>
+{% if proposal.candidates %}<ol class="list-decimal pl-6 space-y-2" aria-label="Proposed causes for attempt {{ loop.index }}">
+{% for candidate in proposal.candidates %}<li><strong>{{ candidate.cause }}</strong> · {{ candidate.confidence }} confidence · unverified
+<p class="text-sm">Supports: {{ candidate.supports | join(', ') if candidate.supports else 'none cited' }} · Contradicts: {{ candidate.contradicts | join(', ') if candidate.contradicts else 'none cited' }}</p>
+{% if candidate.rationale %}<p class="text-sm">{{ candidate.rationale }}</p>{% endif %}</li>{% endfor %}</ol>{% else %}<p>No causes ranked{% if proposal.abstain %}; the model abstained{% endif %}.</p>{% endif %}
+{% if proposal.errors %}<details class="rounded-lg border border-warning p-3"><summary class="cursor-pointer font-semibold">＋ Expand {{ proposal.errors | length }} validation issue(s)</summary>
+<ol class="list-decimal pl-6 mt-2 space-y-1">{% for error in proposal.errors %}<li>{{ error }}</li>{% endfor %}</ol></details>{% endif %}
 {% if proposal.uncertainty %}<p class="text-sm"><strong>Uncertainty:</strong> {{ proposal.uncertainty }}</p>{% endif %}
-</div></details>{% endfor %}
+</article>{% endfor %}
 {% else %}<p>No model ranking proposal recorded.</p>{% endif %}
-<p class="text-sm">A plausible top suggestion does not bypass citation and counter-evidence validation. This is not a finalized diagnosis.</p>
+<p class="text-sm">Proposals are not diagnoses. A matching top cause does not bypass citation and counter-evidence validation.</p>
 </section></section>
-
-
 {% if can_retry_model %}
 <section aria-labelledby="retry-title" class="rounded-lg border border-info p-4">
 <h3 id="retry-title" class="text-xl font-semibold">Continue after your response</h3>
@@ -183,24 +191,5 @@ Proposal {{ loop.index }}{% if loop.last %} · latest{% endif %} · {% if propos
 <textarea id="followup-question" class="textarea textarea-bordered w-full" maxlength="300" rows="3" disabled aria-describedby="followup-reason"></textarea>
 <button type="button" class="btn mt-2" disabled aria-describedby="followup-reason">Ask question — unavailable</button>
 </section>
-</section>
 {% endif %}
-{% if selected %}{% if reviews %}<section aria-labelledby="reviews-title" class="mb-6 rounded-lg border border-warning p-4">
-<h2 id="reviews-title" class="text-xl font-semibold">Human review required — no diagnosis yet</h2>
-<p>UNVERIFIED DEMO REVIEW. Reviewer notes are not validated diagnoses.</p>
-<ul class="list-disc list-inside">{% for review in reviews %}<li><a class="link" href="/investigations/{{ review.id | urlencode }}">{{ review.id }}</a> · incident {{ review.incident_id }}</li>{% endfor %}</ul>
-</section>{% endif %}{% endif %}
-<details id="saved-investigations" {% if not selected %}open{% endif %} class="mt-8 rounded-lg border border-base-300 p-4">
-<summary class="cursor-pointer text-xl font-semibold">{% if selected %}Other investigations{% else %}Saved investigations{% endif %} · {{ rows | length }}</summary>
-<p class="mt-2">Display numbers are consecutive; stable investigation IDs are kept for links and evidence (gaps mean no investigation was started for that detector incident).</p>
-{% if rows %}
-<div class="overflow-x-auto"><table class="table table-zebra">
-<caption class="sr-only">Saved investigation states and tool-call counts</caption>
-<thead><tr><th scope="col">#</th><th scope="col">Investigation ID</th><th scope="col">Incident ID</th><th scope="col">State</th><th scope="col">Tools</th></tr></thead>
-<tbody>{% for row in rows %}<tr>
-<th scope="row">{{ row.display_number }}</th><td><a class="link" href="/investigations/{{ row.id | urlencode }}">{{ row.id }}</a></td>
-<td>{{ row.incident_id }}</td><td>{% if row.state == 'queued' %}Queued — awaiting detector data{% elif row.state == 'awaiting_retest' %}Waiting for final post-trigger data{% elif row.state == 'awaiting_human_review' %}Human review required — no diagnosis yet{% elif row.state == 'awaiting_model_configuration' %}Retry requested — waiting for local model settings{% elif row.state == 'incomplete' %}Incomplete — evidence only, no diagnosis{% elif row.state == 'closed_reset' %}Closed on shop reset — history retained{% else %}{{ row.state }}{% endif %}</td><td>{{ row.tool_calls }}</td>
-</tr>{% endfor %}</tbody></table></div>
-{% else %}<p>No investigations have been collected yet.</p>{% endif %}
-</details>
 {% endblock %}
