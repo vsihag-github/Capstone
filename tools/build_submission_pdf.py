@@ -40,6 +40,25 @@ RUN_IT = (
 )
 
 
+CHECKLIST = """## To do before submission (this page is in the draft only)
+
+| # | Link | How to make it public | Owner |
+|---|---|---|---|
+| 1 | Capstone folder | Google Drive: new folder, upload everything from `bash tools/make_submission_folder.sh` plus the demo video, \
+Share, General access "Anyone with the link", role Viewer (downloads must stay allowed) | |
+| 2 | Technical report | the file `01_technical_report_12_pages.pdf` in that folder: Share, copy link | |
+| 3 | Demo video | the mp4 (under 10 minutes, with subtitles) in the same folder: Share, copy link | |
+| 4 | Git repository | GitHub: Settings, General, Change visibility, Public (after tag `v1.0-submission`); copy the repository URL | |
+| 5 | Langfuse traces | open an agent trace, Share, publicly share this trace, copy the URL (two traces); screenshots: the folder \
+`05_langfuse_screenshots` | |
+| 6 | Evaluation report | the file `02_evaluation_report.pdf` in the folder: Share, copy link | |
+
+Then: put the links in `docs/submission/links.json`, run `uv run python tools/build_submission_pdf.py links` (it refuses any empty or \
+non-https link), **open every link in a private browser window**, and upload `docs/submission/CAPSTONE_SUBMISSION.pdf` to the \
+LMS (module Production Deployment and Industry Capstone, asset Capstone Submission). Deadline 27 Nov 2026, 11:59 PM IST.
+"""  # noqa: E501
+
+
 def check(links: dict, draft: bool) -> list[str]:
     """The problems with the links (an empty list when the file can be submitted)."""
     problems = []
@@ -102,8 +121,10 @@ def main(argv: list[str] | None = None) -> int:
         if problems:
             print("\n".join(problems))
             return 1
-        out = LINKS.with_name("CAPSTONE_SUBMISSION.pdf")
-        out.write_bytes(build_pdf(render(links), "capstone deliverables", title_block=False))
+        name = "CAPSTONE_SUBMISSION_DRAFT.pdf" if args.draft else "CAPSTONE_SUBMISSION.pdf"
+        out = LINKS.with_name(name)
+        markdown = render(links) + ("\n" + CHECKLIST if args.draft else "")
+        out.write_bytes(build_pdf(markdown, "capstone deliverables", title_block=False))
     else:
         out = LINKS.with_name("EVALUATION_REPORT.pdf")
         out.write_bytes(build_pdf((ROOT / "docs" / "EVAL_METRICS.md").read_text(encoding="utf-8"), "evaluation report"))
