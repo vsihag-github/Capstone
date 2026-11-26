@@ -27,11 +27,12 @@ def main() -> int:
     parser.add_argument("--limit", type=int, default=30, help="with --gen-cards: how many cards (stratified)")
     parser.add_argument("--cards-dir", type=Path, default=REPO_ROOT / "corpus" / "cards")
     parser.add_argument("--force", action="store_true", help="with --gen-cards: overwrite existing draft cards")
+    parser.add_argument("--replace-scripted", action="store_true", help="with --author: re-render scripted incident records (reference docs stay protected)")
     parser.add_argument("--require-handwritten", action="store_true", help="require all 50 team-written records")
     args = parser.parse_args()
     spec = get_spec()
     if args.author:
-        write_drafts(args.root, spec)
+        write_drafts(args.root, spec, replace_scripted=args.replace_scripted)
         return 0
     if args.cards_sheet:
         print(f"{write_sheet(spec, args.cards_dir, args.cards_sheet)} cards written to {args.cards_sheet}")

@@ -9,7 +9,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from rca.core.spec import Spec
-from rca.corpus import rules
+from rca.corpus import remediation, rules
 from rca.corpus.check import parse
 
 BLOCKER, MINOR = "B", "m"
@@ -192,6 +192,34 @@ def _outcome_findings(meta: dict, sections: dict[str, str], spec: Spec) -> list[
     return out
 
 
+def _remediation_findings(meta: dict, sections: dict[str, str], spec: Spec) -> list[Finding]:
+    """G17: every record says how to verify and what recovery means; a recovery time appears only where the catalog gives one."""
+    resolution = sections.get("Resolution", "").lower()
+    plans = [plan for cause in meta["causes"] if cause != "none" and (plan := remediation.for_cause(spec, cause))]
+    out = []
+    if "recovery:" not in resolution:
+        out.append(Finding("G17", BLOCKER, "Resolution has no recovery statement"))
+    if plans or meta["kind"] in ("transient", "inconclusive"):
+        if "re-test" not in resolution:
+            out.append(Finding("G17", BLOCKER, "Resolution does not say to re-test"))
+    elif "campaign data" not in resolution:
+        out.append(Finding("G17", BLOCKER, "an action-less record must point at the campaign data"))
+    timed = [plan for plan in plans if plan.recovery_minutes is not None]
+    claims_time = remediation.RECOVERY_CLAIM in resolution
+    if claims_time and not timed:
+        out.append(Finding("G17", BLOCKER, "states a recovery time, but the catalog gives none for these actions"))
+    for plan in timed:
+        expected = f"{remediation.RECOVERY_CLAIM} {remediation.MINUTE_WORDS[plan.recovery_minutes]} minutes"
+        if expected not in resolution:
+            out.append(Finding("G17", BLOCKER, f"{plan.action} has a cataloged recovery time ({expected!r}) that Resolution omits"))
+    if len(meta["causes"]) == 1 and len(plans) == 1:
+        plan = plans[0]
+        for label, value in (("Undo", plan.undo), ("Risk", plan.risk)):
+            if f"{label.lower()}: {value.lower()}" not in resolution:
+                out.append(Finding("G17", BLOCKER, f"{plan.action}: {label} {value!r} is missing from Resolution"))
+    return out
+
+
 def _hygiene_findings(meta: dict, sections: dict[str, str]) -> list[Finding]:
     out, text = [], body_text(sections)
     lowered = text.lower()
@@ -210,7 +238,8 @@ def _hygiene_findings(meta: dict, sections: dict[str, str]) -> list[Finding]:
 def audit_record(meta: dict, body: str, spec: Spec) -> list[Finding]:
     sections = _sections(body)
     findings = _fact_findings(meta, spec) + _severity_findings(meta, spec)
-    findings += _story_findings(meta, sections, spec) + _outcome_findings(meta, sections, spec) + _hygiene_findings(meta, sections)
+    findings += _story_findings(meta, sections, spec) + _outcome_findings(meta, sections, spec)
+    findings += _remediation_findings(meta, sections, spec) + _hygiene_findings(meta, sections)
     return findings
 
 

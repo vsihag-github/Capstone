@@ -9,10 +9,10 @@ import random
 
 from rca.core.spec import Spec
 from rca.corpus import phrasebook as pb
-from rca.corpus import rules
+from rca.corpus import remediation, rules
 from rca.corpus.facts import Card
 
-RENDER_SEED = 1  # picked so no two records share too many five-word sequences (check.py); change only with a re-check
+RENDER_SEED = 32  # picked so no two records share too many five-word sequences (check.py); change only with a re-check
 MAX_BODY_CHARS = 1600  # check.py: (len + 2) // 3.2 must stay within 500 estimated tokens
 STAGE_TEXT = {rules.NO_STAGE: "overall KPI"}
 KIND_PHRASE = {
@@ -150,13 +150,14 @@ def _ruled_out(card: Card, spec: Spec, rng: random.Random) -> str:
 
 def _resolution(card: Card, spec: Spec, rng: random.Random) -> str:
     if card.kind in pb.CLOSINGS:
-        return rng.choice(pb.CLOSINGS[card.kind])
+        return f"{rng.choice(pb.CLOSINGS[card.kind])} {remediation.closing_note(rng, card.kind)}"
     steps = []
     for cause in card.causes:
         action = spec.causes.cause[cause].action
         what = spec.actions.action[action].what if action and len(card.causes) == 1 and rng.random() < 0.5 else ""
         steps.append(f"{action} ({_lower(what)})" if what else action or rules.TRAFFIC_MIX_NOTE)
-    return f"{rng.choice(pb.RESOLVED_HEADS)} Corrective action: {' then '.join(steps)}. {rng.choice(pb.VERIFY)}"
+    legs = [(cause, stage_text(rules.cause_stage(spec, cause, setting))) for cause, setting in _legs(card, spec)]
+    return f"{rng.choice(pb.RESOLVED_HEADS)} Corrective action: {' then '.join(steps)}. {remediation.resolved_note(rng, spec, legs)}"
 
 
 def body(card: Card, spec: Spec) -> str:

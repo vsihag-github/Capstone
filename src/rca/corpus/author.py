@@ -102,12 +102,16 @@ def reference(row, spec: Spec) -> str:
     )
 
 
-def write_drafts(root: Path, spec: Spec) -> None:
-    """Explicit authoring operation. Never replaces an edited or team-written document."""
+def write_drafts(root: Path, spec: Spec, *, replace_scripted: bool = False) -> None:
+    """Explicit authoring operation. Never replaces an edited or team-written document.
+
+    ``replace_scripted`` re-renders the scripted incident records only (they are fully generated from the cards);
+    reference documents are still protected.
+    """
     for card in cards(spec):
         target = root / "records" / "scripted" / f"{card.id}.md"
         target.parent.mkdir(parents=True, exist_ok=True)
-        if target.exists() and target.read_text() != record(card, spec):
+        if target.exists() and not replace_scripted and target.read_text() != record(card, spec):
             raise FileExistsError(f"refusing to overwrite edited draft: {target}")
         target.write_text(record(card, spec))
     for row in spec.documents.document:

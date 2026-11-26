@@ -40,6 +40,7 @@ Counts are violations found in the current corpus by a quick scan (of 450).
 | G11 `[M]` | **Corrective action = catalog action of each cause**: ranking `ranker_config_rollback`, latency `service_deploy_rollback`, inventory `inventory_feed_resync`, price_promo `price_promo_restore`, delivery_fee `delivery_threshold_restore`, payment_failure `payment_route_switch`. `traffic_mix` gets a note and no rollback. `transient`: monitor, no action. `inconclusive`: request evidence, no action. | B |
 | G12 `[J]` | **Kind semantics.** `single`: one cause confirmed. `false_lead`: names the harmless suspected change **and** states the true cause was confirmed (not merely "considered"). `transient`: the dip recovered by itself and no durable decline was confirmed. `inconclusive`: says which of "outside the catalog" or "evidence missing/conflicting", asserts no cause, executes no action. | B (20 false_lead, 30 transient) |
 | G13 `[J]` | **No self-contradiction.** A `resolved` record must not say the case "remains unresolved/uncertain" or "closed with evidence gaps"; a `transient` must not talk about an inconclusive label; Summary, Timeline, Evidence, Resolution tell one story. | B (229) |
+| G17 `[M]` | **Remediation is verifiable and honest.** Every `Resolution` says how to verify (re-test the stage until the drop is no longer significant, and check the other stages) and carries a `Recovery:` statement. A single-cause action record also carries the action's `Undo:` and `Risk:` from `actions.toml`. A recovery time appears **only** where the catalog gives one (`expected_effect` says "within N buckets": ranking and latency, N x `bucket_minutes`, written in words); every other action says no time is cataloged. Transient and inconclusive records state that no recovery time applies. Retrieved remediation never carries live parameter values. | B |
 
 ## D. Prose hygiene
 
@@ -51,7 +52,7 @@ Counts are violations found in the current corpus by a quick scan (of 450).
 
 ## Audit procedure (per document)
 
-1. Run `[M]` rules G1-G6, G11, G14, G15 as a script; they need no model.
+1. Run `[M]` rules G1-G6, G11, G14, G15, G17 as a script; they need no model.
 2. Run `[J]` rules G7-G10, G12, G13, G16 with a judge that gets **only**: the record, the cause entries it names from `causes.toml`, and the relevant action. Output strictly: `{rule, pass|fail, quote, reason}`. A fail with no verbatim quote is discarded.
 3. Verdict: `PASS` (no B failures), `FIX` (fixable from the card + spec), or `ESCALATE` (the card itself is incoherent, e.g. G5/G6 need a regenerated magnitude).
 4. Fix in this order: front-matter facts (G1-G6) -> action (G11) -> prose (everything else). Re-run all rules after each fix; a fix must not break the 250-500 token limit or the number-matching rule in `check.py`.

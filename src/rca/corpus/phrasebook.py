@@ -401,3 +401,55 @@ SUMMARY_CLAUSES = {  # {a}/{b} cause labels, {decoy} suspected-first change
 }
 OPENERS = ("An earlier", "A prior", "One archived", "A historical", "An archived")
 EPISODE_VERBS = ("episode affected", "episode touched", "case covered", "case involved")
+
+# Remediation wording (rule G17). No digits: check.py counts them as metric numbers. Variants keep records from sharing
+# long word sequences; each variant of a group must carry the same facts.
+REMEDIATION_VERIFY = (  # {stages}: the funnel stage being re-tested
+    "Verify by re-testing {stages} until the drop is no longer significant, and check that the other stages held.",
+    "Re-test {stages} after the change until the drop is no longer significant; confirm no other stage got worse.",
+    "To verify, re-test {stages} until the drop is no longer significant and watch the other stages.",
+    "Afterwards re-test {stages} until the drop is no longer significant, and make sure nothing else slipped.",
+    "Confirm the fix by re-testing {stages} until the drop is no longer significant; the other stages should hold.",
+)
+REMEDIATION_TAIL = (  # {recovery} {undo} {risk}: facts from the action catalog
+    "Recovery: {recovery}. Undo: {undo}. Risk: {risk}.",
+    "Undo: {undo}. Risk: {risk}. Recovery: {recovery}.",
+    "Risk: {risk}. Recovery: {recovery}. Undo: {undo}.",
+    "Undo: {undo}. Recovery: {recovery}. Risk: {risk}.",
+    "Recovery: {recovery}. Risk: {risk}. Undo: {undo}.",
+    "Risk: {risk}. Undo: {undo}. Recovery: {recovery}.",
+)
+RECOVERY_TIMED = ("expected {claim} {minutes} minutes", "anticipated {claim} {minutes} minutes")
+RECOVERY_UNTIMED = (
+    "no time is cataloged, so judge it from the re-test",
+    "the catalog gives no time, so rely on the re-test",
+    "none is cataloged; the re-test decides",
+)
+REMEDIATION_NO_ACTION = (
+    "Nothing in the shop was changed, so verify the audience shift in the campaign data. Recovery: not applicable.",
+    "No shop change was made, so confirm the audience shift in the campaign data. Recovery: not applicable.",
+)
+REMEDIATION_CLOSING = {  # kind -> (verify variants, recovery variants); the two parts are chosen independently
+    "transient": (
+        (
+            "Verify by re-testing the stage once more.",
+            "Re-test the stage one more time.",
+            "A final re-test of the stage confirms it.",
+            "Run one last re-test on the stage.",
+        ),
+        (
+            "Recovery: it recovered without action, so no recovery time applies.",
+            "Recovery: the dip cleared on its own, so there is no recovery time to give.",
+            "Recovery: no action was taken, so no recovery time applies.",
+        ),
+    ),
+    "inconclusive": (
+        (
+            "Nothing was changed, so there is nothing to re-test yet; repeat the checklist once the missing signals arrive.",
+            "No action was taken, so there is nothing to re-test; run the checklist again when the missing signals come in.",
+            "Since nothing was changed there is nothing to re-test; revisit the checklist after the missing signals arrive.",
+            "With no change made there is nothing to re-test; go back to the checklist when the missing signals arrive.",
+        ),
+        ("Recovery: not applicable.", "Recovery: not applicable here."),
+    ),
+}
