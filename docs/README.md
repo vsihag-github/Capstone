@@ -48,6 +48,7 @@ Start with the [project README](../README.md). Words you do not know are in the 
 | [MENTOR_BRIEF.md](MENTOR_BRIEF.md) | The evaluation explained, results so far, what is left (for the mentor meeting) |
 | [DEMO_SCRIPT.md](DEMO_SCRIPT.md) | The 10-minute demo, pre-demo checklist, fallbacks |
 | [DEMO_NARRATION.md](DEMO_NARRATION.md) | The words to say for each beat of the demo, with on-screen cues |
+| [submission/links.json](submission/links.json) | The public links to the deliverables for the LMS submission PDF (filled by the team) |
 | [deviations.md](deviations.md) | Every departure from the plan, dated, with the reason |
 | [ROADMAP.md](ROADMAP.md) | What comes next |
 | [report/OUTLINE.md](report/OUTLINE.md) | Report outline and the original traceability draft |

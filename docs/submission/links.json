@@ -1,0 +1,11 @@
+{
+  "_help": "Fill every link with a public URL (anyone with the link can view and download), then run: uv run python tools/build_submission_pdf.py links",
+  "folder": "",
+  "report": "",
+  "demo_video": "",
+  "repository": "",
+  "repository_tag": "v1.0-submission",
+  "evaluation_report": "",
+  "langfuse_traces": ["", ""],
+  "langfuse_screenshots": ""
+}
