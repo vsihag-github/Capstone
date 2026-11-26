@@ -8,6 +8,7 @@
 set -euo pipefail
 NAME="${1:?usage: bash tools/agent_v2_fresh.sh \"<your name>\" rules|agent-v2|agent|compare}"
 WHAT="${2:?say which: rules, agent-v2, agent or compare}"
+RERUN=""; [ "${3:-}" = "--rerun" ] && RERUN="--rerun"   # only after an infrastructure failure, with the reason in docs/deviations.md
 cd "$(dirname "$0")/.."
 RUNS=data/eval/runs_b
 tag() { git rev-parse -q --verify "refs/tags/$1" >/dev/null || { echo "STOP: the tag $1 is missing"; exit 1; }; }
@@ -20,19 +21,15 @@ case "$WHAT" in
   rules)
     tag rules-frozen-v1
     $KEEP uv run rca eval-run --split heldout --system rules --eval-dir eval_b --runs-dir "$RUNS" $BASE \
-      --config docs/review/configs/rules-frozen-v1.json --confirmed-by "$NAME" ;;
+      --config docs/review/configs/rules-frozen-v1.json --confirmed-by "$NAME" $RERUN ;;
   agent-v2|agent)
     if [ "$WHAT" = agent-v2 ]; then CONFIG=docs/review/configs/dev-final-v2.json; tag dev-final-v2;
     else CONFIG=docs/review/configs/dev-final-v1.json; tag dev-final-v1; fi
     [ -f data/corpus.db ] || { echo "STOP: data/corpus.db is missing (uv run rca build-corpus --allow-incomplete)"; exit 1; }
     RCA_AGENT_CONFIG="$CONFIG" $KEEP uv run --env-file .env rca eval-run --split heldout --system "$WHAT" --eval-dir eval_b \
-      --runs-dir "$RUNS" $BASE --config "$CONFIG" --confirmed-by "$NAME" ;;
+      --runs-dir "$RUNS" $BASE --config "$CONFIG" --confirmed-by "$NAME" $RERUN ;;
   compare)
-    uv run python tools/paired_compare_b.py --runs-dir "$RUNS"
-    for s in rules agent-v2 agent; do
-      m="$RUNS/heldout/$s/heldout-run-1/metrics.json"
-      [ -f "$m" ] && cp "$m" "docs/review/results/fresh_${s//-/_}_metrics.json"
-    done
+    uv run python tools/paired_compare_b.py --runs-dir "$RUNS"   # also copies each system's metrics.json
     echo "aggregates written under docs/review/results/ (fresh_*_metrics.json, agent_v2_fresh_comparisons.json): commit them" ;;
   *) echo "unknown: $WHAT"; exit 2 ;;
 esac

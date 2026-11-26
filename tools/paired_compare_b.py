@@ -3,9 +3,9 @@
 
     uv run python tools/paired_compare_b.py --runs-dir data/eval/runs_b
 
-Reads `<runs-dir>/heldout/<system>/heldout-run-1/scored.jsonl` for `rules`, `agent-v2` and, if it was run, `agent` (v1). Prints
-and writes, for each declared comparison, the number of pairs, how many differ, the paired difference with its bootstrap 95%
-interval and the exact McNemar p-value, plus per-family pass counts. The decision rule is fixed in the protocol: a claim needs the
+Reads the latest `<runs-dir>/heldout/<system>/heldout-run-N/scored.jsonl` for `rules`, `agent-v2` and, if run, `agent`.
+Prints and writes, for each declared comparison, pairs, how many differ, the paired difference (bootstrap 95%
+interval) and the exact McNemar p-value, plus per-family pass counts. The protocol fixes the decision rule: a claim needs the
 lower bound of the paired difference above 0. Per-item rows are never written out.
 """
 
@@ -27,12 +27,21 @@ COMPARISONS = (  # (label, first, second, metric); P = primary, S = secondary, G
 )
 
 
+RUN_USED: dict[str, str] = {}
+
+
+def _run_number(path: Path) -> int:
+    return int(path.parent.name.rsplit("-", 1)[1])
+
+
 def load(root: Path) -> dict[str, list[dict]]:
+    """The latest finished run of each system (run 1, or the infrastructure re-run the protocol allows; named in the output)."""
     out = {}
     for system in SYSTEMS:
-        path = root / "heldout" / system / "heldout-run-1" / "scored.jsonl"
-        if path.is_file():
-            out[system] = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+        done = sorted(root.glob(f"heldout/{system}/heldout-run-*/scored.jsonl"), key=_run_number)
+        if done:
+            RUN_USED[system] = done[-1].parent.name
+            out[system] = [json.loads(line) for line in done[-1].read_text(encoding="utf-8").splitlines() if line.strip()]
     return out
 
 
@@ -64,13 +73,19 @@ def main(argv: list[str] | None = None) -> int:
         result = compare_systems(rows[first], rows[second], metric=metric)
         other = {row["item_id"]: row for row in rows[second]}
         differ = sum(1 for row in rows[first] if row["item_id"] in other and row.get(metric) != other[row["item_id"]].get(metric))
-        low = result["difference"].get("low")
-        verdict = "supported" if low is not None and low > 0 else "not supported"
+        low, high = result["difference"].get("low"), result["difference"].get("high")
+        if label.startswith("G1"):  # fewer correct abstentions is harm
+            verdict = "harm" if high is not None and high < 0 else "no harm shown"
+        elif label.startswith("G2"):  # more high-confidence-wrong answers is harm
+            verdict = "harm" if low is not None and low > 0 else "no harm shown"
+        else:
+            verdict = "supported" if low is not None and low > 0 else "not supported"
         results.append({"comparison": label, **result, "items_that_differ": differ, "decision": verdict})
         print(f"{label}: pairs {result['n_pairs']}, differ {differ}, difference {result['difference']}, decision {verdict}")
     report = {
         "data_label": "synthetic; fresh held-out set eval_b (60), one run per system",
         "decision_rule": "a claim needs the lower bound of the paired bootstrap 95% interval above 0 (AGENT_V2_PROTOCOL.md)",
+        "runs_used": RUN_USED,
         "comparisons": results,
         "families_pass": {system: families(r) for system, r in rows.items()},
         "artifact_cited_text_items": {
@@ -79,6 +94,10 @@ def main(argv: list[str] | None = None) -> int:
         },
     }
     args.out.parent.mkdir(parents=True, exist_ok=True)
+    for system, run in RUN_USED.items():  # the aggregate metrics of each run, beside the comparisons
+        metrics = args.runs_dir / "heldout" / system / run / "metrics.json"
+        if metrics.is_file():
+            (args.out.parent / f"fresh_{system.replace('-', '_')}_metrics.json").write_bytes(metrics.read_bytes())
     args.out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(f"wrote {args.out}")
     return 0
