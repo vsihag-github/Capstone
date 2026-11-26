@@ -55,6 +55,43 @@ def mean(values: list[float]) -> float | None:
     return sum(values) / len(values) if values else None
 
 
+def price_onset_comparisons(ctx: ToolContext, start: datetime, end: datetime, category: str) -> list[dict]:
+    """Compare each category's last pre-onset snapshot with its first post-onset snapshot.
+
+    Hourly snapshots describe state at the start of the hour; the snapshot in
+    the onset hour can predate a mid-hour change. Never interpret it as post-change.
+    """
+    onset = ctx.incident.onset
+    if onset is None or not (start < onset < end):
+        return []
+    after = onset.replace(minute=0, second=0, microsecond=0)
+    if after < onset:
+        after += HOUR
+    before = after - HOUR
+    if before < start.replace(minute=0, second=0, microsecond=0) or after >= end or after > ctx.as_of:
+        return []
+    before_rows = ctx.telemetry.execute(
+        "SELECT category, price_index, promo_share FROM price_history WHERE hour = ? AND (? = 'all' OR category = ?)",
+        (hour_key(before), category, category),
+    ).fetchall()
+    after_rows = ctx.telemetry.execute(
+        "SELECT category, price_index, promo_share FROM price_history WHERE hour = ? AND (? = 'all' OR category = ?)",
+        (hour_key(after), category, category),
+    ).fetchall()
+    earlier = {name: (price, promo) for name, price, promo in before_rows}
+    later = {name: (price, promo) for name, price, promo in after_rows}
+    if not earlier or earlier.keys() != later.keys():
+        return []  # missing categories must not prove that nothing changed
+    if not all(price > 0 and promo > 0 for price, promo in earlier.values()):
+        return []
+    return [
+        {"category": name, "before_hour": hour_key(before), "after_hour": hour_key(after),
+         "price_change_pct": (later[name][0] / price - 1) * 100,
+         "promo_coverage_change_pct": (1 - later[name][1] / promo) * 100}
+        for name, (price, promo) in sorted(earlier.items())
+    ]
+
+
 # ---------------------------------------------------------------------------------------------------------- price_promo_history
 @tool("price_promo_history", SnapshotArgs, provides=("price_index_change_pct", "promo_coverage_change_pct"))
 def price_promo_history(ctx: ToolContext, args: SnapshotArgs) -> Result:
@@ -108,7 +145,16 @@ def price_promo_history(ctx: ToolContext, args: SnapshotArgs) -> Result:
         f"{where}: price index {price_now:.3f} against {price_base:.3f} at baseline, promotion coverage "
         f"{promo_now:.1%} against {promo_base:.1%}; {len(changes)} price or promotion change(s) logged"
     )
-    data = {"category": args.category, "series": series, "changes": changes, "change_log_status": log_status}
+    comparisons = price_onset_comparisons(ctx, start, end, args.category)
+    if comparisons:
+        strongest = max(comparisons, key=lambda row: max(row["price_change_pct"], row["promo_coverage_change_pct"]))
+        numbers["onset_price_change_pct"] = strongest["price_change_pct"]
+        numbers["onset_promo_coverage_change_pct"] = strongest["promo_coverage_change_pct"]
+        summary += (f"; onset snapshots in {strongest['category']}: price {strongest['price_change_pct']:+.1f}%, "
+                    f"promotion coverage {strongest['promo_coverage_change_pct']:+.1f}% "
+                    "(hourly timing; not an exact change time)")
+    data = {"category": args.category, "series": series, "changes": changes, "change_log_status": log_status,
+            "onset_comparisons": comparisons}
     return Result(Status.OK, "", summary, numbers, data, (start, end))
 
 

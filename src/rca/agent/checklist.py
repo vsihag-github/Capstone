@@ -64,9 +64,11 @@ def plan(ctx: ToolContext, corpus: Path, *, without_rag: bool = False) -> list[C
         elif tool == "mix_vs_rate":
             args["dimension"] = "device"
         elif tool in {"price_promo_history", "inventory_stats", "latency_stats"}:
-            # Inventory must inspect the affected category, not average its failure into the whole shop.
+            # Inspect the affected category when known; otherwise price checks
+            # publish per-category changes rather than diluting them into a shop mean.
             args["category"] = (
-                primary.partition(":")[2] if tool == "inventory_stats" and primary.startswith("category:") else "all"
+                primary.partition(":")[2]
+                if tool in {"inventory_stats", "price_promo_history"} and primary.startswith("category:") else "all"
             )
         elif tool == "checkout_diagnostics":
             args["kind"] = (

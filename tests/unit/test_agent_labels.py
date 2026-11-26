@@ -184,7 +184,6 @@ def test_provenance_status_and_unsupported():
     ("signal", "numbers", "expected"),
     [
         ("inventory.unavailable_rise", {"unavailable_rise_points": 0.5, "unavailable_ratio": 1.1}, "contradicts"),
-        ("price.change_in_data", {"price_index_change_pct": 1, "promo_coverage_change_pct": 1}, "contradicts"),
         ("latency.percentiles_rise", {"p95_ratio": 1.0, "timeout_ratio": 1.1}, "contradicts"),
         ("payment_failure.route_failure_rate", {"route_failure_ratio": 1}, "contradicts"),
         ("price_promo.promo_code_errors", {"promo_error_ratio": 1}, "contradicts"),
@@ -195,6 +194,23 @@ def test_untimed_aggregates_cannot_support_time_aligned_signal(signal, numbers, 
     data = {"kind": kind[signal]} if signal in kind else {}
     assert evaluate(signal, record(TOOLS[signal], numbers, data)).label == expected
     assert evaluate(signal, record(TOOLS[signal], {key: 100 for key in numbers}, data)).label == "unavailable"
+
+
+def test_price_onset_comparison_supports_category_change_despite_pooled_flat_average():
+    evidence = record("price_promo_history", {"price_index_change_pct": -0.34, "promo_coverage_change_pct": 0},
+                      {"onset_comparisons": [{"category": "electronics", "before_hour": (ONSET - timedelta(hours=1)).isoformat(),
+                                               "after_hour": (ONSET + timedelta(minutes=10)).isoformat(),
+                                               "price_change_pct": 35, "promo_coverage_change_pct": 0}]})
+    result = evaluate("price.change_in_data", evidence)
+    assert (result.label, result.aligned) == ("supports", False)
+    assert evaluate("price.change_in_data", record("price_promo_history", {"price_index_change_pct": 0},
+                                                  {"onset_comparisons": []})).label == "unavailable"
+    assert evaluate("price.change_in_data", evidence.model_copy(update={"data": {
+        "onset_comparisons": [{**evidence.data["onset_comparisons"][0], "after_hour":
+                               (AS_OF + timedelta(hours=1)).isoformat()}]}})).label == "unavailable"
+    flat = evidence.model_copy(update={"data": {"onset_comparisons": [
+        {**evidence.data["onset_comparisons"][0], "price_change_pct": 0.2}]}})
+    assert evaluate("price.change_in_data", flat).label == "contradicts"
 
 
 def test_no_fee_material_contradiction_without_all_measures():

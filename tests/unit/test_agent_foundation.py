@@ -45,6 +45,7 @@ def test_order_matches_seven_runbooks_and_baseline_can_skip_retrieval(tmp_path):
         ctx.incident = IncidentContext(onset=datetime(2026, 11, 15, 10, tzinfo=UTC), slices=("category:apparel",))
         apparel_checks = plan(ctx, ROOT / "corpus")
         assert next(check.args for check in apparel_checks if check.tool == "inventory_stats")["category"] == "apparel"
+        assert next(check.args for check in apparel_checks if check.tool == "price_promo_history")["category"] == "apparel"
         assert all(check.tool not in {"replay_queries", "config_diff", "search_evidence_text"} for check in checks)
         assert all(check.tool != "search_docs" for check in plan(ctx, ROOT / "corpus", without_rag=True))
     finally:

@@ -94,6 +94,38 @@ def test_price_and_availability_have_known_baselines(ctx):
     assert inventory.numbers["unavailable_base_pct"] == pytest.approx(10)
 
 
+def test_price_snapshots_are_compared_per_category_across_mid_hour_onset(ctx):
+    from rca.tools.base import IncidentContext
+
+    onset = FAULT_START.replace(minute=30)
+    ctx.incident = IncidentContext(onset=onset)
+    before = onset.replace(minute=0).strftime("%Y-%m-%dT%H:00")
+    after = (onset + timedelta(hours=1)).replace(minute=0).strftime("%Y-%m-%dT%H:00")
+    with sqlite3.connect(ctx.telemetry.execute("PRAGMA database_list").fetchone()[2]) as db:
+        db.executemany("INSERT OR REPLACE INTO price_history VALUES (?,?,?,?)", [
+            (before, "apparel", 1, 0.2), (after, "apparel", 1, 0.2),
+            (before, "toys", 1, 0.2), (after, "toys", 1.35, 0.2),
+        ])
+    args = {"start": (onset - timedelta(minutes=45)).isoformat(),
+            "end": (onset + timedelta(minutes=45)).isoformat(), "category": "all"}
+    result = call_tool("price_promo_history", args, ctx)
+    assert result.status == "ok"
+    comparisons = result.data["onset_comparisons"]
+    assert [row["category"] for row in comparisons] == ["apparel", "toys"]
+    assert comparisons[1]["price_change_pct"] == pytest.approx(35)
+    assert result.numbers["onset_price_change_pct"] == pytest.approx(35)
+    assert all(row["before_hour"] == before and row["after_hour"] == after for row in comparisons)
+    scoped = call_tool("price_promo_history", {**args, "category": "toys"}, ctx)
+    assert len(scoped.data["onset_comparisons"]) == 1
+    assert scoped.data["onset_comparisons"][0]["category"] == "toys"
+    early = call_tool("price_promo_history", {**args, "end": (onset + timedelta(minutes=5)).isoformat()}, ctx)
+    assert early.data["onset_comparisons"] == []
+    with sqlite3.connect(ctx.telemetry.execute("PRAGMA database_list").fetchone()[2]) as db:
+        db.execute("DELETE FROM price_history WHERE hour = ? AND category = 'apparel'", (after,))
+    incomplete = call_tool("price_promo_history", args, ctx)
+    assert incomplete.data["onset_comparisons"] == []  # no all-category claim from partial coverage
+
+
 def test_latency_histogram_is_approximate_but_ratio_is_real(ctx):
     args = {"category": "apparel", "start": FAULT_START.isoformat(), "end": (FAULT_START + timedelta(minutes=5)).isoformat()}
     result = call_tool("latency_stats", args, ctx)

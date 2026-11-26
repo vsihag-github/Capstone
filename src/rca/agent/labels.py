@@ -173,12 +173,25 @@ def _numeric(signal: str, evidence: Evidence, rules: Mapping) -> tuple[str, bool
                 "",
             )
     elif signal == "price.change_in_data":
-        v = n("price_index_change_pct", "promo_coverage_change_pct")
-        if v and (
-            abs(v[0]) < 100 * rules["contradicts_max_price_change"] and abs(v[1]) < 100 * rules["contradicts_max_coverage_change"]
-        ):
-            return "contradicts", False, ""
-        # Pooled price/coverage changes cannot establish when the change began.
+        comparisons = evidence.data.get("onset_comparisons")
+        if not isinstance(comparisons, list) or not comparisons:
+            return "unavailable", False, "onset_snapshots_missing"
+        values = []
+        for row in comparisons:
+            if not isinstance(row, dict):
+                return "unavailable", False, "invalid_onset_comparison"
+            price, coverage = row.get("price_change_pct"), row.get("promo_coverage_change_pct")
+            if (not isinstance(price, (int, float)) or isinstance(price, bool) or not isfinite(price)
+                    or not isinstance(coverage, (int, float)) or isinstance(coverage, bool) or not isfinite(coverage)):
+                return "unavailable", False, "invalid_onset_comparison"
+            values.append((price, coverage))
+        supports = any(price >= 100 * rules["supports_min_price_rise"] or
+                       coverage >= 100 * rules["supports_min_coverage_drop"] for price, coverage in values)
+        contradicts = all(abs(price) < 100 * rules["contradicts_max_price_change"] and
+                          abs(coverage) < 100 * rules["contradicts_max_coverage_change"] for price, coverage in values)
+        # Hourly snapshots bracket the onset, but cannot prove the change happened
+        # inside the narrower alignment window. Keep the support unaligned.
+        return _classify(supports, contradicts), False, ""
     elif signal == "price.cart_per_click_drop":
         v = n("cart_per_click_change_pct", "click_share_change_pct")
         if v:
@@ -298,6 +311,23 @@ def label_signal(
     rules = spec.thresholds.signals[signal]
     if signal in LOG_SIGNALS:
         label, aligned, reason = _log(signal, evidence, rules, onset, as_of, spec)
+    elif signal == "price.change_in_data":
+        if onset is None:
+            return SignalFinding(signal=signal, label="unavailable", evidence_ids=(evidence_id,), reason="onset_unknown")
+        comparisons = evidence.data.get("onset_comparisons")
+        try:
+            valid = isinstance(comparisons, list) and all(
+                isinstance(row, dict)
+                and _timestamp(row["before_hour"]) < naive_utc(onset) <= _timestamp(row["after_hour"])
+                and _timestamp(row["after_hour"]) <= naive_utc(as_of)
+                for row in comparisons
+            )
+        except (KeyError, TypeError, ValueError):
+            valid = False
+        if not valid:
+            return SignalFinding(signal=signal, label="unavailable", evidence_ids=(evidence_id,),
+                                 reason="invalid_onset_comparison")
+        label, aligned, reason = _numeric(signal, evidence, rules)
     else:
         label, aligned, reason = _numeric(signal, evidence, rules)
     return SignalFinding(signal=signal, label=label, evidence_ids=(evidence_id,), aligned=aligned, reason=reason)
