@@ -172,6 +172,8 @@ class State:
 
 
 def _resolve(state: State, wanted: str, query: str) -> Item | None:
+    if state.cfg.lenient_ids and wanted not in state.menu.items and ": " in wanted:  # v2: the dev planner copied menu lines
+        wanted = wanted.split(": ", 1)[0].strip()
     if wanted.startswith("zoom:"):
         return Item(wanted, "zoom")
     if wanted == "text:custom":

@@ -70,7 +70,9 @@ def honest(cfg: AgentConfig, cause: str = "inventory", quote: str = STOCK_QUOTE,
 def test_the_v1_hashes_and_files_are_unchanged_by_the_v2_fields():
     assert config_hash(load_config(V1_FILE)) == V1_HASH
     assert config_hash(AgentConfig()) == DEFAULT_HASH
-    assert not {"text_mode", "critic_first", "custom_query", "prompts_v2", "text_candidates"} & set(AgentConfig().to_dict())
+    assert not {"text_mode", "critic_first", "custom_query", "prompts_v2", "text_candidates", "lenient_ids"} & set(
+        AgentConfig().to_dict()
+    )
 
 
 def test_a_v2_config_must_carry_its_labeler_prompt_and_only_known_v2_keys():
@@ -236,3 +238,21 @@ def test_agent_v2_runs_only_a_v2_file_and_agent_only_a_v1_file():
         asyncio.run(agent.run_with(request, rag=True, gateway=object(), config=load_config(V1_FILE), system="agent-v2"))
     with pytest.raises(ValueError, match="own version"):
         asyncio.run(agent.run_with(request, rag=True, gateway=object(), config=v2()))
+
+
+def test_v2_accepts_a_menu_line_copied_as_an_id_and_v1_does_not(two_notes):
+    calls = {"n": 0}
+
+    def once(node, payload):
+        if node == "planner":
+            calls["n"] += 1
+            return af.plan("segment:kpi:device: segment_breakdown (traffic_mix)") if calls["n"] == 1 else af.plan(stop=True)
+        return honest(v2())(node, payload)
+
+    lenient, _ = run(two_notes, once, v2())
+    calls["n"] = 0
+    strict, _ = run(two_notes, once, from_dict({"lenient_ids": False}, base=v2()))
+    def ran(result) -> bool:
+        return any(e.tool == "segment_breakdown" and e.args.get("dimension") == "device" for e in result.evidence)
+
+    assert (ran(lenient), ran(strict)) == (True, False)

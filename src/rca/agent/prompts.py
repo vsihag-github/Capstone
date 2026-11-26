@@ -170,6 +170,7 @@ class AgentConfig:
     critic_first: bool = False  # the critic runs before the text step and its suspect joins the text candidates
     custom_query: bool = False  # the planner is offered text:custom (its own words); the snippets join the labeling pool
     prompts_v2: dict[str, str] = field(default_factory=dict)  # v2 node prompts (labeler_multi); empty in v1
+    lenient_ids: bool = False  # a planner id copied with its menu text ("price:beauty: price_promo_history") is cut at ": "
 
     def to_dict(self) -> dict[str, Any]:
         out = asdict(self)
@@ -188,6 +189,7 @@ V2_DEFAULTS: dict[str, Any] = {
     "critic_first": False,
     "custom_query": False,
     "prompts_v2": {},
+    "lenient_ids": False,
 }
 V2_PROMPT_KEYS = ("labeler_multi",)
 
