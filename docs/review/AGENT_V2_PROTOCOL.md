@@ -83,4 +83,4 @@ any deviation. If v2 does not beat the rules, the report says so in its summary,
 ## 7. Frozen values (filled in when they exist)
 
 * `eval_b` root hash: `6f96f300d6a9a1d5094d1d8c5f20c0c89a4d32ec113a76b0f7f8797bbac4a34c` (seed 3303, no seed refused; tag `eval-b-frozen-v1` to be created by a person)
-* `dev-final-v2` config_hash: (filled by the person who tags it, before the fresh run)
+* `dev-final-v2` config_hash: `baccfd61c93cef742c93c8f16f6bd67651b75538f0a3a8aa5bf05eed038460a6` (untuned v2, frozen with no tuning iteration; tag `dev-final-v2`)
