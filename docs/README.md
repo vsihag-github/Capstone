@@ -31,6 +31,7 @@ Start with the [project README](../README.md). Words you do not know are in the 
 | [review/REPORT_REVIEW.md](review/REPORT_REVIEW.md) | Strict review of the final report: scorecard, red flags, the gaps ranked by value with commands (26 Nov) |
 | [GOLD_REVIEW_GUIDE.md](GOLD_REVIEW_GUIDE.md) | How to review the gold set before the freeze tag: what, how, decisions, time ([log template](review/GOLD_REVIEW_LOG.md)) |
 | [review/results/agent_tuning_report.md](review/results/agent_tuning_report.md) | The agent's tuning on the 20 dev incidents: five iterations and the frozen configuration (25 Nov) |
+| [review/results/agent_v2_tuning_report.md](review/results/agent_v2_tuning_report.md) | Agent v2 on the 20 dev incidents: the untuned run against v1 and why the untuned v2 was frozen (26 Nov) |
 | [review/results/agent_dev_report.md](review/results/agent_dev_report.md) | The untuned agent and the agent without retrieval on the 20 dev incidents (real model, 25 Nov) |
 | [review/AGENT_DIAGNOSIS.md](review/AGENT_DIAGNOSIS.md) | Why the agent equals the rules on held-out: architecture vs real defects, ranked v2 changes (25 Nov) |
 | [review/AGENT_V2_PROTOCOL.md](review/AGENT_V2_PROTOCOL.md) | Pre-registration of agent v2 on the fresh held-out set `eval_b` (hypotheses, decision rule, runs) |
