@@ -94,6 +94,37 @@ def trace_groups(trace: list[dict]) -> list[dict]:
     return groups
 
 
+def reading_view(events: list[dict], evidence: dict[str, dict]) -> dict:
+    """Presentation-only milestones. Keep every raw event in the expandable technical trace."""
+    proposals = []
+    for event in events:
+        if event["type"] != "ranking_proposed":
+            continue
+        data = event["data"]
+        proposals.append({
+            "revision": data.get("revision", len(proposals)),
+            "candidates": data.get("proposal", {}).get("candidates", []),
+            "abstain": data.get("proposal", {}).get("abstain", False),
+            "uncertainty": data.get("proposal", {}).get("uncertainty", ""),
+            "errors": data.get("validation_errors", []),
+        })
+    labelled = [event["data"] for event in events if event["type"] == "evidence_labelled"]
+    retests = [event["data"] for event in events if event["type"] == "retest_result"]
+    exchanges = [event["data"] for event in events if event["type"] == "model_http_exchange"]
+    return {
+        "proposals": proposals,
+        "labels": {label: sum(item.get("label") == label for item in labelled)
+                   for label in ("supports", "contradicts", "neutral", "unavailable")},
+        "retest": retests[-1] if retests else None,
+        "tool_errors": sum(item.get("status") != "ok" for item in evidence.values()),
+        "network_retries": sum(item.get("outcome") != "ok" for item in exchanges),
+        "network_successes": sum(item.get("outcome") == "ok" for item in exchanges),
+        "validated": any(event["type"] == "ranking_validated" for event in events),
+        "stop_reason": next((event["data"].get("reason") for event in reversed(events)
+                             if event["type"] in ("review_requested", "incomplete")), None),
+    }
+
+
 def trace_rows(events: list[dict], evidence: dict[str, dict]) -> list[dict]:
     """Pair saved tool/model requests with results; retain legacy/orphan events."""
     pending: dict[str, deque[dict]] = {}
@@ -158,6 +189,7 @@ def detail(request: Request, investigation_id: str):
             "reviews": store.reviews_pending(),
             "selected": row,
             "groups": trace_groups(visible_trace),
+            "reading": reading_view(events, evidence),
             "repeated_starts": repeated_starts,
             "evidence": evidence,
             "review_token": REVIEW_TOKEN,

@@ -36,6 +36,38 @@
 </div>
 {% if selected.state == 'queued' %}<p role="status">Waiting for a fresh, final detector alarm from this episode before evidence collection. Old monitor alarms cannot be reused. If no new alarm arrives by the 30-minute deadline, this investigation will become incomplete rather than stay queued or invent a cause.</p>{% endif %}
 <p>{% if selected.state == 'incomplete' %}Checklist evidence, conservative signal labels and any re-test result are recorded; no validated diagnosis exists.{% elif selected.state == 'awaiting_human_review' %}Human review is pending; no ranking or report is accepted. UNVERIFIED DEMO REVIEW.{% else %}No cause is inferred from this evidence-only trace.{% endif %}</p>
+<section aria-labelledby="at-a-glance" class="rounded-lg border border-base-300 p-4 space-y-3">
+<h3 id="at-a-glance" class="text-xl font-semibold">At a glance</h3>
+<p><strong>Ranking:</strong> {% if reading.validated %}Validated ranking; no finalized report{% elif reading.proposals %}No validated ranking{% else %}No ranking proposed{% endif %}.
+{% if reading.proposals and reading.proposals[-1].candidates %}Latest top candidate: <strong>{{ reading.proposals[-1].candidates[0].cause }}</strong> (unverified).{% endif %}</p>
+{% if reading.stop_reason %}<p><strong>Why work stopped:</strong> {{ reading.stop_reason }}</p>{% endif %}
+{% if reading.proposals and reading.proposals[-1].errors %}<p><strong>Latest validation:</strong> {{ reading.proposals[-1].errors | length }} issue(s). <a class="link" href="#ranking-details">See ranking details</a>.</p>{% endif %}
+</section>
+<section aria-labelledby="steps-title" class="space-y-3">
+<h3 id="steps-title" class="text-xl font-semibold">Investigation steps</h3>
+<div class="grid gap-3 md:grid-cols-3">
+<div class="rounded-lg border border-base-300 p-4"><h4 class="font-semibold">1 · Evidence collected</h4><p>{{ selected.tool_calls }} tool result(s); {{ reading.tool_errors }} not OK.</p><p class="text-sm">Full results are in the technical trace.</p></div>
+<div class="rounded-lg border border-base-300 p-4"><h4 class="font-semibold">2 · Signals checked</h4><p>{{ reading.labels.supports }} support · {{ reading.labels.contradicts }} contradict · {{ reading.labels.neutral }} neutral · {{ reading.labels.unavailable }} unavailable.</p></div>
+<div class="rounded-lg border border-base-300 p-4"><h4 class="font-semibold">3 · Fresh-data re-test</h4><p>{% if reading.retest %}{{ reading.retest.status | replace('_', ' ') }} — {{ reading.retest.reason }}{% else %}Not recorded{% endif %}</p></div>
+</div>
+<section id="ranking-details" aria-labelledby="ranking-title" class="rounded-lg border border-base-300 p-4 space-y-3">
+<h4 id="ranking-title" class="text-lg font-semibold">4 · Model ranking</h4>
+{% if reading.proposals %}
+<p>{{ reading.proposals | length }} proposal(s) · {{ reading.network_retries }} unsuccessful HTTP attempt(s) · {{ reading.network_successes }} successful HTTP response(s). Transport retries are not extra ranking proposals.</p>
+{% for proposal in reading.proposals %}
+<article class="rounded-lg border border-base-300 p-3 space-y-2">
+<h5 class="font-semibold">Proposal {{ loop.index }} · {% if proposal.errors %}Rejected ({{ proposal.errors | length }} issue(s)){% elif proposal.abstain %}Abstained — no diagnosis{% elif reading.validated and loop.last %}Validated ranking, not a report{% else %}No validation errors; see technical trace{% endif %}</h5>
+{% if proposal.candidates %}<ol class="list-decimal pl-6 space-y-2" aria-label="Proposed causes for attempt {{ loop.index }}">
+{% for candidate in proposal.candidates %}<li><strong>{{ candidate.cause }}</strong> · {{ candidate.confidence }} confidence · unverified
+<p class="text-sm">Supports: {{ candidate.supports | join(', ') if candidate.supports else 'none cited' }} · Contradicts: {{ candidate.contradicts | join(', ') if candidate.contradicts else 'none cited' }}</p>
+{% if candidate.rationale %}<p class="text-sm">{{ candidate.rationale }}</p>{% endif %}</li>{% endfor %}</ol>{% else %}<p>No causes ranked{% if proposal.abstain %}; the model abstained{% endif %}.</p>{% endif %}
+{% if proposal.errors %}<details class="rounded-lg border border-warning p-3"><summary class="cursor-pointer font-semibold">＋ Expand {{ proposal.errors | length }} validation issue(s)</summary>
+<ol class="list-decimal pl-6 mt-2 space-y-1">{% for error in proposal.errors %}<li>{{ error }}</li>{% endfor %}</ol></details>{% endif %}
+{% if proposal.uncertainty %}<p class="text-sm"><strong>Uncertainty:</strong> {{ proposal.uncertainty }}</p>{% endif %}
+</article>{% endfor %}
+{% else %}<p>No model ranking proposal recorded.</p>{% endif %}
+<p class="text-sm">Proposals are not diagnoses. A matching top cause does not bypass citation and counter-evidence validation.</p>
+</section></section>
 {% if can_retry_model %}
 <section aria-labelledby="retry-title" class="rounded-lg border border-info p-4">
 <h3 id="retry-title" class="text-xl font-semibold">Continue after your response</h3>
@@ -69,8 +101,8 @@
 <button type="submit" class="btn btn-warning">Save review response</button>
 </form></section>
 {% endif %}
-<h3 id="event-trace" class="text-xl font-semibold">Event trace</h3>
-<p class="text-sm">Select <strong>Expand</strong> on a group to see every recorded event in order. Select it again to collapse. Model responses and decisions remain visible.</p>
+<details id="event-trace" class="rounded-lg border border-base-300 p-4"><summary class="cursor-pointer text-xl font-semibold">＋ Expand technical event trace</summary>
+<p class="text-sm mt-3">Original event numbers, exact timestamps, raw redacted exchanges and tool outputs are retained here. Expand individual groups to inspect them.</p>
 <div class="space-y-3" aria-label="Recorded investigation events">{% for group in groups %}
 {% if group.kind %}<details class="group rounded-lg border border-base-300 p-3 min-w-0">
 <summary class="cursor-pointer rounded-lg p-2 font-semibold hover:bg-base-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-info">
@@ -151,7 +183,7 @@
 <ol class="mt-3 space-y-2" aria-label="Repeated evidence-collection start records">
 {% for event in repeated_starts %}<li><time datetime="{{ event.time }}">{{ event.time | replace('T', ' ') }}</time> · #{{ event.seq }} · evidence collection resumed</li>{% endfor %}
 </ol></details>{% endif %}
-</div></section>
+</div></details></section>
 <section aria-labelledby="followup-title" class="mt-8 border-t border-base-300 pt-5">
 <h2 id="followup-title" class="text-xl font-semibold">Ask a follow-up question</h2>
 <p id="followup-reason">Questions require a finalized investigation report. This run has no report, so answers cannot be verified yet. A follow-up note will not change the verdict.</p>

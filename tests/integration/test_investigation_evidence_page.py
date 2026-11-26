@@ -142,6 +142,33 @@ def test_llm_exchange_is_displayed_beside_its_call_not_in_a_separate_section(tmp
         app.state.investigations = previous
 
 
+def test_ranking_summary_precedes_collapsed_audit_and_keeps_each_issue(tmp_path):
+    store = InvestigationStore(tmp_path / "investigator.db", FakeClock(datetime(2026, 1, 1, tzinfo=UTC)))
+    store.start("INV-10", "10")
+    store.claim("INV-10")
+    store.event("INV-10", "ranking_proposed", {"revision": 0, "proposal": {"abstain": False,
+        "candidates": [{"cause": "price_promo", "confidence": "medium", "supports": ["price.change_in_log"],
+                        "contradicts": [], "rationale": "price changed near onset"}]},
+        "validation_errors": ["unacknowledged counter-evidence", "no cited support for alternative"]})
+    store.request_human_review("INV-10", "model ranking failed validation")
+    previous = app.state.investigations
+    app.state.investigations = store
+    try:
+        page = TestClient(app).get("/investigations/INV-10")
+        assert page.status_code == 200
+        assert page.text.index("At a glance") < page.text.index("4 · Model ranking")
+        assert page.text.index("4 · Model ranking") < page.text.index("Expand technical event trace")
+        assert "Latest top candidate: <strong>price_promo</strong> (unverified)" in page.text
+        assert "Rejected (2 issue(s))" in page.text
+        assert "Expand 2 validation issue(s)" in page.text
+        assert "unacknowledged counter-evidence</li>" in page.text
+        assert "no cited support for alternative</li>" in page.text
+        assert '<details id="event-trace"' in page.text
+        assert "Model ranking proposed — unverified" in page.text  # retained within audit
+    finally:
+        app.state.investigations = previous
+
+
 def test_saved_http_exchange_appears_at_call_in_trace_and_redacts_secret(tmp_path):
     path = tmp_path / "investigator.db"
     store = InvestigationStore(path, FakeClock(datetime(2026, 1, 1, tzinfo=UTC)))
