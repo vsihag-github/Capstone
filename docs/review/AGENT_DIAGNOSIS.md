@@ -3,9 +3,8 @@
 Synthetic data. Held-out numbers below are the committed aggregates (`docs/EVAL_METRICS.md`, `docs/review/results/*.json`); no
 per-item held-out row and nothing under `eval/truth/` was read. Dev numbers come from `docs/review/results/agent_tuning_report.md`,
 `agent_dev_report.md` and a new no-model probe of the 20 dev worlds (`tools/agent_v2_dev_probe.py` ->
-`docs/review/results/agent_v2_dev_probe.json`). The per-item dev model outputs (`docs/review/dev_runs/`) were **not** in the
-repository when this was written, so the questions that need them (how often the planner wrote a query, how often the labeler
-returned a finding, what the critic suspected) are marked *blocked on dev_runs*.
+`docs/review/results/agent_v2_dev_probe.json`). The per-item dev model outputs arrived on 26 Nov
+(`docs/review/dev_runs/`); what they show is in section 7.
 
 ## Verdict in five lines
 
@@ -86,8 +85,8 @@ Separated into real defects (fixable, our fault) and architectural facts (chosen
   (`tests/unit/test_agent_v2.py::test_v1_reads_text_for_the_leader_only...`).
 * **D3. The planner's own query is dead code.** `text:custom` exists in `_resolve` (`graph.py:174-183`) but is never listed in the
   MENU the planner sees (`plan_menu.Menu.available`, `brief.menu_lines`), and even when run its snippets are never labeled (the
-  labeler only runs `text:<cause>`). The planner prompt invites a 'query' that cannot change anything. How often the model filled
-  it: *blocked on dev_runs*.
+  labeler only runs `text:<cause>`). The planner prompt invites a 'query' that cannot change anything. On dev the planner never picked
+  `text:custom` (0 of 122 planner calls; it is not offered); the query words themselves are not logged (section 7).
 
 **Architectural facts (by design, not bugs)**
 
@@ -140,3 +139,39 @@ Separated into real defects (fixable, our fault) and architectural facts (chosen
 Pre-registered in `docs/review/AGENT_V2_PROTOCOL.md`: dev-only tuning (at most 3 iterations), freeze `dev-final-v2`, one run each of
 rules and agent-v2 (optional v1) on `eval_b`, primary P1 = paired pass-rate difference v2 - rules with the lower bound above 0, harm
 guards on abstention and high-confidence-wrong, every result reported.
+
+## 7. What the dev traces show (26 Nov, `docs/review/dev_runs/`, dev only)
+
+Two dev runs of the frozen `dev-final-v1` (trace hash `4505867...`): `runs/dev/agent` (the tuning repeat, several calls served from
+the cache) and `runs_review/dev/agent` (the review re-run with the document index). Counted by a script over `items.jsonl`; the
+two runs pass and fail the same 16 / 4 items.
+
+| question | run 1 | review run |
+|---|---|---|
+| planner calls, valid JSON | 60 of 60 | 62 of 62 |
+| planner ids rejected as unknown | **36**: 22 evidence ids (`E1`, `E2`: not zoom ids), 14 menu lines copied whole (`price:electronics: price_promo_history`) | **19**: 6 evidence ids, 13 copied menu lines |
+| `text:custom` picked | 0 | 0 |
+| labeler runs (items) / items with an accepted finding | 6 / 5 | 6 / 5 |
+| findings for a cause that was not already top-1 | 0 | 0 |
+| text-supported items with the decisive artifact cited | GD-07, GD-14 (2 of 3; GD-06 traffic_mix: labeled, 0 accepted) | same |
+| critic suspects | 1 (ranking, on GD-04, ignored by the outcome: re-test) | 2 (ranking, on GD-03 and GD-04) |
+| outcomes changed by any model output | 0 | 0 |
+
+What this answers:
+
+* **The planner** writes valid JSON every time but often names something that is not a menu id: up to 36 rejected ids in 60 calls.
+  The menu-line copies are now accepted under the v2 switch `lenient_ids` (test `test_v2_accepts_a_menu_line_copied_as_an_id...`);
+  the `E<n>` answers stay rejected (guessing a zoom would spend a tool call on a guess). Since critical checks are completed by
+  code anyway, these lost picks cost tool calls, not accuracy.
+* **The labeler** ran on 6 items and returned a finding on 5 (GD-05, 07, 08, 14, 15), always for the cause already ranked first. It
+  never changed an outcome or an order; it only added citations. This is defect D2 in the data.
+* **The critic** confirmed on 18-19 of 20 items; its only suspicion (ranking) came on GD-03/GD-04, whose outcome is the re-test's.
+* **Which dev items could the text channel change?** None of the four dev failures (GD-03, GD-04 re-test; GD-19 transient; GD-20
+  evidence missing): all are code-owned outcomes. The three two-cause items already pass. The only dev gain left for v2 is a
+  citation on GD-06 (traffic_mix), and the traffic-mix gate (A3) makes even that unlikely.
+
+**Expectation for the fresh set, stated before any v2 run.** Dev cannot show a v2 accuracy gain: 0 of the 4 dev failures are
+reachable. On the fresh set the reachable room is the text-supported and two-cause items the rules fail (about 7 of 60 on the first
+set). Best guess: v2 changes the pass count by **0 to +2 items** (point estimate about +1), against a risk of **-1 to -2** if a false
+text finding breaks a correct abstention; the citation count on text items should rise (from 3 of 8 towards 6 of 8). A +1 or +2 is
+far below the about +9 needed for the lower bound to clear 0, so **P1 will most likely be "not supported"**.
