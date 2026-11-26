@@ -5,7 +5,7 @@ import json
 import pytest
 
 from rca.core.spec import get_spec
-from rca.corpus import cardcheck
+from rca.corpus import cardcheck, cardhints, rules
 from rca.corpus.cardschema import LlmFacts
 from rca.corpus.facts import cards
 from rca.corpus.generate import build_prompt, generate_card, generate_cards, select
@@ -14,48 +14,36 @@ from rca.corpus.llm import ChatClient, NotConfigured, parse_json
 SPEC = get_spec()
 
 
-def _measures(tests: dict[str, str], headline: float | None) -> dict[str, float]:
-    out = {}
-    for name, expression in tests.items():
-        operator, limit = expression.split()
-        limit = float(limit)
-        out[name] = max(limit * 1.5, limit + 0.01) if operator == ">=" and limit > 0 else limit if operator == ">=" else limit * 0.5
-    if headline is not None and "drop" in out and "drop" in tests and tests["drop"].startswith(">="):
-        out["drop"] = headline
-    return out
-
-
 def stub_facts(task: dict) -> dict:
-    """What a well-behaved model would return for a task: every number chosen to satisfy the spec's own tests."""
-    kind = task["kind"]
+    """What a well-behaved model returns: it follows the task's value_hints, so every number is spec-valid by construction."""
+    kind, hints = task["kind"], task["value_hints"]
     if kind == "transient":
         return {"signals": [], "ruled_out": [], "decoy": None}
-    percent_at = {h["stage"]: int(h["relative_drop_percent"]) / 100 for h in task["headlines"]}
-    confirmed, rule_out_signals = task["confirmed_signals"], task["rule_out_signals"]
     signals = []
     if kind != "inconclusive":
-        for cause in task["confirmed_causes"]:
-            for brief in confirmed[cause]:
-                stage = {"click_share_drop": "click_share", "cart_per_click_drop": "cart_per_click"}.get(brief["id"].split(".")[1])
-                if stage is None and brief["id"].endswith("stage_signature"):
-                    stage = {"delivery_fee": "checkout_start", "payment_failure": "checkout_completion"}[cause]
-                if stage is not None and stage not in percent_at:
+        for briefs in task["confirmed_signals"].values():
+            for brief in briefs:
+                if brief["id"] in task["not_applicable_signals"]:
                     signals.append({"id": brief["id"], "status": "missing"})
                 elif brief["log_change_types"]:
                     signals.append({"id": brief["id"], "status": "supports", "logged_change": brief["log_change_types"][0]})
                 else:
-                    signals.append({"id": brief["id"], "status": "supports", "measures": _measures(brief["supports_tests"], percent_at.get(stage))})
-    other = task["rule_out"]
-    brief = next(b for b in rule_out_signals if b["contradicts_when"])
-    entry = {"cause": other, "signal_id": brief["id"]}
-    if brief["log_change_types"]:
-        entry["logged_change"] = None
-    else:
-        entry["measures"] = _measures(brief["contradicts_tests"], None)
+                    signals.append({"id": brief["id"], "status": "supports", "measures": hints[brief["id"]]})
     decoy = None
     if kind == "false_lead":
-        types = sorted({t for b in rule_out_signals for t in (b["log_change_types"] or [])}) or ["deploy"]
-        decoy = {"change_type": types[0], "text": f"{types[0]} logged near onset"}
+        rules = task["decoy_rules"]
+        change_type = rules["change_type_must_be_one_of"][0]
+        minutes = int(rules["minutes_before_onset"].split("use ")[1])
+        decoy = {"change_type": change_type, "minutes_before_onset": minutes, "text": f"{change_type} entry recorded by the owning team"}
+    # rule the cause out with a signal that is not the decoy's own log signal ("no such change" would contradict the decoy)
+    usable = [
+        b for b in task["rule_out_signals"]
+        if b["contradicts_when"] and not (decoy and decoy["change_type"] in (b["log_change_types"] or []))
+    ]
+    brief = usable[0]
+    entry = {"cause": task["rule_out"], "signal_id": brief["id"]}
+    if not brief["log_change_types"]:
+        entry["measures"] = hints[brief["id"]]
     return {"signals": signals, "ruled_out": [entry], "decoy": decoy}
 
 
@@ -296,3 +284,93 @@ def test_the_run_survives_an_endpoint_error_and_stops_after_three_in_a_row(tmp_p
     always = generate_cards(SPEC, Flaky(set(range(100))), tmp_path / "b", limit=10, progress=log.append)
     assert [r.status for r in always] == ["error"] * 3 and any("stopping" in line for line in log)
     assert not list((tmp_path / "b").glob("*.json"))
+
+
+# ---- findings from the first live pilot (29 cards) ----------------------------------------------------------------------
+
+def test_hints_give_varied_numbers_where_the_model_alone_repeated_one_value():
+    """Live pilot: every payment card said ratio 2.5 and every latency card p95_ratio 1.8."""
+    from rca.corpus.cardhints import value_hints
+
+    ratios = [value_hints(c, SPEC)[0]["payment_failure.route_failure_rate"]["ratio"] for c in cards(SPEC) if c.causes == ("payment_failure",)]
+    p95 = [value_hints(c, SPEC)[0]["latency.percentiles_rise"]["p95_ratio"] for c in cards(SPEC) if c.causes == ("latency",)]
+    assert len(set(ratios)) >= 10 and len(set(p95)) >= 10
+
+
+def test_every_hint_passes_the_spec_and_is_physically_possible():
+    """A threshold is only a limit: a p95 ratio below 1 (faster than baseline) or a share above 1 is nonsense."""
+    from rca.corpus.cardhints import tests_for, value_hints
+
+    owner = {s.id: cause for cause, body in SPEC.causes.cause.items() for s in body.signals}
+    for card in cards(SPEC):
+        for signal_id, values in value_hints(card, SPEC)[0].items():
+            status = "supports" if owner[signal_id] in card.causes else "contradicts"
+            tests = tests_for(SPEC.thresholds.signals[signal_id], status)
+            for name, value in values.items():
+                operator, limit = tests[name]
+                assert (value >= limit if operator == ">=" else value <= limit), (card.id, signal_id, name, value)
+                assert not (name.endswith("ratio") and value < 1) and not (name.endswith("share") and value > 1)
+
+
+def test_a_model_that_ignores_the_hints_is_sent_back():
+    card = _card("single", "payment_failure")
+    data = _good(card).model_dump()
+    reading = next(r for r in data["signals"] if r["id"] == "payment_failure.route_failure_rate")
+    reading["measures"]["ratio"] = round(reading["measures"]["ratio"] * 1.6, 2)  # still passes the spec's own threshold
+    errors = cardcheck.validate(card, LlmFacts.model_validate(data), SPEC)
+    assert any("far from the target value" in e for e in errors), errors
+
+
+def test_a_false_lead_never_blames_a_cause_that_has_no_change_to_blame():
+    """Live pilot inc-0003: ruled-out payment_failure got a price_list decoy; the spec has no change type for payment."""
+    false_leads = [c for c in cards(SPEC) if c.kind == "false_lead"]
+    assert false_leads and all(rules.blamed_change_types(SPEC, c.other) for c in false_leads)
+    assert not rules.blamed_change_types(SPEC, "payment_failure")
+
+
+def test_decoy_must_sit_outside_the_alignment_window_and_read_like_a_log_line():
+    card = next(c for c in cards(SPEC) if c.kind == "false_lead")
+    good = _good(card).model_dump()
+    assert cardcheck.validate(card, LlmFacts.model_validate(good), SPEC) == []
+    low, high = cardhints.decoy_minutes_range(SPEC)
+    for mutate, expected in [
+        (lambda d: d["decoy"].update(minutes_before_onset=low - 30), "outside the alignment window"),
+        (lambda d: d["decoy"].update(minutes_before_onset=high + 60), "outside the alignment window"),
+        (lambda d: d["decoy"].update(text="Routine sync during the incident window"), "neutral change-log entry"),
+        (lambda d: d["decoy"].update(text="Minor tweak, but no issues were detected"), "neutral change-log entry"),
+    ]:
+        data = json.loads(json.dumps(good))
+        mutate(data)
+        assert any(expected in e for e in cardcheck.validate(card, LlmFacts.model_validate(data), SPEC)), expected
+    assert (low, high) == (90, 360)  # straight from spec/generator.toml and spec/thresholds.toml
+
+
+def test_ruling_a_cause_out_for_no_logged_change_contradicts_a_decoy_of_that_type():
+    card = next(c for c in cards(SPEC) if c.kind == "false_lead" and c.other == "ranking")
+    data = _good(card).model_dump()
+    data["ruled_out"] = [{"cause": "ranking", "signal_id": "ranking.change_in_log", "logged_change": None}]
+    errors = cardcheck.validate(card, LlmFacts.model_validate(data), SPEC)
+    assert any("cannot say 'no such change'" in e for e in errors), errors
+
+
+def test_prompt_names_the_decoy_types_and_the_signals_that_cannot_apply():
+    card = next(c for c in cards(SPEC) if c.kind == "false_lead" and c.other == "ranking")
+    task = json.loads(build_prompt(card, SPEC)[1])
+    assert task["decoy_rules"]["change_type_must_be_one_of"] == sorted(rules.blamed_change_types(SPEC, "ranking"))
+    promo = next(c for c in cards(SPEC) if c.causes == ("price_promo",) and c.facts["stage"] == "checkout_completion")
+    assert "price.cart_per_click_drop" in json.loads(build_prompt(promo, SPEC)[1])["not_applicable_signals"]
+
+
+def test_review_sheet_lists_every_card_and_tolerates_cards_from_an_older_schema(tmp_path):
+    from rca.corpus.cardreview import write_sheet
+
+    generate_cards(SPEC, StubChat(), tmp_path / "cards", limit=6, progress=lambda _: None)
+    old = next(p for p in (tmp_path / "cards").glob("*.json") if json.loads(p.read_text())["target"]["kind"] == "false_lead")
+    record = json.loads(old.read_text())
+    del record["facts"]["decoy"]["minutes_before_onset"]  # what the first pilot's cards look like
+    old.write_text(json.dumps(record))
+    sheet = tmp_path / "sheet.md"
+    assert write_sheet(SPEC, tmp_path / "cards", sheet) == 6
+    text = sheet.read_text()
+    assert text.count("## inc-") == 6 and text.count("- Verdict: OK / FIX / REJECT") == 6
+    assert "does not match the current schema" in text and "spec meaning:" in text and "Headline (code-owned)" in text

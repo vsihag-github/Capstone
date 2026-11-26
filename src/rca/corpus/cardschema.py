@@ -35,7 +35,8 @@ class Decoy(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
     change_type: str
-    text: str = Field(min_length=8, max_length=160)  # what the change log showed
+    minutes_before_onset: int  # the spec puts a decoy outside the alignment window, so well before the fault
+    text: str = Field(min_length=8, max_length=160)  # the change-log entry itself: neutral, no verdict, no timing words
 
 
 class LlmFacts(BaseModel):

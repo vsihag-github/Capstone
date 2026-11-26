@@ -71,3 +71,12 @@ def cause_label(spec: Spec, cause: str) -> str:
     """Human name of a cause, taken from its runbook title ('Runbook: ranking regression')."""
     row = next(item for item in spec.documents.document if item.cause == cause)
     return row.title.removeprefix("Runbook: ")
+
+
+def blamed_change_types(spec: Spec, cause: str) -> set[str]:
+    """Change-log types this cause would be blamed for, from its log-based signals (payment_failure has none)."""
+    return {
+        change_type
+        for signal in spec.causes.cause[cause].signals
+        for change_type in spec.thresholds.signals.get(signal.id, {}).get("change_types", [])
+    }

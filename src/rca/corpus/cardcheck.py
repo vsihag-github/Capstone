@@ -6,6 +6,7 @@ cause owns, which can contradict, which are critical) and ``spec/changes.toml`` 
 
 from rca.core.spec import Spec
 from rca.corpus import rules
+from rca.corpus.cardhints import decoy_minutes_range, drop_stage, hint_errors, reported_drops, tests_for
 from rca.corpus.cardschema import LlmFacts, Reading, RuledOut
 from rca.corpus.facts import Card
 
@@ -16,29 +17,8 @@ ANY_OF = {
 }
 MIN_SUPPORTS = {"single": 2, "false_lead": 2, "multi": 1}  # per named cause; multi is shorter to fit the record budget
 HEADLINE_TOLERANCE = 0.02
-
-
-def tests_for(thresholds: dict, status: str) -> dict[str, tuple[str, float]]:
-    """Measure name -> (operator, limit) for the numeric tests that apply to this status."""
-    tests = {}
-    for key, limit in thresholds.items():
-        if isinstance(limit, bool) or not isinstance(limit, int | float):
-            continue
-        if status == "supports":
-            if key.startswith("supports_min_"):
-                tests[key.removeprefix("supports_min_")] = (">=", limit)
-            elif key.startswith("supports_max_"):
-                tests[key.removeprefix("supports_max_")] = ("<=", limit)
-            elif key == "p_value_max":
-                tests["p_value"] = ("<=", limit)
-            elif key.endswith("_within"):
-                tests[key] = ("<=", limit)
-        elif status == "contradicts":
-            if key.startswith("contradicts_max_"):
-                tests[key.removeprefix("contradicts_max_")] = ("<=", limit)
-            elif key.startswith("contradicts_min_"):
-                tests[key.removeprefix("contradicts_min_")] = (">=", limit)
-    return tests
+# A change log shows entries, not verdicts or timing; such words in a decoy's text contradict the spec's timing rule or editorialise.
+NON_NEUTRAL_LOG_WORDS = ("no issue", "no impact", "no measurable", "successful", "harmless", "false lead", "incident window", "same day", "during the incident")
 
 
 def _passes(measures: dict[str, float], name: str, operator: str, limit: float) -> bool:
@@ -113,35 +93,21 @@ def _signal_errors(card: Card, facts: LlmFacts, spec: Spec) -> list[str]:
     return errors
 
 
-def _drop_stage(signal_id: str, cause: str, spec: Spec) -> str | None:
-    """The funnel stage a stage-drop signal watches, or None for signals that are not stage drops."""
-    if signal_id.endswith("click_share_drop"):
-        return "click_share"
-    if signal_id.endswith("cart_per_click_drop"):
-        return "cart_per_click"
-    if signal_id.endswith("stage_signature"):
-        return next(iter(rules.valid_stages(spec, cause)))  # delivery_fee and payment_failure each have one home stage
-    return None
-
-
 def _headline_errors(card: Card, reading: Reading, owner: dict[str, str], spec: Spec) -> list[str]:
     """A supporting stage-drop reading must sit on a stage the card reports and agree with that stage's change."""
-    stage = _drop_stage(reading.id, owner[reading.id], spec)
+    stage = drop_stage(reading.id, owner[reading.id], spec)
     if reading.status != "supports" or stage is None or "drop" not in reading.measures:
         return []
-    facts = card.facts
-    reported = {facts["stage"]: facts["change_percent"]}
-    if "second_stage" in facts:
-        reported[facts["second_stage"]] = facts["second_change_percent"]
+    reported = reported_drops(card)
     if stage not in reported:
-        return [f"{reading.id}: reports a drop at {stage}, but the card's footprint is at {sorted(reported)}"]
-    headline = int(reported[stage]) / 100
-    if abs(reading.measures["drop"] - headline) > HEADLINE_TOLERANCE:
-        return [f"{reading.id}: drop {reading.measures['drop']} disagrees with the card's {stage} change of {headline}"]
+        return [f"{reading.id}: reports a drop at {stage}, but the card's footprint is at {sorted(reported)}; use status 'missing' for it"]
+    if abs(reading.measures["drop"] - reported[stage]) > HEADLINE_TOLERANCE:
+        return [f"{reading.id}: drop {reading.measures['drop']} disagrees with the card's {stage} change of {reported[stage]}"]
     return []
 
 
-def _ruled_out_errors(card: Card, ruled: list[RuledOut], spec: Spec) -> list[str]:
+def _ruled_out_errors(card: Card, facts: LlmFacts, spec: Spec) -> list[str]:
+    ruled = facts.ruled_out
     if card.kind == "transient":
         return [] if not ruled else ["transient cards rule nothing out"]
     if not ruled:
@@ -156,6 +122,9 @@ def _ruled_out_errors(card: Card, ruled: list[RuledOut], spec: Spec) -> list[str
             errors.append(f"ruled_out {item.cause}: {item.signal_id} can never contradict a cause")
         else:
             errors += _reading_errors(item.signal_id, "contradicts", item.measures, item.logged_change, spec)
+            log_types = spec.thresholds.signals.get(item.signal_id, {}).get("change_types", [])
+            if facts.decoy is not None and facts.decoy.change_type in log_types:
+                errors.append(f"ruled_out {item.cause}: {item.signal_id} cannot say 'no such change' when the decoy is a {facts.decoy.change_type}; use another of its signals")
     if card.other and card.other not in {item.cause for item in ruled}:
         errors.append(f"ruled_out must include {card.other}")
     return errors
@@ -168,20 +137,24 @@ def _contradictable(signal_id: str, spec: Spec) -> bool:
 def _decoy_errors(card: Card, facts: LlmFacts, spec: Spec) -> list[str]:
     if card.kind != "false_lead":
         return [] if facts.decoy is None else [f"{card.kind} cards have no decoy"]
-    if facts.decoy is None:
+    decoy = facts.decoy
+    if decoy is None:
         return ["false_lead cards need a decoy change"]
-    allowed = {
-        change_type
-        for signal in spec.causes.cause[card.other].signals
-        for change_type in spec.thresholds.signals.get(signal.id, {}).get("change_types", [])
-    }
-    if facts.decoy.change_type not in spec.changes.types.all:
-        return [f"decoy change_type {facts.decoy.change_type!r} is not a spec change type"]
-    if allowed and facts.decoy.change_type not in allowed:
-        return [f"decoy must be a {sorted(allowed)} change (the kind {card.other} would blame), got {facts.decoy.change_type!r}"]
-    return []
+    errors = []
+    if decoy.change_type not in spec.changes.types.all:
+        return [f"decoy change_type {decoy.change_type!r} is not a spec change type"]
+    allowed = rules.blamed_change_types(spec, card.other)
+    if decoy.change_type not in allowed:
+        errors.append(f"decoy must be a {sorted(allowed)} change (the kind {card.other} would be blamed for), got {decoy.change_type!r}")
+    low, high = decoy_minutes_range(spec)
+    if not low <= decoy.minutes_before_onset <= high:
+        errors.append(f"decoy minutes_before_onset must be {low}..{high} (outside the alignment window), got {decoy.minutes_before_onset}")
+    if any(word in decoy.text.lower() for word in NON_NEUTRAL_LOG_WORDS):
+        errors.append("decoy text must be a neutral change-log entry: no verdict about impact and no timing words")
+    return errors
 
 
 def validate(card: Card, facts: LlmFacts, spec: Spec) -> list[str]:
     """Return every way the facts contradict the spec; an empty list means the card may go to review."""
-    return _signal_errors(card, facts, spec) + _ruled_out_errors(card, facts.ruled_out, spec) + _decoy_errors(card, facts, spec)
+    errors = _signal_errors(card, facts, spec) + _ruled_out_errors(card, facts, spec) + _decoy_errors(card, facts, spec)
+    return errors + (hint_errors(card, facts, spec) if not errors else [])  # hints only matter once the card is otherwise valid

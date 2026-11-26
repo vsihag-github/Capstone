@@ -83,6 +83,9 @@ def cards(spec: Spec) -> list[Card]:
         setting = rng.choice(list(spec.causes.cause[selected[0]].knobs)) if selected else "none"
         other = rng.choice([name for name in causes if name not in selected])
         own = random.Random(f"{SEED}:{index}")  # new decisions get their own stream so they cannot shift the ones above
+        if kind == "false_lead" and not rules.blamed_change_types(spec, other):
+            # a false lead is a harmless *change* suspected first; a cause with no change-based signal (payment_failure) has none
+            other = own.choice([name for name in causes if name not in selected and rules.blamed_change_types(spec, name)])
         legs = [(selected[0], setting)] if selected else []
         if len(selected) == 2:
             legs.append((selected[1], own.choice(list(spec.causes.cause[selected[1]].knobs))))

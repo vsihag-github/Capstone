@@ -14,7 +14,7 @@ from itertools import zip_longest
 from pathlib import Path
 
 from rca.core.spec import Spec
-from rca.corpus import cardcheck
+from rca.corpus import cardcheck, cardhints, rules
 from rca.corpus.cardschema import LlmFacts
 from rca.corpus.facts import Card, cards
 from rca.corpus.llm import Chat, parse_json
@@ -54,8 +54,8 @@ def _signal_brief(spec: Spec, cause: str) -> list[dict]:
             "critical": signal.critical,
             "supports_when": signal.supports,
             "contradicts_when": signal.contradicts,
-            "supports_tests": {k: f"{op} {lim}" for k, (op, lim) in cardcheck.tests_for(thresholds, "supports").items()},
-            "contradicts_tests": {k: f"{op} {lim}" for k, (op, lim) in cardcheck.tests_for(thresholds, "contradicts").items()},
+            "supports_tests": {k: f"{op} {lim}" for k, (op, lim) in cardhints.tests_for(thresholds, "supports").items()},
+            "contradicts_tests": {k: f"{op} {lim}" for k, (op, lim) in cardhints.tests_for(thresholds, "contradicts").items()},
             "log_change_types": thresholds.get("change_types"),
         })
     return brief
@@ -72,7 +72,20 @@ def _headlines(card: Card) -> list[dict]:
     return rows
 
 
+def _decoy_rules(card: Card, spec: Spec) -> dict | None:
+    if card.kind != "false_lead":
+        return None
+    low, high = cardhints.decoy_minutes_range(spec)
+    return {
+        "change_type_must_be_one_of": sorted(rules.blamed_change_types(spec, card.other)),
+        "minutes_before_onset": f"{low}..{high}; use {cardhints.decoy_minutes_hint(card, spec)}",
+        "text": "the change-log entry itself, at most 160 characters: a neutral description of what changed. No verdict "
+        "(never say it had no impact or was successful) and no timing words (no 'same day', no 'incident window').",
+    }
+
+
 def build_prompt(card: Card, spec: Spec) -> tuple[str, str]:
+    hints, not_applicable = cardhints.value_hints(card, spec)
     task = {
         "kind": card.kind,
         "confirmed_causes": list(card.causes),
@@ -85,8 +98,12 @@ def build_prompt(card: Card, spec: Spec) -> tuple[str, str]:
             "'signals' holds readings ONLY for signal ids in confirmed_signals. 'ruled_out' holds exactly one entry for the rule_out "
             "cause, using one signal id from rule_out_signals (read as contradicting that cause). Never put a rule_out_signals id in "
             "'signals'. For a stage-drop signal at a stage listed in headlines, measures.drop must equal that stage's "
-            "required_drop_measure."
+            "required_drop_measure. Take every measure value from value_hints (rounding is fine; do not pick your own numbers, "
+            "and give no measure that is not in value_hints). Signals in not_applicable_signals get status 'missing' and no measures."
         ),
+        "value_hints": hints,
+        "not_applicable_signals": not_applicable,
+        "decoy_rules": _decoy_rules(card, spec),
         "confirmed_signals": {cause: _signal_brief(spec, cause) for cause in card.causes},
         "rule_out_signals": _signal_brief(spec, card.other) if card.other else [],
         "change_types": spec.changes.types.all,

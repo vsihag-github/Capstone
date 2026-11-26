@@ -6,6 +6,7 @@ from pathlib import Path
 from rca.core.spec import REPO_ROOT, get_spec
 from rca.corpus.audit import audit, summarize, write_log
 from rca.corpus.author import write_drafts
+from rca.corpus.cardreview import write_sheet
 from rca.corpus.check import check
 from rca.corpus.generate import generate_cards
 from rca.corpus.llm import ChatClient, NotConfigured
@@ -19,6 +20,7 @@ def main() -> int:
     group.add_argument("--check", action="store_true", help="check draft corpus")
     group.add_argument("--audit", action="store_true", help="semantic audit of scripted records (corpus/AUDIT_GUIDELINES.md)")
     group.add_argument("--gen-cards", action="store_true", help="LLM-write draft fact cards (needs CORPUS_LLM_* env vars)")
+    group.add_argument("--cards-sheet", type=Path, metavar="OUTPUT", help="write a readable review sheet for the cards in --cards-dir")
     group.add_argument("--review-pack", type=Path, metavar="OUTPUT", help="write an unsigned human review pack")
     parser.add_argument("--root", type=Path, default=REPO_ROOT / "corpus")
     parser.add_argument("--audit-log", type=Path, help="with --audit: write per-record findings as JSON")
@@ -30,6 +32,9 @@ def main() -> int:
     spec = get_spec()
     if args.author:
         write_drafts(args.root, spec)
+        return 0
+    if args.cards_sheet:
+        print(f"{write_sheet(spec, args.cards_dir, args.cards_sheet)} cards written to {args.cards_sheet}")
         return 0
     if args.gen_cards:
         try:
