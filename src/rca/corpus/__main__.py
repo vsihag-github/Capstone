@@ -25,6 +25,7 @@ def main() -> int:
     parser.add_argument("--root", type=Path, default=REPO_ROOT / "corpus")
     parser.add_argument("--audit-log", type=Path, help="with --audit: write per-record findings as JSON")
     parser.add_argument("--limit", type=int, default=30, help="with --gen-cards: how many cards (stratified)")
+    parser.add_argument("--ids", help="with --gen-cards: comma-separated card ids to generate instead of a stratified --limit, e.g. inc-0003,inc-0193")
     parser.add_argument("--cards-dir", type=Path, default=REPO_ROOT / "corpus" / "cards")
     parser.add_argument("--force", action="store_true", help="with --gen-cards: overwrite existing draft cards")
     parser.add_argument("--replace-scripted", action="store_true", help="with --author: re-render scripted incident records (reference docs stay protected)")
@@ -42,7 +43,10 @@ def main() -> int:
             chat = ChatClient.from_env()
         except NotConfigured as error:
             parser.error(str(error))
-        results = generate_cards(spec, chat, args.cards_dir, limit=args.limit, force=args.force)
+        try:
+            results = generate_cards(spec, chat, args.cards_dir, limit=args.limit, force=args.force, ids=args.ids.split(",") if args.ids else None)
+        except ValueError as error:
+            parser.error(str(error))
         written = sum(r.status == "written" for r in results)
         counts = {s: sum(r.status == s for r in results) for s in ("rejected", "error", "skipped")}
         print(f"{written} written, {counts['rejected']} rejected, {counts['error']} endpoint errors, {counts['skipped']} skipped")

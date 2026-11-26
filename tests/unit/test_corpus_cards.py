@@ -374,3 +374,11 @@ def test_review_sheet_lists_every_card_and_tolerates_cards_from_an_older_schema(
     text = sheet.read_text()
     assert text.count("## inc-") == 6 and text.count("- Verdict: OK / FIX / REJECT") == 6
     assert "does not match the current schema" in text and "spec meaning:" in text and "Headline (code-owned)" in text
+
+
+def test_explicit_ids_choose_the_cards_and_unknown_ids_are_refused(tmp_path):
+    results = generate_cards(SPEC, StubChat(), tmp_path, limit=30, ids=["inc-0003", "inc-0193"], progress=lambda _: None)
+    assert [r.card_id for r in results] == ["inc-0003", "inc-0193"] and all(r.status == "written" for r in results)
+    assert sorted(p.stem for p in tmp_path.glob("*.json")) == ["inc-0003", "inc-0193"]
+    with pytest.raises(ValueError, match="inc-9999"):
+        generate_cards(SPEC, StubChat(), tmp_path / "x", limit=1, ids=["inc-0003", "inc-9999"], progress=lambda _: None)

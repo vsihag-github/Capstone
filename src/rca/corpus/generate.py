@@ -159,13 +159,26 @@ def card_record(card: Card, facts: LlmFacts, outcome: Outcome, digest: str, mode
     }
 
 
+def chosen(spec: Spec, limit: int, ids: list[str] | None) -> list[Card]:
+    """Explicit ids win (and must all exist); otherwise a stratified pilot of ``limit`` cards."""
+    if not ids:
+        return select(cards(spec), limit)
+    by_id = {card.id: card for card in cards(spec)}
+    unknown = [identifier for identifier in ids if identifier not in by_id]
+    if unknown:
+        raise ValueError(f"unknown card id(s): {', '.join(unknown)}")
+    return [by_id[identifier] for identifier in ids]
+
+
 MAX_CONSECUTIVE_ERRORS = 3  # endpoint failures in a row before the run stops instead of hammering it
 
 
-def generate_cards(spec: Spec, chat: Chat, out_dir: Path, *, limit: int, repairs: int = 2, force: bool = False, progress=print) -> list[Outcome]:
+def generate_cards(
+    spec: Spec, chat: Chat, out_dir: Path, *, limit: int, repairs: int = 2, force: bool = False, ids: list[str] | None = None, progress=print,
+) -> list[Outcome]:
     out_dir.mkdir(parents=True, exist_ok=True)
     results, consecutive_errors = [], 0
-    for card in select(cards(spec), limit):
+    for card in chosen(spec, limit, ids):
         path = out_dir / f"{card.id}.json"
         if path.exists() and not force:
             results.append(Outcome(card.id, "skipped"))
