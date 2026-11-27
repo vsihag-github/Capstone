@@ -16,20 +16,23 @@ EMOJI = re.compile(r"[\U0001F000-\U0001FAFF\u2600-\u27BF]")
 HEADINGS = ("## Summary", "## Timeline", "## Evidence", "## Resolution")
 
 
-def parse(path: Path) -> tuple[dict, str]:
-    text = path.read_text(encoding="utf-8")
+def parse_text(text: str) -> tuple[dict, str]:
     parts = text.split("+++", 2)
     if len(parts) != 3 or parts[0].strip():
         raise ValueError("missing TOML +++ front matter")
     return tomllib.loads(parts[1]), parts[2].strip()
 
 
-def _numbers(body: str) -> list[str]:
+def parse(path: Path) -> tuple[dict, str]:
+    return parse_text(path.read_text(encoding="utf-8"))
+
+
+def body_numbers(body: str) -> list[str]:
     scrubbed = re.sub(r"\bRC-\d+\b|\b\d{4}-\d{2}-\d{2}\b|\b(?:19|20)\d{2}\b", "", body)
     return NUMBER.findall(scrubbed)
 
 
-def _check_record(meta: dict, body: str, spec: Spec, scripted: bool) -> list[str]:
+def check_record(meta: dict, body: str, spec: Spec, scripted: bool) -> list[str]:
     errors = []
     required = {
         "id",
@@ -109,7 +112,7 @@ def _check_record(meta: dict, body: str, spec: Spec, scripted: bool) -> list[str
         errors.append("missing facts table")
     else:
         expected = {token for value in facts.values() for token in NUMBER.findall(str(value))}
-        actual = set(_numbers(body))
+        actual = set(body_numbers(body))
         if expected - actual:
             errors.append("fact number missing from body")
         if actual - expected:
@@ -218,7 +221,7 @@ def check(root: Path, spec: Spec, *, require_handwritten: bool = False) -> list[
                 errors.append(f"{path}: future or out-of-range date")
             if path.parent.name in {"scripted", "handwritten"}:
                 scripted = path.parent.name == "scripted"
-                errors += [f"{path}: {item}" for item in _check_record(meta, body, spec, scripted)]
+                errors += [f"{path}: {item}" for item in check_record(meta, body, spec, scripted)]
                 if scripted:
                     kind_counts[meta.get("kind")] += 1
                     card = expected_cards.get(doc_id)

@@ -19,8 +19,9 @@ def front(fields: dict, facts: dict | None = None) -> str:
     return "\n".join([*lines, "+++", ""])
 
 
-def record(card: Card, spec: Spec) -> str:
-    fields = dict(
+def record_fields(card: Card) -> dict:
+    """Front matter every scripted record carries; all of it is code-owned (check.py compares it with the seeded card)."""
+    return dict(
         id=card.id,
         type="incident",
         title=f"Past {stage_text(card.facts['stage'])} investigation in {card.categories[0]}",
@@ -35,7 +36,10 @@ def record(card: Card, spec: Spec) -> str:
         change_ids=list(card.change_ids),
         kind=card.kind,
     )
-    return front(fields, card.facts) + body(card, spec)
+
+
+def record(card: Card, spec: Spec) -> str:
+    return front(record_fields(card), card.facts) + body(card, spec)
 
 
 def reference(row, spec: Spec) -> str:

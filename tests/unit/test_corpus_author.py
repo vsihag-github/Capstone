@@ -7,7 +7,7 @@ import pytest
 
 from rca.core.spec import get_spec
 from rca.corpus.author import record, reference, write_drafts
-from rca.corpus.check import _check_record, _check_reference, parse
+from rca.corpus.check import check_record, _check_reference, parse
 from rca.corpus.facts import cards, spec_hash
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -44,11 +44,11 @@ def test_injected_invalid_record_fails_schema_and_numeric_checks():
     spec = get_spec()
     meta, body = parse(ROOT / "corpus/records/scripted/inc-0001.md")
     invalid = body.replace("## Resolution", "## Other") + " A fabricated 9876% claim."
-    errors = _check_record(meta, invalid, spec, True)
+    errors = check_record(meta, invalid, spec, True)
     assert any("sections" in error for error in errors)
     assert any("unlisted metric" in error for error in errors)
     meta["change_ids"] = ["RC-9001"]
-    assert any("change id" in error for error in _check_record(meta, body, spec, True))
+    assert any("change id" in error for error in check_record(meta, body, spec, True))
 
 
 def test_reference_checklist_and_facts_are_spec_driven():

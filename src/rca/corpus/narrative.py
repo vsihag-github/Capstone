@@ -160,6 +160,11 @@ def _resolution(card: Card, spec: Spec, rng: random.Random) -> str:
     return f"{rng.choice(pb.RESOLVED_HEADS)} Corrective action: {' then '.join(steps)}. {remediation.resolved_note(rng, spec, legs)}"
 
 
+def resolution_text(card: Card, spec: Spec) -> str:
+    """The Resolution section on its own: spec-bound remediation (G11, G17) that a model-written record reuses unchanged."""
+    return _resolution(card, spec, random.Random(f"{RENDER_SEED}:{card.id}:resolution"))
+
+
 def body(card: Card, spec: Spec) -> str:
     """Compose the four sections; add optional cautions only while the whole body still fits the length budget."""
     rng = random.Random(f"{RENDER_SEED}:{card.id}")
