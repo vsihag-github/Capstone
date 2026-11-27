@@ -17,18 +17,30 @@ sys.path.insert(0, str(ROOT / "tests"))
 from incident_fixture import SPEC, make_loop  # noqa: E402
 from rca.agent.queue import enqueue_waiting  # noqa: E402
 from rca.agent.store import InvestigationStore  # noqa: E402
+from rca.core.clock import FakeClock  # noqa: E402
 from rca.detector.service import IncidentService  # noqa: E402
+from rca.telemetry.changelog import TelemetryDb  # noqa: E402
 from telemetry_fixture import START, Fault, insert, make_history, rows  # noqa: E402
 
 FAULT_AT = START + timedelta(days=7, hours=12)
 DEFAULT_FAULT = Fault(start=FAULT_AT, cart=0.5)
 
 
-def run(folder: Path, fault: Fault | None = DEFAULT_FAULT) -> dict:
+def run(folder: Path, fault: Fault | None = DEFAULT_FAULT, *, cause_backed: bool = False) -> dict:
     """Return the first real alarm and its queued investigation; write only inside `folder`."""
     folder.mkdir(parents=True, exist_ok=True)
     telemetry = make_history(folder / "telemetry.db", SPEC, days=7, seed=11)
     insert(telemetry, rows(SPEC, FAULT_AT - timedelta(hours=1), 90, 12, fault=fault))
+    if cause_backed:
+        if fault != DEFAULT_FAULT:
+            raise ValueError("synthetic price change only matches the default all-cell cart fault")
+        published = TelemetryDb(telemetry, FakeClock(FAULT_AT.replace(tzinfo=UTC)))
+        try:
+            published.record_episode("inject")  # public boundary lets the detector re-arm on replay
+            published.publish_change("price_list", "all", "baseline", "higher", "offline fixture",
+                                     "Synthetic shop-wide price rise; not an operator injection", ts=FAULT_AT.replace(tzinfo=UTC))
+        finally:
+            published.close()
     start = FAULT_AT.replace(tzinfo=UTC)
     loop = make_loop(telemetry, folder, start + timedelta(minutes=9))
     loop.detector.begin_episode(start)

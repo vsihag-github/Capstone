@@ -1,12 +1,14 @@
-"""Offline alarm -> evidence -> fresh-data re-test -> honest model abstention -> UI snapshot.
+"""Offline alarm -> evidence -> re-test -> honest abstention or bounded RAG -> UI snapshot.
 
-No live shop, credentials, truth, or cause are involved. Run from the repo root:
-    uv run python tools/fast_workflow.py
+No live shop, credentials, truth, or confirmed cause. From the repo root:
+    uv run python tools/fast_workflow.py          # KPI-only fixture: abstention
+    uv run python tools/fast_workflow.py --rag    # timestamped price hint: dated RAG
 """
 
 import asyncio
 import json
 import re
+import shutil
 import sys
 from datetime import UTC, timedelta
 from pathlib import Path
@@ -32,15 +34,28 @@ from rca.llm.client import ModelClient  # noqa: E402
 from rca.llm.gateway import CallLog, Gateway  # noqa: E402
 
 
-def run(folder: Path) -> dict:
+def run(folder: Path, *, rag: bool = False) -> dict:
     """Exercise production handoff and evidence gates over disposable synthetic DBs."""
-    alarm = alarm_run(folder)
+    alarm = alarm_run(folder, cause_backed=rag)
+    if rag:
+        index = ROOT / "data/corpus.db"
+        if not index.exists():
+            raise FileNotFoundError("build the dated corpus index first: uv run rca build-corpus --allow-incomplete")
+        shutil.copyfile(index, folder / "corpus.db")
     clock = FakeClock(FAULT_AT.replace(tzinfo=UTC) + timedelta(minutes=21))
     service = IncidentService.open(folder, clock, SPEC)
     service.loop.tick()  # replay final telemetry on restart; alarm IDs must remain idempotent
     investigations = InvestigationStore(folder / "investigator.db", clock)
-    scripted = FakeLLM(json.dumps({"abstain": True, "candidates": [],
-                                   "uncertainty": "No cause-backed signals in this synthetic KPI-only fixture"}))
+    proposal = ({"abstain": False, "candidates": [{"cause": "price_promo", "confidence": "low",
+                 "supports": ["price.change_in_log", "price.cart_per_click_drop"],
+                 "contradicts": ["price_promo.promo_code_errors"],
+                 "rationale": "A published price change overlaps the simulated cart shortfall; causation unverified"}],
+                 "uncertainty": "A temporal match is not a confirmed cause"} if rag else
+                {"abstain": True, "candidates": [],
+                 "uncertainty": "No cause-backed signals in this synthetic KPI-only fixture"})
+    # Only the model response is scripted. Signal labels and citations come from
+    # the real checklist, so validation fails closed if the fixture evidence drifts.
+    scripted = FakeLLM(json.dumps(proposal))
     settings = Settings(llm_api_key="offline-placeholder", llm_base_url="https://example.invalid/v1")
     model = Gateway(settings, client=ModelClient(settings, transport=scripted.transport()),
                     log=CallLog(investigations.path), sleep=lambda _: asyncio.sleep(0))
@@ -48,9 +63,23 @@ def run(folder: Path) -> dict:
     investigation_id = alarm["investigations_queued"][0]
     row = investigations.get(investigation_id)
     events = [event["type"] for event in investigations.events_after(0, investigation_id)]
-    if result != investigation_id or row["state"] != "awaiting_human_review" or row["report"] is not None:
-        raise RuntimeError("synthetic no-cause fixture did not safely abstain")
-    if "ranking_validated" in events or "historical_hints_result" in events or "report_ready" in events:
+    expected = "report_ready" if rag else "awaiting_human_review"
+    if result != investigation_id or row["state"] != expected:
+        proposals = [json.loads(e["payload"]) for e in investigations.events_after(0, investigation_id)
+                     if e["type"] == "ranking_proposed"]
+        price_labels = [(p['signal'], p['label']) for event in investigations.events_after(0, investigation_id)
+                        if event['type'] == 'evidence_labelled'
+                        for p in (json.loads(event['payload']),) if p['signal'].startswith(('price.', 'price_promo.'))]
+        raise RuntimeError(f"synthetic fixture did not reach {expected}: {row['state']}; "
+                           f"validation={[p['validation_errors'] for p in proposals[:1]]}; labels={price_labels}")
+    if rag:
+        if not (row["report"] and json.loads(row["report"])["outcome"] == "inconclusive"
+                and json.loads(row["report"])["validated"] is False):
+            raise RuntimeError("RAG fixture must never publish a confirmed cause")
+        if not events.index("ranking_validated") < events.index("historical_hints_result") < events.index("report_ready"):
+            raise RuntimeError("historical retrieval did not follow a validated ranking")
+    elif row["report"] is not None or any(kind in events for kind in
+                                           ("ranking_validated", "historical_hints_result", "report_ready")):
         raise RuntimeError("no-cause fixture produced an unsupported ranking or report")
     previous_incidents, previous_investigations = app.state.incidents, app.state.investigations
     app.state.incidents, app.state.investigations = service, investigations
@@ -66,7 +95,9 @@ def run(folder: Path) -> dict:
             "state": row["state"], "tool_calls": row["tool_calls"], "model_calls": row["model_calls"],
             "retest": next(json.loads(e["payload"])["status"] for e in reversed(investigations.events_after(0, investigation_id))
                            if e["type"] == "retest_result"),
-            "events": events, "report": None, "html": html}
+            "events": events, "report": json.loads(row["report"]) if row["report"] else None,
+            "historical_hints": next((json.loads(event["payload"]) for event in investigations.events_after(0, investigation_id)
+                                      if event["type"] == "historical_hints_result"), None), "html": html}
 
 
 def snapshot(html: str) -> str:
@@ -84,8 +115,13 @@ def snapshot(html: str) -> str:
 
 
 def main() -> None:
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Isolated synthetic investigation; never modifies live shop data")
+    parser.add_argument("--rag", action="store_true", help="price-change evidence -> validated hypothesis -> dated RAG")
+    args = parser.parse_args()
     with TemporaryDirectory(prefix="rca-workflow-data-") as temp:
-        result = run(Path(temp))
+        result = run(Path(temp), rag=args.rag)
     # Keep only the rendered snapshot, not private DBs or generated telemetry.
     output = Path(mkdtemp(prefix="rca-workflow-view-")) / "investigation.html"
     output.write_text(snapshot(result.pop("html")), encoding="utf-8")

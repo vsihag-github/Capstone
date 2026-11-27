@@ -39,7 +39,9 @@ def ordered_signals(spec: Spec, corpus: Path) -> list[tuple[str, str]]:
 def plan(ctx: ToolContext, corpus: Path, *, without_rag: bool = False) -> list[Check]:
     """Merge identical tool calls; defer version-dependent replay/diff until versions are available."""
     start = naive_utc(ctx.incident.onset or ctx.incident.started or ctx.as_of) - timedelta(hours=3)
-    end = ctx.as_of
+    # Session-attributed comparisons must stop at the last *final* bucket. A window ending
+    # at wall-clock now is always provisional and makes every cause signal unavailable.
+    end = ctx.final_end(True)
     if end - start > timedelta(hours=ctx.spec.thresholds.tools.window_max_hours):
         start = end - timedelta(hours=ctx.spec.thresholds.tools.window_max_hours)
     if end - start < timedelta(minutes=5):
