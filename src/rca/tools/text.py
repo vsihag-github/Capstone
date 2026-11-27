@@ -10,9 +10,11 @@ from rca.core.constants import LIMITS, TOOL_LIMITS
 from rca.tools.base import Result, Status, ToolArgs, ToolContext, WindowArgs, clean_text, tool
 from rca.tools.changes import parse_ts
 
+MAX_QUERY_CHARS = 120  # also bounds the queries the remediation step builds
+
 
 class DocsArgs(ToolArgs):
-    query: str | None = Field(default=None, max_length=120)
+    query: str | None = Field(default=None, max_length=MAX_QUERY_CHARS)
     document_type: str | None = None
     cause: str | None = None
     slice: str | None = None

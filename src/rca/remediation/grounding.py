@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from rca.llm.gateway import CallBudget, Gateway, ModelOutputInvalid, ModelUnavailable
 from rca.remediation.plan import Proposal
+from rca.remediation.queries import baseline_queries, extra_queries
 from rca.tools import ToolContext, call_tool
 from rca.tools.base import Status
 
@@ -34,6 +35,7 @@ class Recommendation:
     document_ids: tuple[str, ...] = ()
     rationale: str = ""
     plan_hash: str = ""
+    queries: tuple[str, ...] = ()  # every search that was run, baseline first
 
 
 SYSTEM = (
@@ -46,7 +48,7 @@ SYSTEM = (
 
 async def recommend(
     report: dict, proposal: Proposal | None, ctx: ToolContext, gateway: Gateway,
-    investigation_id: str, *, budget: CallBudget | None = None,
+    investigation_id: str, *, budget: CallBudget | None = None, model_queries: bool = True,
 ) -> Recommendation:
     """Retrieve only after a verified report and a caller-built guarded proposal.
 
@@ -60,14 +62,25 @@ async def recommend(
         return Recommendation("unavailable", "verified report and guarded plan required")
     if ctx.corpus_path is None:
         return Recommendation("unavailable", "remediation corpus unavailable")
-    documents = {}
-    # Code chooses causes: never derive search filters or step IDs from model output.
-    for cause in dict.fromkeys(step.cause for step in proposal.steps):
-        action = ctx.spec.actions.action[ctx.spec.causes.cause[cause].action]
-        result = call_tool("search_docs", {"query": f"{cause} {action.what} remediation recovery", "cause": cause}, ctx)
-        if result.status == Status.OK:
-            for item in result.data.get("documents", []):
-                documents.setdefault(item["id"], {"document": item, "causes": set()})["causes"].add(cause)
+    budget = budget or CallBudget()
+    causes = list(dict.fromkeys(step.cause for step in proposal.steps))  # code chooses causes, never the model
+    documents, searched = {}, []
+
+    def search(cause: str, query: str) -> bool:
+        searched.append(query)
+        result = call_tool("search_docs", {"query": query, "cause": cause}, ctx)
+        for item in result.data.get("documents", []) if result.status == Status.OK else []:
+            documents.setdefault(item["id"], {"document": item, "causes": set()})["causes"].add(cause)
+        return result.status == Status.OK
+
+    # The baseline is always searched first. Model-written queries (validated in code) can only add to it, and are
+    # only requested once search is known to work: a failing index is no reason to spend a model call.
+    working = [search(cause, query) for cause in causes for query in baseline_queries(ctx.spec, cause)]
+    if model_queries and any(working):
+        extra = await extra_queries(report, ctx.spec, causes, gateway, investigation_id, budget)
+        for cause in causes:
+            for query in extra.get(cause, []):
+                search(cause, query)
     # Retrieval failure and no applicable results are not grounds for a winner.
     if not documents:
         return Recommendation("unavailable", "no applicable dated remediation documents")
@@ -81,7 +94,6 @@ async def recommend(
               "documents": [{"id": key, "type": value["document"]["type"],
                              "text": value["document"]["text"], "untrusted": True}
                             for key, value in documents.items()]}
-    budget = budget or CallBudget()
     try:
         answer = await gateway.chat_json(SYSTEM, json.dumps(packet), "rank_remediation", investigation_id,
                                          budget, Selection)
@@ -99,4 +111,5 @@ async def recommend(
     if not any(winner.cause in documents[identifier]["causes"] for identifier in ids):
         return Recommendation("unavailable", "remediation citation does not match selected cause")
     return Recommendation("selected", "advisory only; requires human approval and fresh state check",
-                          winner.n, answer.step_numbers, answer.cited_document_ids, answer.rationale, proposal.hash)
+                          winner.n, answer.step_numbers, answer.cited_document_ids, answer.rationale, proposal.hash,
+                          tuple(searched))

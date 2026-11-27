@@ -137,7 +137,7 @@ def test_handwritten_records_are_scored_independently(corpus):
         (root / "handwritten" / f"{identifier}.md").write_text(
             f'+++\nid="{identifier}"\ntype="incident"\ntitle="Stock unavailable"\n'
             f'date={day}\nsource="handwritten"\ncauses=["inventory"]\n'
-            'categories=["shoes"]\ndevices=["mobile"]\nquery_types=["all"]\n'
+            'categories=["shoes"]\ndevices=["mobile"]\nquery_types=["all"]\n[facts]\nstage="stock"\n'
             '+++\n# Summary\nStock unavailable on mobile.\n', encoding="utf-8")
     build_index(root, db, FakeEncoder())
     report = evaluate(db, root, sample_size=2, encoder=FakeEncoder())

@@ -51,7 +51,7 @@ def test_post_report_retrieval_grounds_advisory_choice(monkeypatch):
     chosen = run(report, plan, ctx, gateway)
     assert chosen.status == "selected" and chosen.winner == 1 and chosen.plan_hash == plan.hash
     assert calls[0][0] == "search_docs" and calls[0][1]["cause"] == "ranking"
-    assert gateway.calls[0][1] == "rank_remediation"
+    assert [purpose for _, purpose in gateway.calls] == ["remediation_queries", "rank_remediation"]
     assert "expected_current" not in gateway.calls[0][0]
 
 
@@ -78,9 +78,9 @@ def test_remediation_query_ignores_device_variants_and_target(monkeypatch):
         ctx.incident = SimpleNamespace(slices=(f"device:{device}",))
         varied = replace(plan, steps=(replace(plan.steps[0], target=f"device:{device}"),))
         assert run(report, varied, ctx, gateway).status == "unavailable"
-    assert calls[0] == calls[1]
-    assert calls[0]["cause"] == "ranking"
-    assert not any(device in calls[0]["query"].lower() for device in ("ios", "android"))
+    assert calls[:2] == calls[2:]  # the same baseline queries whatever the device
+    assert {call["cause"] for call in calls} == {"ranking"}
+    assert not any(device in call["query"].lower() for call in calls for device in ("ios", "android"))
     assert not gateway.calls
 
 

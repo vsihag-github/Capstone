@@ -77,7 +77,7 @@ def test_missing_index_or_model_returns_error(index, tmp_path):
 
 
 def test_structured_query_deterministic():
-    assert similar_incident_query(categories=["shoes"], devices=["mobile"],
-                                  footprint={"click share": "down 31%"}, time="2026-10-01") == (
-        "incident symptoms; categories: shoes; devices: mobile; click share: down 31%; time: 2026-10-01"
+    assert similar_incident_query(["click_share", "checkout_completion"]) == (
+        "incident symptoms; stage: checkout_completion, click_share"
     )
+    assert similar_incident_query([]) == "incident symptoms"

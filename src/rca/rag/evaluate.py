@@ -39,15 +39,9 @@ def _records(corpus_dir: Path) -> dict[str, list[dict]]:
 
 
 def _query(record: dict) -> str:
-    # No body, title, suspected cause, or answer enters the query.
+    # The query the agent sends: the stage that fell. No slice, date, body, title, suspected cause or answer enters it.
     facts = record.get("facts", {})
-    footprint = ({key: str(facts[key]) for key in ("stage", "change_percent") if key in facts}
-                 if isinstance(facts, dict) else {})
-    return similar_incident_query(
-        categories=record.get("categories", ()), devices=record.get("devices", ()),
-        query_types=record.get("query_types", ()), footprint=footprint,
-        time=record["date"],
-    )
+    return similar_incident_query([facts["stage"]] if isinstance(facts, dict) and "stage" in facts else [])
 
 
 def evaluate(
