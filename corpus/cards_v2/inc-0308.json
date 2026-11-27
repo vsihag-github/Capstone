@@ -1,0 +1,101 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "payment_failure",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.038
+    },
+    "signal_id": "payment_failure.stage_signature"
+   }
+  ],
+  "signals": [
+   {
+    "id": "inventory.unavailable_rise",
+    "logged_change": null,
+    "measures": {
+     "ratio": 3.2,
+     "rise_points": 0.076
+    },
+    "status": "supports"
+   },
+   {
+    "id": "inventory.cart_per_click_drop",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.29
+    },
+    "status": "supports"
+   },
+   {
+    "id": "mix.mix_effect_share",
+    "logged_change": null,
+    "measures": {
+     "mix_share": 0.86,
+     "rate_share": 0.16
+    },
+    "status": "supports"
+   },
+   {
+    "id": "mix.segment_rates_flat",
+    "logged_change": null,
+    "measures": {
+     "fall": 0.063,
+     "p_value": 0.0026
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:13:58+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "deddf949e64feca9d00b284a7977e5f7a7c5f4733f1fcfd98ebf4d879c5c4a33"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "toys"
+  ],
+  "causes": [
+   "inventory",
+   "traffic_mix"
+  ],
+  "change_ids": [
+   "RC-1307"
+  ],
+  "corrective_action": "inventory_feed_resync then document the shifted campaign audience; no shop rollback",
+  "date": "2025-08-17",
+  "devices": [
+   "android"
+  ],
+  "facts": {
+   "baseline_rate": "14.7",
+   "change_percent": "29",
+   "detect_minutes": "42",
+   "observed_rate": "10.44",
+   "second_baseline_rate": "8.5",
+   "second_change_percent": "22",
+   "second_observed_rate": "6.63",
+   "second_setting": "tail_share",
+   "second_stage": "overall_kpi",
+   "setting": "unavailable_share",
+   "stage": "cart_per_click"
+  },
+  "flavor": "",
+  "id": "inc-0308",
+  "kind": "multi",
+  "other": "payment_failure",
+  "outcome": "resolved",
+  "query_types": [
+   "tail"
+  ],
+  "severity": "major"
+ }
+}

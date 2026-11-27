@@ -1,0 +1,79 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "latency",
+    "logged_change": null,
+    "measures": {
+     "p95_ratio": 1.13,
+     "timeout_ratio": 1.16
+    },
+    "signal_id": "latency.percentiles_rise"
+   }
+  ],
+  "signals": [
+   {
+    "id": "payment_failure.stage_signature",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.36,
+     "p_value": 0.00048,
+     "start_within": 0.043
+    },
+    "status": "supports"
+   },
+   {
+    "id": "payment_failure.route_failure_rate",
+    "logged_change": null,
+    "measures": {
+     "ratio": 4.4
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:06:56+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "ec4db823ffba0dc36d6496164a5e2ce577e2a987be5d7b8777a4b4a67479532c"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "home"
+  ],
+  "causes": [
+   "payment_failure"
+  ],
+  "change_ids": [
+   "RC-1096"
+  ],
+  "corrective_action": "payment_route_switch",
+  "date": "2025-02-16",
+  "devices": [
+   "ios"
+  ],
+  "facts": {
+   "baseline_rate": "93.4",
+   "change_percent": "36",
+   "detect_minutes": "94",
+   "observed_rate": "59.78",
+   "setting": "primary_failure_share",
+   "stage": "checkout_completion"
+  },
+  "flavor": "",
+  "id": "inc-0097",
+  "kind": "single",
+  "other": "latency",
+  "outcome": "resolved",
+  "query_types": [
+   "tail"
+  ],
+  "severity": "critical"
+ }
+}

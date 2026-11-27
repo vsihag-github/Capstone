@@ -1,0 +1,48 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [],
+  "signals": []
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:47:36+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "6aa514f395b001f38a654acc87a8629dda7c2d158c8d8d266b95cb5632c7d36c"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "home"
+  ],
+  "causes": [],
+  "change_ids": [
+   "RC-1417"
+  ],
+  "corrective_action": "monitor recovery; do not intervene",
+  "date": "2025-06-09",
+  "devices": [
+   "android"
+  ],
+  "facts": {
+   "baseline_rate": "8.8",
+   "change_percent": "16",
+   "detect_minutes": "123",
+   "observed_rate": "7.39",
+   "setting": "none",
+   "stage": "overall_kpi"
+  },
+  "flavor": "",
+  "id": "inc-0418",
+  "kind": "transient",
+  "other": "",
+  "outcome": "no_confirmed_drop",
+  "query_types": [
+   "tail"
+  ],
+  "severity": "minor"
+ }
+}

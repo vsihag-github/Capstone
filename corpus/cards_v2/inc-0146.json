@@ -1,0 +1,78 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "traffic_mix",
+    "logged_change": null,
+    "measures": {
+     "mix_share": 0.062
+    },
+    "signal_id": "mix.mix_effect_share"
+   }
+  ],
+  "signals": [
+   {
+    "id": "latency.percentiles_rise",
+    "logged_change": null,
+    "measures": {
+     "p95_ratio": 2.8,
+     "timeout_rate": 0.008,
+     "timeout_ratio": 7.2
+    },
+    "status": "supports"
+   },
+   {
+    "id": "latency.drop_is_broad",
+    "logged_change": null,
+    "measures": {
+     "segment_share": 0.32
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:23:53+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "51971d75fd894f4cc0f108ba30dae7e3e2cb0320c9b3ceec22164b7b2ea8e06b"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "toys"
+  ],
+  "causes": [
+   "latency"
+  ],
+  "change_ids": [
+   "RC-1145"
+  ],
+  "corrective_action": "service_deploy_rollback",
+  "date": "2025-10-17",
+  "devices": [
+   "web"
+  ],
+  "facts": {
+   "baseline_rate": "63.2",
+   "change_percent": "20",
+   "detect_minutes": "19",
+   "observed_rate": "50.56",
+   "setting": "slowdown_factor",
+   "stage": "click_share"
+  },
+  "flavor": "",
+  "id": "inc-0146",
+  "kind": "single",
+  "other": "traffic_mix",
+  "outcome": "resolved",
+  "query_types": [
+   "tail"
+  ],
+  "severity": "major"
+ }
+}

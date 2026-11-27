@@ -1,0 +1,84 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "traffic_mix",
+    "logged_change": null,
+    "measures": {
+     "mix_share": 0.15
+    },
+    "signal_id": "mix.mix_effect_share"
+   }
+  ],
+  "signals": [
+   {
+    "id": "delivery_fee.stage_signature",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.28,
+     "other_stages_within": 0.051,
+     "p_value": 0.00049
+    },
+    "status": "supports"
+   },
+   {
+    "id": "delivery_fee.policy_change_in_log",
+    "logged_change": "shipping_policy",
+    "measures": {},
+    "status": "supports"
+   },
+   {
+    "id": "delivery_fee.fee_material",
+    "logged_change": null,
+    "measures": {
+     "raise": 0.31
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:50:12+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "3be446b9c0209b989ee7f2d50d67b8d240164200542d3b1a7dba115cb4ddd8e7"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "beauty"
+  ],
+  "causes": [
+   "delivery_fee"
+  ],
+  "change_ids": [
+   "RC-1314"
+  ],
+  "corrective_action": "delivery_threshold_restore",
+  "date": "2026-05-20",
+  "devices": [
+   "ios"
+  ],
+  "facts": {
+   "baseline_rate": "59.0",
+   "change_percent": "28",
+   "detect_minutes": "119",
+   "observed_rate": "42.48",
+   "setting": "free_delivery_threshold",
+   "stage": "checkout_start"
+  },
+  "flavor": "",
+  "id": "inc-0315",
+  "kind": "single",
+  "other": "traffic_mix",
+  "outcome": "resolved",
+  "query_types": [
+   "head"
+  ],
+  "severity": "major"
+ }
+}

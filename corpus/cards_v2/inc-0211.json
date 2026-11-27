@@ -1,0 +1,105 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "ranking",
+    "logged_change": null,
+    "measures": {
+     "change": 0.023
+    },
+    "signal_id": "ranking.replay_quality_drop"
+   }
+  ],
+  "signals": [
+   {
+    "id": "delivery_fee.stage_signature",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.18,
+     "other_stages_within": 0.041,
+     "p_value": 0.00042
+    },
+    "status": "supports"
+   },
+   {
+    "id": "delivery_fee.policy_change_in_log",
+    "logged_change": "shipping_policy",
+    "measures": {},
+    "status": "supports"
+   },
+   {
+    "id": "price.change_in_data",
+    "logged_change": null,
+    "measures": {
+     "coverage_drop": 0.99,
+     "price_rise": 0.17
+    },
+    "status": "supports"
+   },
+   {
+    "id": "price_promo.promo_code_errors",
+    "logged_change": null,
+    "measures": {
+     "ratio": 4.8
+    },
+    "status": "supports"
+   },
+   {
+    "id": "price.cart_per_click_drop",
+    "logged_change": null,
+    "measures": {},
+    "status": "missing"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T19:57:36+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "9c3a727e3dc3c3ee52b776fbd05b5473d5c4195cdaaf8db4e178636ed4f62535"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "home"
+  ],
+  "causes": [
+   "delivery_fee",
+   "price_promo"
+  ],
+  "change_ids": [
+   "RC-1210"
+  ],
+  "corrective_action": "delivery_threshold_restore then price_promo_restore",
+  "date": "2025-11-05",
+  "devices": [
+   "web"
+  ],
+  "facts": {
+   "baseline_rate": "56.4",
+   "change_percent": "18",
+   "detect_minutes": "49",
+   "observed_rate": "46.25",
+   "second_baseline_rate": "94.2",
+   "second_change_percent": "11",
+   "second_observed_rate": "83.84",
+   "second_setting": "promo_code_leave_share",
+   "second_stage": "checkout_completion",
+   "setting": "delivery_fee",
+   "stage": "checkout_start"
+  },
+  "flavor": "",
+  "id": "inc-0211",
+  "kind": "multi",
+  "other": "ranking",
+  "outcome": "resolved",
+  "query_types": [
+   "torso"
+  ],
+  "severity": "minor"
+ }
+}

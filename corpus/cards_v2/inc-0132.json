@@ -1,0 +1,57 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "ranking",
+    "logged_change": null,
+    "measures": {
+     "change": 0.0
+    },
+    "signal_id": "ranking.config_diff_material"
+   }
+  ],
+  "signals": []
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:32:51+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "a8761434f67d86c8908670fd70500fe6c69c6c9b26e1be4959af96c4316005a4"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "toys"
+  ],
+  "causes": [],
+  "change_ids": [
+   "RC-1131"
+  ],
+  "corrective_action": "request additional evidence; do not execute a catalog action",
+  "date": "2026-04-01",
+  "devices": [
+   "android"
+  ],
+  "facts": {
+   "baseline_rate": "9.2",
+   "change_percent": "50",
+   "detect_minutes": "113",
+   "observed_rate": "4.60",
+   "setting": "none",
+   "stage": "overall_kpi"
+  },
+  "flavor": "outside_catalog",
+  "id": "inc-0132",
+  "kind": "inconclusive",
+  "other": "ranking",
+  "outcome": "inconclusive",
+  "query_types": [
+   "tail"
+  ],
+  "severity": "critical"
+ }
+}

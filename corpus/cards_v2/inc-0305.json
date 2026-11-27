@@ -1,0 +1,57 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "payment_failure",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.012
+    },
+    "signal_id": "payment_failure.stage_signature"
+   }
+  ],
+  "signals": []
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T21:04:31+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "c9e0a2637dbf2c25cef3d4b854a5db19c4b8b0f4935f6eb3a1474e66e053758e"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "electronics"
+  ],
+  "causes": [],
+  "change_ids": [
+   "RC-1304"
+  ],
+  "corrective_action": "request additional evidence; do not execute a catalog action",
+  "date": "2025-01-24",
+  "devices": [
+   "ios"
+  ],
+  "facts": {
+   "baseline_rate": "9.6",
+   "change_percent": "20",
+   "detect_minutes": "54",
+   "observed_rate": "7.68",
+   "setting": "none",
+   "stage": "overall_kpi"
+  },
+  "flavor": "missing_evidence",
+  "id": "inc-0305",
+  "kind": "inconclusive",
+  "other": "payment_failure",
+  "outcome": "inconclusive",
+  "query_types": [
+   "torso"
+  ],
+  "severity": "major"
+ }
+}

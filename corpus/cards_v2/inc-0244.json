@@ -1,0 +1,57 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "inventory",
+    "logged_change": null,
+    "measures": {
+     "rise_points": 0.0038
+    },
+    "signal_id": "inventory.unavailable_rise"
+   }
+  ],
+  "signals": []
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:56:50+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "bc3d23a196747d244f99e8231329528016b8bbd68fbc72208c937fbc25ff0a20"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "home"
+  ],
+  "causes": [],
+  "change_ids": [
+   "RC-1243"
+  ],
+  "corrective_action": "request additional evidence; do not execute a catalog action",
+  "date": "2025-08-07",
+  "devices": [
+   "web"
+  ],
+  "facts": {
+   "baseline_rate": "8.9",
+   "change_percent": "50",
+   "detect_minutes": "41",
+   "observed_rate": "4.45",
+   "setting": "none",
+   "stage": "overall_kpi"
+  },
+  "flavor": "missing_evidence",
+  "id": "inc-0244",
+  "kind": "inconclusive",
+  "other": "inventory",
+  "outcome": "inconclusive",
+  "query_types": [
+   "torso"
+  ],
+  "severity": "critical"
+ }
+}

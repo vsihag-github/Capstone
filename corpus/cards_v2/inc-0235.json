@@ -1,0 +1,88 @@
+{
+ "facts": {
+  "decoy": {
+   "change_type": "feed_sync",
+   "minutes_before_onset": 143,
+   "text": "Product catalog data updated."
+  },
+  "ruled_out": [
+   {
+    "cause": "inventory",
+    "logged_change": null,
+    "measures": {
+     "rise_points": 0.0045
+    },
+    "signal_id": "inventory.unavailable_rise"
+   }
+  ],
+  "signals": [
+   {
+    "id": "delivery_fee.stage_signature",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.17,
+     "other_stages_within": 0.025,
+     "p_value": 0.00014
+    },
+    "status": "supports"
+   },
+   {
+    "id": "delivery_fee.policy_change_in_log",
+    "logged_change": "shipping_policy",
+    "measures": {},
+    "status": "supports"
+   },
+   {
+    "id": "delivery_fee.fee_material",
+    "logged_change": null,
+    "measures": {
+     "raise": 0.31
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 2,
+  "generated_at": "2026-11-26T19:50:03+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "ea8a1f1fb52c15134a29ee65dd5e5c68f326fbd8525dfacb5e4afcd3bb586132"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "apparel"
+  ],
+  "causes": [
+   "delivery_fee"
+  ],
+  "change_ids": [
+   "RC-1234"
+  ],
+  "corrective_action": "delivery_threshold_restore",
+  "date": "2025-10-24",
+  "devices": [
+   "ios"
+  ],
+  "facts": {
+   "baseline_rate": "57.7",
+   "change_percent": "17",
+   "detect_minutes": "43",
+   "observed_rate": "47.89",
+   "setting": "delivery_fee",
+   "stage": "checkout_start"
+  },
+  "flavor": "",
+  "id": "inc-0235",
+  "kind": "false_lead",
+  "other": "inventory",
+  "outcome": "resolved",
+  "query_types": [
+   "head"
+  ],
+  "severity": "minor"
+ }
+}

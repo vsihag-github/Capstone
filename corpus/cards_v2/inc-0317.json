@@ -1,0 +1,115 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "payment_failure",
+    "logged_change": null,
+    "measures": {
+     "deviation": 0.15
+    },
+    "signal_id": "payment_failure.route_failure_rate"
+   }
+  ],
+  "signals": [
+   {
+    "id": "delivery_fee.stage_signature",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.2,
+     "other_stages_within": 0.034,
+     "p_value": 0.00036
+    },
+    "status": "supports"
+   },
+   {
+    "id": "delivery_fee.policy_change_in_log",
+    "logged_change": "shipping_policy",
+    "measures": {},
+    "status": "supports"
+   },
+   {
+    "id": "delivery_fee.fee_material",
+    "logged_change": null,
+    "measures": {
+     "raise": 0.44
+    },
+    "status": "supports"
+   },
+   {
+    "id": "inventory.unavailable_rise",
+    "logged_change": null,
+    "measures": {
+     "ratio": 2.7,
+     "rise_points": 0.1
+    },
+    "status": "supports"
+   },
+   {
+    "id": "inventory.top_items_unavailable",
+    "logged_change": null,
+    "measures": {
+     "share": 0.75
+    },
+    "status": "supports"
+   },
+   {
+    "id": "inventory.cart_per_click_drop",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.19
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:18:35+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "eecab11185f89d04619aa03566669a041c383e6ba652e16e7ff501f885072a93"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "home"
+  ],
+  "causes": [
+   "delivery_fee",
+   "inventory"
+  ],
+  "change_ids": [
+   "RC-1316"
+  ],
+  "corrective_action": "delivery_threshold_restore then inventory_feed_resync",
+  "date": "2025-12-31",
+  "devices": [
+   "ios"
+  ],
+  "facts": {
+   "baseline_rate": "55.8",
+   "change_percent": "20",
+   "detect_minutes": "53",
+   "observed_rate": "44.64",
+   "second_baseline_rate": "13.8",
+   "second_change_percent": "19",
+   "second_observed_rate": "11.18",
+   "second_setting": "unavailable_share",
+   "second_stage": "cart_per_click",
+   "setting": "free_delivery_threshold",
+   "stage": "checkout_start"
+  },
+  "flavor": "",
+  "id": "inc-0317",
+  "kind": "multi",
+  "other": "payment_failure",
+  "outcome": "resolved",
+  "query_types": [
+   "torso"
+  ],
+  "severity": "major"
+ }
+}

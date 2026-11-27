@@ -1,0 +1,83 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "latency",
+    "logged_change": null,
+    "measures": {
+     "p95_ratio": 1.12,
+     "timeout_ratio": 1.11
+    },
+    "signal_id": "latency.percentiles_rise"
+   }
+  ],
+  "signals": [
+   {
+    "id": "price.change_in_data",
+    "logged_change": null,
+    "measures": {
+     "coverage_drop": 0.68
+    },
+    "status": "supports"
+   },
+   {
+    "id": "price_promo.promo_code_errors",
+    "logged_change": null,
+    "measures": {
+     "ratio": 6.2
+    },
+    "status": "supports"
+   },
+   {
+    "id": "price.cart_per_click_drop",
+    "logged_change": null,
+    "measures": {},
+    "status": "missing"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:14:13+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "d05f0c26e853d82efbe2353d3a23f61b64fcf4b29482e117cb359b877b4ea1e4"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "toys"
+  ],
+  "causes": [
+   "price_promo"
+  ],
+  "change_ids": [
+   "RC-1068"
+  ],
+  "corrective_action": "price_promo_restore",
+  "date": "2026-01-06",
+  "devices": [
+   "android"
+  ],
+  "facts": {
+   "baseline_rate": "89.0",
+   "change_percent": "20",
+   "detect_minutes": "73",
+   "observed_rate": "71.20",
+   "setting": "promo_code_leave_share",
+   "stage": "checkout_completion"
+  },
+  "flavor": "",
+  "id": "inc-0069",
+  "kind": "single",
+  "other": "latency",
+  "outcome": "resolved",
+  "query_types": [
+   "tail"
+  ],
+  "severity": "major"
+ }
+}

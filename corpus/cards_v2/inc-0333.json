@@ -1,0 +1,78 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "payment_failure",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.019
+    },
+    "signal_id": "payment_failure.stage_signature"
+   }
+  ],
+  "signals": [
+   {
+    "id": "mix.mix_effect_share",
+    "logged_change": null,
+    "measures": {
+     "mix_share": 0.67,
+     "rate_share": 0.2
+    },
+    "status": "supports"
+   },
+   {
+    "id": "mix.segment_rates_flat",
+    "logged_change": null,
+    "measures": {
+     "fall": 0.05,
+     "p_value": 0.00014
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:46:29+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "ec63c448861e0d1face842de7f3bd034f2bf5ee2ee053408d332468f2c2cb80d"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "toys"
+  ],
+  "causes": [
+   "traffic_mix"
+  ],
+  "change_ids": [
+   "RC-1332"
+  ],
+  "corrective_action": "document the shifted campaign audience; no shop rollback",
+  "date": "2025-05-22",
+  "devices": [
+   "android"
+  ],
+  "facts": {
+   "baseline_rate": "9.7",
+   "change_percent": "27",
+   "detect_minutes": "55",
+   "observed_rate": "7.08",
+   "setting": "android_share",
+   "stage": "overall_kpi"
+  },
+  "flavor": "",
+  "id": "inc-0333",
+  "kind": "single",
+  "other": "payment_failure",
+  "outcome": "resolved",
+  "query_types": [
+   "torso"
+  ],
+  "severity": "major"
+ }
+}

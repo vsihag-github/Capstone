@@ -1,0 +1,84 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "inventory",
+    "logged_change": null,
+    "measures": {
+     "rise_points": 0.005
+    },
+    "signal_id": "inventory.unavailable_rise"
+   }
+  ],
+  "signals": [
+   {
+    "id": "delivery_fee.stage_signature",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.36,
+     "other_stages_within": 0.03,
+     "p_value": 0.005
+    },
+    "status": "supports"
+   },
+   {
+    "id": "delivery_fee.policy_change_in_log",
+    "logged_change": "shipping_policy",
+    "measures": {},
+    "status": "supports"
+   },
+   {
+    "id": "delivery_fee.fee_material",
+    "logged_change": null,
+    "measures": {
+     "raise": 0.3
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T18:29:25+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "f6387d46c1e260701ee6653f3d7916a489cedefc52c2ba64d4becfebe5f0e535"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "home"
+  ],
+  "causes": [
+   "delivery_fee"
+  ],
+  "change_ids": [
+   "RC-1010"
+  ],
+  "corrective_action": "delivery_threshold_restore",
+  "date": "2026-06-05",
+  "devices": [
+   "web"
+  ],
+  "facts": {
+   "baseline_rate": "57.3",
+   "change_percent": "36",
+   "detect_minutes": "101",
+   "observed_rate": "36.67",
+   "setting": "free_delivery_threshold",
+   "stage": "checkout_start"
+  },
+  "flavor": "",
+  "id": "inc-0011",
+  "kind": "single",
+  "other": "inventory",
+  "outcome": "resolved",
+  "query_types": [
+   "torso"
+  ],
+  "severity": "critical"
+ }
+}

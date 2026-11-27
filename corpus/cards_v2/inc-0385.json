@@ -1,0 +1,84 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "ranking",
+    "logged_change": null,
+    "measures": {
+     "change": 0.0
+    },
+    "signal_id": "ranking.config_diff_material"
+   }
+  ],
+  "signals": [
+   {
+    "id": "mix.mix_effect_share",
+    "logged_change": null,
+    "measures": {
+     "mix_share": 0.71,
+     "rate_share": 0.27
+    },
+    "status": "supports"
+   },
+   {
+    "id": "mix.segment_rates_flat",
+    "logged_change": null,
+    "measures": {
+     "fall": 0.017,
+     "p_value": 0.003
+    },
+    "status": "supports"
+   },
+   {
+    "id": "mix.campaign_in_log",
+    "logged_change": "campaign",
+    "measures": {},
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:53:41+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "50183b515c1f8969fd66a8f4efd79108b5769dcbc5a066a6f0533657492c70c6"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "beauty"
+  ],
+  "causes": [
+   "traffic_mix"
+  ],
+  "change_ids": [
+   "RC-1384"
+  ],
+  "corrective_action": "document the shifted campaign audience; no shop rollback",
+  "date": "2026-08-11",
+  "devices": [
+   "ios"
+  ],
+  "facts": {
+   "baseline_rate": "9.7",
+   "change_percent": "26",
+   "detect_minutes": "34",
+   "observed_rate": "7.18",
+   "setting": "tail_share",
+   "stage": "overall_kpi"
+  },
+  "flavor": "",
+  "id": "inc-0385",
+  "kind": "single",
+  "other": "ranking",
+  "outcome": "resolved",
+  "query_types": [
+   "tail"
+  ],
+  "severity": "major"
+ }
+}

@@ -1,0 +1,48 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [],
+  "signals": []
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:28:28+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "2edc2b6400c99a86613efbf7e17840b7a17765899b1ed2127455f8f41500f652"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "toys"
+  ],
+  "causes": [],
+  "change_ids": [
+   "RC-1225"
+  ],
+  "corrective_action": "monitor recovery; do not intervene",
+  "date": "2025-06-10",
+  "devices": [
+   "ios"
+  ],
+  "facts": {
+   "baseline_rate": "8.5",
+   "change_percent": "19",
+   "detect_minutes": "42",
+   "observed_rate": "6.88",
+   "setting": "none",
+   "stage": "overall_kpi"
+  },
+  "flavor": "",
+  "id": "inc-0226",
+  "kind": "transient",
+  "other": "",
+  "outcome": "no_confirmed_drop",
+  "query_types": [
+   "torso"
+  ],
+  "severity": "minor"
+ }
+}

@@ -1,0 +1,57 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "inventory",
+    "logged_change": null,
+    "measures": {
+     "rise_points": 0.0044
+    },
+    "signal_id": "inventory.unavailable_rise"
+   }
+  ],
+  "signals": []
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:46:20+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "301ec49f7e1f71b0aab48b0460bb71ac0f7e1b39bac4df8ed0fb33f9d383eed3"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "electronics"
+  ],
+  "causes": [],
+  "change_ids": [
+   "RC-1191"
+  ],
+  "corrective_action": "request additional evidence; do not execute a catalog action",
+  "date": "2026-07-22",
+  "devices": [
+   "web"
+  ],
+  "facts": {
+   "baseline_rate": "9.0",
+   "change_percent": "42",
+   "detect_minutes": "53",
+   "observed_rate": "5.22",
+   "setting": "none",
+   "stage": "overall_kpi"
+  },
+  "flavor": "outside_catalog",
+  "id": "inc-0192",
+  "kind": "inconclusive",
+  "other": "inventory",
+  "outcome": "inconclusive",
+  "query_types": [
+   "head"
+  ],
+  "severity": "critical"
+ }
+}

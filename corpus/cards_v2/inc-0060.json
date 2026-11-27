@@ -1,0 +1,78 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "price_promo",
+    "logged_change": null,
+    "measures": {
+     "deviation": 0.062
+    },
+    "signal_id": "price_promo.promo_code_errors"
+   }
+  ],
+  "signals": [
+   {
+    "id": "payment_failure.stage_signature",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.21,
+     "p_value": 0.00016,
+     "start_within": 0.042
+    },
+    "status": "supports"
+   },
+   {
+    "id": "payment_failure.route_failure_rate",
+    "logged_change": null,
+    "measures": {
+     "ratio": 5.0
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T19:59:34+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "72abe37214304e3c5fea4d8516a895d2bf323484b5ecf47c605bfa40c55fb261"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "beauty"
+  ],
+  "causes": [
+   "payment_failure"
+  ],
+  "change_ids": [
+   "RC-1059"
+  ],
+  "corrective_action": "payment_route_switch",
+  "date": "2025-05-08",
+  "devices": [
+   "web"
+  ],
+  "facts": {
+   "baseline_rate": "91.6",
+   "change_percent": "21",
+   "detect_minutes": "135",
+   "observed_rate": "72.36",
+   "setting": "primary_failure_share",
+   "stage": "checkout_completion"
+  },
+  "flavor": "",
+  "id": "inc-0060",
+  "kind": "single",
+  "other": "price_promo",
+  "outcome": "resolved",
+  "query_types": [
+   "tail"
+  ],
+  "severity": "major"
+ }
+}

@@ -1,0 +1,77 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "payment_failure",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.035
+    },
+    "signal_id": "payment_failure.stage_signature"
+   }
+  ],
+  "signals": [
+   {
+    "id": "latency.percentiles_rise",
+    "logged_change": null,
+    "measures": {
+     "p95_ratio": 2.6,
+     "timeout_rate": 0.011
+    },
+    "status": "supports"
+   },
+   {
+    "id": "latency.drop_is_broad",
+    "logged_change": null,
+    "measures": {
+     "segment_share": 0.11
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:40:43+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "2794d41c5f208531097b1260a4f1613f9edf3582574d3257af5118fd73640298"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "toys"
+  ],
+  "causes": [
+   "latency"
+  ],
+  "change_ids": [
+   "RC-1269"
+  ],
+  "corrective_action": "service_deploy_rollback",
+  "date": "2026-09-27",
+  "devices": [
+   "android"
+  ],
+  "facts": {
+   "baseline_rate": "63.3",
+   "change_percent": "50",
+   "detect_minutes": "18",
+   "observed_rate": "31.65",
+   "setting": "slowdown_factor",
+   "stage": "click_share"
+  },
+  "flavor": "",
+  "id": "inc-0270",
+  "kind": "single",
+  "other": "payment_failure",
+  "outcome": "resolved",
+  "query_types": [
+   "head"
+  ],
+  "severity": "critical"
+ }
+}

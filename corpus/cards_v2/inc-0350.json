@@ -1,0 +1,57 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "inventory",
+    "logged_change": null,
+    "measures": {
+     "rise_points": 0.005
+    },
+    "signal_id": "inventory.unavailable_rise"
+   }
+  ],
+  "signals": []
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T21:06:50+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "e8147931725ce6b6f6f6cd059b7efde57ce4f7fc965b203963d8a7215b411701"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "home"
+  ],
+  "causes": [],
+  "change_ids": [
+   "RC-1349"
+  ],
+  "corrective_action": "request additional evidence; do not execute a catalog action",
+  "date": "2025-04-21",
+  "devices": [
+   "android"
+  ],
+  "facts": {
+   "baseline_rate": "9.0",
+   "change_percent": "32",
+   "detect_minutes": "91",
+   "observed_rate": "6.12",
+   "setting": "none",
+   "stage": "overall_kpi"
+  },
+  "flavor": "missing_evidence",
+  "id": "inc-0350",
+  "kind": "inconclusive",
+  "other": "inventory",
+  "outcome": "inconclusive",
+  "query_types": [
+   "tail"
+  ],
+  "severity": "major"
+ }
+}

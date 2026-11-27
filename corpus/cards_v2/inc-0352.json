@@ -1,0 +1,57 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "ranking",
+    "logged_change": null,
+    "measures": {
+     "change": 0.0
+    },
+    "signal_id": "ranking.config_diff_material"
+   }
+  ],
+  "signals": []
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T21:06:59+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "48139fb12c18bebb3f9133e5b902470b249a306595a987caec08e4e932e9b31f"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "toys"
+  ],
+  "causes": [],
+  "change_ids": [
+   "RC-1351"
+  ],
+  "corrective_action": "request additional evidence; do not execute a catalog action",
+  "date": "2025-05-03",
+  "devices": [
+   "ios"
+  ],
+  "facts": {
+   "baseline_rate": "8.7",
+   "change_percent": "33",
+   "detect_minutes": "85",
+   "observed_rate": "5.83",
+   "setting": "none",
+   "stage": "overall_kpi"
+  },
+  "flavor": "missing_evidence",
+  "id": "inc-0352",
+  "kind": "inconclusive",
+  "other": "ranking",
+  "outcome": "inconclusive",
+  "query_types": [
+   "torso"
+  ],
+  "severity": "major"
+ }
+}

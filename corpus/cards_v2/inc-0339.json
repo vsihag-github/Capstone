@@ -1,0 +1,57 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "traffic_mix",
+    "logged_change": null,
+    "measures": {
+     "mix_share": 0.067
+    },
+    "signal_id": "mix.mix_effect_share"
+   }
+  ],
+  "signals": []
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T21:05:00+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "afcc83411d7f8b0d55b50a1c2f222e7bd08e47c687bb91c740265cc2478f5748"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "beauty"
+  ],
+  "causes": [],
+  "change_ids": [
+   "RC-1338"
+  ],
+  "corrective_action": "request additional evidence; do not execute a catalog action",
+  "date": "2025-10-21",
+  "devices": [
+   "ios"
+  ],
+  "facts": {
+   "baseline_rate": "9.8",
+   "change_percent": "16",
+   "detect_minutes": "52",
+   "observed_rate": "8.23",
+   "setting": "none",
+   "stage": "overall_kpi"
+  },
+  "flavor": "outside_catalog",
+  "id": "inc-0339",
+  "kind": "inconclusive",
+  "other": "traffic_mix",
+  "outcome": "inconclusive",
+  "query_types": [
+   "head"
+  ],
+  "severity": "minor"
+ }
+}

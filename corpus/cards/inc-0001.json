@@ -1,0 +1,78 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "traffic_mix",
+    "logged_change": null,
+    "measures": {
+     "mix_share": 0.15
+    },
+    "signal_id": "mix.mix_effect_share"
+   }
+  ],
+  "signals": [
+   {
+    "id": "payment_failure.stage_signature",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.36,
+     "p_value": 0.005,
+     "start_within": 0.02
+    },
+    "status": "supports"
+   },
+   {
+    "id": "payment_failure.route_failure_rate",
+    "logged_change": null,
+    "measures": {
+     "ratio": 2.5
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T18:29:01+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "9a1f3a8a077d3bb1d16b12e7bbdea98e5afe034e6895ada5b5c788d46474988a"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "apparel"
+  ],
+  "causes": [
+   "payment_failure"
+  ],
+  "change_ids": [
+   "RC-1000"
+  ],
+  "corrective_action": "payment_route_switch",
+  "date": "2025-09-19",
+  "devices": [
+   "ios"
+  ],
+  "facts": {
+   "baseline_rate": "84.3",
+   "change_percent": "36",
+   "detect_minutes": "50",
+   "observed_rate": "53.95",
+   "setting": "primary_failure_share",
+   "stage": "checkout_completion"
+  },
+  "flavor": "",
+  "id": "inc-0001",
+  "kind": "single",
+  "other": "traffic_mix",
+  "outcome": "resolved",
+  "query_types": [
+   "tail"
+  ],
+  "severity": "critical"
+ }
+}

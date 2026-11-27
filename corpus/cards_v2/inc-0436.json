@@ -1,0 +1,100 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "ranking",
+    "logged_change": null,
+    "measures": {
+     "change": 0.0
+    },
+    "signal_id": "ranking.config_diff_material"
+   }
+  ],
+  "signals": [
+   {
+    "id": "delivery_fee.stage_signature",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.18,
+     "other_stages_within": 0.039,
+     "p_value": 0.00017
+    },
+    "status": "supports"
+   },
+   {
+    "id": "delivery_fee.policy_change_in_log",
+    "logged_change": "shipping_policy",
+    "measures": {},
+    "status": "supports"
+   },
+   {
+    "id": "latency.percentiles_rise",
+    "logged_change": null,
+    "measures": {
+     "p95_ratio": 1.8,
+     "timeout_rate": 0.011,
+     "timeout_ratio": 5.2
+    },
+    "status": "supports"
+   },
+   {
+    "id": "latency.drop_is_broad",
+    "logged_change": null,
+    "measures": {
+     "segment_share": 0.2
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:22:51+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "954d2299f48d6c5796153f9060774c164c058ddfcaca7125d636213c97a6b066"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "electronics"
+  ],
+  "causes": [
+   "delivery_fee",
+   "latency"
+  ],
+  "change_ids": [
+   "RC-1435"
+  ],
+  "corrective_action": "delivery_threshold_restore then service_deploy_rollback",
+  "date": "2026-07-11",
+  "devices": [
+   "ios"
+  ],
+  "facts": {
+   "baseline_rate": "57.3",
+   "change_percent": "18",
+   "detect_minutes": "45",
+   "observed_rate": "46.99",
+   "second_baseline_rate": "62.8",
+   "second_change_percent": "16",
+   "second_observed_rate": "52.75",
+   "second_setting": "slowdown_factor",
+   "second_stage": "click_share",
+   "setting": "free_delivery_threshold",
+   "stage": "checkout_start"
+  },
+  "flavor": "",
+  "id": "inc-0436",
+  "kind": "multi",
+  "other": "ranking",
+  "outcome": "resolved",
+  "query_types": [
+   "tail"
+  ],
+  "severity": "minor"
+ }
+}

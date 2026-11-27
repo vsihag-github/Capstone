@@ -1,0 +1,92 @@
+{
+ "facts": {
+  "decoy": {
+   "change_type": "shipping_policy",
+   "minutes_before_onset": 283,
+   "text": "Updated shipping policy to reflect new regional delivery options. No changes to fees or thresholds were made."
+  },
+  "ruled_out": [
+   {
+    "cause": "delivery_fee",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.037
+    },
+    "signal_id": "delivery_fee.stage_signature"
+   }
+  ],
+  "signals": [
+   {
+    "id": "price.change_in_data",
+    "logged_change": null,
+    "measures": {
+     "coverage_drop": 0.96
+    },
+    "status": "supports"
+   },
+   {
+    "id": "price.cart_per_click_drop",
+    "logged_change": null,
+    "measures": {},
+    "status": "missing"
+   },
+   {
+    "id": "price.change_in_log",
+    "logged_change": "promotion",
+    "measures": {},
+    "status": "supports"
+   },
+   {
+    "id": "price_promo.promo_code_errors",
+    "logged_change": null,
+    "measures": {
+     "ratio": 5.1
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T19:56:02+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "62eee7c91183fa2700125798ebb693e910d012e0cf126e9eb5679325e0f73a62"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "beauty"
+  ],
+  "causes": [
+   "price_promo"
+  ],
+  "change_ids": [
+   "RC-1406"
+  ],
+  "corrective_action": "price_promo_restore",
+  "date": "2025-11-22",
+  "devices": [
+   "web"
+  ],
+  "facts": {
+   "baseline_rate": "85.3",
+   "change_percent": "40",
+   "detect_minutes": "100",
+   "observed_rate": "51.18",
+   "setting": "promo_code_leave_share",
+   "stage": "checkout_completion"
+  },
+  "flavor": "",
+  "id": "inc-0407",
+  "kind": "false_lead",
+  "other": "delivery_fee",
+  "outcome": "resolved",
+  "query_types": [
+   "head"
+  ],
+  "severity": "critical"
+ }
+}

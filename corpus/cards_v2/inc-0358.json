@@ -1,0 +1,79 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "latency",
+    "logged_change": null,
+    "measures": {
+     "p95_ratio": 1.03,
+     "timeout_ratio": 1.3
+    },
+    "signal_id": "latency.percentiles_rise"
+   }
+  ],
+  "signals": [
+   {
+    "id": "payment_failure.stage_signature",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.48,
+     "p_value": 0.0033,
+     "start_within": 0.035
+    },
+    "status": "supports"
+   },
+   {
+    "id": "payment_failure.route_failure_rate",
+    "logged_change": null,
+    "measures": {
+     "ratio": 4.9
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:55:43+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "7d1d1fac8e0c012bfbde70beeac4c678c79cf654ff191e35ff658742d6c894f8"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "toys"
+  ],
+  "causes": [
+   "payment_failure"
+  ],
+  "change_ids": [
+   "RC-1357"
+  ],
+  "corrective_action": "payment_route_switch",
+  "date": "2026-03-16",
+  "devices": [
+   "android"
+  ],
+  "facts": {
+   "baseline_rate": "90.8",
+   "change_percent": "48",
+   "detect_minutes": "48",
+   "observed_rate": "47.22",
+   "setting": "primary_failure_share",
+   "stage": "checkout_completion"
+  },
+  "flavor": "",
+  "id": "inc-0358",
+  "kind": "single",
+  "other": "latency",
+  "outcome": "resolved",
+  "query_types": [
+   "tail"
+  ],
+  "severity": "critical"
+ }
+}

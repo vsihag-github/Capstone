@@ -1,0 +1,77 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "inventory",
+    "logged_change": null,
+    "measures": {
+     "rise_points": 0.0065
+    },
+    "signal_id": "inventory.unavailable_rise"
+   }
+  ],
+  "signals": [
+   {
+    "id": "latency.percentiles_rise",
+    "logged_change": null,
+    "measures": {
+     "p95_ratio": 2.5,
+     "timeout_rate": 0.0084
+    },
+    "status": "supports"
+   },
+   {
+    "id": "latency.drop_is_broad",
+    "logged_change": null,
+    "measures": {
+     "segment_share": 0.24
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:47:05+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "c12907a990e32f59ee5ee379ba48c57ba32592b49b37fc4b2c268ae47dd27fa4"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "beauty"
+  ],
+  "causes": [
+   "latency"
+  ],
+  "change_ids": [
+   "RC-1305"
+  ],
+  "corrective_action": "service_deploy_rollback",
+  "date": "2025-09-13",
+  "devices": [
+   "web"
+  ],
+  "facts": {
+   "baseline_rate": "60.6",
+   "change_percent": "16",
+   "detect_minutes": "122",
+   "observed_rate": "50.90",
+   "setting": "slowdown_factor",
+   "stage": "click_share"
+  },
+  "flavor": "",
+  "id": "inc-0306",
+  "kind": "single",
+  "other": "inventory",
+  "outcome": "resolved",
+  "query_types": [
+   "torso"
+  ],
+  "severity": "minor"
+ }
+}

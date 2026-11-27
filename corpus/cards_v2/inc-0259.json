@@ -1,0 +1,78 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "price_promo",
+    "logged_change": null,
+    "measures": {
+     "deviation": 0.11
+    },
+    "signal_id": "price_promo.promo_code_errors"
+   }
+  ],
+  "signals": [
+   {
+    "id": "payment_failure.stage_signature",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.44,
+     "p_value": 0.0061,
+     "start_within": 0.061
+    },
+    "status": "supports"
+   },
+   {
+    "id": "payment_failure.route_failure_rate",
+    "logged_change": null,
+    "measures": {
+     "ratio": 3.7
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:41:55+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "4d3f9ed032f4e487e200b9e767f9d8a5add75b83c11fa9adcf49b403554c5775"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "electronics"
+  ],
+  "causes": [
+   "payment_failure"
+  ],
+  "change_ids": [
+   "RC-1258"
+  ],
+  "corrective_action": "payment_route_switch",
+  "date": "2026-09-22",
+  "devices": [
+   "ios"
+  ],
+  "facts": {
+   "baseline_rate": "85.1",
+   "change_percent": "44",
+   "detect_minutes": "41",
+   "observed_rate": "47.66",
+   "setting": "primary_failure_share",
+   "stage": "checkout_completion"
+  },
+  "flavor": "",
+  "id": "inc-0259",
+  "kind": "single",
+  "other": "price_promo",
+  "outcome": "resolved",
+  "query_types": [
+   "tail"
+  ],
+  "severity": "critical"
+ }
+}

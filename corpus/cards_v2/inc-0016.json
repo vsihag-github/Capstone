@@ -1,0 +1,84 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "price_promo",
+    "logged_change": null,
+    "measures": {
+     "deviation": 0.094
+    },
+    "signal_id": "price_promo.promo_code_errors"
+   }
+  ],
+  "signals": [
+   {
+    "id": "delivery_fee.stage_signature",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.16,
+     "other_stages_within": 0.049,
+     "p_value": 0.0027
+    },
+    "status": "supports"
+   },
+   {
+    "id": "delivery_fee.policy_change_in_log",
+    "logged_change": "shipping_policy",
+    "measures": {},
+    "status": "supports"
+   },
+   {
+    "id": "delivery_fee.fee_material",
+    "logged_change": null,
+    "measures": {
+     "raise": 0.62
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T19:55:21+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "5346041e3b3d7cd739895fa774150917050b5b3a63982e78b4f9b707da69a40e"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "electronics"
+  ],
+  "causes": [
+   "delivery_fee"
+  ],
+  "change_ids": [
+   "RC-1015"
+  ],
+  "corrective_action": "delivery_threshold_restore",
+  "date": "2025-01-11",
+  "devices": [
+   "ios"
+  ],
+  "facts": {
+   "baseline_rate": "53.0",
+   "change_percent": "16",
+   "detect_minutes": "128",
+   "observed_rate": "44.52",
+   "setting": "delivery_fee",
+   "stage": "checkout_start"
+  },
+  "flavor": "",
+  "id": "inc-0016",
+  "kind": "single",
+  "other": "price_promo",
+  "outcome": "resolved",
+  "query_types": [
+   "torso"
+  ],
+  "severity": "minor"
+ }
+}

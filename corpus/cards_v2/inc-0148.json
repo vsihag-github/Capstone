@@ -1,0 +1,78 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "ranking",
+    "logged_change": null,
+    "measures": {
+     "change": 0.0
+    },
+    "signal_id": "ranking.config_diff_material"
+   }
+  ],
+  "signals": [
+   {
+    "id": "latency.percentiles_rise",
+    "logged_change": null,
+    "measures": {
+     "p95_ratio": 3.5,
+     "timeout_rate": 0.01,
+     "timeout_ratio": 7.3
+    },
+    "status": "supports"
+   },
+   {
+    "id": "latency.drop_is_broad",
+    "logged_change": null,
+    "measures": {
+     "segment_share": 0.35
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:27:10+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "b6085dd33c5c225a7d5b4cef313312e4f686f2e51335f1d29dd27f9afdb5809c"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "apparel"
+  ],
+  "causes": [
+   "latency"
+  ],
+  "change_ids": [
+   "RC-1147"
+  ],
+  "corrective_action": "service_deploy_rollback",
+  "date": "2026-04-30",
+  "devices": [
+   "web"
+  ],
+  "facts": {
+   "baseline_rate": "61.4",
+   "change_percent": "37",
+   "detect_minutes": "101",
+   "observed_rate": "38.68",
+   "setting": "slowdown_factor",
+   "stage": "click_share"
+  },
+  "flavor": "",
+  "id": "inc-0148",
+  "kind": "single",
+  "other": "ranking",
+  "outcome": "resolved",
+  "query_types": [
+   "head"
+  ],
+  "severity": "critical"
+ }
+}

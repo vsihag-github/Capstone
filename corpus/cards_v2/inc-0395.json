@@ -1,0 +1,84 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "inventory",
+    "logged_change": null,
+    "measures": {
+     "rise_points": 0.0057
+    },
+    "signal_id": "inventory.unavailable_rise"
+   }
+  ],
+  "signals": [
+   {
+    "id": "delivery_fee.stage_signature",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.33,
+     "other_stages_within": 0.053,
+     "p_value": 0.0011
+    },
+    "status": "supports"
+   },
+   {
+    "id": "delivery_fee.policy_change_in_log",
+    "logged_change": "shipping_policy",
+    "measures": {},
+    "status": "supports"
+   },
+   {
+    "id": "delivery_fee.fee_material",
+    "logged_change": null,
+    "measures": {
+     "raise": 0.47
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T21:01:43+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "281f7186a4039041987bbad0823b1863cfa23812782cf20876b837a7e685f676"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "electronics"
+  ],
+  "causes": [
+   "delivery_fee"
+  ],
+  "change_ids": [
+   "RC-1394"
+  ],
+  "corrective_action": "delivery_threshold_restore",
+  "date": "2025-09-13",
+  "devices": [
+   "web"
+  ],
+  "facts": {
+   "baseline_rate": "56.2",
+   "change_percent": "33",
+   "detect_minutes": "111",
+   "observed_rate": "37.65",
+   "setting": "free_delivery_threshold",
+   "stage": "checkout_start"
+  },
+  "flavor": "",
+  "id": "inc-0395",
+  "kind": "single",
+  "other": "inventory",
+  "outcome": "resolved",
+  "query_types": [
+   "head"
+  ],
+  "severity": "major"
+ }
+}

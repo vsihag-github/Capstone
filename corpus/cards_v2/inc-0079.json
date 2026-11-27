@@ -1,0 +1,82 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "ranking",
+    "logged_change": null,
+    "measures": {
+     "change": 0.0
+    },
+    "signal_id": "ranking.config_diff_material"
+   }
+  ],
+  "signals": [
+   {
+    "id": "price.change_in_data",
+    "logged_change": null,
+    "measures": {
+     "coverage_drop": 0.99
+    },
+    "status": "supports"
+   },
+   {
+    "id": "price_promo.promo_code_errors",
+    "logged_change": null,
+    "measures": {
+     "ratio": 5.0
+    },
+    "status": "supports"
+   },
+   {
+    "id": "price.cart_per_click_drop",
+    "logged_change": null,
+    "measures": {},
+    "status": "missing"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:21:24+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "ca7c17b57450579f22ab1b156273a3e045170b6e93e2bcebcbb029507c8236b3"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "electronics"
+  ],
+  "causes": [
+   "price_promo"
+  ],
+  "change_ids": [
+   "RC-1078"
+  ],
+  "corrective_action": "price_promo_restore",
+  "date": "2026-07-30",
+  "devices": [
+   "web"
+  ],
+  "facts": {
+   "baseline_rate": "86.7",
+   "change_percent": "31",
+   "detect_minutes": "117",
+   "observed_rate": "59.82",
+   "setting": "promo_code_order_share",
+   "stage": "checkout_completion"
+  },
+  "flavor": "",
+  "id": "inc-0079",
+  "kind": "single",
+  "other": "ranking",
+  "outcome": "resolved",
+  "query_types": [
+   "head"
+  ],
+  "severity": "major"
+ }
+}

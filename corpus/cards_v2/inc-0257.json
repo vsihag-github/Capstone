@@ -1,0 +1,57 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "payment_failure",
+    "logged_change": null,
+    "measures": {
+     "deviation": 0.12
+    },
+    "signal_id": "payment_failure.route_failure_rate"
+   }
+  ],
+  "signals": []
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:58:49+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "9320d195526be708415514d13a644398c3c3d44820b890804504689bbfb98ec9"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "home"
+  ],
+  "causes": [],
+  "change_ids": [
+   "RC-1256"
+  ],
+  "corrective_action": "request additional evidence; do not execute a catalog action",
+  "date": "2025-04-02",
+  "devices": [
+   "ios"
+  ],
+  "facts": {
+   "baseline_rate": "8.5",
+   "change_percent": "44",
+   "detect_minutes": "98",
+   "observed_rate": "4.76",
+   "setting": "none",
+   "stage": "overall_kpi"
+  },
+  "flavor": "outside_catalog",
+  "id": "inc-0257",
+  "kind": "inconclusive",
+  "other": "payment_failure",
+  "outcome": "inconclusive",
+  "query_types": [
+   "tail"
+  ],
+  "severity": "critical"
+ }
+}

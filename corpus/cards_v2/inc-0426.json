@@ -1,0 +1,85 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "payment_failure",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.011
+    },
+    "signal_id": "payment_failure.stage_signature"
+   }
+  ],
+  "signals": [
+   {
+    "id": "inventory.unavailable_rise",
+    "logged_change": null,
+    "measures": {
+     "ratio": 2.9,
+     "rise_points": 0.089
+    },
+    "status": "supports"
+   },
+   {
+    "id": "inventory.top_items_unavailable",
+    "logged_change": null,
+    "measures": {
+     "share": 0.45
+    },
+    "status": "supports"
+   },
+   {
+    "id": "inventory.cart_per_click_drop",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.36
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:55:04+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "a6c1fc1b5a09999e0fdef2e9c0a0d89d1bdaef06b303767d141e004c334df7cc"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "home"
+  ],
+  "causes": [
+   "inventory"
+  ],
+  "change_ids": [
+   "RC-1425"
+  ],
+  "corrective_action": "inventory_feed_resync",
+  "date": "2026-03-04",
+  "devices": [
+   "ios"
+  ],
+  "facts": {
+   "baseline_rate": "14.5",
+   "change_percent": "36",
+   "detect_minutes": "130",
+   "observed_rate": "9.28",
+   "setting": "unavailable_share",
+   "stage": "cart_per_click"
+  },
+  "flavor": "",
+  "id": "inc-0426",
+  "kind": "single",
+  "other": "payment_failure",
+  "outcome": "resolved",
+  "query_types": [
+   "torso"
+  ],
+  "severity": "critical"
+ }
+}

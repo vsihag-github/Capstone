@@ -1,0 +1,48 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [],
+  "signals": []
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:49:31+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "c2397eee711dac19513d943f66cf264b24e525a76b7180abfdaa6d5a41ffb520"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "beauty"
+  ],
+  "causes": [],
+  "change_ids": [
+   "RC-1438"
+  ],
+  "corrective_action": "monitor recovery; do not intervene",
+  "date": "2026-04-09",
+  "devices": [
+   "android"
+  ],
+  "facts": {
+   "baseline_rate": "8.9",
+   "change_percent": "11",
+   "detect_minutes": "16",
+   "observed_rate": "7.92",
+   "setting": "none",
+   "stage": "overall_kpi"
+  },
+  "flavor": "",
+  "id": "inc-0439",
+  "kind": "transient",
+  "other": "",
+  "outcome": "no_confirmed_drop",
+  "query_types": [
+   "tail"
+  ],
+  "severity": "minor"
+ }
+}

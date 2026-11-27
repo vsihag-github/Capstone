@@ -1,0 +1,85 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "payment_failure",
+    "logged_change": null,
+    "measures": {
+     "deviation": 0.061
+    },
+    "signal_id": "payment_failure.route_failure_rate"
+   }
+  ],
+  "signals": [
+   {
+    "id": "inventory.unavailable_rise",
+    "logged_change": null,
+    "measures": {
+     "ratio": 4.6,
+     "rise_points": 0.1
+    },
+    "status": "supports"
+   },
+   {
+    "id": "inventory.top_items_unavailable",
+    "logged_change": null,
+    "measures": {
+     "share": 0.4
+    },
+    "status": "supports"
+   },
+   {
+    "id": "inventory.cart_per_click_drop",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.14
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:54:04+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "64241bb88049cb03cd2ae87e573cf078cff5ab6e8d6d6e23981bb43faef0d06b"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "apparel"
+  ],
+  "causes": [
+   "inventory"
+  ],
+  "change_ids": [
+   "RC-1421"
+  ],
+  "corrective_action": "inventory_feed_resync",
+  "date": "2025-11-20",
+  "devices": [
+   "android"
+  ],
+  "facts": {
+   "baseline_rate": "14.9",
+   "change_percent": "14",
+   "detect_minutes": "116",
+   "observed_rate": "12.81",
+   "setting": "unavailable_share",
+   "stage": "cart_per_click"
+  },
+  "flavor": "",
+  "id": "inc-0422",
+  "kind": "single",
+  "other": "payment_failure",
+  "outcome": "resolved",
+  "query_types": [
+   "torso"
+  ],
+  "severity": "minor"
+ }
+}

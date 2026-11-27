@@ -1,0 +1,92 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "traffic_mix",
+    "logged_change": null,
+    "measures": {
+     "mix_share": 0.14
+    },
+    "signal_id": "mix.mix_effect_share"
+   }
+  ],
+  "signals": [
+   {
+    "id": "ranking.change_in_log",
+    "logged_change": "ranker_config",
+    "measures": {},
+    "status": "supports"
+   },
+   {
+    "id": "ranking.click_share_drop",
+    "logged_change": null,
+    "measures": {
+     "cart_within": 0.058,
+     "drop": 0.3,
+     "p_value": 0.004
+    },
+    "status": "supports"
+   },
+   {
+    "id": "ranking.replay_quality_drop",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.2
+    },
+    "status": "supports"
+   },
+   {
+    "id": "ranking.config_diff_material",
+    "logged_change": null,
+    "measures": {
+     "change": 0.55
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:56:07+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "59537df017c77d63f26bb42b014e36752bf2b828a66b3905f5d18cee5d813bf5"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "home"
+  ],
+  "causes": [
+   "ranking"
+  ],
+  "change_ids": [
+   "RC-1412"
+  ],
+  "corrective_action": "ranker_config_rollback",
+  "date": "2026-07-18",
+  "devices": [
+   "ios"
+  ],
+  "facts": {
+   "baseline_rate": "68.7",
+   "change_percent": "30",
+   "detect_minutes": "112",
+   "observed_rate": "48.09",
+   "setting": "ranker_setting",
+   "stage": "click_share"
+  },
+  "flavor": "",
+  "id": "inc-0413",
+  "kind": "single",
+  "other": "traffic_mix",
+  "outcome": "resolved",
+  "query_types": [
+   "torso"
+  ],
+  "severity": "major"
+ }
+}

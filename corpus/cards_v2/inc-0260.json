@@ -1,0 +1,78 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "traffic_mix",
+    "logged_change": null,
+    "measures": {
+     "mix_share": 0.16
+    },
+    "signal_id": "mix.mix_effect_share"
+   }
+  ],
+  "signals": [
+   {
+    "id": "payment_failure.stage_signature",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.12,
+     "p_value": 0.00049,
+     "start_within": 0.054
+    },
+    "status": "supports"
+   },
+   {
+    "id": "payment_failure.route_failure_rate",
+    "logged_change": null,
+    "measures": {
+     "ratio": 3.7
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:44:32+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "1e6eebf9550a129fb0d8dd1d00c23c62c4f2f78f7bcb821051ebd779ec7a7048"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "beauty"
+  ],
+  "causes": [
+   "payment_failure"
+  ],
+  "change_ids": [
+   "RC-1259"
+  ],
+  "corrective_action": "payment_route_switch",
+  "date": "2025-10-21",
+  "devices": [
+   "android"
+  ],
+  "facts": {
+   "baseline_rate": "88.8",
+   "change_percent": "12",
+   "detect_minutes": "75",
+   "observed_rate": "78.14",
+   "setting": "primary_failure_share",
+   "stage": "checkout_completion"
+  },
+  "flavor": "",
+  "id": "inc-0260",
+  "kind": "single",
+  "other": "traffic_mix",
+  "outcome": "resolved",
+  "query_types": [
+   "torso"
+  ],
+  "severity": "minor"
+ }
+}

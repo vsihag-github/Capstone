@@ -1,0 +1,57 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "payment_failure",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.036
+    },
+    "signal_id": "payment_failure.stage_signature"
+   }
+  ],
+  "signals": []
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:57:42+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "44f11153f34bd916aa7cd16554a1bf413941b54252c89fd6b152c0f91f15b732"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "apparel"
+  ],
+  "causes": [],
+  "change_ids": [
+   "RC-1252"
+  ],
+  "corrective_action": "request additional evidence; do not execute a catalog action",
+  "date": "2025-09-05",
+  "devices": [
+   "web"
+  ],
+  "facts": {
+   "baseline_rate": "8.7",
+   "change_percent": "27",
+   "detect_minutes": "102",
+   "observed_rate": "6.35",
+   "setting": "none",
+   "stage": "overall_kpi"
+  },
+  "flavor": "outside_catalog",
+  "id": "inc-0253",
+  "kind": "inconclusive",
+  "other": "payment_failure",
+  "outcome": "inconclusive",
+  "query_types": [
+   "head"
+  ],
+  "severity": "major"
+ }
+}

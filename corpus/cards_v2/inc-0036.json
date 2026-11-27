@@ -1,0 +1,77 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "ranking",
+    "logged_change": null,
+    "measures": {
+     "change": 0.0
+    },
+    "signal_id": "ranking.config_diff_material"
+   }
+  ],
+  "signals": [
+   {
+    "id": "price.change_in_data",
+    "logged_change": null,
+    "measures": {
+     "price_rise": 0.14
+    },
+    "status": "supports"
+   },
+   {
+    "id": "price.cart_per_click_drop",
+    "logged_change": null,
+    "measures": {
+     "click_within": 0.028,
+     "drop": 0.1
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T19:56:53+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "73e9bd32044528f3884c72bff66e92e858f73678f3b42a7b3bfda4b0263d6708"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "electronics"
+  ],
+  "causes": [
+   "price_promo"
+  ],
+  "change_ids": [
+   "RC-1035"
+  ],
+  "corrective_action": "price_promo_restore",
+  "date": "2025-12-17",
+  "devices": [
+   "android"
+  ],
+  "facts": {
+   "baseline_rate": "13.3",
+   "change_percent": "10",
+   "detect_minutes": "23",
+   "observed_rate": "11.97",
+   "setting": "price_multiplier",
+   "stage": "cart_per_click"
+  },
+  "flavor": "",
+  "id": "inc-0036",
+  "kind": "single",
+  "other": "ranking",
+  "outcome": "resolved",
+  "query_types": [
+   "torso"
+  ],
+  "severity": "minor"
+ }
+}

@@ -1,0 +1,118 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "inventory",
+    "logged_change": null,
+    "measures": {
+     "rise_points": 0.0053
+    },
+    "signal_id": "inventory.unavailable_rise"
+   }
+  ],
+  "signals": [
+   {
+    "id": "price.change_in_data",
+    "logged_change": null,
+    "measures": {
+     "price_rise": 0.2
+    },
+    "status": "supports"
+   },
+   {
+    "id": "price_promo.promo_code_errors",
+    "logged_change": null,
+    "measures": {
+     "ratio": 7.4
+    },
+    "status": "supports"
+   },
+   {
+    "id": "price.cart_per_click_drop",
+    "logged_change": null,
+    "measures": {},
+    "status": "missing"
+   },
+   {
+    "id": "price.change_in_log",
+    "logged_change": "promotion",
+    "measures": {},
+    "status": "supports"
+   },
+   {
+    "id": "mix.mix_effect_share",
+    "logged_change": null,
+    "measures": {
+     "mix_share": 0.79,
+     "rate_share": 0.11
+    },
+    "status": "supports"
+   },
+   {
+    "id": "mix.segment_rates_flat",
+    "logged_change": null,
+    "measures": {
+     "fall": 0.052,
+     "p_value": 0.00091
+    },
+    "status": "supports"
+   },
+   {
+    "id": "mix.campaign_in_log",
+    "logged_change": "campaign",
+    "measures": {},
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T19:52:51+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "93dd4bae80b3f1211aa5bf04b09ff876af7f68795e408becf50e771ad60f61b7"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "electronics"
+  ],
+  "causes": [
+   "price_promo",
+   "traffic_mix"
+  ],
+  "change_ids": [
+   "RC-1066"
+  ],
+  "corrective_action": "price_promo_restore then document the shifted campaign audience; no shop rollback",
+  "date": "2025-03-30",
+  "devices": [
+   "android"
+  ],
+  "facts": {
+   "baseline_rate": "81.5",
+   "change_percent": "34",
+   "detect_minutes": "68",
+   "observed_rate": "53.79",
+   "second_baseline_rate": "9.7",
+   "second_change_percent": "11",
+   "second_observed_rate": "8.63",
+   "second_setting": "android_share",
+   "second_stage": "overall_kpi",
+   "setting": "promo_code_order_share",
+   "stage": "checkout_completion"
+  },
+  "flavor": "",
+  "id": "inc-0067",
+  "kind": "multi",
+  "other": "inventory",
+  "outcome": "resolved",
+  "query_types": [
+   "head"
+  ],
+  "severity": "major"
+ }
+}

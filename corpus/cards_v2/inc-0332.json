@@ -1,0 +1,57 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "ranking",
+    "logged_change": null,
+    "measures": {
+     "change": 0.0
+    },
+    "signal_id": "ranking.config_diff_material"
+   }
+  ],
+  "signals": []
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T21:04:43+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "a9f16b4cd264f8464a1a04645a2efaf8e94e97b28b66c63c12ecac9186ad00dd"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "apparel"
+  ],
+  "causes": [],
+  "change_ids": [
+   "RC-1331"
+  ],
+  "corrective_action": "request additional evidence; do not execute a catalog action",
+  "date": "2026-03-08",
+  "devices": [
+   "ios"
+  ],
+  "facts": {
+   "baseline_rate": "8.8",
+   "change_percent": "13",
+   "detect_minutes": "127",
+   "observed_rate": "7.66",
+   "setting": "none",
+   "stage": "overall_kpi"
+  },
+  "flavor": "missing_evidence",
+  "id": "inc-0332",
+  "kind": "inconclusive",
+  "other": "ranking",
+  "outcome": "inconclusive",
+  "query_types": [
+   "head"
+  ],
+  "severity": "minor"
+ }
+}

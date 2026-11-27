@@ -1,0 +1,106 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "ranking",
+    "logged_change": null,
+    "measures": {
+     "change": 0.0
+    },
+    "signal_id": "ranking.config_diff_material"
+   }
+  ],
+  "signals": [
+   {
+    "id": "latency.percentiles_rise",
+    "logged_change": null,
+    "measures": {
+     "p95_ratio": 2.9,
+     "timeout_rate": 0.0064,
+     "timeout_ratio": 5.7
+    },
+    "status": "supports"
+   },
+   {
+    "id": "latency.drop_is_broad",
+    "logged_change": null,
+    "measures": {
+     "segment_share": 0.35
+    },
+    "status": "supports"
+   },
+   {
+    "id": "price.change_in_data",
+    "logged_change": null,
+    "measures": {
+     "price_rise": 0.13
+    },
+    "status": "supports"
+   },
+   {
+    "id": "price_promo.promo_code_errors",
+    "logged_change": null,
+    "measures": {
+     "ratio": 4.0
+    },
+    "status": "supports"
+   },
+   {
+    "id": "price.cart_per_click_drop",
+    "logged_change": null,
+    "measures": {},
+    "status": "missing"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:22:53+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "7046ccd5bdff4186bdc78c3742e20f86c2116c3386b3e8b3d9f4dbe1e64cb466"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "home"
+  ],
+  "causes": [
+   "latency",
+   "price_promo"
+  ],
+  "change_ids": [
+   "RC-1254"
+  ],
+  "corrective_action": "service_deploy_rollback then price_promo_restore",
+  "date": "2026-03-21",
+  "devices": [
+   "ios"
+  ],
+  "facts": {
+   "baseline_rate": "67.8",
+   "change_percent": "35",
+   "detect_minutes": "65",
+   "observed_rate": "44.07",
+   "second_baseline_rate": "86.2",
+   "second_change_percent": "16",
+   "second_observed_rate": "72.41",
+   "second_setting": "promo_code_order_share",
+   "second_stage": "checkout_completion",
+   "setting": "slowdown_factor",
+   "stage": "click_share"
+  },
+  "flavor": "",
+  "id": "inc-0255",
+  "kind": "multi",
+  "other": "ranking",
+  "outcome": "resolved",
+  "query_types": [
+   "head"
+  ],
+  "severity": "critical"
+ }
+}

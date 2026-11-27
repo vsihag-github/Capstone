@@ -1,0 +1,48 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [],
+  "signals": []
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:47:01+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "ae94e45e3444add8f111fa5faa742a66f1722442d389bac4d20676aba757aa46"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "home"
+  ],
+  "causes": [],
+  "change_ids": [
+   "RC-1390"
+  ],
+  "corrective_action": "monitor recovery; do not intervene",
+  "date": "2026-07-06",
+  "devices": [
+   "ios"
+  ],
+  "facts": {
+   "baseline_rate": "8.5",
+   "change_percent": "15",
+   "detect_minutes": "20",
+   "observed_rate": "7.22",
+   "setting": "none",
+   "stage": "overall_kpi"
+  },
+  "flavor": "",
+  "id": "inc-0391",
+  "kind": "transient",
+  "other": "",
+  "outcome": "no_confirmed_drop",
+  "query_types": [
+   "head"
+  ],
+  "severity": "minor"
+ }
+}

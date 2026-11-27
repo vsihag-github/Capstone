@@ -1,0 +1,77 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "price_promo",
+    "logged_change": null,
+    "measures": {
+     "deviation": 0.087
+    },
+    "signal_id": "price_promo.promo_code_errors"
+   }
+  ],
+  "signals": [
+   {
+    "id": "latency.percentiles_rise",
+    "logged_change": null,
+    "measures": {
+     "p95_ratio": 2.3,
+     "timeout_rate": 0.0064
+    },
+    "status": "supports"
+   },
+   {
+    "id": "latency.drop_is_broad",
+    "logged_change": null,
+    "measures": {
+     "segment_share": 0.25
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:05:27+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "eaa3611f9fbe998986c93640178b4921afc53dc6b75342c557b6b42a7d9de8f4"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "home"
+  ],
+  "causes": [
+   "latency"
+  ],
+  "change_ids": [
+   "RC-1069"
+  ],
+  "corrective_action": "service_deploy_rollback",
+  "date": "2025-04-23",
+  "devices": [
+   "ios"
+  ],
+  "facts": {
+   "baseline_rate": "70.1",
+   "change_percent": "30",
+   "detect_minutes": "85",
+   "observed_rate": "49.07",
+   "setting": "slowdown_factor",
+   "stage": "click_share"
+  },
+  "flavor": "",
+  "id": "inc-0070",
+  "kind": "single",
+  "other": "price_promo",
+  "outcome": "resolved",
+  "query_types": [
+   "torso"
+  ],
+  "severity": "major"
+ }
+}

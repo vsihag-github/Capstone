@@ -1,0 +1,84 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "traffic_mix",
+    "logged_change": null,
+    "measures": {
+     "mix_share": 0.16
+    },
+    "signal_id": "mix.mix_effect_share"
+   }
+  ],
+  "signals": [
+   {
+    "id": "delivery_fee.stage_signature",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.12,
+     "other_stages_within": 0.055,
+     "p_value": 7.6e-05
+    },
+    "status": "supports"
+   },
+   {
+    "id": "delivery_fee.policy_change_in_log",
+    "logged_change": "shipping_policy",
+    "measures": {},
+    "status": "supports"
+   },
+   {
+    "id": "delivery_fee.fee_material",
+    "logged_change": null,
+    "measures": {
+     "raise": 0.52
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:48:33+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "022f86309334212a75a3e65bcdcd6dca19d161df3695a304e16473af3dca8982"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "toys"
+  ],
+  "causes": [
+   "delivery_fee"
+  ],
+  "change_ids": [
+   "RC-1300"
+  ],
+  "corrective_action": "delivery_threshold_restore",
+  "date": "2026-04-23",
+  "devices": [
+   "android"
+  ],
+  "facts": {
+   "baseline_rate": "57.9",
+   "change_percent": "12",
+   "detect_minutes": "71",
+   "observed_rate": "50.95",
+   "setting": "delivery_fee",
+   "stage": "checkout_start"
+  },
+  "flavor": "",
+  "id": "inc-0301",
+  "kind": "single",
+  "other": "traffic_mix",
+  "outcome": "resolved",
+  "query_types": [
+   "head"
+  ],
+  "severity": "minor"
+ }
+}

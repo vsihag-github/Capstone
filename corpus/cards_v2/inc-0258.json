@@ -1,0 +1,92 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "price_promo",
+    "logged_change": null,
+    "measures": {
+     "deviation": 0.13
+    },
+    "signal_id": "price_promo.promo_code_errors"
+   }
+  ],
+  "signals": [
+   {
+    "id": "ranking.change_in_log",
+    "logged_change": "ranker_config",
+    "measures": {},
+    "status": "supports"
+   },
+   {
+    "id": "ranking.click_share_drop",
+    "logged_change": null,
+    "measures": {
+     "cart_within": 0.057,
+     "drop": 0.28,
+     "p_value": 0.00051
+    },
+    "status": "supports"
+   },
+   {
+    "id": "ranking.replay_quality_drop",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.23
+    },
+    "status": "supports"
+   },
+   {
+    "id": "ranking.config_diff_material",
+    "logged_change": null,
+    "measures": {
+     "change": 0.42
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:41:15+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "c8320b0f9543527cc2927b500b9a621380004d8a2e70b03e84bd9f6f20e9782e"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "beauty"
+  ],
+  "causes": [
+   "ranking"
+  ],
+  "change_ids": [
+   "RC-1257"
+  ],
+  "corrective_action": "ranker_config_rollback",
+  "date": "2025-02-17",
+  "devices": [
+   "web"
+  ],
+  "facts": {
+   "baseline_rate": "65.9",
+   "change_percent": "28",
+   "detect_minutes": "55",
+   "observed_rate": "47.45",
+   "setting": "ranker_setting",
+   "stage": "click_share"
+  },
+  "flavor": "",
+  "id": "inc-0258",
+  "kind": "single",
+  "other": "price_promo",
+  "outcome": "resolved",
+  "query_types": [
+   "torso"
+  ],
+  "severity": "major"
+ }
+}

@@ -1,0 +1,102 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "delivery_fee",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.027
+    },
+    "signal_id": "delivery_fee.stage_signature"
+   }
+  ],
+  "signals": [
+   {
+    "id": "payment_failure.stage_signature",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.14,
+     "p_value": 0.00021,
+     "start_within": 0.043
+    },
+    "status": "supports"
+   },
+   {
+    "id": "payment_failure.route_failure_rate",
+    "logged_change": null,
+    "measures": {
+     "ratio": 5.0
+    },
+    "status": "supports"
+   },
+   {
+    "id": "price.change_in_data",
+    "logged_change": null,
+    "measures": {
+     "coverage_drop": 0.99,
+     "price_rise": 0.16
+    },
+    "status": "supports"
+   },
+   {
+    "id": "price.cart_per_click_drop",
+    "logged_change": null,
+    "measures": {},
+    "status": "missing"
+   },
+   {
+    "id": "price_promo.promo_code_errors",
+    "logged_change": null,
+    "measures": {
+     "ratio": 4.9
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:06:53+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "b586766c3f43f51a71a4a3938854ac6f77844b03a7f192b4668a25a0ee88d649"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "home"
+  ],
+  "causes": [
+   "payment_failure",
+   "price_promo"
+  ],
+  "change_ids": [
+   "RC-1413"
+  ],
+  "corrective_action": "payment_route_switch then price_promo_restore",
+  "date": "2025-06-04",
+  "devices": [
+   "ios"
+  ],
+  "facts": {
+   "baseline_rate": "94.0",
+   "change_percent": "14",
+   "detect_minutes": "66",
+   "observed_rate": "80.84",
+   "setting": "primary_failure_share",
+   "stage": "checkout_completion"
+  },
+  "flavor": "",
+  "id": "inc-0414",
+  "kind": "multi",
+  "other": "delivery_fee",
+  "outcome": "resolved",
+  "query_types": [
+   "tail"
+  ],
+  "severity": "minor"
+ }
+}

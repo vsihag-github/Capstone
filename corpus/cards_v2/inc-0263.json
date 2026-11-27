@@ -1,0 +1,100 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "payment_failure",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.038
+    },
+    "signal_id": "payment_failure.stage_signature"
+   }
+  ],
+  "signals": [
+   {
+    "id": "delivery_fee.stage_signature",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.18,
+     "other_stages_within": 0.03,
+     "p_value": 0.00058
+    },
+    "status": "supports"
+   },
+   {
+    "id": "delivery_fee.policy_change_in_log",
+    "logged_change": "shipping_policy",
+    "measures": {},
+    "status": "supports"
+   },
+   {
+    "id": "price.change_in_data",
+    "logged_change": null,
+    "measures": {
+     "coverage_drop": 0.75,
+     "price_rise": 0.12
+    },
+    "status": "supports"
+   },
+   {
+    "id": "price.cart_per_click_drop",
+    "logged_change": null,
+    "measures": {
+     "click_within": 0.052,
+     "drop": 0.18
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 2,
+  "generated_at": "2026-11-26T20:06:30+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "2dc64907cc65eb60da8fc0d84d8b3392b054ba3c384cd3fc46750c11be035bfd"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "electronics"
+  ],
+  "causes": [
+   "delivery_fee",
+   "price_promo"
+  ],
+  "change_ids": [
+   "RC-1262"
+  ],
+  "corrective_action": "delivery_threshold_restore then price_promo_restore",
+  "date": "2026-02-19",
+  "devices": [
+   "android"
+  ],
+  "facts": {
+   "baseline_rate": "59.0",
+   "change_percent": "18",
+   "detect_minutes": "98",
+   "observed_rate": "48.38",
+   "second_baseline_rate": "14.4",
+   "second_change_percent": "18",
+   "second_observed_rate": "11.81",
+   "second_setting": "price_multiplier",
+   "second_stage": "cart_per_click",
+   "setting": "free_delivery_threshold",
+   "stage": "checkout_start"
+  },
+  "flavor": "",
+  "id": "inc-0263",
+  "kind": "multi",
+  "other": "payment_failure",
+  "outcome": "resolved",
+  "query_types": [
+   "tail"
+  ],
+  "severity": "minor"
+ }
+}

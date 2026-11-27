@@ -1,0 +1,106 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "traffic_mix",
+    "logged_change": null,
+    "measures": {
+     "mix_share": 0.13
+    },
+    "signal_id": "mix.mix_effect_share"
+   }
+  ],
+  "signals": [
+   {
+    "id": "latency.percentiles_rise",
+    "logged_change": null,
+    "measures": {
+     "p95_ratio": 2.8,
+     "timeout_rate": 0.0089,
+     "timeout_ratio": 5.2
+    },
+    "status": "supports"
+   },
+   {
+    "id": "latency.drop_is_broad",
+    "logged_change": null,
+    "measures": {
+     "segment_share": 0.2
+    },
+    "status": "supports"
+   },
+   {
+    "id": "price.change_in_data",
+    "logged_change": null,
+    "measures": {
+     "price_rise": 0.17
+    },
+    "status": "supports"
+   },
+   {
+    "id": "price_promo.promo_code_errors",
+    "logged_change": null,
+    "measures": {
+     "ratio": 6.7
+    },
+    "status": "supports"
+   },
+   {
+    "id": "price.cart_per_click_drop",
+    "logged_change": null,
+    "measures": {},
+    "status": "missing"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T19:55:51+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "d9234b04ac8c32753d2236c61abef5d1f50b48c97202ad53d7933eb53ab35435"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "apparel"
+  ],
+  "causes": [
+   "latency",
+   "price_promo"
+  ],
+  "change_ids": [
+   "RC-1053"
+  ],
+  "corrective_action": "service_deploy_rollback then price_promo_restore",
+  "date": "2026-08-29",
+  "devices": [
+   "web"
+  ],
+  "facts": {
+   "baseline_rate": "65.9",
+   "change_percent": "24",
+   "detect_minutes": "68",
+   "observed_rate": "50.08",
+   "second_baseline_rate": "83.1",
+   "second_change_percent": "21",
+   "second_observed_rate": "65.65",
+   "second_setting": "promo_code_leave_share",
+   "second_stage": "checkout_completion",
+   "setting": "slowdown_factor",
+   "stage": "click_share"
+  },
+  "flavor": "",
+  "id": "inc-0054",
+  "kind": "multi",
+  "other": "traffic_mix",
+  "outcome": "resolved",
+  "query_types": [
+   "torso"
+  ],
+  "severity": "major"
+ }
+}

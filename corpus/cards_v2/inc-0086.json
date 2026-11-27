@@ -1,0 +1,77 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "ranking",
+    "logged_change": null,
+    "measures": {
+     "change": 0.0
+    },
+    "signal_id": "ranking.config_diff_material"
+   }
+  ],
+  "signals": [
+   {
+    "id": "latency.percentiles_rise",
+    "logged_change": null,
+    "measures": {
+     "p95_ratio": 3.0,
+     "timeout_rate": 0.012
+    },
+    "status": "supports"
+   },
+   {
+    "id": "latency.drop_is_broad",
+    "logged_change": null,
+    "measures": {
+     "segment_share": 0.36
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:17:04+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "4ce92f0d3a766ab311ec36e88db4ec540f0de2369ada6a04e2109eb7bca150bb"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "electronics"
+  ],
+  "causes": [
+   "latency"
+  ],
+  "change_ids": [
+   "RC-1085"
+  ],
+  "corrective_action": "service_deploy_rollback",
+  "date": "2025-06-18",
+  "devices": [
+   "web"
+  ],
+  "facts": {
+   "baseline_rate": "65.8",
+   "change_percent": "14",
+   "detect_minutes": "48",
+   "observed_rate": "56.59",
+   "setting": "slowdown_factor",
+   "stage": "click_share"
+  },
+  "flavor": "",
+  "id": "inc-0086",
+  "kind": "single",
+  "other": "ranking",
+  "outcome": "resolved",
+  "query_types": [
+   "head"
+  ],
+  "severity": "minor"
+ }
+}

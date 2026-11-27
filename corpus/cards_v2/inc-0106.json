@@ -1,0 +1,58 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "latency",
+    "logged_change": null,
+    "measures": {
+     "p95_ratio": 1.06,
+     "timeout_ratio": 1.15
+    },
+    "signal_id": "latency.percentiles_rise"
+   }
+  ],
+  "signals": []
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:19:32+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "5099c586e4b5256a250b6c2dde3897b66943ff2c645a5733bcac0dabf66ff48c"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "home"
+  ],
+  "causes": [],
+  "change_ids": [
+   "RC-1105"
+  ],
+  "corrective_action": "request additional evidence; do not execute a catalog action",
+  "date": "2025-02-27",
+  "devices": [
+   "web"
+  ],
+  "facts": {
+   "baseline_rate": "9.3",
+   "change_percent": "29",
+   "detect_minutes": "27",
+   "observed_rate": "6.60",
+   "setting": "none",
+   "stage": "overall_kpi"
+  },
+  "flavor": "missing_evidence",
+  "id": "inc-0106",
+  "kind": "inconclusive",
+  "other": "latency",
+  "outcome": "inconclusive",
+  "query_types": [
+   "tail"
+  ],
+  "severity": "major"
+ }
+}

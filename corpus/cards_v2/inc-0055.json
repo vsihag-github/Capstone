@@ -1,0 +1,86 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "latency",
+    "logged_change": null,
+    "measures": {
+     "p95_ratio": 1.08,
+     "timeout_ratio": 1.26
+    },
+    "signal_id": "latency.percentiles_rise"
+   }
+  ],
+  "signals": [
+   {
+    "id": "price.change_in_data",
+    "logged_change": null,
+    "measures": {
+     "coverage_drop": 0.64
+    },
+    "status": "supports"
+   },
+   {
+    "id": "price.cart_per_click_drop",
+    "logged_change": null,
+    "measures": {
+     "click_within": 0.041,
+     "drop": 0.1
+    },
+    "status": "supports"
+   },
+   {
+    "id": "price_promo.promo_code_errors",
+    "logged_change": null,
+    "measures": {
+     "ratio": 7.4
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:08:30+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "242e0ec68be9dd1f3616e4e2ceec3941b569d3d2ef5912859eee68ff31c01b5e"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "apparel"
+  ],
+  "causes": [
+   "price_promo"
+  ],
+  "change_ids": [
+   "RC-1054"
+  ],
+  "corrective_action": "price_promo_restore",
+  "date": "2026-07-14",
+  "devices": [
+   "web"
+  ],
+  "facts": {
+   "baseline_rate": "12.9",
+   "change_percent": "10",
+   "detect_minutes": "87",
+   "observed_rate": "11.61",
+   "setting": "price_multiplier",
+   "stage": "cart_per_click"
+  },
+  "flavor": "",
+  "id": "inc-0055",
+  "kind": "single",
+  "other": "latency",
+  "outcome": "resolved",
+  "query_types": [
+   "head"
+  ],
+  "severity": "minor"
+ }
+}

@@ -1,0 +1,57 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "inventory",
+    "logged_change": null,
+    "measures": {
+     "rise_points": 0.0038
+    },
+    "signal_id": "inventory.unavailable_rise"
+   }
+  ],
+  "signals": []
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T21:01:47+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "24783cae4867dc4788466e77922aa567ba286c93de4f661de32c0618be9beec3"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "electronics"
+  ],
+  "causes": [],
+  "change_ids": [
+   "RC-1285"
+  ],
+  "corrective_action": "request additional evidence; do not execute a catalog action",
+  "date": "2025-11-05",
+  "devices": [
+   "android"
+  ],
+  "facts": {
+   "baseline_rate": "8.4",
+   "change_percent": "37",
+   "detect_minutes": "69",
+   "observed_rate": "5.29",
+   "setting": "none",
+   "stage": "overall_kpi"
+  },
+  "flavor": "missing_evidence",
+  "id": "inc-0286",
+  "kind": "inconclusive",
+  "other": "inventory",
+  "outcome": "inconclusive",
+  "query_types": [
+   "head"
+  ],
+  "severity": "critical"
+ }
+}

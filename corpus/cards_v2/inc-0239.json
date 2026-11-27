@@ -1,0 +1,111 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "inventory",
+    "logged_change": null,
+    "measures": {
+     "rise_points": 0.0072
+    },
+    "signal_id": "inventory.unavailable_rise"
+   }
+  ],
+  "signals": [
+   {
+    "id": "latency.percentiles_rise",
+    "logged_change": null,
+    "measures": {
+     "p95_ratio": 2.8,
+     "timeout_rate": 0.011,
+     "timeout_ratio": 5.8
+    },
+    "status": "supports"
+   },
+   {
+    "id": "latency.drop_is_broad",
+    "logged_change": null,
+    "measures": {
+     "segment_share": 0.26
+    },
+    "status": "supports"
+   },
+   {
+    "id": "ranking.change_in_log",
+    "logged_change": "ranker_config",
+    "measures": {},
+    "status": "supports"
+   },
+   {
+    "id": "ranking.click_share_drop",
+    "logged_change": null,
+    "measures": {
+     "cart_within": 0.053,
+     "drop": 0.24,
+     "p_value": 0.00031
+    },
+    "status": "supports"
+   },
+   {
+    "id": "ranking.replay_quality_drop",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.16
+    },
+    "status": "supports"
+   },
+   {
+    "id": "ranking.config_diff_material",
+    "logged_change": null,
+    "measures": {
+     "change": 0.31
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:19:40+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "c4ac8b1d6d4c727ed47f2b01ee18493d7670f6716ea8af69869f7b8c3e306db1"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "apparel"
+  ],
+  "causes": [
+   "latency",
+   "ranking"
+  ],
+  "change_ids": [
+   "RC-1238"
+  ],
+  "corrective_action": "service_deploy_rollback then ranker_config_rollback",
+  "date": "2025-12-13",
+  "devices": [
+   "web"
+  ],
+  "facts": {
+   "baseline_rate": "67.7",
+   "change_percent": "24",
+   "detect_minutes": "87",
+   "observed_rate": "51.45",
+   "setting": "slowdown_factor",
+   "stage": "click_share"
+  },
+  "flavor": "",
+  "id": "inc-0239",
+  "kind": "multi",
+  "other": "inventory",
+  "outcome": "resolved",
+  "query_types": [
+   "head"
+  ],
+  "severity": "major"
+ }
+}

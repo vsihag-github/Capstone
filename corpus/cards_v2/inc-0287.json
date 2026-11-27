@@ -1,0 +1,119 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "traffic_mix",
+    "logged_change": null,
+    "measures": {
+     "mix_share": 0.16
+    },
+    "signal_id": "mix.mix_effect_share"
+   }
+  ],
+  "signals": [
+   {
+    "id": "latency.percentiles_rise",
+    "logged_change": null,
+    "measures": {
+     "p95_ratio": 2.5,
+     "timeout_rate": 0.012,
+     "timeout_ratio": 4.7
+    },
+    "status": "supports"
+   },
+   {
+    "id": "latency.drop_is_broad",
+    "logged_change": null,
+    "measures": {
+     "segment_share": 0.34
+    },
+    "status": "supports"
+   },
+   {
+    "id": "latency.deploy_in_log",
+    "logged_change": null,
+    "measures": {},
+    "status": "missing"
+   },
+   {
+    "id": "price.change_in_data",
+    "logged_change": null,
+    "measures": {
+     "coverage_drop": 0.99,
+     "price_rise": 0.1
+    },
+    "status": "supports"
+   },
+   {
+    "id": "price.cart_per_click_drop",
+    "logged_change": null,
+    "measures": {},
+    "status": "missing"
+   },
+   {
+    "id": "price.change_in_log",
+    "logged_change": null,
+    "measures": {},
+    "status": "missing"
+   },
+   {
+    "id": "price_promo.promo_code_errors",
+    "logged_change": null,
+    "measures": {
+     "ratio": 6.7
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:24:26+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "07fce0f4029e7c390f4defbf1cef0a43a5440ea89ce9d1feed6b05430ed8e523"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "home"
+  ],
+  "causes": [
+   "latency",
+   "price_promo"
+  ],
+  "change_ids": [
+   "RC-1286"
+  ],
+  "corrective_action": "service_deploy_rollback then price_promo_restore",
+  "date": "2025-03-25",
+  "devices": [
+   "ios"
+  ],
+  "facts": {
+   "baseline_rate": "64.8",
+   "change_percent": "26",
+   "detect_minutes": "71",
+   "observed_rate": "47.95",
+   "second_baseline_rate": "92.0",
+   "second_change_percent": "22",
+   "second_observed_rate": "71.76",
+   "second_setting": "promo_code_leave_share",
+   "second_stage": "checkout_completion",
+   "setting": "slowdown_factor",
+   "stage": "click_share"
+  },
+  "flavor": "",
+  "id": "inc-0287",
+  "kind": "multi",
+  "other": "traffic_mix",
+  "outcome": "resolved",
+  "query_types": [
+   "tail"
+  ],
+  "severity": "major"
+ }
+}

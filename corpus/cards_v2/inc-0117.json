@@ -1,0 +1,109 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "ranking",
+    "logged_change": null,
+    "measures": {
+     "change": 0.0
+    },
+    "signal_id": "ranking.config_diff_material"
+   }
+  ],
+  "signals": [
+   {
+    "id": "inventory.unavailable_rise",
+    "logged_change": null,
+    "measures": {
+     "ratio": 2.8,
+     "rise_points": 0.065
+    },
+    "status": "supports"
+   },
+   {
+    "id": "inventory.top_items_unavailable",
+    "logged_change": null,
+    "measures": {
+     "share": 0.67
+    },
+    "status": "supports"
+   },
+   {
+    "id": "inventory.cart_per_click_drop",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.12
+    },
+    "status": "supports"
+   },
+   {
+    "id": "latency.percentiles_rise",
+    "logged_change": null,
+    "measures": {
+     "p95_ratio": 1.9,
+     "timeout_rate": 0.0087,
+     "timeout_ratio": 4.7
+    },
+    "status": "supports"
+   },
+   {
+    "id": "latency.drop_is_broad",
+    "logged_change": null,
+    "measures": {
+     "segment_share": 0.19
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T19:59:04+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "15760a25491cce9b56fc34c8c070d16c00892765e4bb2d9994962d9465f678ec"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "apparel"
+  ],
+  "causes": [
+   "inventory",
+   "latency"
+  ],
+  "change_ids": [
+   "RC-1116"
+  ],
+  "corrective_action": "inventory_feed_resync then service_deploy_rollback",
+  "date": "2025-07-27",
+  "devices": [
+   "android"
+  ],
+  "facts": {
+   "baseline_rate": "14.1",
+   "change_percent": "12",
+   "detect_minutes": "67",
+   "observed_rate": "12.41",
+   "second_baseline_rate": "64.2",
+   "second_change_percent": "12",
+   "second_observed_rate": "56.50",
+   "second_setting": "slowdown_factor",
+   "second_stage": "click_share",
+   "setting": "unavailable_share",
+   "stage": "cart_per_click"
+  },
+  "flavor": "",
+  "id": "inc-0117",
+  "kind": "multi",
+  "other": "ranking",
+  "outcome": "resolved",
+  "query_types": [
+   "head"
+  ],
+  "severity": "minor"
+ }
+}

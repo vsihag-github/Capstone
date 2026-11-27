@@ -1,0 +1,82 @@
+{
+ "facts": {
+  "decoy": {
+   "change_type": "price_list",
+   "minutes_before_onset": 242,
+   "text": "Updated pricing for selected toy categories, focusing on small changes to align with seasonal demand."
+  },
+  "ruled_out": [
+   {
+    "cause": "price_promo",
+    "logged_change": null,
+    "measures": {
+     "deviation": 0.069
+    },
+    "signal_id": "price_promo.promo_code_errors"
+   }
+  ],
+  "signals": [
+   {
+    "id": "latency.percentiles_rise",
+    "logged_change": null,
+    "measures": {
+     "p95_ratio": 3.7,
+     "timeout_rate": 0.011,
+     "timeout_ratio": 5.6
+    },
+    "status": "supports"
+   },
+   {
+    "id": "latency.drop_is_broad",
+    "logged_change": null,
+    "measures": {
+     "segment_share": 0.33
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T19:50:05+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "241cdbf3c8aa1d01f3bc6a19dba7cdbc9857f02df3f78de549cfb64f98e6a77a"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "toys"
+  ],
+  "causes": [
+   "latency"
+  ],
+  "change_ids": [
+   "RC-1385"
+  ],
+  "corrective_action": "service_deploy_rollback",
+  "date": "2026-02-17",
+  "devices": [
+   "ios"
+  ],
+  "facts": {
+   "baseline_rate": "63.9",
+   "change_percent": "20",
+   "detect_minutes": "103",
+   "observed_rate": "51.12",
+   "setting": "slowdown_factor",
+   "stage": "click_share"
+  },
+  "flavor": "",
+  "id": "inc-0386",
+  "kind": "false_lead",
+  "other": "price_promo",
+  "outcome": "resolved",
+  "query_types": [
+   "torso"
+  ],
+  "severity": "major"
+ }
+}

@@ -1,0 +1,95 @@
+{
+ "facts": {
+  "decoy": {
+   "change_type": "feed_sync",
+   "minutes_before_onset": 265,
+   "text": "Updated product descriptions and imagery for multiple electronics items."
+  },
+  "ruled_out": [
+   {
+    "cause": "inventory",
+    "logged_change": null,
+    "measures": {
+     "rise_points": 0.0034
+    },
+    "signal_id": "inventory.unavailable_rise"
+   }
+  ],
+  "signals": [
+   {
+    "id": "price.change_in_data",
+    "logged_change": null,
+    "measures": {
+     "coverage_drop": 0.99
+    },
+    "status": "supports"
+   },
+   {
+    "id": "price.cart_per_click_drop",
+    "logged_change": null,
+    "measures": {
+     "click_within": 0.05,
+     "drop": 0.32
+    },
+    "status": "supports"
+   },
+   {
+    "id": "price.change_in_log",
+    "logged_change": "promotion",
+    "measures": {},
+    "status": "supports"
+   },
+   {
+    "id": "price_promo.promo_code_errors",
+    "logged_change": null,
+    "measures": {
+     "ratio": 6.5
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T19:49:32+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "860087305a3b7c39de9fd89de48fd892d3a8c5be678170952609a224513dc200"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "electronics"
+  ],
+  "causes": [
+   "price_promo"
+  ],
+  "change_ids": [
+   "RC-1037"
+  ],
+  "corrective_action": "price_promo_restore",
+  "date": "2025-11-17",
+  "devices": [
+   "ios"
+  ],
+  "facts": {
+   "baseline_rate": "13.3",
+   "change_percent": "32",
+   "detect_minutes": "119",
+   "observed_rate": "9.04",
+   "setting": "promotion_coverage_multiplier",
+   "stage": "cart_per_click"
+  },
+  "flavor": "",
+  "id": "inc-0038",
+  "kind": "false_lead",
+  "other": "inventory",
+  "outcome": "resolved",
+  "query_types": [
+   "torso"
+  ],
+  "severity": "major"
+ }
+}

@@ -1,0 +1,101 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "price_promo",
+    "logged_change": null,
+    "measures": {
+     "deviation": 0.074
+    },
+    "signal_id": "price_promo.promo_code_errors"
+   }
+  ],
+  "signals": [
+   {
+    "id": "inventory.unavailable_rise",
+    "logged_change": null,
+    "measures": {
+     "ratio": 4.1,
+     "rise_points": 0.095
+    },
+    "status": "supports"
+   },
+   {
+    "id": "inventory.cart_per_click_drop",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.38
+    },
+    "status": "supports"
+   },
+   {
+    "id": "mix.mix_effect_share",
+    "logged_change": null,
+    "measures": {
+     "mix_share": 0.73,
+     "rate_share": 0.15
+    },
+    "status": "supports"
+   },
+   {
+    "id": "mix.segment_rates_flat",
+    "logged_change": null,
+    "measures": {
+     "fall": 0.056,
+     "p_value": 0.00014
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:04:25+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "ee3bdef033df1e820b66c14b339de8cbe0f48a13673161bb437c7202e6567f6c"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "electronics"
+  ],
+  "causes": [
+   "inventory",
+   "traffic_mix"
+  ],
+  "change_ids": [
+   "RC-1137"
+  ],
+  "corrective_action": "inventory_feed_resync then document the shifted campaign audience; no shop rollback",
+  "date": "2026-09-19",
+  "devices": [
+   "android"
+  ],
+  "facts": {
+   "baseline_rate": "15.1",
+   "change_percent": "38",
+   "detect_minutes": "91",
+   "observed_rate": "9.36",
+   "second_baseline_rate": "8.6",
+   "second_change_percent": "10",
+   "second_observed_rate": "7.74",
+   "second_setting": "android_share",
+   "second_stage": "overall_kpi",
+   "setting": "unavailable_share",
+   "stage": "cart_per_click"
+  },
+  "flavor": "",
+  "id": "inc-0138",
+  "kind": "multi",
+  "other": "price_promo",
+  "outcome": "resolved",
+  "query_types": [
+   "torso"
+  ],
+  "severity": "critical"
+ }
+}

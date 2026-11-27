@@ -1,0 +1,78 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "delivery_fee",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.04
+    },
+    "signal_id": "delivery_fee.stage_signature"
+   }
+  ],
+  "signals": [
+   {
+    "id": "delivery_fee.stage_signature",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.04
+    },
+    "status": "contradicts"
+   },
+   {
+    "id": "delivery_fee.policy_change_in_log",
+    "logged_change": null,
+    "measures": {},
+    "status": "missing"
+   },
+   {
+    "id": "delivery_fee.fee_material",
+    "logged_change": null,
+    "measures": {},
+    "status": "missing"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T18:19:24+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "0a1d26d9b18f1c6bb087437b221d6573b45473ec3101dd7d7c44a0980e1c1c21"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "home"
+  ],
+  "causes": [],
+  "change_ids": [
+   "RC-1013"
+  ],
+  "corrective_action": "request additional evidence; do not execute a catalog action",
+  "date": "2026-04-05",
+  "devices": [
+   "web"
+  ],
+  "facts": {
+   "baseline_rate": "9.0",
+   "change_percent": "39",
+   "detect_minutes": "120",
+   "observed_rate": "5.49",
+   "setting": "none",
+   "stage": "overall_kpi"
+  },
+  "flavor": "missing_evidence",
+  "id": "inc-0014",
+  "kind": "inconclusive",
+  "other": "delivery_fee",
+  "outcome": "inconclusive",
+  "query_types": [
+   "tail"
+  ],
+  "severity": "critical"
+ }
+}

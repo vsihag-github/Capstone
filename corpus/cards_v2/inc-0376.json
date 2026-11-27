@@ -1,0 +1,85 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "delivery_fee",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.03
+    },
+    "signal_id": "delivery_fee.stage_signature"
+   }
+  ],
+  "signals": [
+   {
+    "id": "inventory.unavailable_rise",
+    "logged_change": null,
+    "measures": {
+     "ratio": 3.1,
+     "rise_points": 0.081
+    },
+    "status": "supports"
+   },
+   {
+    "id": "inventory.top_items_unavailable",
+    "logged_change": null,
+    "measures": {
+     "share": 0.52
+    },
+    "status": "supports"
+   },
+   {
+    "id": "inventory.cart_per_click_drop",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.18
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:50:49+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "432ecf9d44d8817366efcf59f6bf594da939116f7faa4f48e8006eaf5635c461"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "toys"
+  ],
+  "causes": [
+   "inventory"
+  ],
+  "change_ids": [
+   "RC-1375"
+  ],
+  "corrective_action": "inventory_feed_resync",
+  "date": "2026-07-22",
+  "devices": [
+   "ios"
+  ],
+  "facts": {
+   "baseline_rate": "13.0",
+   "change_percent": "18",
+   "detect_minutes": "41",
+   "observed_rate": "10.66",
+   "setting": "unavailable_share",
+   "stage": "cart_per_click"
+  },
+  "flavor": "",
+  "id": "inc-0376",
+  "kind": "single",
+  "other": "delivery_fee",
+  "outcome": "resolved",
+  "query_types": [
+   "tail"
+  ],
+  "severity": "minor"
+ }
+}

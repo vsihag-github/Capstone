@@ -1,0 +1,83 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "latency",
+    "logged_change": null,
+    "measures": {
+     "p95_ratio": 1.13,
+     "timeout_ratio": 1.33
+    },
+    "signal_id": "latency.percentiles_rise"
+   }
+  ],
+  "signals": [
+   {
+    "id": "price.change_in_data",
+    "logged_change": null,
+    "measures": {
+     "coverage_drop": 0.67
+    },
+    "status": "supports"
+   },
+   {
+    "id": "price_promo.promo_code_errors",
+    "logged_change": null,
+    "measures": {
+     "ratio": 6.3
+    },
+    "status": "supports"
+   },
+   {
+    "id": "price.cart_per_click_drop",
+    "logged_change": null,
+    "measures": {},
+    "status": "missing"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:18:52+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "42e454c30dcddb4960d236d3fa7779307ff3bd33e3eb9818d335998b20bf7c20"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "home"
+  ],
+  "causes": [
+   "price_promo"
+  ],
+  "change_ids": [
+   "RC-1070"
+  ],
+  "corrective_action": "price_promo_restore",
+  "date": "2026-02-26",
+  "devices": [
+   "ios"
+  ],
+  "facts": {
+   "baseline_rate": "90.2",
+   "change_percent": "24",
+   "detect_minutes": "56",
+   "observed_rate": "68.55",
+   "setting": "promo_code_leave_share",
+   "stage": "checkout_completion"
+  },
+  "flavor": "",
+  "id": "inc-0071",
+  "kind": "single",
+  "other": "latency",
+  "outcome": "resolved",
+  "query_types": [
+   "head"
+  ],
+  "severity": "major"
+ }
+}

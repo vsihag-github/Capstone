@@ -1,0 +1,79 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "price_promo",
+    "logged_change": null,
+    "measures": {
+     "coverage_change": 0.038,
+     "price_change": 0.0076
+    },
+    "signal_id": "price.change_in_data"
+   }
+  ],
+  "signals": [
+   {
+    "id": "mix.mix_effect_share",
+    "logged_change": null,
+    "measures": {
+     "mix_share": 0.8,
+     "rate_share": 0.22
+    },
+    "status": "supports"
+   },
+   {
+    "id": "mix.segment_rates_flat",
+    "logged_change": null,
+    "measures": {
+     "fall": 0.033,
+     "p_value": 0.0012
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:49:53+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "d42d7981a13c3798c0a8c667c93e6148d81a044977a79eb9a1eac5371506b531"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "apparel"
+  ],
+  "causes": [
+   "traffic_mix"
+  ],
+  "change_ids": [
+   "RC-1376"
+  ],
+  "corrective_action": "document the shifted campaign audience; no shop rollback",
+  "date": "2025-09-21",
+  "devices": [
+   "android"
+  ],
+  "facts": {
+   "baseline_rate": "8.7",
+   "change_percent": "15",
+   "detect_minutes": "56",
+   "observed_rate": "7.39",
+   "setting": "android_share",
+   "stage": "overall_kpi"
+  },
+  "flavor": "",
+  "id": "inc-0377",
+  "kind": "single",
+  "other": "price_promo",
+  "outcome": "resolved",
+  "query_types": [
+   "head"
+  ],
+  "severity": "minor"
+ }
+}

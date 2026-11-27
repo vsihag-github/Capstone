@@ -1,0 +1,98 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "inventory",
+    "logged_change": null,
+    "measures": {
+     "rise_points": 0.005
+    },
+    "signal_id": "inventory.unavailable_rise"
+   }
+  ],
+  "signals": [
+   {
+    "id": "delivery_fee.stage_signature",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.12,
+     "other_stages_within": 0.02,
+     "p_value": 0.005
+    },
+    "status": "supports"
+   },
+   {
+    "id": "delivery_fee.policy_change_in_log",
+    "logged_change": "shipping_policy",
+    "measures": {},
+    "status": "supports"
+   },
+   {
+    "id": "ranking.change_in_log",
+    "logged_change": "ranker_config",
+    "measures": {},
+    "status": "supports"
+   },
+   {
+    "id": "ranking.click_share_drop",
+    "logged_change": null,
+    "measures": {
+     "cart_within": 0.03,
+     "drop": 0.12,
+     "p_value": 0.008
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T18:19:41+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "45325657a5f5f7325a856f821904c1f5d920cd483e597a7549bf0884352c9fca"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "toys"
+  ],
+  "causes": [
+   "delivery_fee",
+   "ranking"
+  ],
+  "change_ids": [
+   "RC-1024"
+  ],
+  "corrective_action": "delivery_threshold_restore then ranker_config_rollback",
+  "date": "2026-07-01",
+  "devices": [
+   "android"
+  ],
+  "facts": {
+   "baseline_rate": "51.9",
+   "change_percent": "12",
+   "detect_minutes": "76",
+   "observed_rate": "45.67",
+   "second_baseline_rate": "66.7",
+   "second_change_percent": "12",
+   "second_observed_rate": "58.70",
+   "second_setting": "ranker_setting",
+   "second_stage": "click_share",
+   "setting": "free_delivery_threshold",
+   "stage": "checkout_start"
+  },
+  "flavor": "",
+  "id": "inc-0025",
+  "kind": "multi",
+  "other": "inventory",
+  "outcome": "resolved",
+  "query_types": [
+   "head"
+  ],
+  "severity": "minor"
+ }
+}

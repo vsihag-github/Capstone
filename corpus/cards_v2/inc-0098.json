@@ -1,0 +1,78 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "ranking",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.026
+    },
+    "signal_id": "ranking.click_share_drop"
+   }
+  ],
+  "signals": [
+   {
+    "id": "mix.mix_effect_share",
+    "logged_change": null,
+    "measures": {
+     "mix_share": 0.76,
+     "rate_share": 0.21
+    },
+    "status": "supports"
+   },
+   {
+    "id": "mix.segment_rates_flat",
+    "logged_change": null,
+    "measures": {
+     "fall": 0.04,
+     "p_value": 0.00013
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:19:34+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "9eabe0e330f81cb1b1c89f5d4f23eddb2b486ad24ec473d125e2047db421f8a7"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "home"
+  ],
+  "causes": [
+   "traffic_mix"
+  ],
+  "change_ids": [
+   "RC-1097"
+  ],
+  "corrective_action": "document the shifted campaign audience; no shop rollback",
+  "date": "2026-04-26",
+  "devices": [
+   "ios"
+  ],
+  "facts": {
+   "baseline_rate": "9.8",
+   "change_percent": "23",
+   "detect_minutes": "87",
+   "observed_rate": "7.55",
+   "setting": "tail_share",
+   "stage": "overall_kpi"
+  },
+  "flavor": "",
+  "id": "inc-0098",
+  "kind": "single",
+  "other": "ranking",
+  "outcome": "resolved",
+  "query_types": [
+   "tail"
+  ],
+  "severity": "major"
+ }
+}

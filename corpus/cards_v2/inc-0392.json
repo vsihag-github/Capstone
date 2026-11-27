@@ -1,0 +1,79 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "price_promo",
+    "logged_change": null,
+    "measures": {
+     "coverage_change": 0.059,
+     "price_change": 0.0071
+    },
+    "signal_id": "price.change_in_data"
+   }
+  ],
+  "signals": [
+   {
+    "id": "mix.mix_effect_share",
+    "logged_change": null,
+    "measures": {
+     "mix_share": 0.69,
+     "rate_share": 0.31
+    },
+    "status": "supports"
+   },
+   {
+    "id": "mix.segment_rates_flat",
+    "logged_change": null,
+    "measures": {
+     "fall": 0.027,
+     "p_value": 0.0023
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:55:35+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "f17424afa92303f9727aa04c927d9ea0979e030e33dc269c89a6c839c758e581"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "electronics"
+  ],
+  "causes": [
+   "traffic_mix"
+  ],
+  "change_ids": [
+   "RC-1391"
+  ],
+  "corrective_action": "document the shifted campaign audience; no shop rollback",
+  "date": "2025-09-25",
+  "devices": [
+   "ios"
+  ],
+  "facts": {
+   "baseline_rate": "8.9",
+   "change_percent": "19",
+   "detect_minutes": "59",
+   "observed_rate": "7.21",
+   "setting": "tail_share",
+   "stage": "overall_kpi"
+  },
+  "flavor": "",
+  "id": "inc-0392",
+  "kind": "single",
+  "other": "price_promo",
+  "outcome": "resolved",
+  "query_types": [
+   "tail"
+  ],
+  "severity": "minor"
+ }
+}

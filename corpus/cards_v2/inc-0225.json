@@ -1,0 +1,88 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "ranking",
+    "logged_change": null,
+    "measures": {
+     "change": 0.0
+    },
+    "signal_id": "ranking.config_diff_material"
+   }
+  ],
+  "signals": [
+   {
+    "id": "price.change_in_data",
+    "logged_change": null,
+    "measures": {
+     "price_rise": 0.18
+    },
+    "status": "supports"
+   },
+   {
+    "id": "price_promo.promo_code_errors",
+    "logged_change": null,
+    "measures": {
+     "ratio": 4.0
+    },
+    "status": "supports"
+   },
+   {
+    "id": "price.change_in_log",
+    "logged_change": "promotion",
+    "measures": {},
+    "status": "supports"
+   },
+   {
+    "id": "price.cart_per_click_drop",
+    "logged_change": null,
+    "measures": {},
+    "status": "missing"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:39:04+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "ab2bb15607d21fe9ffe379fb46d2d095c898e66778763e48803fd1a9a5004656"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "home"
+  ],
+  "causes": [
+   "price_promo"
+  ],
+  "change_ids": [
+   "RC-1224"
+  ],
+  "corrective_action": "price_promo_restore",
+  "date": "2025-02-01",
+  "devices": [
+   "web"
+  ],
+  "facts": {
+   "baseline_rate": "90.8",
+   "change_percent": "13",
+   "detect_minutes": "51",
+   "observed_rate": "79.00",
+   "setting": "promo_code_leave_share",
+   "stage": "checkout_completion"
+  },
+  "flavor": "",
+  "id": "inc-0225",
+  "kind": "single",
+  "other": "ranking",
+  "outcome": "resolved",
+  "query_types": [
+   "torso"
+  ],
+  "severity": "minor"
+ }
+}

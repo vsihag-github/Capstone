@@ -1,0 +1,101 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "latency",
+    "logged_change": null,
+    "measures": {
+     "p95_ratio": 1.02,
+     "timeout_ratio": 1.41
+    },
+    "signal_id": "latency.percentiles_rise"
+   }
+  ],
+  "signals": [
+   {
+    "id": "payment_failure.stage_signature",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.41,
+     "p_value": 0.0057,
+     "start_within": 0.038
+    },
+    "status": "supports"
+   },
+   {
+    "id": "payment_failure.route_failure_rate",
+    "logged_change": null,
+    "measures": {
+     "ratio": 4.2
+    },
+    "status": "supports"
+   },
+   {
+    "id": "ranking.change_in_log",
+    "logged_change": "ranker_config",
+    "measures": {},
+    "status": "supports"
+   },
+   {
+    "id": "ranking.click_share_drop",
+    "logged_change": null,
+    "measures": {
+     "cart_within": 0.018,
+     "drop": 0.12,
+     "p_value": 0.00057
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T19:53:24+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "3f33dd762f13799614a961194839b3ef2c066f53202964f663584ddcab9d207a"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "beauty"
+  ],
+  "causes": [
+   "payment_failure",
+   "ranking"
+  ],
+  "change_ids": [
+   "RC-1080"
+  ],
+  "corrective_action": "payment_route_switch then ranker_config_rollback",
+  "date": "2026-05-08",
+  "devices": [
+   "ios"
+  ],
+  "facts": {
+   "baseline_rate": "86.5",
+   "change_percent": "41",
+   "detect_minutes": "42",
+   "observed_rate": "51.03",
+   "second_baseline_rate": "63.4",
+   "second_change_percent": "12",
+   "second_observed_rate": "55.79",
+   "second_setting": "ranker_setting",
+   "second_stage": "click_share",
+   "setting": "primary_failure_share",
+   "stage": "checkout_completion"
+  },
+  "flavor": "",
+  "id": "inc-0081",
+  "kind": "multi",
+  "other": "latency",
+  "outcome": "resolved",
+  "query_types": [
+   "torso"
+  ],
+  "severity": "critical"
+ }
+}

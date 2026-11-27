@@ -1,0 +1,57 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "delivery_fee",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.034
+    },
+    "signal_id": "delivery_fee.stage_signature"
+   }
+  ],
+  "signals": []
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:53:32+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "2af610c6dde143528fa12a47645a3c4e0c41dc72ad30bdf9437bf24e98fe189a"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "apparel"
+  ],
+  "causes": [],
+  "change_ids": [
+   "RC-1227"
+  ],
+  "corrective_action": "request additional evidence; do not execute a catalog action",
+  "date": "2025-10-30",
+  "devices": [
+   "android"
+  ],
+  "facts": {
+   "baseline_rate": "9.0",
+   "change_percent": "49",
+   "detect_minutes": "130",
+   "observed_rate": "4.59",
+   "setting": "none",
+   "stage": "overall_kpi"
+  },
+  "flavor": "outside_catalog",
+  "id": "inc-0228",
+  "kind": "inconclusive",
+  "other": "delivery_fee",
+  "outcome": "inconclusive",
+  "query_types": [
+   "tail"
+  ],
+  "severity": "critical"
+ }
+}

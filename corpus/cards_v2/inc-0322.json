@@ -1,0 +1,100 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "payment_failure",
+    "logged_change": null,
+    "measures": {
+     "deviation": 0.073
+    },
+    "signal_id": "payment_failure.route_failure_rate"
+   }
+  ],
+  "signals": [
+   {
+    "id": "inventory.unavailable_rise",
+    "logged_change": null,
+    "measures": {
+     "ratio": 3.4,
+     "rise_points": 0.12
+    },
+    "status": "supports"
+   },
+   {
+    "id": "inventory.cart_per_click_drop",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.24
+    },
+    "status": "supports"
+   },
+   {
+    "id": "latency.percentiles_rise",
+    "logged_change": null,
+    "measures": {
+     "p95_ratio": 3.4,
+     "timeout_rate": 0.011
+    },
+    "status": "supports"
+   },
+   {
+    "id": "latency.drop_is_broad",
+    "logged_change": null,
+    "measures": {
+     "segment_share": 0.14
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:18:47+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "eacebd4078a7039e7de8a070fafd98a79133204354071d952bafe1ca5c337fbb"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "apparel"
+  ],
+  "causes": [
+   "inventory",
+   "latency"
+  ],
+  "change_ids": [
+   "RC-1321"
+  ],
+  "corrective_action": "inventory_feed_resync then service_deploy_rollback",
+  "date": "2026-02-22",
+  "devices": [
+   "android"
+  ],
+  "facts": {
+   "baseline_rate": "13.6",
+   "change_percent": "24",
+   "detect_minutes": "78",
+   "observed_rate": "10.34",
+   "second_baseline_rate": "64.5",
+   "second_change_percent": "19",
+   "second_observed_rate": "52.24",
+   "second_setting": "slowdown_factor",
+   "second_stage": "click_share",
+   "setting": "unavailable_share",
+   "stage": "cart_per_click"
+  },
+  "flavor": "",
+  "id": "inc-0322",
+  "kind": "multi",
+  "other": "payment_failure",
+  "outcome": "resolved",
+  "query_types": [
+   "head"
+  ],
+  "severity": "major"
+ }
+}

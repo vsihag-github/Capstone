@@ -1,0 +1,84 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "traffic_mix",
+    "logged_change": null,
+    "measures": {
+     "mix_share": 0.2
+    },
+    "signal_id": "mix.mix_effect_share"
+   }
+  ],
+  "signals": [
+   {
+    "id": "latency.percentiles_rise",
+    "logged_change": null,
+    "measures": {
+     "p95_ratio": 1.8,
+     "timeout_rate": 0.007,
+     "timeout_ratio": 4.0
+    },
+    "status": "supports"
+   },
+   {
+    "id": "latency.drop_is_broad",
+    "logged_change": null,
+    "measures": {
+     "segment_share": 0.4
+    },
+    "status": "supports"
+   },
+   {
+    "id": "latency.deploy_in_log",
+    "logged_change": "deploy",
+    "measures": {},
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T18:30:08+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "c2221a3fbc16e47c3d6d5503a47a081502d80af2f7e63aff718ca2205f0d309f"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "apparel"
+  ],
+  "causes": [
+   "latency"
+  ],
+  "change_ids": [
+   "RC-1011"
+  ],
+  "corrective_action": "service_deploy_rollback",
+  "date": "2026-06-13",
+  "devices": [
+   "ios"
+  ],
+  "facts": {
+   "baseline_rate": "64.0",
+   "change_percent": "36",
+   "detect_minutes": "82",
+   "observed_rate": "40.96",
+   "setting": "slowdown_factor",
+   "stage": "click_share"
+  },
+  "flavor": "",
+  "id": "inc-0012",
+  "kind": "single",
+  "other": "traffic_mix",
+  "outcome": "resolved",
+  "query_types": [
+   "torso"
+  ],
+  "severity": "critical"
+ }
+}

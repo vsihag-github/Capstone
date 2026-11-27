@@ -1,0 +1,96 @@
+{
+ "facts": {
+  "decoy": {
+   "change_type": "shipping_policy",
+   "minutes_before_onset": 191,
+   "text": "Updated shipping policy for beauty category on Android devices. No changes to thresholds or fees. This was a minor text update."
+  },
+  "ruled_out": [
+   {
+    "cause": "delivery_fee",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.023
+    },
+    "signal_id": "delivery_fee.stage_signature"
+   }
+  ],
+  "signals": [
+   {
+    "id": "ranking.change_in_log",
+    "logged_change": "ranker_config",
+    "measures": {},
+    "status": "supports"
+   },
+   {
+    "id": "ranking.click_share_drop",
+    "logged_change": null,
+    "measures": {
+     "cart_within": 0.055,
+     "drop": 0.13,
+     "p_value": 0.00087
+    },
+    "status": "supports"
+   },
+   {
+    "id": "ranking.replay_quality_drop",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.14
+    },
+    "status": "supports"
+   },
+   {
+    "id": "ranking.config_diff_material",
+    "logged_change": null,
+    "measures": {
+     "change": 0.5
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T19:51:51+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "e1890aba417eaef40995185490d1d8923d61bd1de14090f98a83787588f72c93"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "beauty"
+  ],
+  "causes": [
+   "ranking"
+  ],
+  "change_ids": [
+   "RC-1138"
+  ],
+  "corrective_action": "ranker_config_rollback",
+  "date": "2026-04-13",
+  "devices": [
+   "android"
+  ],
+  "facts": {
+   "baseline_rate": "69.9",
+   "change_percent": "13",
+   "detect_minutes": "109",
+   "observed_rate": "60.81",
+   "setting": "ranker_setting",
+   "stage": "click_share"
+  },
+  "flavor": "",
+  "id": "inc-0139",
+  "kind": "false_lead",
+  "other": "delivery_fee",
+  "outcome": "resolved",
+  "query_types": [
+   "head"
+  ],
+  "severity": "minor"
+ }
+}

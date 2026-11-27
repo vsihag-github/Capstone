@@ -1,0 +1,82 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "payment_failure",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.03
+    },
+    "signal_id": "payment_failure.stage_signature"
+   }
+  ],
+  "signals": [
+   {
+    "id": "latency.percentiles_rise",
+    "logged_change": null,
+    "measures": {
+     "p95_ratio": 1.8
+    },
+    "status": "supports"
+   },
+   {
+    "id": "latency.deploy_in_log",
+    "logged_change": "deploy",
+    "measures": {},
+    "status": "supports"
+   },
+   {
+    "id": "latency.drop_is_broad",
+    "logged_change": null,
+    "measures": {
+     "segment_share": 0.4
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T18:35:52+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "f70692d134f7a4023e9530f1e6f8beb0b0de924eb1feb7a7631b2ff1d0fd3c0b"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "apparel"
+  ],
+  "causes": [
+   "latency"
+  ],
+  "change_ids": [
+   "RC-1020"
+  ],
+  "corrective_action": "service_deploy_rollback",
+  "date": "2026-08-27",
+  "devices": [
+   "android"
+  ],
+  "facts": {
+   "baseline_rate": "66.0",
+   "change_percent": "31",
+   "detect_minutes": "123",
+   "observed_rate": "45.54",
+   "setting": "slowdown_factor",
+   "stage": "click_share"
+  },
+  "flavor": "",
+  "id": "inc-0021",
+  "kind": "single",
+  "other": "payment_failure",
+  "outcome": "resolved",
+  "query_types": [
+   "tail"
+  ],
+  "severity": "major"
+ }
+}

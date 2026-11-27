@@ -1,0 +1,102 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "inventory",
+    "logged_change": null,
+    "measures": {
+     "rise_points": 0.004
+    },
+    "signal_id": "inventory.unavailable_rise"
+   }
+  ],
+  "signals": [
+   {
+    "id": "latency.percentiles_rise",
+    "logged_change": null,
+    "measures": {
+     "p95_ratio": 3.4,
+     "timeout_rate": 0.0088,
+     "timeout_ratio": 7.5
+    },
+    "status": "supports"
+   },
+   {
+    "id": "latency.drop_is_broad",
+    "logged_change": null,
+    "measures": {
+     "segment_share": 0.31
+    },
+    "status": "supports"
+   },
+   {
+    "id": "mix.mix_effect_share",
+    "logged_change": null,
+    "measures": {
+     "mix_share": 0.66,
+     "rate_share": 0.14
+    },
+    "status": "supports"
+   },
+   {
+    "id": "mix.segment_rates_flat",
+    "logged_change": null,
+    "measures": {
+     "fall": 0.052,
+     "p_value": 0.0041
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:10:54+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "7c658ec3fef6d5bf90457af1255dc32378c87ca48e79a62b087e63bccb35ffd8"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "electronics"
+  ],
+  "causes": [
+   "latency",
+   "traffic_mix"
+  ],
+  "change_ids": [
+   "RC-1193"
+  ],
+  "corrective_action": "service_deploy_rollback then document the shifted campaign audience; no shop rollback",
+  "date": "2026-08-08",
+  "devices": [
+   "android"
+  ],
+  "facts": {
+   "baseline_rate": "68.6",
+   "change_percent": "24",
+   "detect_minutes": "62",
+   "observed_rate": "52.14",
+   "second_baseline_rate": "9.3",
+   "second_change_percent": "20",
+   "second_observed_rate": "7.44",
+   "second_setting": "tail_share",
+   "second_stage": "overall_kpi",
+   "setting": "slowdown_factor",
+   "stage": "click_share"
+  },
+  "flavor": "",
+  "id": "inc-0194",
+  "kind": "multi",
+  "other": "inventory",
+  "outcome": "resolved",
+  "query_types": [
+   "tail"
+  ],
+  "severity": "major"
+ }
+}

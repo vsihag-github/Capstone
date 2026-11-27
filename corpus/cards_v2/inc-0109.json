@@ -1,0 +1,57 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "inventory",
+    "logged_change": null,
+    "measures": {
+     "rise_points": 0.006
+    },
+    "signal_id": "inventory.unavailable_rise"
+   }
+  ],
+  "signals": []
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:21:03+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "73d37fa59653caf8603cc789f3b05e283a9e1c01ff44fb1669a8418d0e77435f"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "toys"
+  ],
+  "causes": [],
+  "change_ids": [
+   "RC-1108"
+  ],
+  "corrective_action": "request additional evidence; do not execute a catalog action",
+  "date": "2026-04-13",
+  "devices": [
+   "web"
+  ],
+  "facts": {
+   "baseline_rate": "8.8",
+   "change_percent": "24",
+   "detect_minutes": "76",
+   "observed_rate": "6.69",
+   "setting": "none",
+   "stage": "overall_kpi"
+  },
+  "flavor": "missing_evidence",
+  "id": "inc-0109",
+  "kind": "inconclusive",
+  "other": "inventory",
+  "outcome": "inconclusive",
+  "query_types": [
+   "torso"
+  ],
+  "severity": "major"
+ }
+}

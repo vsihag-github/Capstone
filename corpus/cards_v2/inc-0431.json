@@ -1,0 +1,107 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "traffic_mix",
+    "logged_change": null,
+    "measures": {
+     "mix_share": 0.19
+    },
+    "signal_id": "mix.mix_effect_share"
+   }
+  ],
+  "signals": [
+   {
+    "id": "inventory.unavailable_rise",
+    "logged_change": null,
+    "measures": {
+     "ratio": 4.1,
+     "rise_points": 0.1
+    },
+    "status": "supports"
+   },
+   {
+    "id": "inventory.top_items_unavailable",
+    "logged_change": null,
+    "measures": {
+     "share": 0.66
+    },
+    "status": "supports"
+   },
+   {
+    "id": "inventory.cart_per_click_drop",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.16
+    },
+    "status": "supports"
+   },
+   {
+    "id": "price.change_in_data",
+    "logged_change": null,
+    "measures": {
+     "price_rise": 0.12
+    },
+    "status": "supports"
+   },
+   {
+    "id": "price_promo.promo_code_errors",
+    "logged_change": null,
+    "measures": {
+     "ratio": 5.1
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:25:10+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "2f7bf7bfdce717539c08d424809bbf83369286508166286951f5f6aabaa52ac5"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "apparel"
+  ],
+  "causes": [
+   "inventory",
+   "price_promo"
+  ],
+  "change_ids": [
+   "RC-1430"
+  ],
+  "corrective_action": "inventory_feed_resync then price_promo_restore",
+  "date": "2026-07-16",
+  "devices": [
+   "ios"
+  ],
+  "facts": {
+   "baseline_rate": "12.9",
+   "change_percent": "16",
+   "detect_minutes": "77",
+   "observed_rate": "10.84",
+   "second_baseline_rate": "93.1",
+   "second_change_percent": "16",
+   "second_observed_rate": "78.20",
+   "second_setting": "promo_code_order_share",
+   "second_stage": "checkout_completion",
+   "setting": "unavailable_share",
+   "stage": "cart_per_click"
+  },
+  "flavor": "",
+  "id": "inc-0431",
+  "kind": "multi",
+  "other": "traffic_mix",
+  "outcome": "resolved",
+  "query_types": [
+   "tail"
+  ],
+  "severity": "minor"
+ }
+}

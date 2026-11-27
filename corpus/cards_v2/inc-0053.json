@@ -1,0 +1,57 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "payment_failure",
+    "logged_change": null,
+    "measures": {
+     "deviation": 0.087
+    },
+    "signal_id": "payment_failure.route_failure_rate"
+   }
+  ],
+  "signals": []
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T19:57:05+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "c78be1702e2eaee4f890b949a0220953acaacb4667d7e58cb79fd2005b1a58ed"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "toys"
+  ],
+  "causes": [],
+  "change_ids": [
+   "RC-1052"
+  ],
+  "corrective_action": "request additional evidence; do not execute a catalog action",
+  "date": "2025-07-16",
+  "devices": [
+   "web"
+  ],
+  "facts": {
+   "baseline_rate": "9.3",
+   "change_percent": "12",
+   "detect_minutes": "21",
+   "observed_rate": "8.18",
+   "setting": "none",
+   "stage": "overall_kpi"
+  },
+  "flavor": "missing_evidence",
+  "id": "inc-0053",
+  "kind": "inconclusive",
+  "other": "payment_failure",
+  "outcome": "inconclusive",
+  "query_types": [
+   "head"
+  ],
+  "severity": "minor"
+ }
+}

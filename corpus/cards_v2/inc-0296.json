@@ -1,0 +1,57 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "traffic_mix",
+    "logged_change": null,
+    "measures": {
+     "mix_share": 0.19
+    },
+    "signal_id": "mix.mix_effect_share"
+   }
+  ],
+  "signals": []
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T21:04:22+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "ec8b0b898056e4d4020951ee4a9c11788c766f94105c6451365a971bbd6fe614"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "apparel"
+  ],
+  "causes": [],
+  "change_ids": [
+   "RC-1295"
+  ],
+  "corrective_action": "request additional evidence; do not execute a catalog action",
+  "date": "2025-07-14",
+  "devices": [
+   "ios"
+  ],
+  "facts": {
+   "baseline_rate": "9.8",
+   "change_percent": "50",
+   "detect_minutes": "110",
+   "observed_rate": "4.90",
+   "setting": "none",
+   "stage": "overall_kpi"
+  },
+  "flavor": "missing_evidence",
+  "id": "inc-0296",
+  "kind": "inconclusive",
+  "other": "traffic_mix",
+  "outcome": "inconclusive",
+  "query_types": [
+   "head"
+  ],
+  "severity": "critical"
+ }
+}

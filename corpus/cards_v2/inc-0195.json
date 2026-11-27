@@ -1,0 +1,90 @@
+{
+ "facts": {
+  "decoy": {
+   "change_type": "deploy",
+   "minutes_before_onset": 301,
+   "text": "A minor update to the search service was deployed, focusing on internal logging improvements without affecting core functionality."
+  },
+  "ruled_out": [
+   {
+    "cause": "latency",
+    "logged_change": null,
+    "measures": {
+     "p95_ratio": 1.03,
+     "timeout_ratio": 1.28
+    },
+    "signal_id": "latency.percentiles_rise"
+   }
+  ],
+  "signals": [
+   {
+    "id": "inventory.unavailable_rise",
+    "logged_change": null,
+    "measures": {
+     "ratio": 3.4,
+     "rise_points": 0.075
+    },
+    "status": "supports"
+   },
+   {
+    "id": "inventory.top_items_unavailable",
+    "logged_change": null,
+    "measures": {
+     "share": 0.45
+    },
+    "status": "supports"
+   },
+   {
+    "id": "inventory.cart_per_click_drop",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.26
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 2,
+  "generated_at": "2026-11-26T19:53:06+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "5cacc55dfd196a05eebb79710c816160c344aa9be6ac0a614345ce9609e52984"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "home"
+  ],
+  "causes": [
+   "inventory"
+  ],
+  "change_ids": [
+   "RC-1194"
+  ],
+  "corrective_action": "inventory_feed_resync",
+  "date": "2025-04-09",
+  "devices": [
+   "android"
+  ],
+  "facts": {
+   "baseline_rate": "13.6",
+   "change_percent": "26",
+   "detect_minutes": "23",
+   "observed_rate": "10.06",
+   "setting": "unavailable_share",
+   "stage": "cart_per_click"
+  },
+  "flavor": "",
+  "id": "inc-0195",
+  "kind": "false_lead",
+  "other": "latency",
+  "outcome": "resolved",
+  "query_types": [
+   "torso"
+  ],
+  "severity": "major"
+ }
+}

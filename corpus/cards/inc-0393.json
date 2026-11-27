@@ -1,0 +1,91 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "inventory",
+    "logged_change": null,
+    "measures": {
+     "rise_points": 0.005
+    },
+    "signal_id": "inventory.unavailable_rise"
+   }
+  ],
+  "signals": [
+   {
+    "id": "ranking.change_in_log",
+    "logged_change": "ranker_config",
+    "measures": {},
+    "status": "supports"
+   },
+   {
+    "id": "ranking.click_share_drop",
+    "logged_change": null,
+    "measures": {
+     "cart_within": 0.05,
+     "drop": 0.39,
+     "p_value": 0.001
+    },
+    "status": "supports"
+   },
+   {
+    "id": "mix.mix_effect_share",
+    "logged_change": null,
+    "measures": {
+     "mix_share": 0.65,
+     "rate_share": 0.35
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T18:33:35+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "578df04bfd602f56de38f3751bf80a6aebbdaeec0c3ec4a38d289b31f98037be"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "electronics"
+  ],
+  "causes": [
+   "ranking",
+   "traffic_mix"
+  ],
+  "change_ids": [
+   "RC-1392"
+  ],
+  "corrective_action": "ranker_config_rollback then document the shifted campaign audience; no shop rollback",
+  "date": "2026-01-22",
+  "devices": [
+   "ios"
+  ],
+  "facts": {
+   "baseline_rate": "63.0",
+   "change_percent": "39",
+   "detect_minutes": "112",
+   "observed_rate": "38.43",
+   "second_baseline_rate": "8.4",
+   "second_change_percent": "18",
+   "second_observed_rate": "6.89",
+   "second_setting": "tail_share",
+   "second_stage": "overall_kpi",
+   "setting": "ranker_setting",
+   "stage": "click_share"
+  },
+  "flavor": "",
+  "id": "inc-0393",
+  "kind": "multi",
+  "other": "inventory",
+  "outcome": "resolved",
+  "query_types": [
+   "tail"
+  ],
+  "severity": "critical"
+ }
+}

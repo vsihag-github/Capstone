@@ -1,0 +1,92 @@
+{
+ "facts": {
+  "decoy": {
+   "change_type": "feed_sync",
+   "minutes_before_onset": 324,
+   "text": "Updated product descriptions for several toy categories due to new compliance requirements. No price or inventory changes."
+  },
+  "ruled_out": [
+   {
+    "cause": "inventory",
+    "logged_change": null,
+    "measures": {
+     "rise_points": 0.0075
+    },
+    "signal_id": "inventory.unavailable_rise"
+   }
+  ],
+  "signals": [
+   {
+    "id": "price.change_in_data",
+    "logged_change": null,
+    "measures": {
+     "coverage_drop": 0.68
+    },
+    "status": "supports"
+   },
+   {
+    "id": "price.cart_per_click_drop",
+    "logged_change": null,
+    "measures": {},
+    "status": "missing"
+   },
+   {
+    "id": "price.change_in_log",
+    "logged_change": "promotion",
+    "measures": {},
+    "status": "supports"
+   },
+   {
+    "id": "price_promo.promo_code_errors",
+    "logged_change": null,
+    "measures": {
+     "ratio": 7.4
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T19:53:12+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "9806ad7214a6c90925122711c8f2d9f1288b4ae41925fba848f42e52b3413d71"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "toys"
+  ],
+  "causes": [
+   "price_promo"
+  ],
+  "change_ids": [
+   "RC-1181"
+  ],
+  "corrective_action": "price_promo_restore",
+  "date": "2025-10-18",
+  "devices": [
+   "ios"
+  ],
+  "facts": {
+   "baseline_rate": "85.2",
+   "change_percent": "28",
+   "detect_minutes": "45",
+   "observed_rate": "61.34",
+   "setting": "promo_code_leave_share",
+   "stage": "checkout_completion"
+  },
+  "flavor": "",
+  "id": "inc-0182",
+  "kind": "false_lead",
+  "other": "inventory",
+  "outcome": "resolved",
+  "query_types": [
+   "tail"
+  ],
+  "severity": "major"
+ }
+}

@@ -1,0 +1,88 @@
+{
+ "facts": {
+  "decoy": {
+   "change_type": "ranker_config",
+   "minutes_before_onset": 152,
+   "text": "Updated search result ranking algorithm to prioritize items with higher user engagement. Minor adjustments to weightings applied."
+  },
+  "ruled_out": [
+   {
+    "cause": "ranking",
+    "logged_change": null,
+    "measures": {
+     "change": 0.0
+    },
+    "signal_id": "ranking.config_diff_material"
+   }
+  ],
+  "signals": [
+   {
+    "id": "delivery_fee.stage_signature",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.24,
+     "other_stages_within": 0.022,
+     "p_value": 9.6e-05
+    },
+    "status": "supports"
+   },
+   {
+    "id": "delivery_fee.policy_change_in_log",
+    "logged_change": "shipping_policy",
+    "measures": {},
+    "status": "supports"
+   },
+   {
+    "id": "delivery_fee.fee_material",
+    "logged_change": null,
+    "measures": {
+     "raise": 0.51
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T19:56:20+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "1754fbccb195cde1dee82819fe6c3329609b01dafd58e3056435318c8631a555"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "electronics"
+  ],
+  "causes": [
+   "delivery_fee"
+  ],
+  "change_ids": [
+   "RC-1445"
+  ],
+  "corrective_action": "delivery_threshold_restore",
+  "date": "2025-05-29",
+  "devices": [
+   "web"
+  ],
+  "facts": {
+   "baseline_rate": "59.3",
+   "change_percent": "24",
+   "detect_minutes": "79",
+   "observed_rate": "45.07",
+   "setting": "free_delivery_threshold",
+   "stage": "checkout_start"
+  },
+  "flavor": "",
+  "id": "inc-0446",
+  "kind": "false_lead",
+  "other": "ranking",
+  "outcome": "resolved",
+  "query_types": [
+   "torso"
+  ],
+  "severity": "major"
+ }
+}

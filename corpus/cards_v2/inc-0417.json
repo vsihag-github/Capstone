@@ -1,0 +1,102 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "delivery_fee",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.024
+    },
+    "signal_id": "delivery_fee.stage_signature"
+   }
+  ],
+  "signals": [
+   {
+    "id": "payment_failure.stage_signature",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.41,
+     "p_value": 0.0035,
+     "start_within": 0.042
+    },
+    "status": "supports"
+   },
+   {
+    "id": "payment_failure.route_failure_rate",
+    "logged_change": null,
+    "measures": {
+     "ratio": 4.3
+    },
+    "status": "supports"
+   },
+   {
+    "id": "mix.mix_effect_share",
+    "logged_change": null,
+    "measures": {
+     "mix_share": 0.78,
+     "rate_share": 0.12
+    },
+    "status": "supports"
+   },
+   {
+    "id": "mix.segment_rates_flat",
+    "logged_change": null,
+    "measures": {
+     "fall": 0.025,
+     "p_value": 0.0034
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:08:19+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "c12ffa8dba4578c124bc098888e8248ea075e1e7dc2256484aeb72b86e00e5bd"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "beauty"
+  ],
+  "causes": [
+   "payment_failure",
+   "traffic_mix"
+  ],
+  "change_ids": [
+   "RC-1416"
+  ],
+  "corrective_action": "payment_route_switch then document the shifted campaign audience; no shop rollback",
+  "date": "2026-05-26",
+  "devices": [
+   "web"
+  ],
+  "facts": {
+   "baseline_rate": "93.9",
+   "change_percent": "41",
+   "detect_minutes": "15",
+   "observed_rate": "55.40",
+   "second_baseline_rate": "9.6",
+   "second_change_percent": "20",
+   "second_observed_rate": "7.68",
+   "second_setting": "tail_share",
+   "second_stage": "overall_kpi",
+   "setting": "primary_failure_share",
+   "stage": "checkout_completion"
+  },
+  "flavor": "",
+  "id": "inc-0417",
+  "kind": "multi",
+  "other": "delivery_fee",
+  "outcome": "resolved",
+  "query_types": [
+   "tail"
+  ],
+  "severity": "critical"
+ }
+}

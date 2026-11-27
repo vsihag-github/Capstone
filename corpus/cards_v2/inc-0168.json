@@ -1,0 +1,109 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "delivery_fee",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.025
+    },
+    "signal_id": "delivery_fee.stage_signature"
+   }
+  ],
+  "signals": [
+   {
+    "id": "inventory.unavailable_rise",
+    "logged_change": null,
+    "measures": {
+     "ratio": 4.8,
+     "rise_points": 0.11
+    },
+    "status": "supports"
+   },
+   {
+    "id": "inventory.top_items_unavailable",
+    "logged_change": null,
+    "measures": {
+     "share": 0.36
+    },
+    "status": "supports"
+   },
+   {
+    "id": "inventory.cart_per_click_drop",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.26
+    },
+    "status": "supports"
+   },
+   {
+    "id": "mix.mix_effect_share",
+    "logged_change": null,
+    "measures": {
+     "mix_share": 0.81,
+     "rate_share": 0.31
+    },
+    "status": "supports"
+   },
+   {
+    "id": "mix.segment_rates_flat",
+    "logged_change": null,
+    "measures": {
+     "fall": 0.046,
+     "p_value": 0.00068
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:06:50+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "7c86f2937fb2d4aed481038286b6e04071f34cdcf22c6c472c40266e984c072a"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "toys"
+  ],
+  "causes": [
+   "inventory",
+   "traffic_mix"
+  ],
+  "change_ids": [
+   "RC-1167"
+  ],
+  "corrective_action": "inventory_feed_resync then document the shifted campaign audience; no shop rollback",
+  "date": "2026-01-18",
+  "devices": [
+   "android"
+  ],
+  "facts": {
+   "baseline_rate": "15.0",
+   "change_percent": "26",
+   "detect_minutes": "94",
+   "observed_rate": "11.10",
+   "second_baseline_rate": "9.0",
+   "second_change_percent": "12",
+   "second_observed_rate": "7.92",
+   "second_setting": "android_share",
+   "second_stage": "overall_kpi",
+   "setting": "unavailable_share",
+   "stage": "cart_per_click"
+  },
+  "flavor": "",
+  "id": "inc-0168",
+  "kind": "multi",
+  "other": "delivery_fee",
+  "outcome": "resolved",
+  "query_types": [
+   "torso"
+  ],
+  "severity": "major"
+ }
+}

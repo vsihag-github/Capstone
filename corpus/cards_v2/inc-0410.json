@@ -1,0 +1,88 @@
+{
+ "facts": {
+  "decoy": {
+   "change_type": "ranker_config",
+   "minutes_before_onset": 326,
+   "text": "Updated search result display logic for mobile devices to prioritize relevance for specific head queries."
+  },
+  "ruled_out": [
+   {
+    "cause": "ranking",
+    "logged_change": null,
+    "measures": {
+     "change": 0.0
+    },
+    "signal_id": "ranking.config_diff_material"
+   }
+  ],
+  "signals": [
+   {
+    "id": "latency.percentiles_rise",
+    "logged_change": null,
+    "measures": {
+     "p95_ratio": 3.6,
+     "timeout_rate": 0.007,
+     "timeout_ratio": 5.3
+    },
+    "status": "supports"
+   },
+   {
+    "id": "latency.drop_is_broad",
+    "logged_change": null,
+    "measures": {
+     "segment_share": 0.16
+    },
+    "status": "supports"
+   },
+   {
+    "id": "latency.deploy_in_log",
+    "logged_change": null,
+    "measures": {},
+    "status": "missing"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T19:53:42+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "620bed65ccc8dcecfec4bfdd9534f797a2ae993dab06e66bcf9071d3d682368f"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "beauty"
+  ],
+  "causes": [
+   "latency"
+  ],
+  "change_ids": [
+   "RC-1409"
+  ],
+  "corrective_action": "service_deploy_rollback",
+  "date": "2025-07-25",
+  "devices": [
+   "ios"
+  ],
+  "facts": {
+   "baseline_rate": "63.1",
+   "change_percent": "49",
+   "detect_minutes": "104",
+   "observed_rate": "32.18",
+   "setting": "slowdown_factor",
+   "stage": "click_share"
+  },
+  "flavor": "",
+  "id": "inc-0410",
+  "kind": "false_lead",
+  "other": "ranking",
+  "outcome": "resolved",
+  "query_types": [
+   "head"
+  ],
+  "severity": "critical"
+ }
+}

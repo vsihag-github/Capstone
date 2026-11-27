@@ -1,0 +1,57 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "traffic_mix",
+    "logged_change": null,
+    "measures": {
+     "mix_share": 0.079
+    },
+    "signal_id": "mix.mix_effect_share"
+   }
+  ],
+  "signals": []
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T19:55:31+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "c47b0981cb0ac4ed2e8eb88dcf98bce8890338bf4e56927ff2d372ec515d264a"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "toys"
+  ],
+  "causes": [],
+  "change_ids": [
+   "RC-1033"
+  ],
+  "corrective_action": "request additional evidence; do not execute a catalog action",
+  "date": "2025-11-25",
+  "devices": [
+   "android"
+  ],
+  "facts": {
+   "baseline_rate": "9.5",
+   "change_percent": "22",
+   "detect_minutes": "44",
+   "observed_rate": "7.41",
+   "setting": "none",
+   "stage": "overall_kpi"
+  },
+  "flavor": "missing_evidence",
+  "id": "inc-0034",
+  "kind": "inconclusive",
+  "other": "traffic_mix",
+  "outcome": "inconclusive",
+  "query_types": [
+   "torso"
+  ],
+  "severity": "major"
+ }
+}

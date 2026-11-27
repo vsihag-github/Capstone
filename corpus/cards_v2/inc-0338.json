@@ -1,0 +1,91 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "price_promo",
+    "logged_change": null,
+    "measures": {
+     "deviation": 0.073
+    },
+    "signal_id": "price_promo.promo_code_errors"
+   }
+  ],
+  "signals": [
+   {
+    "id": "delivery_fee.stage_signature",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.14,
+     "other_stages_within": 0.061,
+     "p_value": 0.0001
+    },
+    "status": "supports"
+   },
+   {
+    "id": "delivery_fee.policy_change_in_log",
+    "logged_change": "shipping_policy",
+    "measures": {},
+    "status": "supports"
+   },
+   {
+    "id": "mix.mix_effect_share",
+    "logged_change": null,
+    "measures": {
+     "mix_share": 0.83,
+     "rate_share": 0.31
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:19:37+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "ed790be0c1088d3485a87222aa178a27fc2e9418dcc01aaa368a72806e444a58"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "apparel"
+  ],
+  "causes": [
+   "delivery_fee",
+   "traffic_mix"
+  ],
+  "change_ids": [
+   "RC-1337"
+  ],
+  "corrective_action": "delivery_threshold_restore then document the shifted campaign audience; no shop rollback",
+  "date": "2025-05-21",
+  "devices": [
+   "android"
+  ],
+  "facts": {
+   "baseline_rate": "56.2",
+   "change_percent": "14",
+   "detect_minutes": "30",
+   "observed_rate": "48.33",
+   "second_baseline_rate": "8.8",
+   "second_change_percent": "10",
+   "second_observed_rate": "7.92",
+   "second_setting": "android_share",
+   "second_stage": "overall_kpi",
+   "setting": "free_delivery_threshold",
+   "stage": "checkout_start"
+  },
+  "flavor": "",
+  "id": "inc-0338",
+  "kind": "multi",
+  "other": "price_promo",
+  "outcome": "resolved",
+  "query_types": [
+   "torso"
+  ],
+  "severity": "minor"
+ }
+}

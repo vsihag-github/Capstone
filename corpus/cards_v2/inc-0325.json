@@ -1,0 +1,48 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [],
+  "signals": []
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:39:10+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "5c7737f0d29310383816d478a65bbe05f3634812ef93c1038d3608ad782690c7"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "electronics"
+  ],
+  "causes": [],
+  "change_ids": [
+   "RC-1324"
+  ],
+  "corrective_action": "monitor recovery; do not intervene",
+  "date": "2025-11-27",
+  "devices": [
+   "web"
+  ],
+  "facts": {
+   "baseline_rate": "8.7",
+   "change_percent": "13",
+   "detect_minutes": "66",
+   "observed_rate": "7.57",
+   "setting": "none",
+   "stage": "overall_kpi"
+  },
+  "flavor": "",
+  "id": "inc-0325",
+  "kind": "transient",
+  "other": "",
+  "outcome": "no_confirmed_drop",
+  "query_types": [
+   "head"
+  ],
+  "severity": "minor"
+ }
+}

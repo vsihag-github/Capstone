@@ -1,0 +1,58 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "latency",
+    "logged_change": null,
+    "measures": {
+     "p95_ratio": 1.06,
+     "timeout_ratio": 1.4
+    },
+    "signal_id": "latency.percentiles_rise"
+   }
+  ],
+  "signals": []
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T21:04:51+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "5117c67730b192512f3f22def921849aee42ff215aded4aeb5e99af49c6c706b"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "apparel"
+  ],
+  "causes": [],
+  "change_ids": [
+   "RC-1333"
+  ],
+  "corrective_action": "request additional evidence; do not execute a catalog action",
+  "date": "2025-02-22",
+  "devices": [
+   "android"
+  ],
+  "facts": {
+   "baseline_rate": "9.0",
+   "change_percent": "35",
+   "detect_minutes": "26",
+   "observed_rate": "5.85",
+   "setting": "none",
+   "stage": "overall_kpi"
+  },
+  "flavor": "outside_catalog",
+  "id": "inc-0334",
+  "kind": "inconclusive",
+  "other": "latency",
+  "outcome": "inconclusive",
+  "query_types": [
+   "head"
+  ],
+  "severity": "critical"
+ }
+}

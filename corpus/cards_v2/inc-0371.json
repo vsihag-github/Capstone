@@ -1,0 +1,57 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "ranking",
+    "logged_change": null,
+    "measures": {
+     "change": 0.022
+    },
+    "signal_id": "ranking.replay_quality_drop"
+   }
+  ],
+  "signals": []
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T21:07:00+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "868407474aba476944c8901e51570739afb64d6144e7c88cd3c2909a4f201639"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "home"
+  ],
+  "causes": [],
+  "change_ids": [
+   "RC-1370"
+  ],
+  "corrective_action": "request additional evidence; do not execute a catalog action",
+  "date": "2026-07-31",
+  "devices": [
+   "android"
+  ],
+  "facts": {
+   "baseline_rate": "9.3",
+   "change_percent": "40",
+   "detect_minutes": "125",
+   "observed_rate": "5.58",
+   "setting": "none",
+   "stage": "overall_kpi"
+  },
+  "flavor": "outside_catalog",
+  "id": "inc-0371",
+  "kind": "inconclusive",
+  "other": "ranking",
+  "outcome": "inconclusive",
+  "query_types": [
+   "head"
+  ],
+  "severity": "critical"
+ }
+}

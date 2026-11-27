@@ -1,0 +1,92 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "delivery_fee",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.03
+    },
+    "signal_id": "delivery_fee.stage_signature"
+   }
+  ],
+  "signals": [
+   {
+    "id": "inventory.unavailable_rise",
+    "logged_change": null,
+    "measures": {
+     "ratio": 2.5,
+     "rise_points": 0.06
+    },
+    "status": "supports"
+   },
+   {
+    "id": "inventory.cart_per_click_drop",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.1
+    },
+    "status": "supports"
+   },
+   {
+    "id": "mix.mix_effect_share",
+    "logged_change": null,
+    "measures": {
+     "mix_share": 0.65,
+     "rate_share": 0.35
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T18:31:51+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "fe28d38393e7f0a2c9997a46a70cad73c96fe6682e606eba664956c45a4aba2f"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "apparel"
+  ],
+  "causes": [
+   "inventory",
+   "traffic_mix"
+  ],
+  "change_ids": [
+   "RC-1057"
+  ],
+  "corrective_action": "inventory_feed_resync then document the shifted campaign audience; no shop rollback",
+  "date": "2025-02-09",
+  "devices": [
+   "web"
+  ],
+  "facts": {
+   "baseline_rate": "12.9",
+   "change_percent": "10",
+   "detect_minutes": "85",
+   "observed_rate": "11.61",
+   "second_baseline_rate": "8.8",
+   "second_change_percent": "10",
+   "second_observed_rate": "7.92",
+   "second_setting": "tail_share",
+   "second_stage": "overall_kpi",
+   "setting": "unavailable_share",
+   "stage": "cart_per_click"
+  },
+  "flavor": "",
+  "id": "inc-0058",
+  "kind": "multi",
+  "other": "delivery_fee",
+  "outcome": "resolved",
+  "query_types": [
+   "tail"
+  ],
+  "severity": "minor"
+ }
+}

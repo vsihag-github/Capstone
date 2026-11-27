@@ -1,0 +1,57 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "traffic_mix",
+    "logged_change": null,
+    "measures": {
+     "mix_share": 0.12
+    },
+    "signal_id": "mix.mix_effect_share"
+   }
+  ],
+  "signals": []
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:13:06+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "36267b5b5ae4f193c63adc58ffcbedb0ad9d628b59b538da1e7360e8dda07c2b"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "home"
+  ],
+  "causes": [],
+  "change_ids": [
+   "RC-1091"
+  ],
+  "corrective_action": "request additional evidence; do not execute a catalog action",
+  "date": "2026-07-18",
+  "devices": [
+   "ios"
+  ],
+  "facts": {
+   "baseline_rate": "8.8",
+   "change_percent": "24",
+   "detect_minutes": "45",
+   "observed_rate": "6.69",
+   "setting": "none",
+   "stage": "overall_kpi"
+  },
+  "flavor": "missing_evidence",
+  "id": "inc-0092",
+  "kind": "inconclusive",
+  "other": "traffic_mix",
+  "outcome": "inconclusive",
+  "query_types": [
+   "head"
+  ],
+  "severity": "major"
+ }
+}

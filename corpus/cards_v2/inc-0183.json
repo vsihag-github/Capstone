@@ -1,0 +1,48 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [],
+  "signals": []
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T20:21:39+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "2c906ba56635b9fa0e4d913a24c844c43af998bf210aabb5db29e8fde398e214"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "apparel"
+  ],
+  "causes": [],
+  "change_ids": [
+   "RC-1182"
+  ],
+  "corrective_action": "monitor recovery; do not intervene",
+  "date": "2025-09-29",
+  "devices": [
+   "ios"
+  ],
+  "facts": {
+   "baseline_rate": "8.8",
+   "change_percent": "14",
+   "detect_minutes": "127",
+   "observed_rate": "7.57",
+   "setting": "none",
+   "stage": "overall_kpi"
+  },
+  "flavor": "",
+  "id": "inc-0183",
+  "kind": "transient",
+  "other": "",
+  "outcome": "no_confirmed_drop",
+  "query_types": [
+   "tail"
+  ],
+  "severity": "minor"
+ }
+}

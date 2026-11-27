@@ -1,0 +1,85 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "latency",
+    "logged_change": null,
+    "measures": {
+     "p95_ratio": 1.05,
+     "timeout_ratio": 1.36
+    },
+    "signal_id": "latency.percentiles_rise"
+   }
+  ],
+  "signals": [
+   {
+    "id": "mix.mix_effect_share",
+    "logged_change": null,
+    "measures": {
+     "mix_share": 0.82,
+     "rate_share": 0.31
+    },
+    "status": "supports"
+   },
+   {
+    "id": "mix.segment_rates_flat",
+    "logged_change": null,
+    "measures": {
+     "fall": 0.037,
+     "p_value": 0.0053
+    },
+    "status": "supports"
+   },
+   {
+    "id": "mix.campaign_in_log",
+    "logged_change": "campaign",
+    "measures": {},
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T19:48:40+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "3350338542f46dd11fba6f95ad7002a5c261bd8fd8759da51bf3ffb68d8b988d"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "beauty"
+  ],
+  "causes": [
+   "traffic_mix"
+  ],
+  "change_ids": [
+   "RC-1017"
+  ],
+  "corrective_action": "document the shifted campaign audience; no shop rollback",
+  "date": "2026-08-14",
+  "devices": [
+   "android"
+  ],
+  "facts": {
+   "baseline_rate": "9.7",
+   "change_percent": "14",
+   "detect_minutes": "57",
+   "observed_rate": "8.34",
+   "setting": "android_share",
+   "stage": "overall_kpi"
+  },
+  "flavor": "",
+  "id": "inc-0018",
+  "kind": "single",
+  "other": "latency",
+  "outcome": "resolved",
+  "query_types": [
+   "tail"
+  ],
+  "severity": "minor"
+ }
+}

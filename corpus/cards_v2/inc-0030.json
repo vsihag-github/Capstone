@@ -1,0 +1,102 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "ranking",
+    "logged_change": null,
+    "measures": {
+     "change": 0.0
+    },
+    "signal_id": "ranking.config_diff_material"
+   }
+  ],
+  "signals": [
+   {
+    "id": "latency.percentiles_rise",
+    "logged_change": null,
+    "measures": {
+     "p95_ratio": 3.6,
+     "timeout_rate": 0.012,
+     "timeout_ratio": 4.2
+    },
+    "status": "supports"
+   },
+   {
+    "id": "latency.drop_is_broad",
+    "logged_change": null,
+    "measures": {
+     "segment_share": 0.16
+    },
+    "status": "supports"
+   },
+   {
+    "id": "payment_failure.stage_signature",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.15,
+     "p_value": 0.00027,
+     "start_within": 0.026
+    },
+    "status": "supports"
+   },
+   {
+    "id": "payment_failure.route_failure_rate",
+    "logged_change": null,
+    "measures": {
+     "ratio": 4.8
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T19:49:28+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "a5ab25153528b9f7556f05a40cd5fa46deb9d38310ced8f5edd308c9fc2b9115"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "beauty"
+  ],
+  "causes": [
+   "latency",
+   "payment_failure"
+  ],
+  "change_ids": [
+   "RC-1029"
+  ],
+  "corrective_action": "service_deploy_rollback then payment_route_switch",
+  "date": "2025-06-14",
+  "devices": [
+   "android"
+  ],
+  "facts": {
+   "baseline_rate": "66.6",
+   "change_percent": "23",
+   "detect_minutes": "91",
+   "observed_rate": "51.28",
+   "second_baseline_rate": "89.6",
+   "second_change_percent": "15",
+   "second_observed_rate": "76.16",
+   "second_setting": "primary_failure_share",
+   "second_stage": "checkout_completion",
+   "setting": "slowdown_factor",
+   "stage": "click_share"
+  },
+  "flavor": "",
+  "id": "inc-0030",
+  "kind": "multi",
+  "other": "ranking",
+  "outcome": "resolved",
+  "query_types": [
+   "torso"
+  ],
+  "severity": "major"
+ }
+}

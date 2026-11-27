@@ -1,0 +1,88 @@
+{
+ "facts": {
+  "decoy": {
+   "change_type": "ranker_config",
+   "text": "A minor adjustment to the ranking algorithm was deployed, but it had no measurable impact."
+  },
+  "ruled_out": [
+   {
+    "cause": "ranking",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.03
+    },
+    "signal_id": "ranking.click_share_drop"
+   }
+  ],
+  "signals": [
+   {
+    "id": "inventory.unavailable_rise",
+    "logged_change": null,
+    "measures": {
+     "ratio": 2.5,
+     "rise_points": 0.06
+    },
+    "status": "supports"
+   },
+   {
+    "id": "inventory.top_items_unavailable",
+    "logged_change": null,
+    "measures": {
+     "share": 0.18
+    },
+    "status": "supports"
+   },
+   {
+    "id": "inventory.cart_per_click_drop",
+    "logged_change": null,
+    "measures": {
+     "drop": 0.4
+    },
+    "status": "supports"
+   }
+  ]
+ },
+ "provenance": {
+  "attempts": 2,
+  "generated_at": "2026-11-26T18:31:05+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "26c40fa313b830580e89880f92d60f2c082fadb9619ff9e92168dcb34125060f"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "electronics"
+  ],
+  "causes": [
+   "inventory"
+  ],
+  "change_ids": [
+   "RC-1028"
+  ],
+  "corrective_action": "inventory_feed_resync",
+  "date": "2025-05-21",
+  "devices": [
+   "android"
+  ],
+  "facts": {
+   "baseline_rate": "14.0",
+   "change_percent": "40",
+   "detect_minutes": "98",
+   "observed_rate": "8.40",
+   "setting": "unavailable_share",
+   "stage": "cart_per_click"
+  },
+  "flavor": "",
+  "id": "inc-0029",
+  "kind": "false_lead",
+  "other": "ranking",
+  "outcome": "resolved",
+  "query_types": [
+   "torso"
+  ],
+  "severity": "critical"
+ }
+}

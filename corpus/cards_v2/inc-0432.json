@@ -1,0 +1,57 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "price_promo",
+    "logged_change": null,
+    "measures": {
+     "deviation": 0.16
+    },
+    "signal_id": "price_promo.promo_code_errors"
+   }
+  ],
+  "signals": []
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T21:07:40+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "65f6f156241ae0057bd6cc5613e6efe13f3c798727b4578b42671d2d1ae540f0"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "toys"
+  ],
+  "causes": [],
+  "change_ids": [
+   "RC-1431"
+  ],
+  "corrective_action": "request additional evidence; do not execute a catalog action",
+  "date": "2025-05-27",
+  "devices": [
+   "web"
+  ],
+  "facts": {
+   "baseline_rate": "9.3",
+   "change_percent": "12",
+   "detect_minutes": "76",
+   "observed_rate": "8.18",
+   "setting": "none",
+   "stage": "overall_kpi"
+  },
+  "flavor": "missing_evidence",
+  "id": "inc-0432",
+  "kind": "inconclusive",
+  "other": "price_promo",
+  "outcome": "inconclusive",
+  "query_types": [
+   "torso"
+  ],
+  "severity": "minor"
+ }
+}

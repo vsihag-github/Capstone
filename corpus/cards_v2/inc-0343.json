@@ -1,0 +1,58 @@
+{
+ "facts": {
+  "decoy": null,
+  "ruled_out": [
+   {
+    "cause": "latency",
+    "logged_change": null,
+    "measures": {
+     "p95_ratio": 1.11,
+     "timeout_ratio": 1.4
+    },
+    "signal_id": "latency.percentiles_rise"
+   }
+  ],
+  "signals": []
+ },
+ "provenance": {
+  "attempts": 1,
+  "generated_at": "2026-11-26T21:05:03+00:00",
+  "generator": "llm",
+  "model": "gemini-2.5-flash-ptu",
+  "prompt_sha256": "46df5fe43cff8e2c46c8413a4ed2f607e79199956d5d57deb138d63a7bac9be6"
+ },
+ "review": {
+  "status": "draft"
+ },
+ "target": {
+  "categories": [
+   "apparel"
+  ],
+  "causes": [],
+  "change_ids": [
+   "RC-1342"
+  ],
+  "corrective_action": "request additional evidence; do not execute a catalog action",
+  "date": "2026-03-11",
+  "devices": [
+   "web"
+  ],
+  "facts": {
+   "baseline_rate": "9.2",
+   "change_percent": "39",
+   "detect_minutes": "33",
+   "observed_rate": "5.61",
+   "setting": "none",
+   "stage": "overall_kpi"
+  },
+  "flavor": "missing_evidence",
+  "id": "inc-0343",
+  "kind": "inconclusive",
+  "other": "latency",
+  "outcome": "inconclusive",
+  "query_types": [
+   "head"
+  ],
+  "severity": "critical"
+ }
+}
