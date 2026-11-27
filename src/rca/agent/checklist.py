@@ -1,4 +1,4 @@
-"""Code-owned ordered investigation plan. Retrieval is context, never a label."""
+"""Code-owned ordered investigation plan. Retrieval belongs after a verified diagnosis."""
 
 import tomllib
 from dataclasses import dataclass
@@ -87,6 +87,4 @@ def plan(ctx: ToolContext, corpus: Path, *, without_rag: bool = False) -> list[C
         calls.setdefault(key, []).append(signal_id)
         args_by_key[key] = validated
     checks = [Check(call_key[0], args_by_key[call_key], tuple(signals)) for call_key, signals in calls.items()]
-    if not without_rag and ctx.corpus_path:
-        checks.append(Check("search_docs", {"query": "incident " + primary, "document_type": "incident"}))
     return checks

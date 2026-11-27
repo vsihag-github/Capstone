@@ -33,7 +33,7 @@ def test_order_matches_seven_runbooks_and_baseline_can_skip_retrieval(tmp_path):
         assert signals[0] == ("ranking.change_in_log", "change_log")
         checks = plan(ctx, ROOT / "corpus")
         assert len(checks) <= 20
-        assert checks[-1].tool == "search_docs" and checks[-1].signals == ()
+        assert all(check.tool != "search_docs" for check in checks)
         assert len([check for check in checks if check.tool == "change_log"]) == 1
         change_args = next(check.args for check in checks if check.tool == "change_log")
         assert change_args["start"] == "2026-11-15T07:00:00"
