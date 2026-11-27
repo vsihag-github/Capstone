@@ -123,6 +123,25 @@ def test_if_the_model_step_fails_the_baseline_results_still_decide(monkeypatch):
     assert result.status == "selected" and searched == baseline_queries(SPEC, "ranking")
 
 
+def test_extra_query_can_find_documents_when_baseline_has_no_matches(monkeypatch):
+    report, plan, ctx = fixtures()
+    searched = []
+
+    def search(tool, args, context):
+        searched.append(args["query"])
+        if args["query"] != GOOD:
+            return Result(status=Status.NO_DATA, data={"documents": []})
+        return Result(status=Status.OK, data={"documents": [
+            {"id": "rb-ranking", "type": "runbook", "text": "Review rollback and verify recovery"}]})
+
+    monkeypatch.setattr("rca.remediation.grounding.call_tool", search)
+    ranking = Selection(abstain=False, step_numbers=(1,), cited_document_ids=("rb-ranking",), rationale="Rollback")
+    gateway = Gateway(queries=ExtraQueries(queries={"ranking": (GOOD,)}), ranking=ranking)
+    result = asyncio.run(recommend(report, plan, ctx, gateway, "INV-1"))
+    assert result.status == "selected" and searched == [*baseline_queries(SPEC, "ranking"), GOOD]
+    assert gateway.calls == ["remediation_queries", "rank_remediation"]
+
+
 def test_no_model_call_is_spent_on_queries_when_search_itself_fails(monkeypatch):
     gateway = Gateway()
     result, searched = _recommend(monkeypatch, gateway, status=Status.ERROR)

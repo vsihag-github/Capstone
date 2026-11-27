@@ -77,7 +77,7 @@ def test_remediation_query_ignores_device_variants_and_target(monkeypatch):
     for device in ("ios", "android"):
         ctx.incident = SimpleNamespace(slices=(f"device:{device}",))
         varied = replace(plan, steps=(replace(plan.steps[0], target=f"device:{device}"),))
-        assert run(report, varied, ctx, gateway).status == "unavailable"
+        assert asyncio.run(recommend(report, varied, ctx, gateway, "INV-1", model_queries=False)).status == "unavailable"
     assert calls[:2] == calls[2:]  # the same baseline queries whatever the device
     assert {call["cause"] for call in calls} == {"ranking"}
     assert not any(device in call["query"].lower() for call in calls for device in ("ios", "android"))

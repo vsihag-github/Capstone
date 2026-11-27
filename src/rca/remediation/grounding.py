@@ -71,7 +71,9 @@ async def recommend(
         result = call_tool("search_docs", {"query": query, "cause": cause}, ctx)
         for item in result.data.get("documents", []) if result.status == Status.OK else []:
             documents.setdefault(item["id"], {"document": item, "causes": set()})["causes"].add(cause)
-        return result.status == Status.OK
+        # A healthy search with zero hits is exactly when an extra query may help.
+        # An error (e.g. missing index) is not worth a model call.
+        return result.status in {Status.OK, Status.NO_DATA}
 
     # The baseline is always searched first. Model-written queries (validated in code) can only add to it, and are
     # only requested once search is known to work: a failing index is no reason to spend a model call.
