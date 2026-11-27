@@ -150,7 +150,7 @@ def collect_pending(
             event["type"] == "ranking_ready" for event in investigations.events_after(0, pending["id"])
         ):
             model = gateway or Gateway(get_settings(), log=CallLog(investigations.path))
-            asyncio.run(rank_collected(pending["id"], service.spec, investigations, model))
+            asyncio.run(rank_collected(pending["id"], service.spec, investigations, model, context=tool_context))
     finally:
         tool_context.telemetry.close()
     return pending["id"]

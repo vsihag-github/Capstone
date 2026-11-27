@@ -71,7 +71,7 @@ def test_closed_incident_ranking_resume_preserves_checklist(monkeypatch, tmp_pat
     enqueue_waiting(service, store)
     monkeypatch.setattr(runner, "retest", lambda ctx: Retest("confirmed", "whole", None, None, reason="fresh"))
 
-    async def interrupted(*args):
+    async def interrupted(*args, **kwargs):
         raise RuntimeError("simulated crash before model request")
 
     monkeypatch.setattr(queue, "rank_collected", interrupted)

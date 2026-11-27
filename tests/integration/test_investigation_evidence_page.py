@@ -169,6 +169,31 @@ def test_ranking_summary_precedes_collapsed_audit_and_keeps_each_issue(tmp_path)
         app.state.investigations = previous
 
 
+def test_inconclusive_report_and_historical_hints_are_visibly_not_a_diagnosis(tmp_path):
+    store = InvestigationStore(tmp_path / "investigator.db", FakeClock(datetime(2026, 1, 1, tzinfo=UTC)))
+    store.start("INV-hints", "23")
+    store.claim("INV-hints")
+    store.event("INV-hints", "historical_hints_result", {
+        "query": "incident symptoms", "as_of": "2025-12-31", "status": "ok", "version": "v1",
+        "documents": [{"id": "old-case", "date": "2025-01-01", "type": "incident",
+                       "text": "<script>alert(1)</script>", "historical_hint_only": True}],
+    })
+    store.finish_report("INV-hints", {"incident_id": "23", "outcome": "inconclusive", "validated": False,
+                       "retest": {"status": "confirmed"}, "reason": "cause not established"})
+    previous = app.state.investigations
+    app.state.investigations = store
+    try:
+        page = TestClient(app).get("/investigations/INV-hints")
+        assert page.status_code == 200
+        assert "Inconclusive evidence report" in page.text
+        assert "Historical RAG hints — not incident evidence" in page.text
+        assert "old-case" in page.text and "Historical hint only; not proof" in page.text
+        assert "&lt;script&gt;" in page.text and "<script>" not in page.text
+        assert "Remediation is unavailable" in page.text
+    finally:
+        app.state.investigations = previous
+
+
 def test_filtered_ranking_shows_raw_errors_and_validated_survivor(tmp_path):
     store = InvestigationStore(tmp_path / "investigator.db", FakeClock(datetime(2026, 1, 1, tzinfo=UTC)))
     store.start("INV-filtered", "filtered")
@@ -191,7 +216,7 @@ def test_filtered_ranking_shows_raw_errors_and_validated_survivor(tmp_path):
         assert "Code excluded candidates without cited supports: inventory" in page.text
         assert "ranked cause needs cited supporting evidence: inventory" in page.text
         assert "Unsupported candidates excluded by code" in page.text
-        assert "Ranking validated, report not implemented" in page.text
+        assert "Ranking validated — hypotheses only" in page.text
         assert "Latest validation:" not in page.text
     finally:
         app.state.investigations = previous

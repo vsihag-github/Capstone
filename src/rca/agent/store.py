@@ -149,6 +149,22 @@ class InvestigationStore:
             ).fetchone()
             return dict(row) if row else None
 
+    def finish_report(self, investigation_id: str, report: dict) -> None:
+        """Atomically publish a cited inconclusive report; do not turn a ranking into a confirmed cause."""
+        if report.get("outcome") != "inconclusive" or report.get("retest", {}).get("status") != "confirmed":
+            raise ValueError("this report path requires a confirmed drop and an inconclusive cause")
+        with self._open() as db:
+            db.execute("BEGIN IMMEDIATE")
+            cursor = db.execute(
+                "UPDATE investigations SET state='report_ready',outcome=?,report=? WHERE id=? AND state='running'",
+                (report["outcome"], json.dumps(report, sort_keys=True), investigation_id),
+            )
+            if cursor.rowcount != 1:
+                raise ValueError("report requires a running investigation")
+            self._event(db, "investigation", investigation_id, "report_ready", {
+                "outcome": report["outcome"], "reason": report["reason"],
+            })
+
     def finish_incomplete(self, investigation_id: str, reason: str) -> None:
         with self._open() as db:
             db.execute("BEGIN IMMEDIATE")

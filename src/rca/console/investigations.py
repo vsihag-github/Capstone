@@ -59,8 +59,8 @@ def list_investigations(request: Request):
             "events": [],
             "groups": [],
             "evidence": {},
-            "notice": "The checklist collects evidence and re-tests detector data. Reviewer notes are unverified; "
-            "a validated diagnosis and remediation are not implemented.",
+            "notice": "The checklist collects evidence and re-tests detector data. Validated rankings can yield "
+            "an inconclusive evidence report; confirmed-cause diagnosis and remediation are not implemented.",
         },
     )
 
@@ -136,6 +136,8 @@ def reading_view(events: list[dict], evidence: dict[str, dict]) -> dict:
         "validated": any(event["type"] == "ranking_validated" for event in events),
         "validated_order": next((event["data"].get("order", []) for event in reversed(events)
                                  if event["type"] == "ranking_validated"), []),
+        "historical_hints": next((event["data"] for event in reversed(events)
+                                  if event["type"] == "historical_hints_result"), None),
         "stop_reason": next((event["data"].get("reason") for event in reversed(events)
                              if event["type"] in ("review_requested", "incomplete")), None),
     }
@@ -222,8 +224,8 @@ def detail(request: Request, investigation_id: str):
             == ["language model not configured"],
             "model_configured": model_configured,
             "model_config_error": model_config_error,
-            "notice": "Evidence collection is not a diagnosis. Reviewer notes are unverified; "
-            "there is no validated verdict or remediation.",
+            "notice": "Evidence collection and ranked hypotheses are not a confirmed diagnosis. "
+            "Historical hints are not incident evidence; remediation requires separate validation.",
         },
     )
 

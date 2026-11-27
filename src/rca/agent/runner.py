@@ -8,12 +8,14 @@ from pathlib import Path
 from rca.agent.checklist import plan
 from rca.agent.labels import label_signal
 from rca.agent.model_ranker import propose_ranking
-from rca.agent.ranking import SignalFinding
+from rca.agent.ranking import Ranking, SignalFinding, validate_ranking
 from rca.agent.retest import run as retest
 from rca.agent.store import InvestigationStore
 from rca.core.spec import Spec
 from rca.llm.gateway import Gateway
+from rca.rag.queries import similar_incident_query
 from rca.tools import Evidence, ToolContext, call_tool
+from rca.tools.base import Status
 
 MAX_TOOLS = 20
 
@@ -112,8 +114,67 @@ def collect(
     return Collection(investigation_id, tuple(ids), reason=reason)
 
 
+def publish_inconclusive_report(investigation_id: str, store: InvestigationStore, spec: Spec) -> None:
+    """Publish only bounded current evidence and a validated *hypothesis*, never a confirmed cause."""
+    events = store.events_after(0, investigation_id)
+    retest = next(json.loads(event["payload"]) for event in reversed(events) if event["type"] == "retest_result")
+    filtered = next((json.loads(event["payload"])["proposal"] for event in reversed(events)
+                     if event["type"] == "ranking_filtered"), None)
+    raw = next(json.loads(event["payload"])["proposal"] for event in reversed(events)
+               if event["type"] == "ranking_proposed")
+    proposal = Ranking.model_validate(filtered or raw)
+    findings = {payload["signal"]: SignalFinding.model_validate(payload)
+                for event in events if event["type"] == "evidence_labelled"
+                for payload in (json.loads(event["payload"]),)}
+    records = {item["id"]: Evidence.model_validate_json(item["record"])
+               for item in store.evidence_for(investigation_id)}
+    errors = validate_ranking(proposal, findings, spec, retest_status=retest["status"],
+                              investigation_id=investigation_id, evidence_ids=set(records))
+    order = next(json.loads(event["payload"])["order"] for event in reversed(events)
+                 if event["type"] == "ranking_validated")
+    if errors or [candidate.cause for candidate in proposal.candidates] != order:
+        raise ValueError("persisted ranking no longer passes validation")
+    hints = next((json.loads(event["payload"]) for event in reversed(events)
+                  if event["type"] == "historical_hints_result"), None)
+    report = {
+        "incident_id": store.get(investigation_id)["incident_id"], "outcome": "inconclusive",
+        "validated": False, "retest": retest, "reason": "drop confirmed; cause not established by ranking alone",
+        "ranked_hypotheses": [{"cause": c.cause, "confidence": c.confidence,
+                               "supports": [{"signal": sid, "evidence_ids": list(findings[sid].evidence_ids)}
+                                            for sid in c.supports],
+                               "contradicts": [{"signal": sid, "evidence_ids": list(findings[sid].evidence_ids)}
+                                               for sid in c.contradicts]}
+                              for c in proposal.candidates],
+        "historical_hints": {"status": hints["status"], "document_ids": [d["id"] for d in hints["documents"]]}
+                            if hints else None,
+        "limitations": ["ranking is a hypothesis, not a verified diagnosis",
+                        "historical references are not evidence of the current incident",
+                        "no remediation can be recommended without a validated cause and current-state plan"],
+    }
+    store.finish_report(investigation_id, report)
+
+
+def retrieve_historical_hints(investigation_id: str, store: InvestigationStore, ctx: ToolContext) -> None:
+    """Bounded, dated references after ranking; never current evidence or a diagnosis."""
+    if any(event["type"] == "historical_hints_result" for event in store.events_after(0, investigation_id)):
+        return
+    query = similar_incident_query([])  # no observed stage signature is confirmed by ranking alone
+    cutoff = min(time for time in (ctx.incident.onset, ctx.incident.started, ctx.as_of) if time is not None)
+    store.event(investigation_id, "historical_hints_started", {"query": query, "as_of": cutoff.isoformat()})
+    result = call_tool("search_docs", {"query": query, "document_type": "incident"}, ctx)
+    documents = result.data.get("documents", []) if result.status == Status.OK else []
+    store.event(investigation_id, "historical_hints_result", {
+        "query": query, "as_of": cutoff.isoformat(), "status": result.status.value,
+        "reason": result.reason, "version": result.data.get("version"),
+        "documents": [{"id": item["id"], "date": item.get("date"), "type": item.get("type"),
+                       "text": item.get("text", "")[:1000], "historical_hint_only": True}
+                      for item in documents[:3]],
+    })
+
+
 async def rank_collected(
-    investigation_id: str, spec: Spec, store: InvestigationStore, gateway: Gateway, *, retry_pre_network: bool = False
+    investigation_id: str, spec: Spec, store: InvestigationStore, gateway: Gateway, *,
+    retry_pre_network: bool = False, context: ToolContext | None = None,
 ) -> None:
     """Rank only confirmed, persisted evidence; never turn a ranking into an unreviewed report."""
     row = store.get(investigation_id)
@@ -125,7 +186,11 @@ async def rank_collected(
     if latest_retest is None or latest_retest["status"] != "confirmed":
         raise ValueError("ranking requires a persisted confirmed re-test")
     if any(event["type"] == "ranking_validated" for event in events):
-        store.finish_incomplete(investigation_id, "validated ranking retained; report not implemented")
+        if context is not None:
+            retrieve_historical_hints(investigation_id, store, context)
+            publish_inconclusive_report(investigation_id, store, spec)
+        else:
+            store.finish_incomplete(investigation_id, "validated ranking retained; report not implemented")
         return
     if retry_pre_network:
         if not any(event["type"] == "model_retry_started" for event in events):
@@ -150,4 +215,8 @@ async def rank_collected(
         store.request_human_review(investigation_id, "ranking packet could not be validated")
         return
     if result.accepted:
-        store.finish_incomplete(investigation_id, "model ranking validated; report not implemented")
+        if context is not None:
+            retrieve_historical_hints(investigation_id, store, context)
+            publish_inconclusive_report(investigation_id, store, spec)
+        else:
+            store.finish_incomplete(investigation_id, "ranking validated; report not implemented")

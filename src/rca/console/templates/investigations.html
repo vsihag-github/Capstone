@@ -34,15 +34,18 @@
 <div class="rounded-lg border border-base-300 p-4"><h3 class="font-semibold">Tool calls</h3><p>{{ selected.tool_calls }} recorded · read-only</p></div>
 <div class="rounded-lg border border-base-300 p-4"><h3 class="font-semibold">LLM calls</h3><p>{{ selected.model_calls }} recorded{% if selected.model_calls == 0 %} — no HTTP model request was sent{% endif %}</p></div>
 </div>
+{% if selected.report %}<div class="alert alert-info block" role="status"><strong>Inconclusive evidence report — confirmed drop, cause not established.</strong>
+<p>A validated model ranking lists hypotheses, not a verified diagnosis. Historical hints do not establish the current cause. Remediation is unavailable.</p>
+<details><summary class="cursor-pointer">View saved cited report</summary><pre class="whitespace-pre-wrap break-all text-sm">{{ selected.report }}</pre></details></div>{% endif %}
 {% if selected.state == 'queued' %}<p role="status">Waiting for a fresh, final detector alarm from this episode before evidence collection. Old monitor alarms cannot be reused. If no new alarm arrives by the 30-minute deadline, this investigation will become incomplete rather than stay queued or invent a cause.</p>{% endif %}
-<p>{% if selected.state == 'incomplete' %}Checklist evidence, conservative signal labels and any re-test result are recorded; no validated diagnosis exists.{% elif selected.state == 'awaiting_human_review' %}Human review is pending; no ranking or report is accepted. UNVERIFIED DEMO REVIEW.{% else %}No cause is inferred from this evidence-only trace.{% endif %}</p>
+<p>{% if selected.state == 'report_ready' %}A confirmed drop has a cited, inconclusive evidence report; the cause remains unverified.{% elif selected.state == 'incomplete' %}Checklist evidence, conservative signal labels and any re-test result are recorded; no validated diagnosis exists.{% elif selected.state == 'awaiting_human_review' %}Human review is pending; no ranking or report is accepted. UNVERIFIED DEMO REVIEW.{% else %}No cause is inferred from this evidence-only trace.{% endif %}</p>
 {% if early_signal %}<div class="alert alert-warning block" role="status">
 <strong>Early telemetry signal — provisional, not a detector alarm.</strong>
 <p>At {{ early_signal.ts | replace('T', ' ') }}, {{ early_signal.detail.monitor }} showed a {{ (early_signal.detail.drop * 100) | round(1) }}% observed shortfall across {{ early_signal.detail.sessions }} sessions. Session outcomes may still change. Wait for a final-bucket detector alarm before investigation or cause ranking.</p>
 </div>{% endif %}
 <section aria-labelledby="at-a-glance" class="rounded-lg border border-base-300 p-4 space-y-3">
 <h3 id="at-a-glance" class="text-xl font-semibold">At a glance</h3>
-<p><strong>Ranking:</strong> {% if reading.validated %}Validated ranking; no finalized report{% elif reading.proposals %}No validated ranking{% else %}No ranking proposed{% endif %}.
+<p><strong>Ranking:</strong> {% if selected.report %}Validated ranking; inconclusive evidence report{% elif reading.validated %}Validated ranking; no finalized report{% elif reading.proposals %}No validated ranking{% else %}No ranking proposed{% endif %}.
 {% if reading.validated_order %}Validated ranking top candidate: <strong>{{ reading.validated_order[0] }}</strong> (not a diagnosis).{% elif reading.proposals and reading.proposals[-1].candidates %}Latest top candidate: <strong>{{ reading.proposals[-1].candidates[0].cause }}</strong> (unverified).{% endif %}</p>
 {% if reading.stop_reason %}<p><strong>Why work stopped:</strong> {{ reading.stop_reason }}</p>{% endif %}
 {% if not reading.validated and reading.proposals and reading.proposals[-1].errors %}<p><strong>Latest validation:</strong> {{ reading.proposals[-1].errors | length }} issue(s). <a class="link" href="#ranking-details">See ranking details</a>.</p>{% endif %}
@@ -73,9 +76,18 @@
 {% else %}<p>No model ranking proposal recorded.</p>{% endif %}
 <p class="text-sm">Proposals are not diagnoses. A matching top cause does not bypass citation and counter-evidence validation.</p>
 </section></section>
+<section aria-labelledby="hints-title" class="mt-5 rounded-lg border border-base-300 p-4 space-y-2">
+<h3 id="hints-title" class="text-xl font-semibold">Historical RAG hints — not incident evidence</h3>
+{% if reading.historical_hints %}
+<p>Retrieval {{ reading.historical_hints.status }} · query: <code>{{ reading.historical_hints.query }}</code> · index version: {{ reading.historical_hints.version or 'unavailable' }}.</p>
+{% if reading.historical_hints.documents %}<ul class="list-disc pl-6">{% for document in reading.historical_hints.documents %}
+<li>{{ document.id }}{% if document.date %} ({{ document.date }}){% endif %}: {{ document.text }} <strong>Historical hint only; not proof of this cause.</strong></li>
+{% endfor %}</ul>{% else %}<p>No dated historical hints returned. {{ reading.historical_hints.reason or '' }}</p>{% endif %}
+{% else %}<p>No investigation RAG retrieval recorded for this run.</p>{% endif %}
+</section>
 <section aria-labelledby="remediation-title" class="mt-5 rounded-lg border border-base-300 p-4 space-y-2">
 <h3 id="remediation-title" class="text-xl font-semibold">5 · Remediation grounding</h3>
-<p role="status">Not available for this investigation. No validated diagnostic report or verified current-state remediation plan has been recorded; a cause ranking alone cannot authorize a recommendation.</p>
+<p role="status">Not available for this investigation. An inconclusive evidence report is not a verified cause, and no verified current-state remediation plan has been recorded; a cause ranking alone cannot authorize a recommendation.</p>
 <p class="text-sm">Once those prerequisites are implemented, post-report retrieval can use cause-and-action baseline queries plus validated model queries to find dated guidance. No retrieval, step ranking, or remediation action can be launched from this page yet.</p>
 </section>
 {% if can_retry_model %}
@@ -170,10 +182,13 @@
 <h4 class="font-semibold">Model ranking proposed — unverified</h4>
 {% if event.data.validation_errors %}<p>Rejected: {{ event.data.validation_errors | join('; ') }}</p>
 {% else %}<p>See the validation event for acceptance; proposal alone is not a diagnosis.</p>{% endif %}
+{% elif event.type == 'report_ready' %}<h4 class="font-semibold">Inconclusive evidence report saved</h4><p>{{ event.data.reason }}. Not a confirmed-cause diagnosis.</p>
+{% elif event.type == 'historical_hints_started' %}<h4 class="font-semibold">Historical reference search started</h4><p>Query: {{ event.data.query }}</p>
+{% elif event.type == 'historical_hints_result' %}<h4 class="font-semibold">Historical reference search: {{ event.data.status }}</h4><p>{{ event.data.documents | length }} hint(s) · {{ event.data.reason or 'not current-incident evidence' }}</p>
 {% elif event.type == 'ranking_filtered' %}<h4 class="font-semibold">Unsupported candidates excluded by code</h4>
 <p>Removed: {{ event.data.removed | join(', ') }}. Remaining model order: {% for candidate in event.data.proposal.candidates %}{{ candidate.cause }}{% if not loop.last %}, {% endif %}{% else %}none{% endfor %}. This is not a diagnosis; see the subsequent validation event.</p>
-{% elif event.type == 'ranking_validated' %}<h4 class="font-semibold">Ranking validated, report not implemented</h4>
-<p>Ordered causes: {{ event.data.order | join(', ') }}. Not a finalized diagnosis.</p>
+{% elif event.type == 'ranking_validated' %}<h4 class="font-semibold">Ranking validated — hypotheses only</h4>
+<p>Ordered causes: {{ event.data.order | join(', ') }}. Not a confirmed-cause diagnosis.</p>
 {% elif event.type == 'review_requested' %}<h4 class="font-semibold">Human review requested — no diagnosis yet</h4><p>{{ event.data.reason }}</p>
 {% elif event.type == 'model_retry_requested' %}<h4 class="font-semibold">Retry requested — awaiting local model configuration</h4>
 {% elif event.type == 'model_retry_started' %}<h4 class="font-semibold">Retry started using saved evidence</h4>
