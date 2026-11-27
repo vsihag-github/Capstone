@@ -30,6 +30,16 @@ def store_of(request: Request) -> InvestigationStore:
 def overview(request: Request, store: InvestigationStore) -> dict:
     """Display order is independent of immutable investigation and detector IDs."""
     rows = store.list_investigations()
+    incidents = getattr(request.app.state, "incidents", None)
+    if incidents is not None:
+        # One indexed read for all rows; a marker alone never earns a provisional badge.
+        with incidents.store.connect() as db:
+            signals = {item[0] for item in db.execute(
+                "SELECT DISTINCT e.incident_id FROM events e JOIN incidents i ON i.id=e.incident_id "
+                "WHERE e.kind='early_signal' AND i.alert_time IS NULL AND i.state='waiting'"
+            )}
+        for row in rows:
+            row["early_signal"] = int(row["incident_id"]) in signals
     for number, row in enumerate(reversed(rows), start=1):
         row["display_number"] = number
     return {"rows": rows}

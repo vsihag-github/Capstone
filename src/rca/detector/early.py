@@ -18,19 +18,20 @@ MIN_Z = 2.326
 
 
 def check(detector: Detector, injected_at: datetime, now: datetime) -> dict | None:
-    """Score the first five *published* post-injection minutes; never pad missing minutes with zeroes."""
+    """Score the latest complete five post-injection minutes, retrying on each tick until an alarm."""
     injected = reader.naive_utc(injected_at)
-    start = injected.replace(second=0, microsecond=0)
-    if injected > start:
-        start += timedelta(minutes=1)
-    end = start + timedelta(minutes=EARLY_MINUTES)
-    if reader.naive_utc(now) < end:
+    first = injected.replace(second=0, microsecond=0)
+    if injected > first:
+        first += timedelta(minutes=1)
+    # An open episode is not proof of a drop. Only published, complete minutes count.
+    flushed = detector.db.execute("SELECT value FROM ingest_status WHERE key='last_flush'").fetchone()
+    if not flushed:
+        return None
+    end = min(reader.naive_utc(now), reader.naive_utc(datetime.fromisoformat(flushed[0]))).replace(second=0, microsecond=0)
+    start = end - timedelta(minutes=EARLY_MINUTES)
+    if start < first:
         return None
     low, high = start.strftime("%Y-%m-%dT%H:%M"), end.strftime("%Y-%m-%dT%H:%M")
-    # Do not treat yet-unflushed minutes as zero, even if the clock reached the deadline.
-    flushed = detector.db.execute("SELECT value FROM ingest_status WHERE key='last_flush'").fetchone()
-    if not flushed or reader.naive_utc(datetime.fromisoformat(flushed[0])) < end:
-        return None
     rows = detector.db.execute(
         "SELECT qtype,category,device,SUM(sess_started),SUM(sess_atc) FROM minute_agg "
         "WHERE minute >= ? AND minute < ? GROUP BY qtype,category,device", (low, high),

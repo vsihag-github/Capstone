@@ -22,7 +22,7 @@
 <thead><tr><th scope="col">#</th><th scope="col">Investigation ID</th><th scope="col">Incident ID</th><th scope="col">State</th><th scope="col">Tools</th></tr></thead>
 <tbody>{% for row in rows %}<tr>
 <th scope="row">{{ row.display_number }}</th><td><a class="link" href="/investigations/{{ row.id | urlencode }}">{{ row.id }}</a></td>
-<td>{{ row.incident_id }}</td><td>{% if row.state == 'queued' %}Queued — awaiting detector data{% elif row.state == 'awaiting_retest' %}Waiting for final post-trigger data{% elif row.state == 'awaiting_human_review' %}Human review required — no diagnosis yet{% elif row.state == 'awaiting_model_configuration' %}Retry requested — waiting for local model settings{% elif row.state == 'incomplete' %}Incomplete — evidence only, no diagnosis{% elif row.state == 'closed_reset' %}Closed on shop reset — history retained{% else %}{{ row.state }}{% endif %}</td><td>{{ row.tool_calls }}</td>
+<td>{{ row.incident_id }}</td><td>{% if row.state == 'queued' and row.early_signal %}Provisional drop observed — awaiting final detector alarm{% elif row.state == 'queued' %}Queued — awaiting detector data{% elif row.state == 'awaiting_retest' %}Waiting for final post-trigger data{% elif row.state == 'awaiting_human_review' %}Human review required — no diagnosis yet{% elif row.state == 'awaiting_model_configuration' %}Retry requested — waiting for local model settings{% elif row.state == 'incomplete' %}Incomplete — evidence only, no diagnosis{% elif row.state == 'closed_reset' %}Closed on shop reset — history retained{% else %}{{ row.state }}{% endif %}</td><td>{{ row.tool_calls }}</td>
 </tr>{% endfor %}</tbody></table></div>
 {% else %}<p>No investigations have been collected yet.</p>{% endif %}
 </details>
