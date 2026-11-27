@@ -87,6 +87,23 @@ def document_chunks(metadata: dict, body: str, vocabulary: frozenset[str] | None
             for index, heading in enumerate(headings)]
 
 
+NOT_DOCUMENTS = {"TEMPLATE.md", "PROVENANCE.md", "REVIEW.md"}
+
+
+def _opens_with_front_matter(path: Path) -> bool:
+    with path.open(encoding="utf-8") as handle:
+        return handle.read(3) == "+++"
+
+
+def document_paths(corpus_dir: Path) -> list[Path]:
+    """The corpus documents: Markdown files that open with TOML front matter.
+
+    Guidelines, review sheets and other notes kept beside the corpus do not, so they are never indexed. A file that
+    does open with front matter but is malformed is still passed on, and fails loudly in ``parse_document``.
+    """
+    return sorted(path for path in Path(corpus_dir).rglob("*.md") if path.name not in NOT_DOCUMENTS and _opens_with_front_matter(path))
+
+
 def corpus_version(paths: list[Path], root: Path) -> str:
     """Stable across machines, directory traversal orders and build times."""
     digest = hashlib.sha256()
@@ -107,8 +124,7 @@ def build_index(corpus_dir: Path, db_path: Path, encoder: BGEEncoder | None = No
     verifies the pinned model; no model is downloaded. An invalid build never replaces an existing index.
     """
     corpus_dir, db_path = Path(corpus_dir), Path(db_path)
-    paths = sorted(path for path in corpus_dir.rglob("*.md")
-                   if path.name not in {"TEMPLATE.md", "PROVENANCE.md", "REVIEW.md"})
+    paths = document_paths(corpus_dir)
     documents = [parse_document(path) for path in paths]
     version = corpus_version(paths, corpus_dir)
     encoder = encoder if encoder is not None else BGEEncoder()

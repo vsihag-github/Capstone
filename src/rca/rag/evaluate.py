@@ -12,7 +12,7 @@ import sqlite3
 from pathlib import Path
 
 from rca.rag.embed import BGEEncoder
-from rca.rag.index import corpus_version, parse_document
+from rca.rag.index import corpus_version, document_paths, parse_document
 from rca.rag.queries import similar_incident_query
 from rca.rag.search import search_docs
 
@@ -73,8 +73,7 @@ def evaluate(
             raise ValueError("index has no corpus version")
         version = version_row[0]
         indexed = {row[0]: row[1] for row in db.execute("SELECT id, date FROM docs")}
-    paths = sorted(path for path in corpus_dir.rglob("*.md")
-                   if path.name not in {"TEMPLATE.md", "PROVENANCE.md", "REVIEW.md"})
+    paths = document_paths(corpus_dir)
     if version != corpus_version(paths, corpus_dir):
         raise ValueError("index version does not match the supplied corpus")
     indexed_causes = {record["id"]: set(record.get("causes", ()))

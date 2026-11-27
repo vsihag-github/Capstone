@@ -65,3 +65,15 @@ def test_missing_frontmatter_rejected(tmp_path):
     path.write_text("# without metadata")
     with pytest.raises(ValueError, match="front matter"):
         parse_document(path)
+
+
+def test_notes_beside_the_corpus_are_not_indexed_but_a_malformed_document_still_fails(corpus, tmp_path):
+    from rca.rag.index import document_paths
+
+    (corpus / "GUIDELINES.md").write_text("# Audit guidelines\nNot a corpus document.\n", encoding="utf-8")
+    (corpus / "review_sheet.md").write_text("# Review sheet\n- [ ] checked\n", encoding="utf-8")
+    assert sorted(path.name for path in document_paths(corpus)) == ["future.md", "old.md", "runbook.md"]
+    build_index(corpus, tmp_path / "index.db", FakeEncoder())  # the notes did not break the build
+    (corpus / "broken.md").write_text("+++\nid = \"broken\"\n+++\nbody\n", encoding="utf-8")  # has front matter, lacks fields
+    with pytest.raises(ValueError, match="missing type|missing"):
+        build_index(corpus, tmp_path / "again.db", FakeEncoder())
