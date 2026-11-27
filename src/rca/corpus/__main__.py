@@ -10,6 +10,8 @@ from rca.corpus.cardreview import write_sheet
 from rca.corpus.check import check
 from rca.corpus.generate import generate_cards
 from rca.corpus.llm import ChatClient, NotConfigured
+from rca.corpus.narrate import narrate_cards
+from rca.corpus.promote import promote
 from rca.corpus.review import write_review_pack
 
 
@@ -20,6 +22,8 @@ def main() -> int:
     group.add_argument("--check", action="store_true", help="check draft corpus")
     group.add_argument("--audit", action="store_true", help="semantic audit of scripted records (corpus/AUDIT_GUIDELINES.md)")
     group.add_argument("--gen-cards", action="store_true", help="LLM-write draft fact cards (needs CORPUS_LLM_* env vars)")
+    group.add_argument("--narrate", action="store_true", help="LLM-write incident records from the cards in --cards-dir into --staging-dir (needs CORPUS_LLM_* env vars)")
+    group.add_argument("--promote-narrated", action="store_true", help="replace scripted records with the staged model-written ones that keep the whole corpus valid")
     group.add_argument("--cards-sheet", type=Path, metavar="OUTPUT", help="write a readable review sheet for the cards in --cards-dir")
     group.add_argument("--review-pack", type=Path, metavar="OUTPUT", help="write an unsigned human review pack")
     parser.add_argument("--root", type=Path, default=REPO_ROOT / "corpus")
@@ -27,7 +31,8 @@ def main() -> int:
     parser.add_argument("--limit", type=int, default=30, help="with --gen-cards: how many cards (stratified)")
     parser.add_argument("--ids", help="with --gen-cards: comma-separated card ids to generate instead of a stratified --limit, e.g. inc-0003,inc-0193")
     parser.add_argument("--cards-dir", type=Path, default=REPO_ROOT / "corpus" / "cards")
-    parser.add_argument("--force", action="store_true", help="with --gen-cards: overwrite existing draft cards")
+    parser.add_argument("--staging-dir", type=Path, default=REPO_ROOT / "build" / "narrated", help="with --narrate/--promote-narrated: where model-written records are staged (outside corpus/)")
+    parser.add_argument("--force", action="store_true", help="with --gen-cards/--narrate: overwrite existing output")
     parser.add_argument("--replace-scripted", action="store_true", help="with --author: re-render scripted incident records (reference docs stay protected)")
     parser.add_argument("--require-handwritten", action="store_true", help="require all 50 team-written records")
     args = parser.parse_args()
@@ -51,6 +56,27 @@ def main() -> int:
         counts = {s: sum(r.status == s for r in results) for s in ("rejected", "error", "skipped")}
         print(f"{written} written, {counts['rejected']} rejected, {counts['error']} endpoint errors, {counts['skipped']} skipped")
         return int(bool(counts["rejected"] or counts["error"]))
+    if args.narrate:
+        try:
+            chat = ChatClient.from_env()
+        except NotConfigured as error:
+            parser.error(str(error))
+        try:
+            results = narrate_cards(spec, chat, args.cards_dir, args.staging_dir, limit=args.limit, force=args.force, ids=args.ids.split(",") if args.ids else None)
+        except ValueError as error:
+            parser.error(str(error))
+        written = sum(r.status == "written" for r in results)
+        counts = {s: sum(r.status == s for r in results) for s in ("rejected", "error", "skipped")}
+        print(f"{written} written to {args.staging_dir}, {counts['rejected']} rejected, {counts['error']} endpoint errors, {counts['skipped']} skipped")
+        return int(bool(counts["rejected"] or counts["error"]))
+    if args.promote_narrated:
+        outcome = promote(spec, args.root, args.staging_dir)
+        for problem in outcome.problems[:20]:
+            print(f"cannot promote: {problem}")
+        for identifier, why in outcome.kept.items():
+            print(f"kept deterministic {identifier}: {why}")
+        print(f"{len(outcome.promoted)} records replaced, {len(outcome.kept)} kept deterministic, {len(outcome.problems)} unattributed problems")
+        return int(bool(outcome.problems))
     if args.audit:
         results = audit(args.root, spec)
         print(summarize(results))

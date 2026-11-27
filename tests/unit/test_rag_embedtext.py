@@ -5,11 +5,11 @@ import sqlite3
 from pathlib import Path
 
 import pytest
+from tests.unit.test_rag_index import FakeEncoder
 
 from rca.rag import index as index_module
 from rca.rag.embedtext import slice_vocabulary, strip_slices
 from rca.rag.index import build_index, corpus_version, document_chunks, incident_summary, parse_document
-from tests.unit.test_rag_index import FakeEncoder
 
 VOCAB = slice_vocabulary()
 RECORDS = sorted(Path("corpus/records/scripted").glob("inc-*.md"))
@@ -17,15 +17,17 @@ SLICE_WORD = re.compile(r"\b(?:" + "|".join(sorted(VOCAB)) + r")\b", re.IGNORECA
 
 
 def test_vocabulary_is_the_specs_closed_set():
-    assert VOCAB == {"home", "apparel", "electronics", "beauty", "toys", "web", "ios", "android", "head", "torso", "tail"}
+    assert {"home", "apparel", "electronics", "beauty", "toys", "web", "ios", "android", "head", "torso", "tail"} == VOCAB
 
 
 @pytest.mark.parametrize(
     ("text", "expected"),
     [
         ("Past click share investigation in apparel", "Past click share investigation"),
-        ("A prior single-cause case covered toys on android for torso searches. Click share fell.",
-         "A prior single-cause case covered searches. Click share fell."),
+        (
+            "A prior single-cause case covered toys on android for torso searches. Click share fell.",
+            "A prior single-cause case covered searches. Click share fell.",
+        ),
         ("Checkout fell on iOS, and web held", "Checkout fell, and held"),
         ("Radios and the iosif widget are unrelated.", "Radios and the iosif widget are unrelated."),  # whole words only
         ("All categories were affected.", "All categories were affected."),  # "all" is a placeholder, not a slice
@@ -92,7 +94,9 @@ def test_build_index_embeds_slice_free_text_but_stores_what_the_agent_sees(tmp_p
     build_index(corpus, database, FakeEncoder())
     with sqlite3.connect(database) as db:
         chunk, summary = db.execute("SELECT c.text, d.summary FROM chunks c JOIN docs d ON d.id = c.doc_id").fetchone()
-        hits_on_device = db.execute("SELECT count(*) FROM chunks_fts WHERE chunks_fts MATCH ?", (metadata["devices"][0],)).fetchone()[0]
+        hits_on_device = db.execute(
+            "SELECT count(*) FROM chunks_fts WHERE chunks_fts MATCH ?", (metadata["devices"][0],)
+        ).fetchone()[0]
     assert not SLICE_WORD.search(chunk)
     assert metadata["devices"][0] in summary and metadata["categories"][0] in summary  # unchanged for display and the fallback
     assert hits_on_device == 0  # keyword search no longer matches an incident by its device

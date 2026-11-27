@@ -8,6 +8,7 @@ A written card is a *draft*: nothing here marks a card as reviewed (see corpus/R
 
 import hashlib
 import json
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from itertools import zip_longest
@@ -173,29 +174,42 @@ def chosen(spec: Spec, limit: int, ids: list[str] | None) -> list[Card]:
 MAX_CONSECUTIVE_ERRORS = 3  # endpoint failures in a row before the run stops instead of hammering it
 
 
-def generate_cards(
-    spec: Spec, chat: Chat, out_dir: Path, *, limit: int, repairs: int = 2, force: bool = False, ids: list[str] | None = None, progress=print,
+def run_batch(
+    targets: list[Card], path_of: Callable[[Card], Path], produce: Callable[[Card], tuple[str | None, Outcome]], *,
+    force: bool = False, progress=print,
 ) -> list[Outcome]:
-    out_dir.mkdir(parents=True, exist_ok=True)
+    """Run ``produce`` for each card that has no output yet, write what it returns, and stop early if the endpoint is down."""
     results, consecutive_errors = [], 0
-    for card in chosen(spec, limit, ids):
-        path = out_dir / f"{card.id}.json"
+    for card in targets:
+        path = path_of(card)
         if path.exists() and not force:
             results.append(Outcome(card.id, "skipped"))
             continue
         try:
-            facts, outcome, digest = generate_card(card, spec, chat, repairs=repairs)
-        except RuntimeError as error:  # transport or HTTP failure after the client's own retries: not a card defect
+            text, outcome = produce(card)
+        except RuntimeError as error:  # transport or HTTP failure after the client's own retries: not a content defect
             consecutive_errors += 1
             results.append(Outcome(card.id, "error", errors=[str(error)]))
             progress(f"{card.id} {card.kind:<12} error: {error}")
             if consecutive_errors >= MAX_CONSECUTIVE_ERRORS:
-                progress(f"stopping: {consecutive_errors} endpoint errors in a row. Re-run the same command to resume; finished cards are kept.")
+                progress(f"stopping: {consecutive_errors} endpoint errors in a row. Re-run the same command to resume; finished work is kept.")
                 break
             continue
         consecutive_errors = 0
-        if facts is not None:
-            path.write_text(json.dumps(card_record(card, facts, outcome, digest, chat.model), indent=1, sort_keys=True) + "\n", encoding="utf-8")
+        if text is not None:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
         progress(f"{card.id} {card.kind:<12} {outcome.status} after {outcome.attempts} attempt(s)" + (f": {outcome.errors[:2]}" if outcome.errors else ""))
         results.append(outcome)
     return results
+
+
+def generate_cards(
+    spec: Spec, chat: Chat, out_dir: Path, *, limit: int, repairs: int = 2, force: bool = False, ids: list[str] | None = None, progress=print,
+) -> list[Outcome]:
+    def produce(card: Card) -> tuple[str | None, Outcome]:
+        facts, outcome, digest = generate_card(card, spec, chat, repairs=repairs)
+        text = json.dumps(card_record(card, facts, outcome, digest, chat.model), indent=1, sort_keys=True) + "\n" if facts else None
+        return text, outcome
+
+    return run_batch(chosen(spec, limit, ids), lambda card: out_dir / f"{card.id}.json", produce, force=force, progress=progress)
