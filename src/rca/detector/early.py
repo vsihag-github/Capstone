@@ -13,8 +13,8 @@ from rca.telemetry import reader
 
 EARLY_MINUTES = LIMITS.bucket_minutes
 MIN_SESSIONS = 200
-MIN_RELATIVE_DROP = 0.20
-MIN_Z = 2.326
+MIN_RELATIVE_DROP = 0.15
+MIN_Z = 1.645  # one-sided 95%: episode-only early warning, not the calibrated final CUSUM
 
 
 def check(detector: Detector, injected_at: datetime, now: datetime) -> dict | None:

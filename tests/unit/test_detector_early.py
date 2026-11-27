@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 
 from incident_fixture import SPEC, make_loop
 from rca.console.app import app
+from rca.detector import early
 from rca.detector.early import check
 from telemetry_fixture import START, Fault, copy_of, replace_from
 
@@ -59,6 +60,23 @@ def test_provisional_signal_at_five_minutes_is_once_only_and_does_not_trigger_in
         app.state.investigations = previous_investigations
     loop.tick()
     assert len([event for event in loop.manager.store.events(episode) if event["kind"] == "early_signal"]) == 1
+
+
+def test_lower_episode_threshold_detects_moderate_observed_drop(synthetic_history, tmp_path, monkeypatch):
+    onset = START + timedelta(days=7, hours=12)
+    loop, path, injected, episode = _loop(synthetic_history, tmp_path, Fault(start=onset, cart=0.5))
+    _flush(path, injected + timedelta(minutes=5))
+    # Control the score to exercise the decision boundary independently of a lucky random draw.
+    monkeypatch.setattr(early, "shortfall_z", lambda *args: 1.8)
+    # The old episode-only cutoff misses this; lowering it does not touch final CUSUM thresholds.
+    monkeypatch.setattr(early, "MIN_Z", 2.326)
+    monkeypatch.setattr(early, "MIN_RELATIVE_DROP", 0.20)
+    assert check(loop.detector, injected, injected + timedelta(minutes=5)) is None
+    monkeypatch.setattr(early, "MIN_Z", 1.645)
+    monkeypatch.setattr(early, "MIN_RELATIVE_DROP", 0.15)
+    observed = check(loop.detector, injected, injected + timedelta(minutes=5))
+    assert observed is not None and observed["z"] >= 1.645
+    assert loop.manager.store.alarms(episode) == []
 
 
 def test_later_complete_window_recovers_after_initial_gap(synthetic_history, tmp_path):
