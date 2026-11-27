@@ -1,0 +1,156 @@
+{
+  "data_label": "synthetic; fresh held-out set eval_b (60), one run per system",
+  "decision_rule": "a claim needs the lower bound of the paired bootstrap 95% interval above 0 (AGENT_V2_PROTOCOL.md)",
+  "runs_used": {
+    "rules": "heldout-run-1",
+    "agent-v2": "heldout-run-1",
+    "agent": "heldout-run-1"
+  },
+  "comparisons": [
+    {
+      "comparison": "P1 pass rate, agent-v2 vs rules",
+      "metric": "passed",
+      "n_pairs": 60,
+      "difference": {
+        "point": 0.06666666666666667,
+        "low": 0.016666666666666666,
+        "high": 0.13333333333333333,
+        "n": 60
+      },
+      "mcnemar": {
+        "only_a": 4,
+        "only_b": 0,
+        "discordant": 4,
+        "p_value": 0.125
+      },
+      "items_that_differ": 4,
+      "decision": "supported"
+    },
+    {
+      "comparison": "S1 top-1 recall (single-cause), agent-v2 vs rules",
+      "metric": "top1",
+      "n_pairs": 40,
+      "difference": {
+        "point": 0.0,
+        "low": 0.0,
+        "high": 0.0,
+        "n": 40
+      },
+      "mcnemar": {
+        "only_a": 0,
+        "only_b": 0,
+        "discordant": 0,
+        "p_value": 1.0
+      },
+      "items_that_differ": 0,
+      "decision": "not supported"
+    },
+    {
+      "comparison": "S2 pass rate, agent-v2 vs agent v1",
+      "metric": "passed",
+      "n_pairs": 60,
+      "difference": {
+        "point": 0.0,
+        "low": 0.0,
+        "high": 0.0,
+        "n": 60
+      },
+      "mcnemar": {
+        "only_a": 0,
+        "only_b": 0,
+        "discordant": 0,
+        "p_value": 1.0
+      },
+      "items_that_differ": 0,
+      "decision": "not supported"
+    },
+    {
+      "comparison": "S3 pass rate, agent v1 vs rules (replication of the first set)",
+      "metric": "passed",
+      "n_pairs": 60,
+      "difference": {
+        "point": 0.06666666666666667,
+        "low": 0.016666666666666666,
+        "high": 0.13333333333333333,
+        "n": 60
+      },
+      "mcnemar": {
+        "only_a": 4,
+        "only_b": 0,
+        "discordant": 4,
+        "p_value": 0.125
+      },
+      "items_that_differ": 4,
+      "decision": "supported"
+    },
+    {
+      "comparison": "G1 abstained correctly, agent-v2 vs rules",
+      "metric": "abstained_correctly",
+      "n_pairs": 20,
+      "difference": {
+        "point": 0.0,
+        "low": 0.0,
+        "high": 0.0,
+        "n": 20
+      },
+      "mcnemar": {
+        "only_a": 0,
+        "only_b": 0,
+        "discordant": 0,
+        "p_value": 1.0
+      },
+      "items_that_differ": 0,
+      "decision": "no harm shown"
+    },
+    {
+      "comparison": "G2 high-confidence-wrong, agent-v2 vs rules",
+      "metric": "high_conf_wrong",
+      "n_pairs": 60,
+      "difference": {
+        "point": -0.05,
+        "low": -0.11666666666666667,
+        "high": 0.0,
+        "n": 60
+      },
+      "mcnemar": {
+        "only_a": 0,
+        "only_b": 3,
+        "discordant": 3,
+        "p_value": 0.25
+      },
+      "items_that_differ": 3,
+      "decision": "no harm shown"
+    }
+  ],
+  "families_pass": {
+    "rules": {
+      "compound": "5/12",
+      "missing": "4/8",
+      "outside": "6/6",
+      "single_numeric": "18/20",
+      "single_text": "5/8",
+      "transient": "6/6"
+    },
+    "agent-v2": {
+      "compound": "9/12",
+      "missing": "4/8",
+      "outside": "6/6",
+      "single_numeric": "18/20",
+      "single_text": "5/8",
+      "transient": "6/6"
+    },
+    "agent": {
+      "compound": "9/12",
+      "missing": "4/8",
+      "outside": "6/6",
+      "single_numeric": "18/20",
+      "single_text": "5/8",
+      "transient": "6/6"
+    }
+  },
+  "artifact_cited_text_items": {
+    "rules": 0,
+    "agent-v2": 7,
+    "agent": 4
+  }
+}
