@@ -34,6 +34,32 @@ def test_worker_collects_queued_incident_without_a_verdict(tmp_path):
     assert store.events_after(0, f"INV-{incident_id}")[-1]["type"] == "review_requested"
 
 
+def test_waiting_retest_does_not_reclaim_or_duplicate_events_until_new_bucket(monkeypatch, tmp_path):
+    folder = build(tmp_path)
+    manager = make_manager(folder)
+    incident_id = manager.handle_alarm(alarm("all")).incident_id
+    clock = FakeClock(datetime(2026, 1, 8, 12, 14, tzinfo=UTC))
+    store = InvestigationStore(folder / "investigator.db", clock)
+    service = IncidentService(manager.store, manager, clock, load_spec())
+    investigation_id = f"INV-{incident_id}"
+    enqueue_waiting(service, store)
+    monkeypatch.setattr(runner, "retest", lambda ctx: Retest(
+        "waiting", "all", "2026-01-08T12:05:00", None, reason="waiting for bucket"
+    ))
+    assert collect_pending(service, store, folder, clock) == investigation_id
+    before = store.events_after(0, investigation_id)
+    assert store.get(investigation_id)["state"] == "awaiting_retest"
+    clock.advance(30)
+    assert collect_pending(service, store, folder, clock) is None
+    assert store.events_after(0, investigation_id) == before
+    clock.advance(30)
+    assert collect_pending(service, store, folder, clock) == investigation_id
+    after = store.events_after(0, investigation_id)
+    assert sum(item["type"] == "investigation_started" for item in after) == 1
+    assert sum(item["type"] == "retest_result" for item in after) == 2
+    assert sum(item["type"] == "tool_result" for item in after) == store.get(investigation_id)["tool_calls"]
+
+
 def test_closed_incident_ranking_resume_preserves_checklist(monkeypatch, tmp_path):
     folder = build(tmp_path)
     manager = make_manager(folder)

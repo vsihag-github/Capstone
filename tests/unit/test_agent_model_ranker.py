@@ -6,7 +6,7 @@ import json
 import pytest
 from tests.doubles.fake_llm import FakeLLM
 
-from rca.agent.model_ranker import propose_ranking, ranking_packet
+from rca.agent.model_ranker import SYSTEM, propose_ranking, ranking_packet
 from rca.agent.ranking import SignalFinding
 from rca.agent.store import InvestigationStore
 from rca.core.config import Settings
@@ -67,6 +67,11 @@ async def test_model_order_is_preserved_and_call_visible(tmp_path):
     assert exchanges[0]["base_url"] == "https://example.invalid/v1"
     assert "Cart conversion dropped 25%" in exchanges[0]["request"]
     assert '"abstain"' in exchanges[0]["response"]
+
+
+def test_prompt_excludes_unsupported_candidates_without_weakening_validation():
+    assert "exclude causes with zero supports" in SYSTEM
+    assert "never cite neutral or unavailable" in SYSTEM
 
 
 def test_packet_separates_unavailable_signals_and_omitted_evidence():

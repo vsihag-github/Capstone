@@ -115,8 +115,10 @@ class InvestigationStore:
             row = db.execute("SELECT state FROM investigations WHERE id=?", (investigation_id,)).fetchone()
             if row is None or row[0] not in ("queued", "interrupted", "awaiting_retest"):
                 return False
+            previous = row[0]
             db.execute("UPDATE investigations SET state='running' WHERE id=?", (investigation_id,))
-            self._event(db, "investigation", investigation_id, "investigation_started", {})
+            if previous != "awaiting_retest":
+                self._event(db, "investigation", investigation_id, "investigation_started", {})
             return True
 
     def next_model_retry(self) -> dict | None:

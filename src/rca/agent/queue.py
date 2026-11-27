@@ -1,6 +1,7 @@
 """Run queued read-only checks and gate confirmed re-tests through model ranking."""
 
 import asyncio
+import json
 import logging
 import sqlite3
 from datetime import datetime, timedelta
@@ -119,6 +120,18 @@ def collect_pending(
     if not alarms and incident["title"] == "Injected episode — awaiting detector alarm":
         return None  # pending real alert: no evidence or diagnosis from injection alone
     primary = min(alarms, key=lambda alarm: (alarm["alarm_time"], -alarm["s"], alarm["monitor"]))["monitor"] if alarms else None
+    if pending["state"] == "awaiting_retest" and incident["trigger_bucket"] and primary:
+        events = investigations.events_after(0, pending["id"])
+        last = next((json.loads(event["payload"]) for event in reversed(events)
+                     if event["type"] == "retest_result"), None)
+        if last and last["status"] == "waiting" and last.get("start"):
+            monitor = service.manager.monitors[primary]
+            start = datetime.fromisoformat(last["start"])
+            next_end = start + timedelta(minutes=2 * LIMITS.bucket_minutes if last.get("end") else LIMITS.bucket_minutes)
+            next_final = reader.final_at(next_end, LIMITS.session_window_minutes, monitor.session_attributed)
+            deadline = datetime.fromisoformat(incident["alert_time"]) + timedelta(minutes=10)
+            if reader.naive_utc(clock.now()) < min(next_final, deadline):
+                return None  # no new final bucket: don't reclaim or append identical retest events
     slices = tuple(entry["name"] for entry in incident["slices"] if entry["kind"] == "monitor")
     context = IncidentContext(
         onset=datetime.fromisoformat(incident["estimated_onset"]),
