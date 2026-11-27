@@ -15,8 +15,11 @@ from pathlib import Path
 import numpy as np
 
 from rca.rag.embed import DIMENSIONS, BGEEncoder
+from rca.rag.embedtext import incident_embedding_text
 from rca.setup_model import MODEL_SHA256, REVISION
 
+# Bump when the text we embed changes: the corpus version must change even if no document byte did.
+CHUNKING = "incident-text-slice-free-v1"
 SECTION = re.compile(r"^#{1,3}\s+(.+?)\s*$", re.MULTILINE)
 SUMMARY = re.compile(r"^#{1,3}\s+Summary\s*$\n(.*?)(?=^#{1,3}\s+|\Z)", re.MULTILINE | re.DOTALL | re.IGNORECASE)
 SCHEMA = """
@@ -57,14 +60,26 @@ def parse_document(path: Path) -> tuple[dict, str]:
     return metadata, match.group(2).strip()
 
 
-def document_chunks(metadata: dict, body: str) -> list[tuple[str, str]]:
-    """Incidents index summary+metadata only; reference notes index each Markdown section."""
+def _summary_section(body: str) -> str:
+    match = SUMMARY.search(body)
+    return match.group(1).strip() if match else body.split("\n\n", 1)[0].strip()
+
+
+def incident_summary(metadata: dict, body: str) -> str:
+    """What the agent is shown for an incident: title, Summary and metadata words, slice included."""
+    fields = ("causes", "categories", "devices", "query_types")
+    words = " ".join(str(word) for key in fields for word in metadata.get(key, []))
+    return f"{metadata['title']}\n{_summary_section(body)}\n{words}".strip()
+
+
+def document_chunks(metadata: dict, body: str, vocabulary: frozenset[str] | None = None) -> list[tuple[str, str]]:
+    """Incidents embed a slice-free summary; reference notes index each Markdown section.
+
+    The slice stays in the document's metadata (and in what search shows), but not in the text that is embedded or
+    keyword-indexed, so a query about one device is not drawn to incidents that merely happened on that device.
+    """
     if metadata["type"] == "incident":
-        match = SUMMARY.search(body)
-        summary = match.group(1).strip() if match else body.split("\n\n", 1)[0].strip()
-        fields = ("causes", "categories", "devices", "query_types")
-        words = " ".join(str(word) for key in fields for word in metadata.get(key, []))
-        return [("summary", f"{metadata['title']}\n{summary}\n{words}".strip())]
+        return [("summary", incident_embedding_text(metadata, _summary_section(body), vocabulary))]
     headings = list(SECTION.finditer(body))
     if not headings:
         return [("section", body)]
@@ -75,7 +90,7 @@ def document_chunks(metadata: dict, body: str) -> list[tuple[str, str]]:
 def corpus_version(paths: list[Path], root: Path) -> str:
     """Stable across machines, directory traversal orders and build times."""
     digest = hashlib.sha256()
-    for value in (REVISION, MODEL_SHA256):
+    for value in (REVISION, MODEL_SHA256, CHUNKING):
         digest.update(value.encode())
         digest.update(b"\0")
     for path in sorted(paths, key=lambda item: item.relative_to(root).as_posix()):
@@ -106,7 +121,7 @@ def build_index(corpus_dir: Path, db_path: Path, encoder: BGEEncoder | None = No
             texts = []
             for metadata, body in documents:
                 chunks = document_chunks(metadata, body)
-                summary = chunks[0][1] if metadata["type"] == "incident" else body.split("\n\n", 1)[0]
+                summary = incident_summary(metadata, body) if metadata["type"] == "incident" else body.split("\n\n", 1)[0]
                 values = [json.dumps(metadata.get(key, [])) for key in ("causes", "categories", "devices", "query_types")]
                 db.execute("INSERT INTO docs VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                            (metadata["id"], metadata["type"], metadata["source"], metadata["date"], *values,
