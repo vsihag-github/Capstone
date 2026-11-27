@@ -27,6 +27,8 @@ def service_of(request: Request) -> IncidentService:
 def incident_view(service: IncidentService, incident: dict, position: int | None = None) -> dict:
     """What a list or a card shows: the slices collapsed beyond six, who reported, the place in the queue."""
     reporters = [r["reporter_name"] for r in service.store.reports(incident["id"])]
+    provisional = next((event for event in reversed(service.store.events(incident["id"]))
+                        if event["kind"] == "early_signal"), None)
     return {
         **{
             k: incident[k]
@@ -37,6 +39,7 @@ def incident_view(service: IncidentService, incident: dict, position: int | None
         "slices": IncidentManager.summarise_slices(incident),
         "reported_by": reporters,
         "queue_position": position,
+        "early_signal": provisional if incident["alert_time"] is None else None,
     }
 
 

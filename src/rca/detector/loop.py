@@ -9,8 +9,10 @@ import logging
 from datetime import datetime
 
 from rca.core.clock import Clock
+from rca.detector.early import check as early_check
 from rca.detector.engine import SUPPRESSED, Detector
 from rca.detector.incidents import IncidentManager, Outcome
+from rca.detector.store import moment
 from rca.telemetry import reader
 
 INTERVAL_SECONDS = 30.0
@@ -26,9 +28,34 @@ class DetectorLoop:
         """One pass: new buckets in, alarms to incidents, quiet ones closed, gaps noted. Returns each alarm's outcome."""
         now = self.clock.now()
         outcomes = [self.manager.handle_alarm(d) for d in self.detector.process(now) if d.alarm]
+        self._early_check(reader.naive_utc(now))
         self._note_data_gaps(reader.naive_utc(now))
         self.manager.close_quiet(reader.naive_utc(now), self.detector.view())
         return outcomes
+
+    def _early_check(self, now: datetime) -> None:
+        """Publish one provisional signal for a still-unconfirmed injected episode."""
+        with self.manager.store.connect() as db:
+            episode = db.execute(
+                "SELECT i.id, i.opened_at FROM incidents i JOIN events e ON e.incident_id=i.id "
+                "WHERE i.state='waiting' AND i.trigger_bucket IS NULL AND e.kind='injection_episode_started' "
+                "AND NOT EXISTS (SELECT 1 FROM events alert WHERE alert.incident_id=i.id "
+                "AND alert.kind='early_signal') ORDER BY i.id DESC LIMIT 1"
+            ).fetchone()
+        if episode is None:
+            return
+        observed = early_check(self.detector, moment(episode["opened_at"]), now)
+        if observed is None:
+            return
+        with self.manager.store.connect(write=True) as db:
+            # Check again under the write lock so a confirmed alarm or another tick wins cleanly.
+            current = db.execute("SELECT trigger_bucket FROM incidents WHERE id=?", (episode["id"],)).fetchone()
+            if current is None or current[0] is not None or db.execute(
+                "SELECT 1 FROM events WHERE incident_id=? AND kind='early_signal'", (episode["id"],)
+            ).fetchone():
+                return
+            self.manager.store.log(db, now, "early_signal", episode["id"], **observed,
+                                   provisional=True, reason="session outcomes not final; not a detector alarm")
 
     def _note_data_gaps(self, now: datetime) -> None:
         """P9: say when a monitor is suppressed for a data gap and when it is trusted again (not for the replay at start-up)."""

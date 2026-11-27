@@ -36,6 +36,10 @@
 </div>
 {% if selected.state == 'queued' %}<p role="status">Waiting for a fresh, final detector alarm from this episode before evidence collection. Old monitor alarms cannot be reused. If no new alarm arrives by the 30-minute deadline, this investigation will become incomplete rather than stay queued or invent a cause.</p>{% endif %}
 <p>{% if selected.state == 'incomplete' %}Checklist evidence, conservative signal labels and any re-test result are recorded; no validated diagnosis exists.{% elif selected.state == 'awaiting_human_review' %}Human review is pending; no ranking or report is accepted. UNVERIFIED DEMO REVIEW.{% else %}No cause is inferred from this evidence-only trace.{% endif %}</p>
+{% if early_signal %}<div class="alert alert-warning block" role="status">
+<strong>Early telemetry signal — provisional, not a detector alarm.</strong>
+<p>At {{ early_signal.ts | replace('T', ' ') }}, {{ early_signal.detail.monitor }} showed a {{ (early_signal.detail.drop * 100) | round(1) }}% observed shortfall across {{ early_signal.detail.sessions }} sessions. Session outcomes may still change. Wait for a final-bucket detector alarm before investigation or cause ranking.</p>
+</div>{% endif %}
 <section aria-labelledby="at-a-glance" class="rounded-lg border border-base-300 p-4 space-y-3">
 <h3 id="at-a-glance" class="text-xl font-semibold">At a glance</h3>
 <p><strong>Ranking:</strong> {% if reading.validated %}Validated ranking; no finalized report{% elif reading.proposals %}No validated ranking{% else %}No ranking proposed{% endif %}.

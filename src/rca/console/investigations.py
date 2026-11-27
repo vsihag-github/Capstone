@@ -172,6 +172,10 @@ def detail(request: Request, investigation_id: str):
         if event["type"] == "review_responded":
             event["data"]["note"] = safe_review_note(event["data"]["note"])
     evidence = {item["id"]: json.loads(item["record"]) for item in store.evidence_for(investigation_id)}
+    incident_service = getattr(request.app.state, "incidents", None)
+    incident = incident_service.store.get(int(row["incident_id"])) if incident_service else None
+    early_signal = next((item for item in reversed(incident_service.store.events(incident["id"]))
+                         if item["kind"] == "early_signal"), None) if incident else None
     trace = trace_rows(events, evidence)
     repeated_starts = [event for event in trace if event.get("duplicate_start")]
     visible_trace = [event for event in trace if not event.get("duplicate_start")]
@@ -188,6 +192,7 @@ def detail(request: Request, investigation_id: str):
             **overview(request, store),
             "reviews": store.reviews_pending(),
             "selected": row,
+            "early_signal": early_signal if incident and incident["alert_time"] is None else None,
             "groups": trace_groups(visible_trace),
             "reading": reading_view(events, evidence),
             "repeated_starts": repeated_starts,
