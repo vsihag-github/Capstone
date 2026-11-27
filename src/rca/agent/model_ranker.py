@@ -28,6 +28,15 @@ SYSTEM = (
 )
 
 
+def drop_uncited_candidates(proposal: Ranking, spec: Spec) -> Ranking:
+    """Prune known causes without citations; leave unknown causes for the validator to reject."""
+    if proposal.abstain:
+        return proposal  # invalid abstentions must still fail the validator
+    return proposal.model_copy(update={
+        "candidates": tuple(c for c in proposal.candidates if c.supports or c.cause not in spec.causes.cause),
+    })
+
+
 def ranking_packet(
     findings: dict[str, SignalFinding], evidence_ids: set[str], evidence: dict[str, Evidence], spec: Spec,
     retest_status: str,
@@ -128,17 +137,28 @@ async def propose_ranking(
             break
         store.record_model_calls(investigation_id, budget.used - before)
         store.event(investigation_id, "model_call_finished", {"purpose": "rank_causes", "revision": revision})
-        errors = validate_ranking(
+        raw_errors = validate_ranking(
             proposal, findings, spec, retest_status=retest_status,
             investigation_id=investigation_id, evidence_ids=evidence_ids,
         )
         store.event(
             investigation_id, "ranking_proposed",
-            {"revision": revision, "proposal": proposal.model_dump(), "validation_errors": errors},
+            {"revision": revision, "proposal": proposal.model_dump(), "validation_errors": raw_errors},
         )
-        if not errors and not proposal.abstain:
-            store.event(investigation_id, "ranking_validated", {"order": [c.cause for c in proposal.candidates]})
-            return RankingResult(proposal, True, "model ranking validated", budget.used)
+        filtered = drop_uncited_candidates(proposal, spec)
+        if filtered != proposal:
+            store.event(investigation_id, "ranking_filtered", {
+                "revision": revision,
+                "removed": [c.cause for c in proposal.candidates if not c.supports and c.cause in spec.causes.cause],
+                "proposal": filtered.model_dump(),
+            })
+        errors = validate_ranking(
+            filtered, findings, spec, retest_status=retest_status,
+            investigation_id=investigation_id, evidence_ids=evidence_ids,
+        )
+        if not errors and not filtered.abstain:
+            store.event(investigation_id, "ranking_validated", {"order": [c.cause for c in filtered.candidates]})
+            return RankingResult(filtered, True, "model ranking validated", budget.used)
         last_errors = errors
         if proposal.abstain and not errors:
             reason = "model abstained from ranking"

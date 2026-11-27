@@ -169,6 +169,34 @@ def test_ranking_summary_precedes_collapsed_audit_and_keeps_each_issue(tmp_path)
         app.state.investigations = previous
 
 
+def test_filtered_ranking_shows_raw_errors_and_validated_survivor(tmp_path):
+    store = InvestigationStore(tmp_path / "investigator.db", FakeClock(datetime(2026, 1, 1, tzinfo=UTC)))
+    store.start("INV-filtered", "filtered")
+    store.claim("INV-filtered")
+    raw = {"abstain": False, "candidates": [
+        {"cause": "price_promo", "confidence": "low", "supports": ["price.change_in_log"],
+         "contradicts": [], "rationale": "Logged change"},
+        {"cause": "inventory", "confidence": "low", "supports": [], "contradicts": [], "rationale": "No support"}]}
+    store.event("INV-filtered", "ranking_proposed", {"revision": 0, "proposal": raw,
+                "validation_errors": ["ranked cause needs cited supporting evidence: inventory"]})
+    store.event("INV-filtered", "ranking_filtered", {"revision": 0, "removed": ["inventory"],
+                "proposal": {**raw, "candidates": raw["candidates"][:1]}})
+    store.event("INV-filtered", "ranking_validated", {"order": ["price_promo"]})
+    previous = app.state.investigations
+    app.state.investigations = store
+    try:
+        page = TestClient(app).get("/investigations/INV-filtered")
+        assert page.status_code == 200
+        assert "Validated ranking top candidate: <strong>price_promo</strong> (not a diagnosis)" in page.text
+        assert "Code excluded candidates without cited supports: inventory" in page.text
+        assert "ranked cause needs cited supporting evidence: inventory" in page.text
+        assert "Unsupported candidates excluded by code" in page.text
+        assert "Ranking validated, report not implemented" in page.text
+        assert "Latest validation:" not in page.text
+    finally:
+        app.state.investigations = previous
+
+
 def test_saved_http_exchange_appears_at_call_in_trace_and_redacts_secret(tmp_path):
     path = tmp_path / "investigator.db"
     store = InvestigationStore(path, FakeClock(datetime(2026, 1, 1, tzinfo=UTC)))

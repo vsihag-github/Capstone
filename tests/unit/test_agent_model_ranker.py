@@ -6,8 +6,8 @@ import json
 import pytest
 from tests.doubles.fake_llm import FakeLLM
 
-from rca.agent.model_ranker import SYSTEM, propose_ranking, ranking_packet
-from rca.agent.ranking import SignalFinding
+from rca.agent.model_ranker import SYSTEM, drop_uncited_candidates, propose_ranking, ranking_packet
+from rca.agent.ranking import Ranking, SignalFinding
 from rca.agent.store import InvestigationStore
 from rca.core.config import Settings
 from rca.core.spec import get_spec
@@ -103,6 +103,77 @@ async def test_model_cannot_rank_with_missing_evidence_packet(tmp_path):
             "INV-missing", {}, {"INV-missing:E1"}, "confirmed", get_spec(), model(FakeLLM(), db), store,
         )
     assert store.get("INV-missing")["model_calls"] == 0
+
+
+@pytest.mark.asyncio
+async def test_uncited_candidate_is_filtered_but_raw_proposal_is_audited(tmp_path):
+    db = tmp_path / "investigator.db"
+    store = InvestigationStore(db)
+    investigation_id = "INV-filter"
+    assert store.start(investigation_id, "incident-filter") and store.claim(investigation_id)
+    sid = "price.change_in_log"
+    eid = f"{investigation_id}:E1"
+    reply = json.dumps({"abstain": False, "candidates": [
+        {"cause": "price_promo", "confidence": "low", "supports": [sid],
+         "contradicts": [], "rationale": "A price change was logged"},
+        {"cause": "inventory", "confidence": "low", "supports": [],
+         "contradicts": [], "rationale": "Something to rule out"}], "uncertainty": "Cause uncertain"})
+    fake = FakeLLM(reply)
+    evidence = Evidence(tool="change_log", args={}, as_of="2026-01-01", status=Status.OK, summary="price change")
+    result = await propose_ranking(
+        investigation_id, {sid: SignalFinding(signal=sid, label="supports", evidence_ids=(eid,))},
+        {eid}, "confirmed", get_spec(), model(fake, db), store, evidence={eid: evidence},
+    )
+    assert result.accepted and [c.cause for c in result.proposal.candidates] == ["price_promo"]
+    assert store.get(investigation_id)["model_calls"] == 1
+    events = store.events_after(0, investigation_id)
+    raw = next(json.loads(e["payload"]) for e in events if e["type"] == "ranking_proposed")
+    filtered = next(json.loads(e["payload"]) for e in events if e["type"] == "ranking_filtered")
+    assert [c["cause"] for c in raw["proposal"]["candidates"]] == ["price_promo", "inventory"]
+    assert "ranked cause needs cited supporting evidence: inventory" in raw["validation_errors"]
+    assert filtered["removed"] == ["inventory"]
+    assert [c["cause"] for c in filtered["proposal"]["candidates"]] == ["price_promo"]
+    assert [e["type"] for e in events].count("ranking_validated") == 1
+
+
+@pytest.mark.asyncio
+async def test_filter_never_repairs_fabricated_citations(tmp_path):
+    db = tmp_path / "investigator.db"
+    store = InvestigationStore(db)
+    investigation_id = "INV-fabricated"
+    assert store.start(investigation_id, "incident-fabricated") and store.claim(investigation_id)
+    reply = json.dumps({"abstain": False, "candidates": [
+        {"cause": "price_promo", "confidence": "low", "supports": ["price.change_in_log"],
+         "contradicts": [], "rationale": "Claimed price change"},
+        {"cause": "inventory", "confidence": "low", "supports": [],
+         "contradicts": [], "rationale": "No evidence"}]})
+    result = await propose_ranking(
+        investigation_id, {}, set(), "confirmed", get_spec(), model(FakeLLM(reply, reply), db), store,
+    )
+    assert not result.accepted
+    assert "unsupported citation for price_promo: price.change_in_log" in result.errors
+    assert store.get(investigation_id)["state"] == "awaiting_human_review"
+    assert "ranking_validated" not in [e["type"] for e in store.events_after(0, investigation_id)]
+
+
+def test_filter_preserves_remaining_model_order_and_unknown_cause_for_review():
+    proposal = Ranking.model_validate({"abstain": False, "candidates": [
+        {"cause": "latency", "confidence": "low", "supports": ["latency.deploy_in_log"], "rationale": "one"},
+        {"cause": "inventory", "confidence": "low", "rationale": "no support"},
+        {"cause": "price_promo", "confidence": "low", "supports": ["price.change_in_log"], "rationale": "two"},
+        {"cause": "imaginary", "confidence": "low", "rationale": "unknown"}]})
+    filtered = drop_uncited_candidates(proposal, get_spec())
+    assert [candidate.cause for candidate in filtered.candidates] == ["latency", "price_promo", "imaginary"]
+    assert len(proposal.candidates) == 4  # immutable raw model response
+
+
+def test_filter_does_not_turn_empty_or_invalid_abstention_into_success():
+    empty = Ranking.model_validate({"abstain": False, "candidates": [
+        {"cause": "inventory", "confidence": "low", "rationale": "No evidence"}]})
+    assert drop_uncited_candidates(empty, get_spec()).candidates == ()
+    abstained = Ranking.model_validate({"abstain": True, "candidates": [
+        {"cause": "inventory", "confidence": "low", "rationale": "Invalid abstention"}]})
+    assert drop_uncited_candidates(abstained, get_spec()) == abstained
 
 
 @pytest.mark.asyncio

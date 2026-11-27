@@ -106,13 +106,17 @@ def trace_groups(trace: list[dict]) -> list[dict]:
 
 def reading_view(events: list[dict], evidence: dict[str, dict]) -> dict:
     """Presentation-only milestones. Keep every raw event in the expandable technical trace."""
+    filtered = {event["data"].get("revision"): event["data"] for event in events
+                if event["type"] == "ranking_filtered"}
     proposals = []
     for event in events:
         if event["type"] != "ranking_proposed":
             continue
         data = event["data"]
+        revision = data.get("revision", len(proposals))
         proposals.append({
-            "revision": data.get("revision", len(proposals)),
+            "removed": filtered.get(revision, {}).get("removed", []),
+            "revision": revision,
             "candidates": data.get("proposal", {}).get("candidates", []),
             "abstain": data.get("proposal", {}).get("abstain", False),
             "uncertainty": data.get("proposal", {}).get("uncertainty", ""),
@@ -130,6 +134,8 @@ def reading_view(events: list[dict], evidence: dict[str, dict]) -> dict:
         "network_retries": sum(item.get("outcome") != "ok" for item in exchanges),
         "network_successes": sum(item.get("outcome") == "ok" for item in exchanges),
         "validated": any(event["type"] == "ranking_validated" for event in events),
+        "validated_order": next((event["data"].get("order", []) for event in reversed(events)
+                                 if event["type"] == "ranking_validated"), []),
         "stop_reason": next((event["data"].get("reason") for event in reversed(events)
                              if event["type"] in ("review_requested", "incomplete")), None),
     }

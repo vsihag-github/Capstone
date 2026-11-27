@@ -43,9 +43,9 @@
 <section aria-labelledby="at-a-glance" class="rounded-lg border border-base-300 p-4 space-y-3">
 <h3 id="at-a-glance" class="text-xl font-semibold">At a glance</h3>
 <p><strong>Ranking:</strong> {% if reading.validated %}Validated ranking; no finalized report{% elif reading.proposals %}No validated ranking{% else %}No ranking proposed{% endif %}.
-{% if reading.proposals and reading.proposals[-1].candidates %}Latest top candidate: <strong>{{ reading.proposals[-1].candidates[0].cause }}</strong> (unverified).{% endif %}</p>
+{% if reading.validated_order %}Validated ranking top candidate: <strong>{{ reading.validated_order[0] }}</strong> (not a diagnosis).{% elif reading.proposals and reading.proposals[-1].candidates %}Latest top candidate: <strong>{{ reading.proposals[-1].candidates[0].cause }}</strong> (unverified).{% endif %}</p>
 {% if reading.stop_reason %}<p><strong>Why work stopped:</strong> {{ reading.stop_reason }}</p>{% endif %}
-{% if reading.proposals and reading.proposals[-1].errors %}<p><strong>Latest validation:</strong> {{ reading.proposals[-1].errors | length }} issue(s). <a class="link" href="#ranking-details">See ranking details</a>.</p>{% endif %}
+{% if not reading.validated and reading.proposals and reading.proposals[-1].errors %}<p><strong>Latest validation:</strong> {{ reading.proposals[-1].errors | length }} issue(s). <a class="link" href="#ranking-details">See ranking details</a>.</p>{% endif %}
 </section>
 <section aria-labelledby="steps-title" class="space-y-5">
 <h3 id="steps-title" class="text-xl font-semibold">Investigation steps</h3>
@@ -60,7 +60,8 @@
 <p>{{ reading.proposals | length }} proposal(s) · {{ reading.network_retries }} unsuccessful HTTP attempt(s) · {{ reading.network_successes }} successful HTTP response(s). Transport retries are not extra ranking proposals.</p>
 {% for proposal in reading.proposals %}
 <article class="rounded-lg border border-base-300 p-3 space-y-2">
-<h5 class="font-semibold">Proposal {{ loop.index }} · {% if proposal.errors %}Rejected ({{ proposal.errors | length }} issue(s)){% elif proposal.abstain %}Abstained — no diagnosis{% elif reading.validated and loop.last %}Validated ranking, not a report{% else %}No validation errors; see technical trace{% endif %}</h5>
+<h5 class="font-semibold">Raw proposal {{ loop.index }} · {% if proposal.removed %}Filtered before validation{% elif proposal.errors %}Rejected ({{ proposal.errors | length }} issue(s)){% elif proposal.abstain %}Abstained — no diagnosis{% elif reading.validated and loop.last %}Validated ranking, not a report{% else %}No validation errors; see technical trace{% endif %}</h5>
+{% if proposal.removed %}<p class="text-sm">Code excluded candidates without cited supports: {{ proposal.removed | join(', ') }}. The remaining model order was validated separately; see the ranking_filtered and ranking_validated events below. Raw model output is retained.</p>{% endif %}
 {% if proposal.candidates %}<ol class="list-decimal pl-6 space-y-2" aria-label="Proposed causes for attempt {{ loop.index }}">
 {% for candidate in proposal.candidates %}<li><strong>{{ candidate.cause }}</strong> · {{ candidate.confidence }} confidence · unverified
 <p class="text-sm">Supports: {{ candidate.supports | join(', ') if candidate.supports else 'none cited' }} · Contradicts: {{ candidate.contradicts | join(', ') if candidate.contradicts else 'none cited' }}</p>
@@ -169,6 +170,8 @@
 <h4 class="font-semibold">Model ranking proposed — unverified</h4>
 {% if event.data.validation_errors %}<p>Rejected: {{ event.data.validation_errors | join('; ') }}</p>
 {% else %}<p>See the validation event for acceptance; proposal alone is not a diagnosis.</p>{% endif %}
+{% elif event.type == 'ranking_filtered' %}<h4 class="font-semibold">Unsupported candidates excluded by code</h4>
+<p>Removed: {{ event.data.removed | join(', ') }}. Remaining model order: {% for candidate in event.data.proposal.candidates %}{{ candidate.cause }}{% if not loop.last %}, {% endif %}{% else %}none{% endfor %}. This is not a diagnosis; see the subsequent validation event.</p>
 {% elif event.type == 'ranking_validated' %}<h4 class="font-semibold">Ranking validated, report not implemented</h4>
 <p>Ordered causes: {{ event.data.order | join(', ') }}. Not a finalized diagnosis.</p>
 {% elif event.type == 'review_requested' %}<h4 class="font-semibold">Human review requested — no diagnosis yet</h4><p>{{ event.data.reason }}</p>
