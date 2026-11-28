@@ -15,6 +15,20 @@ Audit in `docs/review/GAPS.md`. Ported files come from `deepak-m1shra/agentic-ai
   services (shop, investigator console) instead of three, because this line has no Streamlit front end. The image installs
   the `uv.lock` versions from public PyPI with `uv export`, because the lock's registry is office-only. Not run yet (no Docker
   in the cloud); reason: a working deployment is graded.
+- **Evaluation assets imported after the deadline**: `eval/`, `eval_b/` (frozen 24 Nov in the other line, unchanged, both
+  verify here), `spec/scoring_policy.toml`, `src/rca/harness/` (without the other line's systems and without
+  `retrieval_policy.py`, whose embedder this line lacks), two leaf modules it needs (`src/rca/rag/stats.py`,
+  `src/rca/corpus/overlap.py`), `tools/make_baseline_config.py`, `tools/taxonomy_counts.py`, the passing harness tests
+  (`tests/unit/test_harness_core.py` minus its `rca eval-run` CLI test, `tests/harness_fixtures.py`), and the other line's
+  results (`docs/review/results/`, `docs/EVAL_METRICS.md`), labelled as measured with that line's systems. Three edits to
+  ported files: `submitted` added to `BUILTIN_SYSTEMS` (`run.py`), to `BASELINE_SYSTEMS` (`guards.py`, own config tag
+  `submitted-frozen-v1`) and to `make_baseline_config.py`. Reason: the evaluation report is a must-have and this line had none.
+- **The system wrapper `src/rca/harness/systems/submitted.py`** calls this line's `collect` and `rank_collected` unchanged.
+  Its output mapping (`hypothesis`, a validated ranking scored as a cause list) is a scoring choice, pre-registered in
+  `docs/review/EVAL_PLAN_THEIRS.md` before any run; this line itself always reports `inconclusive`.
+- **Not fixed (their agent logic is out of scope here):** the model-call budget of 12 (Track B allows 10), the two remediation
+  purposes missing from `PURPOSE_TOKENS`, the corpus of 473 documents (Track B needs 500), 10 failing tests and 5 errors,
+  54 ruff findings, no Streamlit front end. Each is listed in `docs/review/GAPS.md` and needs a decision.
 
 ## 2026-11-24, step 7/8 (private live-reloadable model configuration)
 

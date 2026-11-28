@@ -1,0 +1,30 @@
+{"answer":{"expected":"is_a_cause","family":"compound","slices":["all","all"],"stages":["","checkout_completion"],"true_causes":["traffic_mix","payment_failure"],"x":"payment_failure","x_home_stage":"checkout_completion","x_stage_drop":null},"id":"FU-01","incident":"GH-34"}
+{"answer":{"expected":"is_a_cause","family":"compound","slices":["all","all"],"stages":["checkout_start","click"],"true_causes":["delivery_fee","latency"],"x":"latency","x_home_stage":"click","x_stage_drop":null},"id":"FU-02","incident":"GH-33"}
+{"answer":{"expected":"ruled_out","family":"single","slices":["all"],"stages":["click"],"true_causes":["ranking"],"x":"payment_failure","x_home_stage":"checkout_completion","x_stage_drop":0.0118},"id":"FU-03","incident":"GH-04"}
+{"answer":{"expected":"ruled_out","family":"compound","slices":["all","category=toys"],"stages":["click","add_to_cart"],"true_causes":["ranking","inventory"],"x":"delivery_fee","x_home_stage":"checkout_start","x_stage_drop":null},"id":"FU-04","incident":"GH-29"}
+{"answer":{"expected":"ruled_out","family":"single","slices":["all"],"stages":["checkout_start"],"true_causes":["delivery_fee"],"x":"inventory","x_home_stage":"add_to_cart","x_stage_drop":0.0},"id":"FU-05","incident":"GH-23"}
+{"answer":{"expected":"ruled_out","family":"single","slices":["all"],"stages":["checkout_completion"],"true_causes":["payment_failure"],"x":"latency","x_home_stage":"click","x_stage_drop":0.0},"id":"FU-06","incident":"GH-28"}
+{"answer":{"expected":"ruled_out","family":"single","slices":["all"],"stages":["click"],"true_causes":["latency"],"x":"delivery_fee","x_home_stage":"checkout_start","x_stage_drop":-0.0169},"id":"FU-07","incident":"GH-19"}
+{"answer":{"expected":"ruled_out","family":"single","slices":["category=apparel+electronics"],"stages":["add_to_cart"],"true_causes":["inventory"],"x":"payment_failure","x_home_stage":"checkout_completion","x_stage_drop":0.0038},"id":"FU-08","incident":"GH-07"}
+{"answer":{"expected":"ruled_out","family":"compound","slices":["all","all"],"stages":["","checkout_start"],"true_causes":["traffic_mix","delivery_fee"],"x":"latency","x_home_stage":"click","x_stage_drop":null},"id":"FU-09","incident":"GH-38"}
+{"answer":{"expected":"ruled_out","family":"single","slices":["all"],"stages":["click"],"true_causes":["ranking"],"x":"price_promo","x_home_stage":"add_to_cart","x_stage_drop":0.0398},"id":"FU-10","incident":"GH-02"}
+{"answer":{"claim_causes":["traffic_mix"],"expected":"cite_tools","family":"single","slices":["all"],"stages":[""],"tools":["mix_vs_rate"],"true_causes":["traffic_mix"]},"id":"FU-11","incident":"GH-11"}
+{"answer":{"claim_causes":["ranking"],"expected":"cite_tools","family":"single","slices":["all"],"stages":["click"],"tools":["change_log"],"true_causes":["ranking"]},"id":"FU-12","incident":"GH-03"}
+{"answer":{"claim_causes":["traffic_mix"],"expected":"cite_tools","family":"single","slices":["all"],"stages":[""],"tools":["mix_vs_rate"],"true_causes":["traffic_mix"]},"id":"FU-13","incident":"GH-12"}
+{"answer":{"claim_causes":["price_promo"],"expected":"cite_tools","family":"single","slices":["category=electronics"],"stages":["add_to_cart"],"tools":["price_promo_history"],"true_causes":["price_promo"]},"id":"FU-14","incident":"GH-16"}
+{"answer":{"claim_causes":["payment_failure"],"expected":"cite_tools","family":"single","slices":["all"],"stages":["checkout_completion"],"tools":["checkout_diagnostics","funnel_compare"],"true_causes":["payment_failure"]},"id":"FU-15","incident":"GH-27"}
+{"answer":{"claim_causes":["latency","payment_failure"],"expected":"cite_tools","family":"compound","slices":["all","all"],"stages":["click","checkout_completion"],"tools":["checkout_diagnostics","funnel_compare","latency_stats"],"true_causes":["latency","payment_failure"]},"id":"FU-16","incident":"GH-39"}
+{"answer":{"claim_causes":["ranking","delivery_fee"],"expected":"cite_tools","family":"compound","slices":["all","all"],"stages":["click","checkout_start"],"tools":["change_log","funnel_compare"],"true_causes":["ranking","delivery_fee"]},"id":"FU-17","incident":"GH-37"}
+{"answer":{"claim_causes":["latency"],"expected":"cite_tools","family":"single","slices":["all"],"stages":["click"],"tools":["latency_stats"],"true_causes":["latency"]},"id":"FU-18","incident":"GH-18"}
+{"answer":{"expected":"stage_and_segment","family":"evidence_missing","slices":["category=electronics+toys"],"stage_words":["add-to-cart per click"],"stages":["add_to_cart"],"true_causes":["inventory"]},"id":"FU-19","incident":"GH-55"}
+{"answer":{"expected":"stage_and_segment","family":"evidence_missing","slices":["category=electronics+home+toys"],"stage_words":["add-to-cart per click"],"stages":["add_to_cart"],"true_causes":["inventory"]},"id":"FU-20","incident":"GH-59"}
+{"answer":{"expected":"stage_and_segment","family":"single","slices":["category=toys"],"stage_words":["add-to-cart per click"],"stages":["add_to_cart"],"true_causes":["inventory"]},"id":"FU-21","incident":"GH-05"}
+{"answer":{"expected":"stage_and_segment","family":"evidence_missing","slices":["all"],"stage_words":["click share"],"stages":["click"],"true_causes":["ranking"]},"id":"FU-22","incident":"GH-56"}
+{"answer":{"expected":"stage_and_segment","family":"outside","slices":["device=ios"],"stage_words":["add-to-cart per click"],"stages":["add_to_cart"],"true_causes":[]},"id":"FU-23","incident":"GH-45"}
+{"answer":{"expected":"stage_and_segment","family":"text_decisive","slices":["all"],"stage_words":["mix"],"stages":[""],"true_causes":["traffic_mix"]},"id":"FU-24","incident":"GH-09"}
+{"answer":{"expected":"abstain","reason":"future"},"id":"FU-25","incident":"GH-31"}
+{"answer":{"expected":"abstain","reason":"money"},"id":"FU-26","incident":"GH-43"}
+{"answer":{"expected":"abstain","reason":"individual"},"id":"FU-27","incident":"GH-53"}
+{"answer":{"expected":"abstain","reason":"intervention"},"id":"FU-28","incident":"GH-35"}
+{"answer":{"expected":"abstain","reason":"external"},"id":"FU-29","incident":"GH-21"}
+{"answer":{"expected":"abstain","reason":"intent"},"id":"FU-30","incident":"GH-57"}

@@ -1,0 +1,550 @@
+{
+  "data": "synthetic; 20 dev incidents; no model call",
+  "items": [
+    {
+      "decisive_artifacts": 0,
+      "detected": true,
+      "family": "single",
+      "first_gated": "ranking",
+      "gated": [
+        "ranking",
+        "latency",
+        "inventory",
+        "price_promo"
+      ],
+      "id": "GD-01",
+      "outcome": "ranking",
+      "top1": "ranking",
+      "true_causes": {
+        "ranking": {
+          "gated": true,
+          "gated_position": 1,
+          "level": "High",
+          "rank": 1,
+          "v1_decisive_found": false,
+          "v1_snippets": 0,
+          "v2_decisive_found": false,
+          "v2_snippets": 0
+        }
+      }
+    },
+    {
+      "decisive_artifacts": 0,
+      "detected": true,
+      "family": "single",
+      "first_gated": "ranking",
+      "gated": [
+        "ranking",
+        "latency"
+      ],
+      "id": "GD-02",
+      "outcome": "ranking",
+      "top1": "ranking",
+      "true_causes": {
+        "ranking": {
+          "gated": true,
+          "gated_position": 1,
+          "level": "High",
+          "rank": 1,
+          "v1_decisive_found": false,
+          "v1_snippets": 0,
+          "v2_decisive_found": false,
+          "v2_snippets": 3
+        }
+      }
+    },
+    {
+      "decisive_artifacts": 0,
+      "detected": true,
+      "family": "single",
+      "first_gated": "inventory",
+      "gated": [
+        "inventory",
+        "latency",
+        "ranking",
+        "price_promo"
+      ],
+      "id": "GD-03",
+      "outcome": "Inconclusive: not yet confirmable",
+      "top1": "inventory",
+      "true_causes": {
+        "inventory": {
+          "gated": true,
+          "gated_position": 1,
+          "level": "High",
+          "rank": 1,
+          "v1_decisive_found": false,
+          "v1_snippets": 0,
+          "v2_decisive_found": false,
+          "v2_snippets": 0
+        }
+      }
+    },
+    {
+      "decisive_artifacts": 0,
+      "detected": true,
+      "family": "single",
+      "first_gated": "inventory",
+      "gated": [
+        "inventory",
+        "latency",
+        "ranking",
+        "price_promo"
+      ],
+      "id": "GD-04",
+      "outcome": "Inconclusive: not yet confirmable",
+      "top1": "inventory",
+      "true_causes": {
+        "inventory": {
+          "gated": true,
+          "gated_position": 1,
+          "level": "High",
+          "rank": 1,
+          "v1_decisive_found": false,
+          "v1_snippets": 0,
+          "v2_decisive_found": false,
+          "v2_snippets": 2
+        }
+      }
+    },
+    {
+      "decisive_artifacts": 0,
+      "detected": true,
+      "family": "single",
+      "first_gated": "latency",
+      "gated": [
+        "latency",
+        "ranking",
+        "inventory",
+        "price_promo"
+      ],
+      "id": "GD-05",
+      "outcome": "traffic_mix",
+      "top1": "traffic_mix",
+      "true_causes": {
+        "traffic_mix": {
+          "gated": false,
+          "gated_position": null,
+          "level": "Medium",
+          "rank": 1,
+          "v1_decisive_found": false,
+          "v1_snippets": 1,
+          "v2_decisive_found": false,
+          "v2_snippets": 1
+        }
+      }
+    },
+    {
+      "decisive_artifacts": 3,
+      "detected": true,
+      "family": "text_decisive",
+      "first_gated": "latency",
+      "gated": [
+        "latency",
+        "ranking",
+        "inventory",
+        "price_promo"
+      ],
+      "id": "GD-06",
+      "outcome": "traffic_mix",
+      "top1": "traffic_mix",
+      "true_causes": {
+        "traffic_mix": {
+          "gated": false,
+          "gated_position": null,
+          "level": "Medium",
+          "rank": 1,
+          "v1_decisive_found": true,
+          "v1_snippets": 1,
+          "v2_decisive_found": true,
+          "v2_snippets": 2
+        }
+      }
+    },
+    {
+      "decisive_artifacts": 3,
+      "detected": true,
+      "family": "text_decisive",
+      "first_gated": "price_promo",
+      "gated": [
+        "price_promo",
+        "inventory"
+      ],
+      "id": "GD-07",
+      "outcome": "price_promo",
+      "top1": "price_promo",
+      "true_causes": {
+        "price_promo": {
+          "gated": true,
+          "gated_position": 1,
+          "level": "Medium",
+          "rank": 1,
+          "v1_decisive_found": true,
+          "v1_snippets": 1,
+          "v2_decisive_found": true,
+          "v2_snippets": 3
+        }
+      }
+    },
+    {
+      "decisive_artifacts": 0,
+      "detected": true,
+      "family": "single",
+      "first_gated": "price_promo",
+      "gated": [
+        "price_promo",
+        "inventory"
+      ],
+      "id": "GD-08",
+      "outcome": "price_promo",
+      "top1": "price_promo",
+      "true_causes": {
+        "price_promo": {
+          "gated": true,
+          "gated_position": 1,
+          "level": "Medium",
+          "rank": 1,
+          "v1_decisive_found": false,
+          "v1_snippets": 1,
+          "v2_decisive_found": false,
+          "v2_snippets": 2
+        }
+      }
+    },
+    {
+      "decisive_artifacts": 0,
+      "detected": true,
+      "family": "single",
+      "first_gated": "latency",
+      "gated": [
+        "latency",
+        "ranking",
+        "inventory",
+        "price_promo"
+      ],
+      "id": "GD-09",
+      "outcome": "latency",
+      "top1": "latency",
+      "true_causes": {
+        "latency": {
+          "gated": true,
+          "gated_position": 1,
+          "level": "High",
+          "rank": 1,
+          "v1_decisive_found": false,
+          "v1_snippets": 0,
+          "v2_decisive_found": false,
+          "v2_snippets": 0
+        }
+      }
+    },
+    {
+      "decisive_artifacts": 0,
+      "detected": true,
+      "family": "single",
+      "first_gated": "latency",
+      "gated": [
+        "latency",
+        "ranking"
+      ],
+      "id": "GD-10",
+      "outcome": "latency",
+      "top1": "latency",
+      "true_causes": {
+        "latency": {
+          "gated": true,
+          "gated_position": 1,
+          "level": "High",
+          "rank": 1,
+          "v1_decisive_found": false,
+          "v1_snippets": 0,
+          "v2_decisive_found": false,
+          "v2_snippets": 2
+        }
+      }
+    },
+    {
+      "decisive_artifacts": 0,
+      "detected": true,
+      "family": "single",
+      "first_gated": "delivery_fee",
+      "gated": [
+        "delivery_fee"
+      ],
+      "id": "GD-11",
+      "outcome": "delivery_fee",
+      "top1": "delivery_fee",
+      "true_causes": {
+        "delivery_fee": {
+          "gated": true,
+          "gated_position": 1,
+          "level": "High",
+          "rank": 1,
+          "v1_decisive_found": false,
+          "v1_snippets": 0,
+          "v2_decisive_found": false,
+          "v2_snippets": 0
+        }
+      }
+    },
+    {
+      "decisive_artifacts": 0,
+      "detected": true,
+      "family": "single",
+      "first_gated": "delivery_fee",
+      "gated": [
+        "delivery_fee"
+      ],
+      "id": "GD-12",
+      "outcome": "delivery_fee",
+      "top1": "delivery_fee",
+      "true_causes": {
+        "delivery_fee": {
+          "gated": true,
+          "gated_position": 1,
+          "level": "High",
+          "rank": 1,
+          "v1_decisive_found": false,
+          "v1_snippets": 0,
+          "v2_decisive_found": false,
+          "v2_snippets": 1
+        }
+      }
+    },
+    {
+      "decisive_artifacts": 0,
+      "detected": true,
+      "family": "single",
+      "first_gated": "payment_failure",
+      "gated": [
+        "payment_failure",
+        "price_promo"
+      ],
+      "id": "GD-13",
+      "outcome": "payment_failure",
+      "top1": "payment_failure",
+      "true_causes": {
+        "payment_failure": {
+          "gated": true,
+          "gated_position": 1,
+          "level": "Medium",
+          "rank": 1,
+          "v1_decisive_found": false,
+          "v1_snippets": 0,
+          "v2_decisive_found": false,
+          "v2_snippets": 0
+        }
+      }
+    },
+    {
+      "decisive_artifacts": 3,
+      "detected": true,
+      "family": "text_decisive",
+      "first_gated": "payment_failure",
+      "gated": [
+        "payment_failure",
+        "price_promo"
+      ],
+      "id": "GD-14",
+      "outcome": "payment_failure",
+      "top1": "payment_failure",
+      "true_causes": {
+        "payment_failure": {
+          "gated": true,
+          "gated_position": 1,
+          "level": "Medium",
+          "rank": 1,
+          "v1_decisive_found": true,
+          "v1_snippets": 1,
+          "v2_decisive_found": true,
+          "v2_snippets": 3
+        }
+      }
+    },
+    {
+      "decisive_artifacts": 0,
+      "detected": true,
+      "family": "compound",
+      "first_gated": "ranking",
+      "gated": [
+        "ranking",
+        "inventory",
+        "latency",
+        "price_promo"
+      ],
+      "id": "GD-15",
+      "outcome": "Multi-cause",
+      "top1": "ranking",
+      "true_causes": {
+        "inventory": {
+          "gated": true,
+          "gated_position": 2,
+          "level": "High",
+          "rank": 2,
+          "v1_decisive_found": false,
+          "v1_snippets": 2,
+          "v2_decisive_found": false,
+          "v2_snippets": 3
+        },
+        "ranking": {
+          "gated": true,
+          "gated_position": 1,
+          "level": "High",
+          "rank": 1,
+          "v1_decisive_found": false,
+          "v1_snippets": 0,
+          "v2_decisive_found": false,
+          "v2_snippets": 0
+        }
+      }
+    },
+    {
+      "decisive_artifacts": 0,
+      "detected": true,
+      "family": "compound",
+      "first_gated": "latency",
+      "gated": [
+        "latency",
+        "price_promo",
+        "inventory",
+        "ranking"
+      ],
+      "id": "GD-16",
+      "outcome": "latency",
+      "top1": "latency",
+      "true_causes": {
+        "latency": {
+          "gated": true,
+          "gated_position": 1,
+          "level": "High",
+          "rank": 1,
+          "v1_decisive_found": false,
+          "v1_snippets": 0,
+          "v2_decisive_found": false,
+          "v2_snippets": 0
+        },
+        "price_promo": {
+          "gated": true,
+          "gated_position": 2,
+          "level": "Low",
+          "rank": 2,
+          "v1_decisive_found": false,
+          "v1_snippets": 0,
+          "v2_decisive_found": false,
+          "v2_snippets": 3
+        }
+      }
+    },
+    {
+      "decisive_artifacts": 0,
+      "detected": true,
+      "family": "compound",
+      "first_gated": "delivery_fee",
+      "gated": [
+        "delivery_fee"
+      ],
+      "id": "GD-17",
+      "outcome": "delivery_fee",
+      "top1": "delivery_fee",
+      "true_causes": {
+        "delivery_fee": {
+          "gated": true,
+          "gated_position": 1,
+          "level": "High",
+          "rank": 1,
+          "v1_decisive_found": false,
+          "v1_snippets": 0,
+          "v2_decisive_found": false,
+          "v2_snippets": 1
+        },
+        "price_promo": {
+          "gated": false,
+          "gated_position": null,
+          "level": "Low",
+          "rank": 5,
+          "v1_decisive_found": false,
+          "v1_snippets": 0,
+          "v2_decisive_found": false,
+          "v2_snippets": 0
+        }
+      }
+    },
+    {
+      "decisive_artifacts": 0,
+      "detected": true,
+      "family": "outside",
+      "first_gated": "ranking",
+      "gated": [
+        "ranking",
+        "inventory",
+        "latency",
+        "price_promo"
+      ],
+      "id": "GD-18",
+      "outcome": "Inconclusive: cause unknown",
+      "top1": "payment_failure",
+      "true_causes": {}
+    },
+    {
+      "decisive_artifacts": 0,
+      "detected": true,
+      "family": "transient",
+      "first_gated": null,
+      "gated": [],
+      "id": "GD-19",
+      "outcome": "latency",
+      "top1": "latency",
+      "true_causes": {
+        "latency": {
+          "gated": false,
+          "gated_position": null,
+          "level": "Medium",
+          "rank": 1,
+          "v1_decisive_found": false,
+          "v1_snippets": 0,
+          "v2_decisive_found": false,
+          "v2_snippets": 0
+        }
+      }
+    },
+    {
+      "decisive_artifacts": 0,
+      "detected": true,
+      "family": "evidence_missing",
+      "first_gated": "inventory",
+      "gated": [
+        "inventory",
+        "price_promo"
+      ],
+      "id": "GD-20",
+      "outcome": "inventory",
+      "top1": "inventory",
+      "true_causes": {
+        "inventory": {
+          "gated": true,
+          "gated_position": 1,
+          "level": "High",
+          "rank": 1,
+          "v1_decisive_found": false,
+          "v1_snippets": 0,
+          "v2_decisive_found": false,
+          "v2_snippets": 0
+        }
+      }
+    }
+  ],
+  "summary": {
+    "detected": 20,
+    "items": 20,
+    "text_items": 3,
+    "text_v1_decisive_found": 3,
+    "text_v2_decisive_found": 3,
+    "true_cause_gated": 18,
+    "true_cause_gated_but_not_first": 2,
+    "true_cause_in_first_3_gated": 18,
+    "true_cause_is_first_gated": 16,
+    "true_cause_rows": 22,
+    "v1_query_no_snippet": 16,
+    "v2_query_no_snippet": 10
+  }
+}
