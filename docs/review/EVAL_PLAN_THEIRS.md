@@ -1,6 +1,6 @@
 # Evaluation plan for this line's investigator (pre-registered 28 Nov 2026, before any run)
 
-System under test: `submitted`, this branch's investigator, unchanged, through `src/rca/harness/systems/submitted.py`
+System under test: `submitted`, this branch's investigator, changed only by the dated, dev-tested fixes listed in `docs/deviations.md`, through `src/rca/harness/systems/submitted.py`
 (checklist, labels, re-test, Qwen3-8B ranking with validation, historical hints, inconclusive report). Harness, scoring policy
 and gold sets are copied from `deepak-m1shra/agentic-ai-capstone` at `4ce7355` (`docs/deviations.md`, 28 Nov). Nothing here
 has been run against the model yet. All data is synthetic.

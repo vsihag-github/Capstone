@@ -118,11 +118,13 @@ def publish_inconclusive_report(investigation_id: str, store: InvestigationStore
     """Publish only bounded current evidence and a validated *hypothesis*, never a confirmed cause."""
     events = store.events_after(0, investigation_id)
     retest = next(json.loads(event["payload"]) for event in reversed(events) if event["type"] == "retest_result")
-    filtered = next((json.loads(event["payload"])["proposal"] for event in reversed(events)
-                     if event["type"] == "ranking_filtered"), None)
-    raw = next(json.loads(event["payload"])["proposal"] for event in reversed(events)
-               if event["type"] == "ranking_proposed")
-    proposal = Ranking.model_validate(filtered or raw)
+    proposed = next(json.loads(event["payload"]) for event in reversed(events) if event["type"] == "ranking_proposed")
+    # The filtered copy counts only if it belongs to the same attempt as the last proposal: after a filtered first attempt, a
+    # clean retry writes no filter event, and the first attempt's copy must not be published in its place.
+    filtered = next((payload["proposal"] for payload in (json.loads(e["payload"]) for e in reversed(events)
+                                                           if e["type"] == "ranking_filtered")
+                     if payload.get("revision") == proposed["revision"]), None)
+    proposal = Ranking.model_validate(filtered or proposed["proposal"])
     findings = {payload["signal"]: SignalFinding.model_validate(payload)
                 for event in events if event["type"] == "evidence_labelled"
                 for payload in (json.loads(event["payload"]),)}
