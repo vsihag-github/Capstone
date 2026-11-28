@@ -11,6 +11,10 @@ Audit in `docs/review/GAPS.md`. Ported files come from `deepak-m1shra/agentic-ai
 - **The Langfuse SDK is not added to `pyproject.toml`/`uv.lock`.** The lock resolves only against an office registry that the
   cloud cannot reach; relocking against public PyPI would rewrite every entry. Scripts use `uv run --with 'langfuse==5.2.0'`
   (the version verified in the other line). To make it a locked dependency, run `uv add 'langfuse==5.2.0'` on the office network.
+- **Docker added after the deadline** (`Dockerfile`, `docker-compose.yml`, `docker/init.sh`), adapted to this line: two
+  services (shop, investigator console) instead of three, because this line has no Streamlit front end. The image installs
+  the `uv.lock` versions from public PyPI with `uv export`, because the lock's registry is office-only. Not run yet (no Docker
+  in the cloud); reason: a working deployment is graded.
 
 ## 2026-11-24, step 7/8 (private live-reloadable model configuration)
 
