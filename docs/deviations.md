@@ -1,5 +1,17 @@
 Every time the build departs from the plan, add a dated entry with the reason.
 
+## 2026-11-28, post-deadline minimal additions (branch `post-deadline-minimal`)
+
+Audit in `docs/review/GAPS.md`. Ported files come from `deepak-m1shra/agentic-ai-capstone`, `feature/upgrad-endpoints` at `4ce7355`.
+
+- **Langfuse tracing added after the deadline.** `src/rca/obs/` is copied unchanged except one addition: `review_requested`
+  ends the trace, because this line hands an unvalidated ranking to a person instead of finishing. Hooks only, no logic
+  change: `gateway.py`, `tools/base.py` (`call_tool` wraps the unchanged body, renamed `_call_tool`), `store.py`, `queue.py`
+  (the existing block re-indented under the trace context). Reason: the trace dashboard is a must-have deliverable.
+- **The Langfuse SDK is not added to `pyproject.toml`/`uv.lock`.** The lock resolves only against an office registry that the
+  cloud cannot reach; relocking against public PyPI would rewrite every entry. Scripts use `uv run --with 'langfuse==5.2.0'`
+  (the version verified in the other line). To make it a locked dependency, run `uv add 'langfuse==5.2.0'` on the office network.
+
 ## 2026-11-24, step 7/8 (private live-reloadable model configuration)
 
 - **Avoid requiring a process restart for model settings.** Instead of hardcoding credentials or asking users to inject them into review notes, `rca configure-model` saves a mode-600 file inside git-ignored `data/`; settings reload each retry poll, with environment variables winning. Invalid configuration keeps the queued retry visible. Review text is never loaded as configuration by the app. The previously supplied key was transferred once to private storage after explicit request and validation, but the original append-only note still contains it: rotate it.

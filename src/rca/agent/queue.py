@@ -14,6 +14,7 @@ from rca.core.config import get_settings
 from rca.core.constants import LIMITS
 from rca.detector.service import IncidentService
 from rca.llm.gateway import CallLog, Gateway
+from rca.obs import get_tracer
 from rca.telemetry import reader
 from rca.tools import IncidentContext, ToolContext
 
@@ -141,16 +142,18 @@ def collect_pending(
     )
     tool_context = ToolContext.open(data_dir, service.spec, clock.now(), context, excluded=service.manager.excluded)
     try:
-        if pending["state"] == "interrupted" and ranking_ready:
-            if not investigations.claim(pending["id"]):
-                return None
-        else:
-            collect(pending["id"], str(incident["id"]), tool_context, investigations, CORPUS, defer_ranking=True)
-        if investigations.get(pending["id"])["state"] == "running" and any(
-            event["type"] == "ranking_ready" for event in investigations.events_after(0, pending["id"])
-        ):
-            model = gateway or Gateway(get_settings(), log=CallLog(investigations.path))
-            asyncio.run(rank_collected(pending["id"], service.spec, investigations, model, context=tool_context))
+        # tracing hook (rca.obs): tool calls in this block belong to this investigation's trace; a no-op unless configured
+        with get_tracer().investigation(pending["id"]):
+            if pending["state"] == "interrupted" and ranking_ready:
+                if not investigations.claim(pending["id"]):
+                    return None
+            else:
+                collect(pending["id"], str(incident["id"]), tool_context, investigations, CORPUS, defer_ranking=True)
+            if investigations.get(pending["id"])["state"] == "running" and any(
+                event["type"] == "ranking_ready" for event in investigations.events_after(0, pending["id"])
+            ):
+                model = gateway or Gateway(get_settings(), log=CallLog(investigations.path))
+                asyncio.run(rank_collected(pending["id"], service.spec, investigations, model, context=tool_context))
     finally:
         tool_context.telemetry.close()
     return pending["id"]
