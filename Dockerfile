@@ -10,8 +10,9 @@ COPY pyproject.toml uv.lock README.md ./
 RUN uv export --frozen --no-dev --no-hashes --no-emit-project -o /tmp/requirements.txt \
     && uv venv /app/.venv \
     && uv pip install --python /app/.venv/bin/python --index-url https://pypi.org/simple -r /tmp/requirements.txt 'langfuse==5.2.0'
+# Editable install: the code finds spec/ and corpus/ relative to the source tree (/app), as in a checkout.
 COPY src ./src
-RUN uv pip install --python /app/.venv/bin/python --index-url https://pypi.org/simple --no-deps .
+RUN uv pip install --python /app/.venv/bin/python --index-url https://pypi.org/simple --no-deps -e .
 COPY spec ./spec
 COPY corpus ./corpus
 COPY models ./models
