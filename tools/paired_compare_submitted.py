@@ -31,6 +31,19 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, default=ROOT / "docs" / "review" / "results" / "submitted_fresh_comparison.json")
     args = parser.parse_args(argv)
     ours, rules = rows(args.submitted), rows(args.rules)
+    shas = {}
+    for name, path in (("submitted", args.submitted), ("rules", args.rules)):
+        metrics = path.with_name("metrics.json")
+        shas[name] = json.loads(metrics.read_text(encoding="utf-8")).get("policy_sha256") if metrics.is_file() else None
+    if shas["submitted"] is None or shas["submitted"] != shas["rules"]:
+        print(f"the two runs were not scored under the same policy (policy_sha256: {shas}); re-score or fix before comparing",
+              file=sys.stderr)
+        return 2
+    items = path_items = args.submitted.with_name("items.jsonl")
+    failed = {r["item_id"] for r in rows(items) if (r.get("trace") or {}).get("model_failure")} if path_items.is_file() else set()
+    # Secondary row: an item where the model failed (endpoint down, budget out, ranking rejected twice) is not a pass, even when
+    # the gold answer was "inconclusive" and the report happened to say so.
+    ours_strict = [{**r, "passed_strict": bool(r["passed"]) and r["item_id"] not in failed} for r in ours]
     if {r["item_id"] for r in ours} != {r["item_id"] for r in rules}:
         print("the two runs do not cover the same items", file=sys.stderr)
         return 2
@@ -39,12 +52,22 @@ def main(argv: list[str] | None = None) -> int:
         result = compare_systems(ours, rules, metric=metric)
         low = result["difference"].get("low")
         results[metric] = {**result, "lower_bound_above_0": low is not None and low > 0}
+    strict = compare_systems(ours_strict, [{**r, "passed_strict": r["passed"]} for r in rules], metric="passed_strict")
+    results["passed_model_failure_as_fail"] = {**strict, "lower_bound_above_0": (strict["difference"].get("low") or 0) > 0,
+                                               "n_model_failure_items": len(failed)}
+    low, high = results["passed"]["difference"].get("low"), results["passed"]["difference"].get("high")
+    decision = "not supported"
+    if low is not None and low > 0:
+        decision = "supported"
+    elif high is not None and high < 0:
+        decision = "rules better"
     report = {
         "data_label": "synthetic; fresh held-out set eval_b (60 incidents), one run per system",
-        "systems": {"submitted": "vsihag-github/capstone, branch post-deadline-minimal (this line)",
+        "systems": {"submitted": "vsihag-github/Capstone, branch evals_langfuse_submission (this line)",
                     "rules": "Rule-based baseline of deepak-m1shra/agentic-ai-capstone, its eval_b run"},
-        "decision_rule": "primary: passed; supported only if the lower bound of the paired 95% interval is above 0",
-        "primary_decision": "supported" if results["passed"]["lower_bound_above_0"] else "not supported",
+        "decision_rule": ("primary: passed. Supported if the lower bound of the paired 95% interval is above 0; rules better if "
+                          "the upper bound is below 0; otherwise not supported"),
+        "primary_decision": decision,
         "comparisons": results,
     }
     args.out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

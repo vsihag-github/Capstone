@@ -319,3 +319,23 @@ next entry once the dev run is repeated. Nothing is changed after the freeze; th
 
 Also: the harness resumes an interrupted run and skips items already in `items.jsonl`; a repeated dev run needs `--fresh`.
 `harness/systems/submitted.py` now records why a ranking was rejected in the trace (diagnostic only).
+
+## 28 Nov 2026: pre-freeze changes after the independent review (`docs/review/CRITIC_SUBMISSION.md`)
+
+All before `submitted-frozen-v1`; none touches the gold sets or the scoring policy.
+- **Model-call limit 10** (`core/constants.py`, `llm/gateway.py`): was 12; Track B allows 10 agent steps. One step is one model call,
+  retries included; tool calls are reported separately. Dev must be re-run (the 6 dev results before this change were made with 12).
+- **Corpus required**: `submitted` now declares `needs_corpus`, so a run without `data/corpus.db` is refused instead of running
+  without historical hints.
+- **Trace fields for the failure taxonomy** (`harness/systems/submitted.py`): `tools_called`, `labeler`, `retrieved`,
+  `invalid_output`, and `model_failure` (endpoint down, budget out, or the ranking failed validation). Built from the investigation's
+  events; they change no outcome.
+- **Frozen config pins the code** (`tools/make_baseline_config.py`, `harness/guards.py`): the config records the git HEAD, the hash of
+  the `src/` tree, a hash of the corpus files, the call budget and the eval set; the held-out guard refuses a run when `src/` differs
+  from the frozen tree or `src/`, `spec/` or `corpus/` has uncommitted changes. Configs of the other systems are unchanged.
+- **`submitted` cannot be scored on `eval/` held-out** (`SPENT`): it runs on `eval_b` only.
+- **Paired comparison** (`tools/paired_compare_submitted.py`): refuses runs scored under different policies; reads two ways
+  (supported / not supported / rules better); adds a secondary row in which an item with a model failure never counts as a pass,
+  because a dead endpoint otherwise scores as a correct abstention on the items whose gold answer is "inconclusive".
+Not changed: the worlds used for the Rule-based rows come from the other line's simulator (finding 3.2 of the review); see the
+next entry when it is resolved.

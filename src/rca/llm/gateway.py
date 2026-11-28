@@ -42,7 +42,7 @@ class ModelOutputInvalid(Exception):
 
 @dataclass
 class CallBudget:
-    limit: int = 12
+    limit: int = 10  # the Track B limit: one step is one model call, retries included
     used: int = 0
 
     def consume(self):

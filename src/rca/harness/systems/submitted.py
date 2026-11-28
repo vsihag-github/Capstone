@@ -67,10 +67,23 @@ def to_output(store: InvestigationStore, investigation_id: str, mapping: str) ->
         "model_errors": [json.loads(e["payload"]).get("error") for e in events
                          if e["type"] == "model_call_finished" and json.loads(e["payload"]).get("error")],
     }
+    payloads = {kind: [json.loads(e["payload"]) for e in events if e["type"] == kind]
+                for kind in ("tool_called", "evidence_labelled", "historical_hints_result")}
+    hints = payloads["historical_hints_result"][-1] if payloads["historical_hints_result"] else {}
+    model_failed = bool(diagnosis["model_errors"] or (diagnosis["review_reason"] and "ranking" in diagnosis["review_reason"]))
+    taxonomy = {  # what harness/taxonomy.py reads; built from the investigation's own events, never from the truth
+        "tools_called": [p["tool"] for p in payloads["tool_called"]],
+        "labeler": [{"evidence_id": eid, "label": p["label"]}
+                    for p in payloads["evidence_labelled"] for eid in p["evidence_ids"]],
+        "retrieved": [d["id"] for d in hints.get("documents", [])], "cited_documents": [],
+        "invalid_output": bool(diagnosis["validation_errors"]) and model_failed,
+        "model_failure": model_failed,  # endpoint down, budget out, or the ranking failed validation: not a chosen abstention
+    }
     common = {
         "steps": row["model_calls"], "tool_calls": row["tool_calls"], "prompt_tokens": prompt_tokens,
         "completion_tokens": completion_tokens, "cap_hit": "model call budget exhausted" in str(events[-1]["payload"]),
-        "trace": {"state": row["state"], "retest": retest and retest["status"], "events": kinds, "mapping": mapping, **diagnosis},
+        "trace": {"state": row["state"], "retest": retest and retest["status"], "events": kinds, "mapping": mapping,
+                  **diagnosis, **taxonomy},
     }
     report = json.loads(row["report"]) if row["report"] else None
     if report is None:
@@ -115,3 +128,4 @@ def run_item(request: dict):
 
 
 run_item.needs_world = True  # type: ignore[attr-defined]
+run_item.needs_corpus = True  # type: ignore[attr-defined]  # historical hints are part of the system; no index, no run
