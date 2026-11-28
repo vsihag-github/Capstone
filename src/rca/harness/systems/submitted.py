@@ -58,10 +58,19 @@ def to_output(store: InvestigationStore, investigation_id: str, mapping: str) ->
     kinds = [event["type"] for event in events]
     retest = next((json.loads(e["payload"]) for e in reversed(events) if e["type"] == "retest_result"), None)
     prompt_tokens, completion_tokens = _tokens(store.path, investigation_id) if row["model_calls"] else (0, 0)
+    review = next((json.loads(e["payload"]) for e in reversed(events) if e["type"] == "review_requested"), None)
+    proposals = [json.loads(e["payload"]) for e in events if e["type"] == "ranking_proposed"]
+    diagnosis = {  # why a ranking was not accepted (diagnostic only; no effect on the outcome)
+        "review_reason": review and review.get("reason"),
+        "validation_errors": [p.get("validation_errors") for p in proposals],
+        "proposed_causes": [[c["cause"] for c in p["proposal"]["candidates"]] for p in proposals],
+        "model_errors": [json.loads(e["payload"]).get("error") for e in events
+                         if e["type"] == "model_call_finished" and json.loads(e["payload"]).get("error")],
+    }
     common = {
         "steps": row["model_calls"], "tool_calls": row["tool_calls"], "prompt_tokens": prompt_tokens,
         "completion_tokens": completion_tokens, "cap_hit": "model call budget exhausted" in str(events[-1]["payload"]),
-        "trace": {"state": row["state"], "retest": retest and retest["status"], "events": kinds, "mapping": mapping},
+        "trace": {"state": row["state"], "retest": retest and retest["status"], "events": kinds, "mapping": mapping, **diagnosis},
     }
     report = json.loads(row["report"]) if row["report"] else None
     if report is None:
