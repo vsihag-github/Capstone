@@ -301,3 +301,9 @@ Audit in `docs/review/GAPS.md`. Ported files come from `deepak-m1shra/agentic-ai
   Ctrl-C then cannot stop the launcher (it failed once in a full run started that way; reproduced 100%, now fixed in both modes). The
   8-day synthetic history and the 12-day real history are session fixtures shared by every test that needs them.
 
+
+## 28 Nov 2026: Docker image uses an editable install
+
+The code finds `spec/` and `corpus/` relative to its source tree. A regular install put the package in `site-packages`, so the
+`init` container failed with "shop.toml: the file is missing". The image now installs the package editable (`-e .`), keeping the
+source under `/app/src`. Checked: `docker compose up --build -d` gives a healthy shop, and the investigator starts.
