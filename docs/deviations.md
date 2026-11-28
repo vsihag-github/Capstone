@@ -307,3 +307,15 @@ Audit in `docs/review/GAPS.md`. Ported files come from `deepak-m1shra/agentic-ai
 The code finds `spec/` and `corpus/` relative to its source tree. A regular install put the package in `site-packages`, so the
 `init` container failed with "shop.toml: the file is missing". The image now installs the package editable (`-e .`), keeping the
 source under `/app/src`. Checked: `docker compose up --build -d` gives a healthy shop, and the investigator starts.
+
+## 28 Nov 2026: fix in `agent/runner.py` (dev, before the freeze `submitted-frozen-v1`)
+
+First dev run of the `submitted` system (20 incidents, one run, synthetic): 5 passed (0.25), 2 errored. Both errors
+(`ValueError: persisted ranking no longer passes validation`) came from `publish_inconclusive_report`: after a first model attempt
+that was filtered, a clean retry that validated wrote no filter event, and the function published the first attempt's filtered copy,
+which then differed from the validated order. It now takes the filtered copy only when it belongs to the same attempt as the last
+proposal. Test: `tests/integration/test_stale_filtered_ranking.py` (fails before, passes after). Dev result after the fix: see the
+next entry once the dev run is repeated. Nothing is changed after the freeze; the one `eval_b` run uses the frozen code.
+
+Also: the harness resumes an interrupted run and skips items already in `items.jsonl`; a repeated dev run needs `--fresh`.
+`harness/systems/submitted.py` now records why a ranking was rejected in the trace (diagnostic only).
