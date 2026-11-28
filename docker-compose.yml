@@ -52,6 +52,22 @@ services:
     healthcheck:
       <<: *health
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8200/healthz"]
+  ui:
+    <<: *rca
+    command: ["python", "-m", "streamlit", "run", "src/rca/ui/streamlit_app.py", "--server.address", "0.0.0.0",
+              "--server.port", "8501", "--server.headless", "true", "--browser.gatherUsageStats", "false"]
+    environment:
+      RCA_DATA_DIR: /app/data
+      INVESTIGATOR_URL: http://investigator:8200
+      HOME: /tmp
+    volumes:
+      - rca-data:/app/data:ro
+    depends_on:
+      investigator: {condition: service_healthy}
+    ports: ["127.0.0.1:8501:8501"]
+    healthcheck:
+      <<: *health
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8501/_stcore/health"]
 
 volumes:
   rca-data:

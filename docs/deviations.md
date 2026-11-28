@@ -356,3 +356,11 @@ reverses the earlier rule "a fabricated citation fails the whole ranking" (`test
 The plan counts 523 documents (23 reference documents, 450 scripted records, 50 hand-written records). The 50 hand-written records were
 never supplied, so the corpus has 473. Raising the scripted count would reshuffle every scripted record and break the checks that
 enforce 523, which is not done the day before the mentor session. Stated as a limitation in the reports.
+
+## 28 Nov 2026: Streamlit front end added (read-only)
+
+Track B asks for a Streamlit front end; this line's console is FastAPI/htmx. `src/rca/ui/streamlit_app.py` is a read-only Streamlit
+view (incidents and monitors from the investigator's JSON routes; investigations, evidence and events from `investigator.db`, opened
+read-only). Approvals, review and retry stay in the htmx console on 8200. It is a third compose service (`ui`, port 8501, the data
+volume mounted read-only); `streamlit>=1.50` is installed in the image next to `langfuse`. Run it without Docker:
+`uv add --group ui streamlit` once, then `uv run streamlit run src/rca/ui/streamlit_app.py`.
