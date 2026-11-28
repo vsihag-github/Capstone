@@ -6,7 +6,7 @@ import json
 import pytest
 from tests.doubles.fake_llm import FakeLLM
 
-from rca.agent.model_ranker import SYSTEM, drop_uncited_candidates, propose_ranking, ranking_packet
+from rca.agent.model_ranker import SYSTEM, drop_uncited_candidates, propose_ranking, ranking_packet, repair_citations
 from rca.agent.ranking import Ranking, SignalFinding
 from rca.agent.store import InvestigationStore
 from rca.core.config import Settings
@@ -137,7 +137,7 @@ async def test_uncited_candidate_is_filtered_but_raw_proposal_is_audited(tmp_pat
 
 
 @pytest.mark.asyncio
-async def test_filter_never_repairs_fabricated_citations(tmp_path):
+async def test_fabricated_citations_are_removed_and_never_make_a_ranking_valid(tmp_path):
     db = tmp_path / "investigator.db"
     store = InvestigationStore(db)
     investigation_id = "INV-fabricated"
@@ -150,8 +150,10 @@ async def test_filter_never_repairs_fabricated_citations(tmp_path):
     result = await propose_ranking(
         investigation_id, {}, set(), "confirmed", get_spec(), model(FakeLLM(reply, reply), db), store,
     )
-    assert not result.accepted
-    assert "unsupported citation for price_promo: price.change_in_log" in result.errors
+    assert not result.accepted  # the citation is removed, nothing real is left, so there is no ranking
+    events = store.events_after(0, investigation_id)
+    repaired = json.loads(next(e["payload"] for e in events if e["type"] == "ranking_repaired"))
+    assert repaired["removed_supports"] == {"price_promo": ["price.change_in_log"]}
     assert store.get(investigation_id)["state"] == "awaiting_human_review"
     assert "ranking_validated" not in [e["type"] for e in store.events_after(0, investigation_id)]
 
@@ -206,3 +208,23 @@ async def test_unconfigured_model_requests_human_not_code_ranking(tmp_path):
     assert not result.accepted and result.proposal is None and result.model_calls == 0
     assert store.get("INV-off")["state"] == "awaiting_human_review"
     assert store.get("INV-off")["outcome"] is None
+
+
+def test_repair_keeps_only_labelled_supports_and_sets_contradictions_from_the_labels():
+    spec = get_spec()
+    findings = {
+        "price.change_in_log": SignalFinding(signal="price.change_in_log", label="supports", evidence_ids=("INV:E1",)),
+        "price.change_in_data": SignalFinding(signal="price.change_in_data", label="contradicts", evidence_ids=("INV:E2",)),
+        "ranking.change_in_log": SignalFinding(signal="ranking.change_in_log", label="supports", evidence_ids=("INV:E3",)),
+    }
+    proposal = Ranking.model_validate({"abstain": False, "candidates": [
+        {"cause": "price_promo", "confidence": "low", "rationale": "x",
+         "supports": ["price.change_in_log", "ranking.change_in_log", "nonsense"], "contradicts": ["ranking.change_in_log"]},
+        {"cause": "imaginary", "confidence": "low", "rationale": "unknown", "supports": ["nonsense"]}]})
+    repaired = repair_citations(proposal, findings, spec)
+    price = repaired.candidates[0]
+    assert price.supports == ("price.change_in_log",) and price.contradicts == ("price.change_in_data",)
+    assert repaired.candidates[1].supports == ("nonsense",)  # an unknown cause is left for the validator to reject
+    assert proposal.candidates[0].supports[1] == "ranking.change_in_log"  # the raw proposal is untouched
+    abstained = Ranking(abstain=True)
+    assert repair_citations(abstained, findings, spec) is abstained

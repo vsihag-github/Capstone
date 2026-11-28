@@ -339,3 +339,20 @@ All before `submitted-frozen-v1`; none touches the gold sets or the scoring poli
   because a dead endpoint otherwise scores as a correct abstention on the items whose gold answer is "inconclusive".
 Not changed: the worlds used for the Rule-based rows come from the other line's simulator (finding 3.2 of the review); see the
 next entry when it is resolved.
+
+## 28 Nov 2026: citation repair in the ranking step (dev, before the freeze)
+
+Dev run after the crash fix: 6 of 20 passed; 5 items had a model ranking that their validator rejected twice, because Qwen3-8B cited
+signals that belong to other causes and left out labelled contradictions. `agent/model_ranker.py` now repairs the citations in code
+before validating (`repair_citations`): it keeps only the supports that code labelled `supports` for that cause, sets `contradicts` to
+the signals code labelled `contradicts`, and a candidate left with no support is dropped as before. The model still chooses the
+candidates, their order, the confidence and the wording. Nothing unlabelled can reach a report; unknown causes and abstentions still
+fail the validator; every repair is logged (`ranking_repaired` event, with the removed citations), and the raw proposal is kept. This
+reverses the earlier rule "a fabricated citation fails the whole ranking" (`test_filter_never_repairs_fabricated_citations` became
+`test_fabricated_citations_are_removed_and_never_make_a_ranking_valid`). Dev before: 6/20; after: see the next entry.
+
+## 28 Nov 2026: corpus stays at 473 documents (below the 500 minimum)
+
+The plan counts 523 documents (23 reference documents, 450 scripted records, 50 hand-written records). The 50 hand-written records were
+never supplied, so the corpus has 473. Raising the scripted count would reshuffle every scripted record and break the checks that
+enforce 523, which is not done the day before the mentor session. Stated as a limitation in the reports.
