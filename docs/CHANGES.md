@@ -1,0 +1,60 @@
+# Change log of the evaluation and submission branch
+
+What was changed on top of the original `main` of this repository (commit `8ab71ef`, the teammate's "Adding Eval Report", on top of `ea8f786`, "Technical Report"), when, and why. One entry per
+change. The longer reasoning, with the numbers, is in [deviations.md](deviations.md); this file is the index. Rule for keeping it
+current: **every commit that changes behaviour, a result or a deliverable adds an entry here in the same commit.** Status words:
+*tested* means an offline test covers it; *run* means it has been run against the live endpoints with the result recorded.
+
+All shop data is synthetic. Results of the other line (`deepak-m1shra/agentic-ai-capstone`) that appear in the evaluation files are
+labelled as such wherever they are used.
+
+## Why this branch exists
+
+The first submission pointed at this repository as it stood on `main`: a working investigator (checklist, re-test, Qwen ranking with
+validation, historical hints) with no evaluation, no tracing dashboard and no Docker image. The brief asks for all three, so they were
+added here with the smallest changes that make them real, and the investigator itself was changed only where a defect or a Track B
+limit required it (each such change is listed below with its reason).
+
+## Entries
+
+| # | Date | Commit | Change | Why | Status |
+|---|---|---|---|---|---|
+| 1 | 28 Nov | `1ce3c5c` | Gap audit, `docs/review/GAPS.md` | Before adding anything, list what the brief requires that this line lacked (no evaluation, Langfuse, Docker; step limit; corpus size; guardrails) | reference |
+| 2 | 28 Nov | `3dd389a` | Langfuse tracing: one trace per investigation with a span per tool call and per model call (`src/rca/obs`, hooks in the gateway, the tools, the agent store and queue) | The brief asks for a trace dashboard with real executions. Prompt text is off by default and enabled with `RCA_TRACE_CONTENT=1`; keys are never recorded | tested; *run* for three demo traces, public URL recorded |
+| 3 | 28 Nov | `fa1a1d9` | Docker image and compose file for the shop and the investigator (`Dockerfile`, `docker-compose.yml`, `docker/init.sh`, `docs/DEPLOYMENT.md`) | The brief asks for a working container deployment; read-only root, dropped capabilities, ports bound to 127.0.0.1, no secret baked in | tested (static); *run* on the Mac, see 7 |
+| 4 | 28 Nov | `72cc654` | Imported the frozen gold sets (`eval/` 80 incidents, `eval_b/` 60), the scoring policy, the harness and the other line's labelled results | An evaluation needs a gold set frozen before the system is measured; building a new one would have restarted the freeze. Roots verified: `b942c929…` and `6f96f300…` | tested; verified |
+| 5 | 28 Nov | `62aebe5` | Harness wrapper for this line's investigator (`harness/systems/submitted.py`) and the pre-registered plan `docs/review/EVAL_PLAN_THEIRS.md` | Measure this line's own agent, with the decision rule written before any run | tested |
+| 6 | 28 Nov | `caad986` | One-page map of the five deliverables, `docs/README_DELIVERABLES.md` | Show where each deliverable comes from and what has not been run | reference |
+| 7 | 28 Nov | `ea3eeba`, `3e448ae` | Docker image installs the package editable | The first container run failed: the code looks for `spec/` and `corpus/` next to its source tree, and a regular install moved the package into `site-packages` ("shop.toml: the file is missing"). The fix is one flag | *run*: shop healthy, investigator started |
+| 8 | 28 Nov | `2401a55` | The adapter records why a ranking was rejected (review reason, validation errors, proposed causes) | The first dev run showed items ending "inconclusive" with no visible reason. Diagnostic only; no effect on an outcome | tested |
+| 9 | 28 Nov | `669c627` | Bug fix in `agent/runner.py`: publish the validated attempt's ranking | After a filtered first model attempt, a clean retry wrote no filter event and the first attempt's filtered copy was published, which failed an order check ("persisted ranking no longer passes validation"). It crashed 2 of 20 dev items. Reproduced offline first | tested (`test_stale_filtered_ranking.py`); dev: 0 errors after |
+| 10 | 28 Nov | `368f8ab` | Independent review, `docs/review/CRITIC_SUBMISSION.md` | A reader who had not followed the work looked for gaps against the brief and for weaknesses in the evaluation | reference |
+| 11 | 28 Nov | `efbd89c` | Model-call limit 12 → 10; a run without the corpus index is refused; taxonomy fields and a `model_failure` flag in the trace; the frozen config pins the code tree, corpus files, budget and eval set and the held-out guard re-checks them; `submitted` cannot run on the first held-out set; the paired test checks both runs used the same scoring policy and adds a strict row and a "rules better" reading | Review findings: the Track B limit is 10 agent steps; a run could silently skip retrieval; "frozen" did not freeze the code; a dead endpoint would have scored as a correct abstention on the items whose gold answer is "inconclusive"; the comparison trusted rows scored elsewhere | tested |
+| 12 | 28 Nov | `d0ee587`, `0efa546` | Citation repair in `agent/model_ranker.py`: keep only the supports that code labelled `supports` for that cause, set the contradictions from the labels; invented ids, unknown causes and abstentions are never repaired and still fail the ranking | The dev run showed Qwen3-8B citing real signals that belong to other causes; their validator rejected 5 of 20 rankings twice. The model still chooses the causes, their order, the confidence and the wording; nothing code did not label can reach a report; every repair is logged. Reverses their earlier "never repair" rule for mix-ups only | tested; dev result recorded below once run |
+| 13 | 28 Nov | `d0ee587` | Corpus stays at 473 documents (minimum 500) | The plan counts 523 (23 reference, 450 scripted, 50 hand-written); the hand-written 50 were never supplied. Regenerating would reshuffle every scripted record the day before a mentor session | stated as a limitation |
+| 14 | 28 Nov | `f5b0154` | Read-only Streamlit front end (`src/rca/ui/streamlit_app.py`) and a third compose service | Track B asks for a Streamlit front end; the console here is FastAPI/htmx. Approvals, review and retry stay in the console | tested with Streamlit's own test harness |
+| 15 | 29 Nov | `0efa546` | Corpus index built and queried with the upGrad embeddings endpoint (`RemoteEncoder`, `RCA_EMBEDDER`), local model as fallback | upGrad's mail of 13 Nov provides the endpoint "required for RAG" in Track B; this line embedded locally with the same model | tested offline; *run* pending |
+
+## Evaluation results of this line
+
+Filled in only from files committed under `docs/review/results/`; until then this section stays empty rather than quoting a number.
+
+| What | Result | File |
+|---|---|---|
+| Dev, first run (20 incidents, one run, synthetic) | 5 passed, 2 errored | none committed (not quotable) |
+| Dev after the crash fix (entry 9) | 6 of 20 passed, 0 errored | pending commit of `metrics.json` |
+| Dev after entries 11, 12 and 15 | pending | |
+| `eval_b` held-out, one run | pending | |
+
+## Not changed, deliberately
+
+- The gold sets, the scoring policy and the investigator's checklist, labelling and re-test logic.
+- The held-out rule: `submitted` runs once on `eval_b`, from a frozen, committed configuration; no change after the freeze.
+- No frontier model is part of the evaluated system.
+
+## Known limitations still open
+
+- Corpus 473 documents (entry 13).
+- No refusal policy, PII handling or injection test in this line's investigator; the injection test is planned, the others are stated.
+- The agent runs in the simulator's alert-time snapshot; two dev items stop at "not yet confirmable" because the re-test needs later data.
+- Some tests fail on a clean machine, the same ones before and after these changes: 6 unit failures and 5 errors (a fixture that injects within five minutes of a reset, corpus-promotion and timeline tests, a checklist-end-time test), one test that reads the system clock, and one integration test that needs a corpus index. The first `GAPS.md` counted them earlier; none was introduced here (checked by running them with and without the changes).
