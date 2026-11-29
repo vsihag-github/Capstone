@@ -71,8 +71,11 @@ are not counted separately in a file.
 
 ## How to rebuild things
 
-The Markdown sources of the two reports are in `docs/`. `tools/render_report_pdf.py` prints them to PDF; it needs a checkout of
-`deepak-m1shra/agentic-ai-capstone` (for its report builder) and Chromium. The technical report must stay at exactly 12 pages.
+The Markdown sources of the two reports are in `docs/`, and the figures in `docs/assets/diagrams/`. To rebuild a PDF, edit the
+Markdown and run `uv run python tools/render_report_pdf.py technical` (or `evaluation`). It needs only this repository and a browser:
+Playwright is a dev dependency, so after `uv sync` run `uv run playwright install chromium` once, or set `RCA_CHROMIUM` to an installed
+Chrome or Chromium. The script prints the page count and fails if the technical report is not exactly 12 pages. The PDFs are written to
+the repository root, where the submission links to them.
 
 To re-run the practice incidents (this does not touch the held-out set): `uv run --env-file .env python tools/eval_run.py --split dev --system submitted --fresh`.
 The held-out run itself will refuse to start a second time.
