@@ -8,15 +8,15 @@ Linux from a fresh clone on 29 Nov 2026 (the observations below come from that r
 
 | App | Address | What it is |
 |---|---|---|
-| **The shop** | http://127.0.0.1:8100/store (metrics: `/store/metrics`) | the simulated storefront and its live metrics; where faults are injected |
-| **The investigator console** | http://127.0.0.1:8200/investigations | incidents and investigations in full: every tool result, the model's exchanges, review and retry controls |
-| **The Streamlit viewer** | http://127.0.0.1:8501 | a read-only view with a "Start here" page that explains itself |
+| The shop | http://127.0.0.1:8100/store (metrics: `/store/metrics`) | the simulated storefront and its live metrics; where faults are injected |
+| The investigator console | http://127.0.0.1:8200/investigations | incidents and investigations in full: every tool result, the model's exchanges, review and retry controls |
+| The Streamlit viewer | http://127.0.0.1:8501 | a read-only view with a "Start here" page that explains itself |
 
 ## 1. Start
 
 Pick one path.
 
-**A. Docker** (needs Docker Desktop running):
+A. Docker (needs Docker Desktop running):
 
 ```bash
 git clone -b evals_langfuse_submission https://github.com/vsihag-github/Capstone.git && cd Capstone
@@ -24,7 +24,7 @@ docker compose up --build -d        # first build takes 3 to 5 minutes
 docker compose ps                   # shop, investigator, ui: healthy; init: exited (0)
 ```
 
-**B. Without Docker** (needs Python 3.12 and `uv`):
+B. Without Docker (needs Python 3.12 and `uv`):
 
 ```bash
 git clone -b evals_langfuse_submission https://github.com/vsihag-github/Capstone.git && cd Capstone
@@ -48,10 +48,10 @@ uv run --with streamlit streamlit run src/rca/ui/streamlit_app.py
 | Shop page `/store` | a product storefront loads (a few seconds on first load) |
 | Shop page `/store/metrics` | live conversion metrics for the last minutes |
 | Console `/investigations` | an empty list, no error |
-| Viewer, **Start here** | "Investigator: answering", Incidents 0, Monitors 14, Investigations 0, "Detector running", and an info box "No incident yet". The sidebar has **Investigator console** and **The shop** links; both must open the real pages (they must **not** point at `http://investigator:8200`) |
-| Viewer, **Incidents** | an info box "No incidents yet", no yellow warning |
-| Viewer, **Monitors** | a table of 14 monitors with status "learning" at first |
-| Viewer, **Investigations** | an info box "No investigation yet" |
+| Viewer, Start here | "Investigator: answering", Incidents 0, Monitors 14, Investigations 0, "Detector running", and an info box "No incident yet". The sidebar has Investigator console and The shop links; both must open the real pages (they must not point at `http://investigator:8200`) |
+| Viewer, Incidents | an info box "No incidents yet", no yellow warning |
+| Viewer, Monitors | a table of 14 monitors with status "learning" at first |
+| Viewer, Investigations | an info box "No investigation yet" |
 
 ## 3. Make an incident
 
@@ -65,12 +65,12 @@ uv run rca inject CL-01             # "Ranker v42 over-weights popularity"; one 
 
 | When after injecting | What you should see (observed on 29 Nov unless marked) |
 |---|---|
-| Under a minute | **Incidents** shows one row: state `waiting`, title "Injected episode — awaiting detector alarm", no alert time. **Investigations** shows `INV-1` as `queued`, 0 tool calls. The viewer's *Start here* counts change to Incidents 1 and Investigations 1. |
-| About 10 minutes (the alarm came at +10 minutes in my run) | the incident gets an **alert time**; the investigation starts within seconds, runs its checklist (**10 tool calls**, 10 evidence records) and moves to `awaiting_retest`. The viewer's Evidence panel lists the ten records (for example the change log showing a `ranker_config` change at the onset); the console says "Waiting for final post-trigger data" |
+| Under a minute | Incidents shows one row: state `waiting`, title "Injected episode — awaiting detector alarm", no alert time. Investigations shows `INV-1` as `queued`, 0 tool calls. The viewer's *Start here* counts change to Incidents 1 and Investigations 1. |
+| About 10 minutes (the alarm came at +10 minutes in my run) | the incident gets an alert time; the investigation starts within seconds, runs its checklist (10 tool calls, 10 evidence records) and moves to `awaiting_retest`. The viewer's Evidence panel lists the ten records (for example the change log showing a `ranker_config` change at the onset); the console says "Waiting for final post-trigger data" |
 | About 10 minutes more (not observed in my run) | the re-test on fresh final data. Without model keys the investigator cannot rank causes: expect `awaiting_human_review` or `incomplete`, with the evidence and events kept. This is designed behaviour, not a failure |
 | With model keys (not run here) | a ranking, then a report (`report_ready`) in the console and the viewer |
 
-The viewer does not refresh by itself: reload the page (or switch pages) to see new rows. The console's **Investigations** page shows the
+The viewer does not refresh by itself: reload the page (or switch pages) to see new rows. The console's Investigations page shows the
 same records with every tool result and, once a model is involved, its exchanges.
 
 To finish: `uv run rca inject --reset`, and wait five minutes before injecting another fault. `docker compose down -v` removes the Docker
