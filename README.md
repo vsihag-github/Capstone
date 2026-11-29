@@ -139,8 +139,8 @@ uv run python tools/fast_alarm.py              # detector-only smoke test with a
 One trace per investigation: a root span `investigation`, with a `tool:` span per tool call, an `llm:` generation per model attempt
 (with token counts) and an `event:` span per stored step. No keys and no prompt text unless `RCA_TRACE_CONTENT=1`. Produce traces
 with `bash tools/langfuse_demo_traces.sh 3` (needs the endpoints) or run the app with
-`uv run --env-file .env --with 'langfuse==5.2.0' rca start`. Making a trace public is done per trace in the Langfuse UI
-([docs/OBSERVABILITY.md](docs/OBSERVABILITY.md)).
+`uv run --env-file .env --with 'langfuse==5.2.0' rca start`. Making a trace public is done per trace in the Langfuse UI.
+Five public traces from the held-out run (two passed, three failed) are listed in [docs/OBSERVABILITY.md](docs/OBSERVABILITY.md).
 
 ## Evaluation
 
