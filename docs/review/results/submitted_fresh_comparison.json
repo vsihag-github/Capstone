@@ -1,0 +1,80 @@
+{
+  "data_label": "synthetic; fresh held-out set eval_b (60 incidents), one run per system",
+  "systems": {
+    "submitted": "vsihag-github/Capstone, branch evals_langfuse_submission (this line)",
+    "rules": "Rule-based baseline of deepak-m1shra/agentic-ai-capstone, its eval_b run"
+  },
+  "decision_rule": "primary: passed. Supported if the lower bound of the paired 95% interval is above 0; rules better if the upper bound is below 0; otherwise not supported",
+  "primary_decision": "rules better",
+  "comparisons": {
+    "passed": {
+      "metric": "passed",
+      "n_pairs": 60,
+      "difference": {
+        "point": -0.3,
+        "low": -0.43333333333333335,
+        "high": -0.16666666666666666,
+        "n": 60
+      },
+      "mcnemar": {
+        "only_a": 2,
+        "only_b": 20,
+        "discordant": 22,
+        "p_value": 0.00012111663818359375
+      },
+      "lower_bound_above_0": false
+    },
+    "abstained_correctly": {
+      "metric": "abstained_correctly",
+      "n_pairs": 20,
+      "difference": {
+        "point": -0.45,
+        "low": -0.65,
+        "high": -0.25,
+        "n": 20
+      },
+      "mcnemar": {
+        "only_a": 0,
+        "only_b": 9,
+        "discordant": 9,
+        "p_value": 0.00390625
+      },
+      "lower_bound_above_0": false
+    },
+    "high_conf_wrong": {
+      "metric": "high_conf_wrong",
+      "n_pairs": 60,
+      "difference": {
+        "point": -0.13333333333333333,
+        "low": -0.21666666666666667,
+        "high": -0.05,
+        "n": 60
+      },
+      "mcnemar": {
+        "only_a": 0,
+        "only_b": 8,
+        "discordant": 8,
+        "p_value": 0.0078125
+      },
+      "lower_bound_above_0": false
+    },
+    "passed_model_failure_as_fail": {
+      "metric": "passed_strict",
+      "n_pairs": 60,
+      "difference": {
+        "point": -0.31666666666666665,
+        "low": -0.45,
+        "high": -0.18333333333333332,
+        "n": 60
+      },
+      "mcnemar": {
+        "only_a": 2,
+        "only_b": 21,
+        "discordant": 23,
+        "p_value": 6.604194641113281e-05
+      },
+      "lower_bound_above_0": false,
+      "n_model_failure_items": 1
+    }
+  }
+}
