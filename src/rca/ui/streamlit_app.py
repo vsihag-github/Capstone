@@ -16,6 +16,7 @@ import httpx
 import streamlit as st
 
 URL = os.environ.get("INVESTIGATOR_URL", "http://127.0.0.1:8200")
+INCIDENTS_PATH, MONITORS_PATH = "/api/incidents", "/api/monitors"  # the investigator mounts its JSON routes under /api
 DATA = Path(os.environ.get("RCA_DATA_DIR", "./data"))
 
 
@@ -42,7 +43,7 @@ def query(sql: str, args: tuple = ()) -> list[dict]:
 
 def incidents_page() -> None:
     st.subheader("Incidents")
-    rows = fetch("/incidents")
+    rows = fetch(INCIDENTS_PATH)
     if rows is None:
         return
     st.dataframe([{k: r.get(k) for k in ("id", "state", "title", "opened_at", "estimated_onset", "alert_time", "closed_at")}
@@ -54,7 +55,7 @@ def incidents_page() -> None:
 
 def monitors_page() -> None:
     st.subheader("Monitors")
-    data = fetch("/monitors")
+    data = fetch(MONITORS_PATH)
     if data is None:
         return
     st.caption("Detector running" if data.get("detector_running") else "Detector not running")

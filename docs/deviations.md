@@ -388,3 +388,12 @@ pre-registered rule: **rules better** (`docs/EVALUATION_REPORT.md`). During the 
 happened by mistake; afterwards the source-tree hash in the frozen configuration and the one on disk were identical and nothing under
 `src`, `spec` or `corpus` was uncommitted, so the run is valid. The paired tool had a bug (it read the policy hash from the wrong place
 of `metrics.json`; fixed, [CHANGES.md](CHANGES.md) entry 23) that delayed the comparison but did not change any run.
+
+## 29 Nov 2026: the Streamlit viewer asked for the wrong routes; its data volume is writable
+
+Run for real on a Mac, the viewer's Incidents page showed a 404: it requested `/incidents` and `/monitors`, but the investigator serves
+them under `/api`. The offline test had only covered "nothing answers", so it passed. Fixed (`/api/incidents`, `/api/monitors`); a test now
+ties the viewer's paths to the investigator's router, and the viewer was driven against a live `rca start` (200 on both routes, no warning
+on the Incidents and Monitors pages). The Docker volume of the `ui` service was mounted read-only; because the detector keeps
+`investigator.db` in SQLite's WAL mode, which needs a writable `-shm` file even for readers, the mount is now writable. The viewer's code
+still opens the database read-only (`mode=ro`) and never writes.

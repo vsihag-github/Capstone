@@ -33,3 +33,32 @@ docker compose down             # keeps the volume; `docker compose down -v` del
 For the live endpoint, mount the certificate (`./data/certs:/certs:ro`, `LLM_CA_CERT=/certs/vm04-ca.crt` and `EMBEDDINGS_CA_CERT=/certs/vm02-ca.crt`); for retrieval, run
 `uv run rca setup-model` on the host, mount `./models:/app/models:ro` and set `INIT_BUILD_CORPUS=1` (both commented in
 `docker-compose.yml`). The image installs the versions pinned in `uv.lock` from public PyPI, plus `langfuse==5.2.0`.
+
+## Using the Streamlit viewer (what to click, what you should see)
+
+The viewer (http://127.0.0.1:8501 with Docker; `uv run --with streamlit streamlit run src/rca/ui/streamlit_app.py` without) is read-only. It
+reads the investigator's JSON routes (`/api/incidents`, `/api/monitors`) and opens `investigator.db` read-only; the sidebar shows which
+investigator it talks to (`INVESTIGATOR_URL`; in Docker it is `http://investigator:8200`).
+
+| Page | Empty shop (just started) | After an incident |
+|---|---|---|
+| **Incidents** | an empty table, no warning | one row per detector incident (state, title, opened, estimated onset, alert time); pick one to see its full record |
+| **Monitors** | a table of the monitors and "Detector running" | the same, with the monitors in alarm |
+| **Investigations** | "No investigation yet" | one row per investigation; pick one for its report, evidence and event list |
+
+**To see it populated** (about 10 to 20 minutes, because the detector waits for final five-minute data):
+
+```bash
+uv run rca inject --list                  # the scenarios
+uv run rca inject CL-01                   # injects a fault into the running shop (one at a time)
+```
+
+Then refresh the viewer every few minutes. The Incidents page fills when the detector alarms; the Investigations page fills when the
+investigator queues it (within its 30-second poll), and shows evidence and a state. Without model keys the investigation collects
+evidence but cannot rank causes. When you are done: `uv run rca inject --reset` (and wait five minutes before another injection). In
+Docker the same commands work from the cloned folder, because the shop's port 8100 is published on the host.
+
+**If you see a yellow warning instead of a table:** it names the URL it could not read. A "404" means the viewer is asking an investigator
+that does not serve `/api/...` (an old version); a "connection" error means the investigator is not running or `INVESTIGATOR_URL` is wrong.
+**If Investigations says "no investigator.db":** the viewer cannot see the data folder; with Docker it shares the `rca-data` volume, without
+Docker set `RCA_DATA_DIR` to the same folder as `rca start`.
