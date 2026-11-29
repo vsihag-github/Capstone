@@ -6,6 +6,7 @@ code only opens it read-only. Corpus version hashes relative paths, original byt
 
 import hashlib
 import json
+import logging
 import re
 import sqlite3
 import tomllib
@@ -14,7 +15,7 @@ from pathlib import Path
 
 import numpy as np
 
-from rca.rag.embed import DIMENSIONS, BGEEncoder
+from rca.rag.embed import DIMENSIONS, BGEEncoder, RemoteEncoder, default_encoder
 from rca.rag.embedtext import incident_embedding_text
 from rca.setup_model import MODEL_SHA256, REVISION
 
@@ -117,7 +118,7 @@ def corpus_version(paths: list[Path], root: Path) -> str:
     return digest.hexdigest()
 
 
-def build_index(corpus_dir: Path, db_path: Path, encoder: BGEEncoder | None = None) -> str:
+def build_index(corpus_dir: Path, db_path: Path, encoder: BGEEncoder | RemoteEncoder | None = None) -> str:
     """Build a new SQLite FTS5 + 384-float index; return stable corpus version id.
 
     An optional encoder with `embed(texts)` is useful in offline tests. The production default
@@ -127,7 +128,7 @@ def build_index(corpus_dir: Path, db_path: Path, encoder: BGEEncoder | None = No
     paths = document_paths(corpus_dir)
     documents = [parse_document(path) for path in paths]
     version = corpus_version(paths, corpus_dir)
-    encoder = encoder if encoder is not None else BGEEncoder()
+    encoder = encoder if encoder is not None else default_encoder()
     db_path.parent.mkdir(parents=True, exist_ok=True)
     temporary = db_path.with_name(db_path.name + ".building")
     temporary.unlink(missing_ok=True)
@@ -152,9 +153,15 @@ def build_index(corpus_dir: Path, db_path: Path, encoder: BGEEncoder | None = No
                     raise ValueError("encoder returned invalid 384-dimensional vectors")
                 db.executemany("INSERT INTO vectors VALUES (?, ?)",
                                [(identifier, vector.tobytes()) for (identifier, _), vector in zip(texts, vectors, strict=True)])
+                cut = [texts[position][0] for position in getattr(encoder, "truncated", [])]
+                if cut:
+                    owners = sorted({row[0] for row in db.execute(
+                        f"SELECT doc_id FROM chunks WHERE rowid IN ({','.join('?' * len(cut))})", cut)})
+                    logging.getLogger(__name__).warning("chunks cut to the embedding token limit in: %s", ", ".join(owners))
             db.execute("INSERT INTO chunks_fts(chunks_fts) VALUES ('rebuild')")
             db.executemany("INSERT INTO meta VALUES (?, ?)",
-                           [("version", version), ("document_count", str(len(documents))), ("chunk_count", str(len(texts)))])
+                           [("version", version), ("document_count", str(len(documents))), ("chunk_count", str(len(texts))),
+                            ("embedder", getattr(encoder, "name", "custom"))])
         temporary.replace(db_path)
     finally:
         temporary.unlink(missing_ok=True)

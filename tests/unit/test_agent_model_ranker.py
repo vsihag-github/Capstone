@@ -137,7 +137,7 @@ async def test_uncited_candidate_is_filtered_but_raw_proposal_is_audited(tmp_pat
 
 
 @pytest.mark.asyncio
-async def test_fabricated_citations_are_removed_and_never_make_a_ranking_valid(tmp_path):
+async def test_an_invented_signal_id_still_fails_the_ranking_while_a_mix_up_is_repaired(tmp_path):
     db = tmp_path / "investigator.db"
     store = InvestigationStore(db)
     investigation_id = "INV-fabricated"
@@ -145,15 +145,16 @@ async def test_fabricated_citations_are_removed_and_never_make_a_ranking_valid(t
     reply = json.dumps({"abstain": False, "candidates": [
         {"cause": "price_promo", "confidence": "low", "supports": ["price.change_in_log"],
          "contradicts": [], "rationale": "Claimed price change"},
-        {"cause": "inventory", "confidence": "low", "supports": [],
-         "contradicts": [], "rationale": "No evidence"}]})
+        {"cause": "inventory", "confidence": "low", "supports": ["made.up_signal"],
+         "contradicts": [], "rationale": "Invented signal"}]})
     result = await propose_ranking(
         investigation_id, {}, set(), "confirmed", get_spec(), model(FakeLLM(reply, reply), db), store,
     )
-    assert not result.accepted  # the citation is removed, nothing real is left, so there is no ranking
+    assert not result.accepted
     events = store.events_after(0, investigation_id)
     repaired = json.loads(next(e["payload"] for e in events if e["type"] == "ranking_repaired"))
-    assert repaired["removed_supports"] == {"price_promo": ["price.change_in_log"]}
+    assert repaired["removed_supports"] == {"price_promo": ["price.change_in_log"]}  # a mix-up is repaired and logged
+    assert "unsupported citation for inventory: made.up_signal" in result.errors  # an invented id still fails the ranking
     assert store.get(investigation_id)["state"] == "awaiting_human_review"
     assert "ranking_validated" not in [e["type"] for e in store.events_after(0, investigation_id)]
 
@@ -219,12 +220,14 @@ def test_repair_keeps_only_labelled_supports_and_sets_contradictions_from_the_la
     }
     proposal = Ranking.model_validate({"abstain": False, "candidates": [
         {"cause": "price_promo", "confidence": "low", "rationale": "x",
-         "supports": ["price.change_in_log", "ranking.change_in_log", "nonsense"], "contradicts": ["ranking.change_in_log"]},
-        {"cause": "imaginary", "confidence": "low", "rationale": "unknown", "supports": ["nonsense"]}]})
+         "supports": ["price.change_in_log", "ranking.change_in_log"], "contradicts": ["ranking.change_in_log"]},
+        {"cause": "inventory", "confidence": "low", "rationale": "invented id", "supports": ["nonsense"]},
+        {"cause": "imaginary", "confidence": "low", "rationale": "unknown", "supports": ["price.change_in_log"]}]})
     repaired = repair_citations(proposal, findings, spec)
     price = repaired.candidates[0]
     assert price.supports == ("price.change_in_log",) and price.contradicts == ("price.change_in_data",)
-    assert repaired.candidates[1].supports == ("nonsense",)  # an unknown cause is left for the validator to reject
+    assert repaired.candidates[1] == proposal.candidates[1]  # an id that exists nowhere is a fabrication: not repaired
+    assert repaired.candidates[2] == proposal.candidates[2]  # an unknown cause is left for the validator to reject
     assert proposal.candidates[0].supports[1] == "ranking.change_in_log"  # the raw proposal is untouched
     abstained = Ranking(abstain=True)
     assert repair_citations(abstained, findings, spec) is abstained

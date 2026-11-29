@@ -124,6 +124,7 @@ WORLD_PORT_DEFAULT: Final = 8100
 INVESTIGATOR_PORT_DEFAULT: Final = 8200
 LLM_ENV_VARS: Final = ("LLM_API_KEY", "LLM_BASE_URL")  # required for explanations; LLM_MODEL has a default
 DEFAULT_LLM_MODEL: Final = "Qwen/Qwen3-8B"
+DEFAULT_EMBEDDINGS_MODEL: Final = "bge-small-en-v1.5"
 FOOTER_TEXT: Final = "Synthetic data, demo shop"  # on every page (decision D12)
 
 

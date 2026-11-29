@@ -16,7 +16,7 @@ x-rca: &rca
   volumes:
     - rca-data:/app/data
     # for the live endpoint, also mount the certificate read-only and set LLM_CA_CERT=/certs/vm04-ca.crt in .env:
-    #   - ./data/certs:/certs:ro
+    #   - ./data/certs:/certs:ro   (and EMBEDDINGS_CA_CERT=/certs/vm02-ca.crt for the embeddings service)
     # for retrieval, run `uv run rca setup-model` on the host once, then mount the model and set INIT_BUILD_CORPUS=1:
     #   - ./models:/app/models:ro
   read_only: true

@@ -364,3 +364,18 @@ view (incidents and monitors from the investigator's JSON routes; investigations
 read-only). Approvals, review and retry stay in the htmx console on 8200. It is a third compose service (`ui`, port 8501, the data
 volume mounted read-only); `streamlit>=1.50` is installed in the image next to `langfuse`. Run it without Docker:
 `uv add --group ui streamlit` once, then `uv run streamlit run src/rca/ui/streamlit_app.py`.
+
+## 28 Nov 2026: the citation repair does not repair invented ids (narrowing of the entry above)
+
+`repair_citations` repairs a mix-up only: a real signal id that is not labelled for that cause. A candidate that cites an id existing
+nowhere in the spec (an invention), an unknown cause and an abstention are left as they are, so the validator still rejects the whole
+ranking. Test: `test_an_invented_signal_id_still_fails_the_ranking_while_a_mix_up_is_repaired`.
+
+## 29 Nov 2026: the corpus index is built and queried with the upGrad embeddings endpoint
+
+upGrad provides an embeddings endpoint "required for RAG as part of Capstone Track B" (their mail of 13 Nov); this line embedded
+locally with a pinned ONNX copy of the same model (`bge-small-en-v1.5`). `rag/embed.py` now has the hosted encoder from the other
+line (`RemoteEncoder`, 16 texts per request, retry on 429/503, the same token truncation as the local encoder) and `default_encoder`:
+with `EMBEDDINGS_BASE_URL` and `EMBEDDINGS_API_KEY` set, index build and search use the hosted service (`RCA_EMBEDDER=auto`; `remote`
+refuses to run without it; `local` is the offline fallback and the one the unit tests use). The index records which encoder built it
+(`meta.embedder`). The corpus index must be rebuilt with the hosted encoder before the dev run that precedes the freeze.

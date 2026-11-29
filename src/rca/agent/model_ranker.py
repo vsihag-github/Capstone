@@ -41,13 +41,16 @@ def repair_citations(proposal: Ranking, findings: dict[str, SignalFinding], spec
     """Code owns the facts: keep only the supports that code labelled `supports` for that cause, and set `contradicts` to the
     signals code labelled `contradicts`. The model still chooses the candidates, their order, confidence and wording. A citation
     the labels do not back is removed (and logged by the caller), never trusted; a candidate left with no support is dropped by
-    `drop_uncited_candidates`. Unknown causes and abstentions are left for the validator to reject."""
+    `drop_uncited_candidates`. This repairs a mix-up (a real signal id that is not labelled for that cause). A fabrication is not
+    repaired: a candidate citing an id that exists nowhere in the spec, an unknown cause and an abstention are left as they are,
+    so the validator rejects the ranking."""
     if proposal.abstain:
         return proposal
+    known = {signal.id for _, signal in spec.causes.all_signals()}
     repaired = []
     for candidate in proposal.candidates:
         cause = spec.causes.cause.get(candidate.cause)
-        if cause is None:
+        if cause is None or not {*candidate.supports, *candidate.contradicts} <= known:
             repaired.append(candidate)
             continue
         label = {signal.id: findings[signal.id].label for signal in cause.signals if signal.id in findings}
