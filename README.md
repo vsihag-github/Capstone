@@ -27,7 +27,7 @@ Working and tested: the shop and fault injector, the detector, 13 read-only tool
 citation validation and repair, retrieval hints, the htmx console, a read-only Streamlit viewer, Langfuse tracing, Docker, and the
 evaluation harness with two frozen gold sets (80 and 60 incidents).
 
-The held-out evaluation of this investigator was run once (30 Nov, 60 unseen incidents): it passes **0.43** [0.32, 0.55] against 0.73
+The held-out evaluation of this investigator was run once (29 Nov, 60 unseen incidents): it passes **0.43** [0.32, 0.55] against 0.73
 [0.62, 0.83] for the rule-based baseline on the same incidents, so the verdict is **rules better**. The main gap is abstention (it says
 "can't tell" correctly 40% of the time, against 85% for the baseline). Reasoning and retrieval are measured separately; everything is in
 [docs/EVALUATION_REPORT.md](docs/EVALUATION_REPORT.md). Numbers in `docs/EVAL_METRICS.md` belong to a different implementation (the

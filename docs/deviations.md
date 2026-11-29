@@ -380,7 +380,7 @@ with `EMBEDDINGS_BASE_URL` and `EMBEDDINGS_API_KEY` set, index build and search 
 refuses to run without it; `local` is the offline fallback and the one the unit tests use). The index records which encoder built it
 (`meta.embedder`). The corpus index must be rebuilt with the hosted encoder before the dev run that precedes the freeze.
 
-## 30 Nov 2026: the held-out run of the submitted system on `eval_b`
+## 29 Nov 2026: the held-out run of the submitted system on `eval_b`
 
 One run, 60 incidents, from the frozen configuration `submitted-frozen-v1` (hash `74c1b14a…`, source tree `26ba5afc…`). Result: pass
 0.43 [0.32, 0.55] against 0.73 [0.62, 0.83] for the rule-based baseline's `eval_b` run of the other implementation; reading under the

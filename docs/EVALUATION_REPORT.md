@@ -1,6 +1,6 @@
 # Evaluation report: the Autonomous RCA Investigator (this repository)
 
-Written 30 Nov 2026. This report evaluates **this repository's investigator** (system name `submitted`) on three layers: retrieval,
+Written 29 Nov 2026. This report evaluates **this repository's investigator** (system name `submitted`) on three layers: retrieval,
 reasoning and the final result, and sorts its failures. All incidents are simulated; the shop's catalog text is partly real public text
 (`THIRD_PARTY_NOTICES.md`). Every number is from a named result file under `docs/review/results/`; where a result belongs to the
 *other* implementation (`deepak-m1shra/agentic-ai-capstone`, "the other line") it is labelled so. Results of this investigator on the
