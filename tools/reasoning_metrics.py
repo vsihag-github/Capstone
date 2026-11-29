@@ -59,7 +59,7 @@ def summarise(items: list[dict], scored: list[dict], truth: dict) -> dict:
         "label_correctness": {
             "items_with_decisive_evidence_comparable": comparable,
             "decisive_evidence_labelled_supports": rate(supports, comparable),
-            "note": "not comparable" if comparable == 0 else "only items whose evidence ids appear in both the truth and this run",
+            "note": "not comparable" if comparable == 0 else "only items whose evidence ids appear in truth and run",
         },
         "ranking_quality": {
             "top1_single_cause_items": rate(sum(bool(r["top1"]) for r in answered), len(answered)),

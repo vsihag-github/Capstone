@@ -25,7 +25,7 @@ def test_citation_label_and_ranking_aggregates():
     assert out["citations"]["rankings_attempted"] == 3
     assert out["citations"]["valid_as_written"]["k"] == 1 and out["citations"]["needed_repair"]["k"] == 1
     assert out["citations"]["rejected_by_the_gate"]["k"] == 1 and out["citations"]["reached_a_report"] == 2
-    assert out["label_correctness"]["items_comparable"] == 1
+    assert out["label_correctness"]["items_with_decisive_evidence_comparable"] == 1
     assert out["label_correctness"]["decisive_evidence_labelled_supports"]["k"] == 1
     assert out["ranking_quality"]["top1_single_cause_items"]["k"] == 1 and out["ranking_quality"]["confident_wrong"] == 1
 
