@@ -13,7 +13,7 @@ and `shop`, `investigator` and `ui` all reported healthy in `docker compose ps`.
 | `init` (one-shot) | `docker/init.sh`: `rca build-catalog`, seven days of synthetic history, optionally the corpus index | none | exits 0 |
 | `shop` | `uvicorn rca.shop.app:app` | `127.0.0.1:8100` | `http://127.0.0.1:8100/healthz` |
 | `investigator` | `uvicorn rca.console.app:app` (detector, investigations, console UI) | `127.0.0.1:8200` | `http://127.0.0.1:8200/healthz` |
-| `ui` | `streamlit run src/rca/ui/streamlit_app.py` (read-only viewer; data volume mounted read-only) | `127.0.0.1:8501` | `http://127.0.0.1:8501/_stcore/health` |
+| `ui` | `streamlit run src/rca/ui/streamlit_app.py` (viewer that never writes: its code opens the database read-only; the data volume is writable because SQLite's WAL mode needs it) | `127.0.0.1:8501` | `http://127.0.0.1:8501/_stcore/health` |
 
 These are the two programs `rca start` launches (`src/rca/launcher.py`). They share the `rca-data` volume (SQLite).
 One image, non-root user `rca` (uid 10001), read-only root filesystem, all capabilities dropped, no secret in the image:
