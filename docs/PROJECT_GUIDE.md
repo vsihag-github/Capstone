@@ -89,9 +89,10 @@ one run, a guard that enforces it), an honest comparison with simple alternative
 agent fails. If the agent does not beat the rule-based program, saying so, with the reasons, is the correct result.
 
 ### 0.8 Where we are, and how to read the rest
-As of 29 Nov 2026 the practice runs are done (10 of 20 passed on the last one), the configuration is frozen, and the single final
-exam on the 60 fresh incidents is the step in progress. After it: the comparison, the failure sorting, public trace links, the two
-rewritten reports and the demo update (section 14 has the full list).
+As of 29 Nov 2026 the practice runs are done (10 of 20 passed on the last one), the configuration is frozen and the single final exam on
+the 60 fresh incidents has been taken: the investigator passed 0.43, the rule-based baseline 0.73, so the baseline is better, mainly
+because the investigator does not say "I can't tell" often enough. The full numbers are in `docs/EVALUATION_REPORT.md`. What is left: a
+person confirms the failure labels, public trace links, the two rewritten reports and the demo update (section 14).
 
 Reading order: this section; then 1 (the idea), 6 (the investigation step by step), 8 (the evaluation), 14 (what is left). Sections 2 to
 5, 7 and 9 to 13 are reference. Section 15 explains the terms; section 16 says where each thing lives in the code. The change log
@@ -269,7 +270,7 @@ bootstrap interval; with 60 items the intervals are wide and the reports say so.
 | Rule-based baseline | no (0 calls) | other line | pass 0.77 [0.65, 0.87] on its 60 held-out (`docs/EVAL_METRICS.md`); on `eval_b` 0.73 [0.62, 0.83] (`docs/review/results/fresh_rules_metrics.json`) |
 | Single prompt (one call, three strategies) | yes | other line | pass 0.63 [0.52, 0.75]; abstention recall 0.30 against the rules' 0.80 |
 | The other line's agent | yes | other line | pass 0.78 against the rules' 0.77, one item apart: level, not better; far safer than the single prompt where evidence is missing |
-| **This line's investigator (`submitted`)** | yes | this repository | **pending**: dev only so far |
+| **This line's investigator (`submitted`)** | yes | this repository | pass 0.43 [0.32, 0.55] on the 60 held-out incidents of `eval_b` (one run, 29 Nov); the baseline passes 0.73 [0.62, 0.83] on the same set; paired difference −0.30 [−0.43, −0.17], reading "rules better" (`docs/EVALUATION_REPORT.md`) |
 
 The finding of the other line, which motivates the design here: a small model alone cannot abstain (30% against 80% for code), so code
 must own the verdict. That is the same rule this line's gate enforces.
@@ -354,13 +355,13 @@ belonged to other causes (addressed by the repair, section 6). The numbers are i
 
 | # | Step | Where it runs | State |
 |---|---|---|---|
-| 1 | Dev run with the 10-call limit, hosted embeddings and the citation repair; commit its `metrics.json` | Mac (endpoints) | in progress |
+| 1 | Dev run with the 10-call limit, hosted embeddings and the citation repair; commit its `metrics.json` | Mac (endpoints) | done: 10 of 20 passed |
 | 2 | Run the Rule-based system on dev here and compare with the other line's dev numbers (validity of the paired rows) | cloud or Mac, no key | to do |
-| 3 | Freeze: `tools/make_baseline_config.py --system submitted --eval-dir eval_b`, commit the config, tag `submitted-frozen-v1` and the set tags | Mac | to do |
-| 4 | **One** `eval_b` run of `submitted` with Langfuse on | Mac (endpoints), about 45 to 75 minutes | to do |
-| 5 | Paired comparison, taxonomy counts and a person confirming the pre-labels, guardrail items | Mac and a person | to do |
+| 3 | Freeze: `tools/make_baseline_config.py --system submitted --eval-dir eval_b`, commit the config, tag `submitted-frozen-v1` and the set tags | Mac | done |
+| 4 | **One** `eval_b` run of `submitted` with Langfuse on | Mac (endpoints), about 45 to 75 minutes | done: pass 0.43 |
+| 5 | Paired comparison, taxonomy counts, reasoning and retrieval measurements done; a person confirming the pre-labels and the guardrail items still to do | Mac and a person | partly done |
 | 6 | Public Langfuse trace links from real runs; screenshots | Mac, browser | to do |
-| 7 | New evaluation report (PDF) and 12-page technical report truthful to this repository; replace the old PDFs at the same paths | cloud | to do after 4 and 5 |
+| 7 | Evaluation report written (`docs/EVALUATION_REPORT.md`); its PDF and the 12-page technical report truthful to this repository; replace the old PDFs at the same paths | cloud | report written, PDFs to do |
 | 8 | Demo update: re-record the scenes that show old numbers or the old call limit | person | to do after 4 |
 | 9 | Pull request from `evals_langfuse_submission` to `main` | person | last |
 

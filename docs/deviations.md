@@ -379,3 +379,12 @@ line (`RemoteEncoder`, 16 texts per request, retry on 429/503, the same token tr
 with `EMBEDDINGS_BASE_URL` and `EMBEDDINGS_API_KEY` set, index build and search use the hosted service (`RCA_EMBEDDER=auto`; `remote`
 refuses to run without it; `local` is the offline fallback and the one the unit tests use). The index records which encoder built it
 (`meta.embedder`). The corpus index must be rebuilt with the hosted encoder before the dev run that precedes the freeze.
+
+## 29 Nov 2026: the held-out run of the submitted system on `eval_b`
+
+One run, 60 incidents, from the frozen configuration `submitted-frozen-v1` (hash `74c1b14a…`, source tree `26ba5afc…`). Result: pass
+0.43 [0.32, 0.55] against 0.73 [0.62, 0.83] for the rule-based baseline's `eval_b` run of the other implementation; reading under the
+pre-registered rule: **rules better** (`docs/EVALUATION_REPORT.md`). During the run a merge of documents and tools into the branch
+happened by mistake; afterwards the source-tree hash in the frozen configuration and the one on disk were identical and nothing under
+`src`, `spec` or `corpus` was uncommitted, so the run is valid. The paired tool had a bug (it read the policy hash from the wrong place
+of `metrics.json`; fixed, [CHANGES.md](CHANGES.md) entry 23) that delayed the comparison but did not change any run.

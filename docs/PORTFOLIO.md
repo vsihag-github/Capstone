@@ -95,9 +95,11 @@ Langfuse, Docker Compose, `uv`, pytest (about 300 test files) and Ruff. About 24
 | What | Result |
 |---|---|
 | Dev set (20 incidents, tuning only), after the pre-freeze changes | 10 passed, 0 errored (`docs/review/results/submitted_dev_v3_metrics.json`) |
-| Held-out set (60 unseen incidents, one run): pass rate with 95% interval | **(fill after the run)** |
-| Paired comparison with the rule-based baseline | **(fill after the run)** |
-| Failure taxonomy counts | **(fill after the run)** |
+| Held-out set (60 unseen incidents, one run): pass rate with 95% interval | **0.43** [0.32, 0.55] (`docs/EVALUATION_REPORT.md`) |
+| Paired comparison with the rule-based baseline (0.73 [0.62, 0.83]) | difference **−0.30** [−0.43, −0.17]: rules better. Abstention is the main gap (40% against 85%) |
+| Failure taxonomy (pre-labelled by code; a person confirms) | 34 of 60 failed: 28 reasoning errors, 6 unclassified |
+| Reasoning layer | only 15% of the model's rankings had valid citations as written; the gate made 98% reportable; top cause right for 74% of single-cause incidents |
+| Retrieval layer | hybrid hit@3 0.92 with the stage in the query, but about chance (0.42) with the query the agent sends today |
 | Prompt size against the window | about 3,600 tokens per call against a 6,000 cap and an 8,192 window (dev, 20 calls) |
 
 How to read it: the point is the measurement, not a win. A result below the no-AI baseline, with its causes sorted and explained, is

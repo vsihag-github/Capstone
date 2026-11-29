@@ -27,10 +27,14 @@ Working and tested: the shop and fault injector, the detector, 13 read-only tool
 citation validation and repair, retrieval hints, the htmx console, a read-only Streamlit viewer, Langfuse tracing, Docker, and the
 evaluation harness with two frozen gold sets (80 and 60 incidents).
 
-Not yet done: the held-out evaluation of this investigator (one run on the second gold set), its failure-taxonomy confirmation, the
-public Langfuse trace links, the updated evaluation and technical reports, and the re-recorded demo. **No result of this investigator
-on held-out data exists yet; nothing in this README is a held-out number.** Numbers in `docs/EVAL_METRICS.md` belong to a different
-implementation (the "other line", `deepak-m1shra/agentic-ai-capstone`) and are labelled as such there.
+The held-out evaluation of this investigator was run once (29 Nov, 60 unseen incidents): it passes **0.43** [0.32, 0.55] against 0.73
+[0.62, 0.83] for the rule-based baseline on the same incidents, so the verdict is **rules better**. The main gap is abstention (it says
+"can't tell" correctly 40% of the time, against 85% for the baseline). Reasoning and retrieval are measured separately; everything is in
+[docs/EVALUATION_REPORT.md](docs/EVALUATION_REPORT.md). Numbers in `docs/EVAL_METRICS.md` belong to a different implementation (the
+"other line", `deepak-m1shra/agentic-ai-capstone`) and are labelled as such there.
+
+Not yet done: a person's confirmation of the failure-taxonomy labels, the public Langfuse trace links, the 12-page technical report and
+the PDF of the evaluation report rewritten for this result, and the re-recorded demo.
 
 Track B limits and where this line stands: at most 10 model calls per investigation (set to 10; it was 12); output at most 1,024
 tokens per call (enforced by the endpoint and the client); corpus 500 to 2,000 documents (**473, below the minimum**, see
@@ -171,7 +175,7 @@ once; Node is not needed to run the apps.
 ## Next steps
 
 **To finish the submission (in this order)**
-1. The one held-out run on `eval_b` finishes; its result files are committed to `docs/review/results/`.
+1. Commit the held-out result files (aggregates only) to `docs/review/results/`; the run itself is done.
 2. The paired comparison with the rule-based baseline, the failure-taxonomy counts (a person confirms the labels) and the guardrail
    items are produced from that run.
 3. Real Langfuse traces from the dev and held-out runs are made public, one per trace, and their links recorded.
