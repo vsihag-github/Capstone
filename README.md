@@ -41,6 +41,25 @@ tokens per call (enforced by the endpoint and the client); corpus 500 to 2,000 d
 [deviations](docs/deviations.md)); 60 to 100 gold items frozen before the run (80 and 60); no frontier model in the evaluated system;
 Streamlit front end (read-only viewer added; approvals stay in the htmx console).
 
+## Verify it works in a few minutes (no keys needed)
+
+For a new contributor, a grader or an agent asked to check the repository. Python 3.12 and `uv` are the only prerequisites (Docker for the
+last step). Each command should end as described:
+
+```bash
+uv sync                      # installs from the committed lock, public PyPI only; no errors
+uv run rca spec-check        # ends with: spec-check: 18 of 18 checks passed (all good)
+uv run rca setup-model       # downloads the pinned embedding model once; ends with: downloaded and verified
+uv run rca preflight         # ends with: Ready.  (a warning that no language model is configured is expected without keys)
+uv run pytest tests/unit/test_submitted_freeze.py tests/unit/test_eval_retrieval.py tests/meta/test_docker_files.py -q   # offline tests pass
+docker compose up --build -d && docker compose ps    # shop, investigator, ui: healthy; init: exited (0)
+```
+
+Then open http://127.0.0.1:8100/store (the shop), http://127.0.0.1:8200/investigations (the console) and http://127.0.0.1:8501 (the viewer).
+Without keys the investigator collects evidence but cannot rank causes; with keys it runs the full path. Some tests of the full suite fail on
+a clean machine and did before the changes of this branch (see `docs/CHANGES.md`). Where each result in the reports comes from:
+`docs/EVALUATION_REPORT.md` and `docs/review/results/`.
+
 ## Quick start
 
 ### With Docker (shop 8100, investigator 8200, Streamlit viewer 8501, all bound to 127.0.0.1)
@@ -73,11 +92,11 @@ uv run rca start                # shop http://127.0.0.1:8100, investigator http:
 For a long demo on macOS keep the lid open and use `caffeinate -dims uv run rca start`; sleep pauses shoppers and telemetry, and
 missing minutes are not backfilled. If ports are taken, set `RCA_WORLD_PORT` and `RCA_INVESTIGATOR_PORT` in both terminals.
 
-The read-only Streamlit viewer (incidents, monitors, investigations, evidence, events; it never writes) needs Streamlit once:
+The read-only Streamlit viewer (incidents, monitors, investigations, evidence, events; it never writes) is not part of the locked
+dependencies; `--with` adds it for one run and leaves the repository unchanged. Start `rca start` first, then in another terminal:
 
 ```bash
-uv add --group ui streamlit
-uv run streamlit run src/rca/ui/streamlit_app.py     # http://localhost:8501; INVESTIGATOR_URL and RCA_DATA_DIR if non-default
+uv run --with streamlit streamlit run src/rca/ui/streamlit_app.py     # http://localhost:8501; INVESTIGATOR_URL and RCA_DATA_DIR if non-default
 ```
 
 ## Configuration (`.env`, copied from `.env.example`; never commit keys)

@@ -363,7 +363,7 @@ Track B asks for a Streamlit front end; this line's console is FastAPI/htmx. `sr
 view (incidents and monitors from the investigator's JSON routes; investigations, evidence and events from `investigator.db`, opened
 read-only). Approvals, review and retry stay in the htmx console on 8200. It is a third compose service (`ui`, port 8501, the data
 volume mounted read-only); `streamlit>=1.50` is installed in the image next to `langfuse`. Run it without Docker:
-`uv add --group ui streamlit` once, then `uv run streamlit run src/rca/ui/streamlit_app.py`.
+`uv run --with streamlit streamlit run src/rca/ui/streamlit_app.py` (checked from a fresh clone on 29 Nov; `uv add --group ui streamlit` also works but edits `pyproject.toml` and `uv.lock`).
 
 ## 28 Nov 2026: the citation repair does not repair invented ids (narrowing of the entry above)
 
