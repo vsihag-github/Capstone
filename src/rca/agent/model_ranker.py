@@ -37,6 +37,29 @@ def drop_uncited_candidates(proposal: Ranking, spec: Spec) -> Ranking:
     })
 
 
+def repair_citations(proposal: Ranking, findings: dict[str, SignalFinding], spec: Spec) -> Ranking:
+    """Code owns the facts: keep only the supports that code labelled `supports` for that cause, and set `contradicts` to the
+    signals code labelled `contradicts`. The model still chooses the candidates, their order, confidence and wording. A citation
+    the labels do not back is removed (and logged by the caller), never trusted; a candidate left with no support is dropped by
+    `drop_uncited_candidates`. This repairs a mix-up (a real signal id that is not labelled for that cause). A fabrication is not
+    repaired: a candidate citing an id that exists nowhere in the spec, an unknown cause and an abstention are left as they are,
+    so the validator rejects the ranking."""
+    if proposal.abstain:
+        return proposal
+    known = {signal.id for _, signal in spec.causes.all_signals()}
+    repaired = []
+    for candidate in proposal.candidates:
+        cause = spec.causes.cause.get(candidate.cause)
+        if cause is None or not {*candidate.supports, *candidate.contradicts} <= known:
+            repaired.append(candidate)
+            continue
+        label = {signal.id: findings[signal.id].label for signal in cause.signals if signal.id in findings}
+        supports = tuple(dict.fromkeys(sid for sid in candidate.supports if label.get(sid) == "supports"))
+        contradicts = tuple(sid for sid in label if label[sid] == "contradicts")
+        repaired.append(candidate.model_copy(update={"supports": supports, "contradicts": contradicts}))
+    return proposal.model_copy(update={"candidates": tuple(repaired)})
+
+
 def ranking_packet(
     findings: dict[str, SignalFinding], evidence_ids: set[str], evidence: dict[str, Evidence], spec: Spec,
     retest_status: str,
@@ -145,7 +168,18 @@ async def propose_ranking(
             investigation_id, "ranking_proposed",
             {"revision": revision, "proposal": proposal.model_dump(), "validation_errors": raw_errors},
         )
-        filtered = drop_uncited_candidates(proposal, spec)
+        repaired = repair_citations(proposal, findings, spec)
+        if repaired != proposal:
+            store.event(investigation_id, "ranking_repaired", {
+                "revision": revision,
+                "removed_supports": {a.cause: sorted(set(a.supports) - set(b.supports))
+                                     for a, b in zip(proposal.candidates, repaired.candidates, strict=True)
+                                     if set(a.supports) - set(b.supports)},
+                "contradicts_set_by_code": {b.cause: list(b.contradicts)
+                                            for a, b in zip(proposal.candidates, repaired.candidates, strict=True)
+                                            if set(a.contradicts) != set(b.contradicts)},
+            })
+        filtered = drop_uncited_candidates(repaired, spec)
         if filtered != proposal:
             store.event(investigation_id, "ranking_filtered", {
                 "revision": revision,

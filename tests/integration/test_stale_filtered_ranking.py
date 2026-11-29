@@ -27,12 +27,12 @@ def test_clean_retry_after_a_filtered_first_attempt_publishes(monkeypatch, tmp_p
         tool=name, args=args, as_of=c.as_of.isoformat(), status=Status.OK, summary="none", data={"documents": []}))
     sid = "price.change_in_log"
 
-    def candidate(cause, supports, rationale):
-        return {"cause": cause, "confidence": "low", "supports": supports, "contradicts": [], "rationale": rationale}
+    def candidate(cause, supports, rationale, confidence="low"):
+        return {"cause": cause, "confidence": confidence, "supports": supports, "contradicts": [], "rationale": rationale}
 
-    # the first attempt has an uncited candidate (filtered) and a citation that is not a supporting signal
+    # the first attempt has an uncited candidate (filtered) and claims high confidence on one support (the gate rejects it)
     first = {"abstain": False, "candidates": [
-        candidate("price_promo", [sid, "ranking.change_in_log"], "price change"), candidate("inventory", [], "rule out")]}
+        candidate("price_promo", [sid], "price change", "high"), candidate("inventory", [], "rule out")]}
     second = {"abstain": False, "candidates": [candidate("price_promo", [sid], "price change")]}
     fake = FakeLLM(json.dumps(first), json.dumps(second))
     settings = Settings(llm_api_key="test-key", llm_base_url="https://example.invalid/v1")

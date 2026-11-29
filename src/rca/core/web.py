@@ -43,7 +43,7 @@ def create_program_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        setup_logging(get_settings().log_dir, program, secrets=lambda: [get_settings().llm_api_key])
+        setup_logging(get_settings().log_dir, program, secrets=lambda: get_settings().secret_values)
         if run is None:
             yield
         else:

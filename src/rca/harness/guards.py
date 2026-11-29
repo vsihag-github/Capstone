@@ -25,7 +25,7 @@ FRESH_TAG = "eval-b-frozen-v1"  # the second held-out set (rca.harness.fresh, ev
 FREEZE_TAGS = (FREEZE_TAG, FRESH_TAG)
 BASELINE_SYSTEMS = ("rules", "prompt", "submitted")  # "submitted": own tag submitted-frozen-v1 (added 28 Nov 2026)
 V2_SYSTEMS = {"agent-v2": "dev-final-v2"}  # changed after the first held-out run: may run on the fresh set only
-SPENT = {FREEZE_TAG: frozenset(V2_SYSTEMS)}  # held-out sets that a system may not be scored on
+SPENT = {FREEZE_TAG: frozenset(V2_SYSTEMS) | {"submitted"}}  # held-out sets that a system may not be scored on
 
 
 def config_tag(system: str) -> str:
@@ -101,6 +101,25 @@ def check_policy(config_file: Path, policy_file: Path | None = None) -> str:
         raise HeldOutRefused(str(refusal)) from None
 
 
+def check_code(config_file: Path, repo: Path | None = None) -> None:
+    """A frozen config naming a source tree (`src_tree`) pins the code: refuse a changed or uncommitted src/, spec/, corpus/.
+
+    Configs without the key (the other systems) are not checked; the held-out lock is the only other guard for them."""
+    config = json.loads(Path(config_file).read_text(encoding="utf-8"))
+    if "src_tree" not in config:
+        return
+    repo = repo or Path(__file__).resolve().parents[3]
+
+    def run(*args: str) -> str:
+        done = subprocess.run(["git", *args], capture_output=True, text=True, cwd=repo, check=False)
+        return done.stdout.strip() if done.returncode == 0 else "<git failed>"
+
+    if run("rev-parse", "HEAD:src") != config["src_tree"]:
+        raise HeldOutRefused("src/ is not the tree the configuration was frozen with (git rev-parse HEAD:src)")
+    if run("status", "--porcelain", "--", "src", "spec", "corpus"):
+        raise HeldOutRefused("src/, spec/ or corpus/ has uncommitted changes: a held-out run needs the frozen code")
+
+
 def lock_path(run_root: Path, system: str, index: int = 1) -> Path:
     return Path(run_root) / "heldout" / system / (f"heldout-run{'' if index == 1 else f'-{index}'}.lock")
 
@@ -143,6 +162,7 @@ def acquire_heldout(
     if config_hash(config_file) != wanted:
         raise HeldOutRefused(f"the configuration hash is not the one in the tag {config_tag_name}")
     check_policy(config_file, policy_file)
+    check_code(config_file)
     first = lock_path(run_root, system)
     if first.exists() and not rerun:
         raise HeldOutRefused(f"{first} exists: the held-out run for {system} already happened (a second run needs --rerun)")

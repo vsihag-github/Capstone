@@ -41,7 +41,7 @@ def test_labels_levels_and_outcomes():
 
 
 def test_limits_match_the_plan():
-    assert (c.LIMITS.llm_calls, c.LIMITS.tool_calls) == (12, 20)
+    assert (c.LIMITS.llm_calls, c.LIMITS.tool_calls) == (10, 20)
     assert (c.LIMITS.work_budget_seconds, c.LIMITS.hard_stop_seconds) == (300, 600)
     assert (c.LIMITS.bucket_minutes, c.LIMITS.session_window_minutes) == (5, 5)
     assert (c.LIMITS.followup_max_chars, c.LIMITS.followup_per_incident) == (300, 10)

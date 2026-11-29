@@ -15,7 +15,7 @@ from pathlib import Path
 
 import numpy as np
 
-from rca.rag.embed import DIMENSIONS, BGEEncoder
+from rca.rag.embed import DIMENSIONS, BGEEncoder, RemoteEncoder, default_encoder
 from rca.rag.index import estimate_tokens
 
 WORDS = re.compile(r"\w+", re.UNICODE)
@@ -66,7 +66,7 @@ def _rank_keyword(db: sqlite3.Connection, query: str, allowed: set[int]) -> list
     return [identifier for identifier, _ in sorted(ranked, key=lambda row: (row[1], row[0]))[:20]]
 
 
-def _rank_vector(db: sqlite3.Connection, rows: list[sqlite3.Row], query: str, encoder: BGEEncoder) -> list[int]:
+def _rank_vector(db: sqlite3.Connection, rows: list[sqlite3.Row], query: str, encoder: BGEEncoder | RemoteEncoder) -> list[int]:
     if not rows:
         return []
     vector = np.asarray(encoder.embed([query], query=True), dtype=np.float32)
@@ -120,7 +120,7 @@ def search_docs(
     query: str | None = None, *, as_of: date | datetime | str, db_path: Path = Path("data/corpus.db"),
     document_type: str | None = None, cause: str | None = None, slice: str | None = None,
     fetch_id: str | None = None, exclude_id: str | None = None, mode: str = "hybrid",
-    budget: int = DEFAULT_BUDGET, limit: int = 3, encoder: BGEEncoder | None = None,
+    budget: int = DEFAULT_BUDGET, limit: int = 3, encoder: BGEEncoder | RemoteEncoder | None = None,
 ) -> dict:
     """Search dated documents, or fetch one ID; filter before ranking, enforce a shared text budget.
 
@@ -137,7 +137,7 @@ def search_docs(
             raise FileNotFoundError("corpus index is missing")
         # Model failure is not silently disguised as keyword-only search in hybrid mode.
         if fetch_id is None and mode != "keyword":
-            encoder = encoder if encoder is not None else BGEEncoder()
+            encoder = encoder if encoder is not None else default_encoder()
         with sqlite3.connect(f"file:{db_path.resolve()}?mode=ro", uri=True) as db:
             db.row_factory = sqlite3.Row
             version = db.execute("SELECT value FROM meta WHERE key='version'").fetchone()[0]

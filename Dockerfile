@@ -9,7 +9,7 @@ WORKDIR /app
 COPY pyproject.toml uv.lock README.md ./
 RUN uv export --frozen --no-dev --no-hashes --no-emit-project -o /tmp/requirements.txt \
     && uv venv /app/.venv \
-    && uv pip install --python /app/.venv/bin/python --index-url https://pypi.org/simple -r /tmp/requirements.txt 'langfuse==5.2.0'
+    && uv pip install --python /app/.venv/bin/python --index-url https://pypi.org/simple -r /tmp/requirements.txt 'langfuse==5.2.0' 'streamlit>=1.50'
 # Editable install: the code finds spec/ and corpus/ relative to the source tree (/app), as in a checkout.
 COPY src ./src
 RUN uv pip install --python /app/.venv/bin/python --index-url https://pypi.org/simple --no-deps -e .
@@ -28,5 +28,5 @@ COPY --chown=rca docker/init.sh /usr/local/bin/rca-init
 RUN chmod 0755 /usr/local/bin/rca-init
 USER rca
 VOLUME ["/app/data"]
-EXPOSE 8100 8200
+EXPOSE 8100 8200 8501
 CMD ["python", "-m", "uvicorn", "rca.console.app:app", "--host", "0.0.0.0", "--port", "8200", "--log-level", "warning"]
