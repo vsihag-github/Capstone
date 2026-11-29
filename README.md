@@ -2,8 +2,9 @@
 
 A simulated e-commerce shop (the **world**) and a separate **investigator** that notices a conversion drop, collects read-only
 evidence with typed tools, asks a small hosted language model (Qwen3-8B, 8,192-token window) to rank possible causes, and **checks every
-claim in code** before it writes a report. All shop data is synthetic, so the true cause of every test incident is known and the
-investigator can be scored against it. Built for the upGrad / IIT Kharagpur capstone, Track B.
+claim in code** before it writes a report. The shop is simulated, so the true cause of every test incident is known and the
+investigator can be scored against it. (The shop is simulated; about a fifth of its product titles and search queries are real public
+text from two open datasets, see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md); everything else is generated.) Built for the upGrad / IIT Kharagpur capstone, Track B.
 
 > **The boundary that shapes everything.** A confirmed *drop* is not a confirmed *cause*. The model proposes an order of causes; code
 > labels the evidence, re-tests the drop on fresh data, validates every citation and decides what may be reported. Historical records
@@ -167,6 +168,32 @@ Plain `uv run pytest` also collects generated `owed` stubs that fail by design. 
 changes of this branch (listed in `docs/CHANGES.md`, "Known limitations"). Browser accessibility tests need `cd ui && npm install`
 once; Node is not needed to run the apps.
 
+## Next steps
+
+**To finish the submission (in this order)**
+1. The one held-out run on `eval_b` finishes; its result files are committed to `docs/review/results/`.
+2. The paired comparison with the rule-based baseline, the failure-taxonomy counts (a person confirms the labels) and the guardrail
+   items are produced from that run.
+3. Real Langfuse traces from the dev and held-out runs are made public, one per trace, and their links recorded.
+4. The evaluation report and the 12-page technical report are rewritten from the committed result files and replace the old PDFs.
+5. The demo is updated where it shows old numbers or the old 12-call limit.
+6. The branch `evals_langfuse_submission` is merged into `main` by pull request.
+
+**Known gaps worth closing next**
+- Corpus: 473 documents, below the minimum of 500 (the plan's 50 hand-written records were never supplied).
+- Guardrails: no refusal policy, personal-data handling or prompt-injection test suite for this investigator; the injection test is
+  the cheapest to add (plant an instruction in a corpus record and check that nothing but evidence ids reaches the report).
+- Validity of the baseline: run the rule-based system on dev in this repository and confirm it matches the numbers of the other
+  implementation, because the paired comparison uses its rows from a different simulator.
+- A few tests fail on a clean machine ([docs/CHANGES.md](docs/CHANGES.md), "Known limitations").
+
+**Ideas beyond the capstone**
+- Let the investigator re-check later when the re-test says "not yet confirmable", instead of stopping at the alert-time snapshot.
+- A window-sensitivity study: shrink the prompt budget on dev to see how much headroom the 8,192-token window leaves.
+- Test the same design with a larger window or another model, on dev only, to separate the effect of the model from the design.
+- More causes and more incident families; a fix-suggestion step that is validated against a catalogue of actions.
+- Feed human review decisions back into the retrieval corpus.
+
 ## Repository map
 
 | Path | What |
@@ -185,4 +212,5 @@ once; Node is not needed to run the apps.
 | `corpus/` | incident records and reference documents for retrieval |
 | `eval/`, `eval_b/` | the frozen gold sets, with manifests |
 | `docs/` | the guide, change log, deviations, plans, reviews and result files |
+| `LICENSE`, `THIRD_PARTY_NOTICES.md` | the MIT licence of the project's own code and documents; licences of the data and models it uses |
 | `Dockerfile`, `docker-compose.yml`, `docker/` | the container deployment |

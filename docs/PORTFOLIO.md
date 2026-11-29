@@ -2,7 +2,7 @@
 
 A short, self-contained description of the project for a portfolio page, a CV line or an interview. It states what was built, the
 decisions that mattered, what was measured and what was not. Numbers are filled in only from committed result files; slots marked
-**(fill after the run)** are waiting for the held-out evaluation. All data is synthetic. The longer explanation is in
+**(fill after the run)** are waiting for the held-out evaluation. The shop is simulated (about a fifth of its product titles and queries are real public text from two open datasets; see `THIRD_PARTY_NOTICES.md`). The longer explanation is in
 [PROJECT_GUIDE.md](PROJECT_GUIDE.md); every change and its reason is in [CHANGES.md](CHANGES.md).
 
 ## One-paragraph pitch

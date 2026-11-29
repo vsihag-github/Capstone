@@ -10,6 +10,7 @@ and queries are otherwise unchanged (including their typos).
 | **Amazon Shopping Queries Dataset (ESCI)** | Queries, product titles and brands, and the labels Exact, Substitute, Complement, Irrelevant for all five categories | Apache License 2.0 | https://github.com/amazon-science/esci-data |
 | **WANDS (Wayfair ANnotation DataSet)** | Queries, product names and the labels Exact, Partial, Irrelevant, mostly for Home | MIT License | https://github.com/wayfair/WANDS |
 
-Copyright notices: the ESCI data are copyright Amazon.com, Inc. or its affiliates, and the WANDS data are copyright Wayfair LLC. Both are
-used here under the licences above; the full licence texts are at the sources. The Amazon Reviews 2023 data were **not** used, because
+The full licence texts, as published in the two repositories, are in this folder: `LICENSE-ESCI-Apache-2.0.txt` and
+`LICENSE-WANDS-MIT.txt` (the WANDS file names its copyright holder as `ecir2022`; the ESCI data are published by Amazon). Both
+data sets are used here under those licences. See also `THIRD_PARTY_NOTICES.md` at the repository root. The Amazon Reviews 2023 data were **not** used, because
 their licence could not be verified.

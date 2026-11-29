@@ -2,7 +2,7 @@
 
 Written 29 Nov 2026 for anyone who needs to understand the whole project: what it is for, how it works, how it is evaluated, what
 is finished and what comes next. It explains; it does not claim results that do not exist. Every number is tied to a file or says it is
-pending. All data is synthetic. Two implementations are discussed and kept apart: **this line** (this repository, `vsihag-github/Capstone`,
+pending. The shop is simulated; about a fifth of its product titles and search queries are real public text (section 4). Two implementations are discussed and kept apart: **this line** (this repository, `vsihag-github/Capstone`,
 the one submitted) and the **other line** (`deepak-m1shra/agentic-ai-capstone`, a separate implementation of the same idea whose
 evaluation machinery was imported here).
 
@@ -160,7 +160,7 @@ Two programs, one database folder: the **shop** (the world, with the operator th
 ## 4. The simulated world
 
 The shop (`src/rca/shop`, `simulator`, `telemetry`; specification in `spec/shop.toml`) has a catalog seeded from public product and
-query text (about 18% of products and queries come from the public ESCI and WANDS datasets, with licences noted in `spec/seed/NOTICE.md`;
+query text (17.8% of products and 19.2% of queries come from the public ESCI and WANDS datasets, with licences in `THIRD_PARTY_NOTICES.md`;
 the rest is generated), simulated shoppers with a daily rhythm, devices, categories and query types, and a funnel from search to purchase
 (including a checkout-start stage). It publishes what a real shop would: sessions and funnel counts, a change log, price and stock
 history, ranker configuration, latency, checkout diagnostics and some free-text artifacts (tickets, logs).
