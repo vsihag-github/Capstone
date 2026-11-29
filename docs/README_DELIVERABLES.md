@@ -1,6 +1,6 @@
 # Deliverables: where each one lives on this branch (28 Nov 2026)
 
-Branch `post-deadline-minimal`, cut from `main` at `8ab71ef`. Items added after the deadline are listed in
+Branch `evals_langfuse_submission` (prepared on the fork branch `submitted-repo-minimal`), cut from `main` at `8ab71ef`. The change log is [CHANGES.md](CHANGES.md); the whole-project guide is [PROJECT_GUIDE.md](PROJECT_GUIDE.md). Items added after the deadline are listed in
 `docs/deviations.md` (28 Nov); gaps found in the submitted line are in `docs/review/GAPS.md`. All data is synthetic.
 Source labels: **this line** = `vsihag-github/capstone`; **other line** = `deepak-m1shra/agentic-ai-capstone`,
 `feature/upgrad-endpoints` at `4ce7355`.

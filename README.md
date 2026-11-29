@@ -1,141 +1,188 @@
-# rca-shop-investigator
+# rca-shop-investigator: an autonomous root-cause investigator for a synthetic online shop
 
-A **synthetic** e-commerce shop (the world) and a separate investigator that detects conversion drops, collects read-only
-published evidence, and ranks possible explanations. All shop data is simulated. The build plan in `rca-capstone-plan` is
-the source of truth; see [progress](docs/PROGRESS.md), [deviations](docs/deviations.md), and the
-[investigator details](docs/agent/README.md) for current implementation status.
+A simulated e-commerce shop (the **world**) and a separate **investigator** that notices a conversion drop, collects read-only
+evidence with typed tools, asks a small hosted language model (Qwen3-8B, 8,192-token window) to rank possible causes, and **checks every
+claim in code** before it writes a report. All shop data is synthetic, so the true cause of every test incident is known and the
+investigator can be scored against it. Built for the upGrad / IIT Kharagpur capstone, Track B.
 
-> **Current boundary:** A confirmed *drop* is not a confirmed *cause*. Model rankings are hypotheses. Historical RAG
-> matches are context, not evidence that this incident has the same cause. The current workflow can save an explicitly
-> **inconclusive** report; it does not produce an approved remediation plan or execute repairs.
+> **The boundary that shapes everything.** A confirmed *drop* is not a confirmed *cause*. The model proposes an order of causes; code
+> labels the evidence, re-tests the drop on fresh data, validates every citation and decides what may be reported. Historical records
+> from retrieval are context, not evidence about the current incident. The system saves an explicitly **inconclusive** hypothesis
+> report when the cause is not established; it does not execute repairs.
 
-## 1. Prepare a local installation
+| Read this | For |
+|---|---|
+| [docs/PROJECT_GUIDE.md](docs/PROJECT_GUIDE.md) | the whole project end to end: idea, design, evaluation, what is done and what is next |
+| [docs/CHANGES.md](docs/CHANGES.md) | every change made on the evaluation and submission branch, with the reason |
+| [docs/deviations.md](docs/deviations.md) | each departure from the plan, dated, with numbers |
+| [docs/README_DELIVERABLES.md](docs/README_DELIVERABLES.md) | where each submission deliverable lives and its state |
+| [docs/review/EVAL_PLAN_THEIRS.md](docs/review/EVAL_PLAN_THEIRS.md) | the evaluation plan, written before any run |
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), [docs/OBSERVABILITY.md](docs/OBSERVABILITY.md) | Docker and Langfuse tracing |
+| [docs/review/GAPS.md](docs/review/GAPS.md), [docs/review/CRITIC_SUBMISSION.md](docs/review/CRITIC_SUBMISSION.md) | known gaps and an independent review |
 
-From the repository root, with Python 3.12+ and `uv` installed (the package registry is configured in `pyproject.toml`):
+## Status (29 Nov 2026)
+
+Working and tested: the shop and fault injector, the detector, 13 read-only tools, the checklist, the re-test, model ranking with
+citation validation and repair, retrieval hints, the htmx console, a read-only Streamlit viewer, Langfuse tracing, Docker, and the
+evaluation harness with two frozen gold sets (80 and 60 incidents).
+
+Not yet done: the held-out evaluation of this investigator (one run on the second gold set), its failure-taxonomy confirmation, the
+public Langfuse trace links, the updated evaluation and technical reports, and the re-recorded demo. **No result of this investigator
+on held-out data exists yet; nothing in this README is a held-out number.** Numbers in `docs/EVAL_METRICS.md` belong to a different
+implementation (the "other line", `deepak-m1shra/agentic-ai-capstone`) and are labelled as such there.
+
+Track B limits and where this line stands: at most 10 model calls per investigation (set to 10; it was 12); output at most 1,024
+tokens per call (enforced by the endpoint and the client); corpus 500 to 2,000 documents (**473, below the minimum**, see
+[deviations](docs/deviations.md)); 60 to 100 gold items frozen before the run (80 and 60); no frontier model in the evaluated system;
+Streamlit front end (read-only viewer added; approvals stay in the htmx console).
+
+## Quick start
+
+### With Docker (shop 8100, investigator 8200, Streamlit viewer 8501, all bound to 127.0.0.1)
+
+```bash
+cp .env.example .env             # fill LLM_*, EMBEDDINGS_*, LANGFUSE_* as needed; empty keys still start the apps
+docker compose up --build -d     # the one-shot init builds the catalog and seven days of synthetic history
+docker compose ps                # shop, investigator, ui: healthy; init: exited (0)
+curl -fsS http://127.0.0.1:8100/healthz && curl -fsS http://127.0.0.1:8200/healthz
+open http://127.0.0.1:8200/investigations     # the console;  http://127.0.0.1:8501 is the viewer
+docker compose down              # keeps the data volume; add -v to delete the synthetic data
+```
+
+Details, certificates and the optional corpus index in the container: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+### Without Docker
+
+Python 3.12 and `uv`:
 
 ```bash
 uv sync
-uv run rca setup-model          # download the pinned embedding model once and verify its hash
+uv run rca setup-model          # downloads the pinned embedding model once and checks its hash (the offline fallback encoder)
 uv run rca spec-check
-uv run rca preflight            # inspect local readiness; this check is still being expanded
+uv run rca build-catalog        # the shop catalog
+uv run rca backfill             # seven days of fault-free history; takes time; do not repeat on an active shop
+uv run rca start                # shop http://127.0.0.1:8100, investigator http://127.0.0.1:8200
 ```
 
-On a new data directory, create the shop catalog and seven days of synthetic, fault-free history **before** starting:
+`data/` holds persistent local databases and logs: restarting is not a clean slate, so do not delete it to clear a live demo.
+For a long demo on macOS keep the lid open and use `caffeinate -dims uv run rca start`; sleep pauses shoppers and telemetry, and
+missing minutes are not backfilled. If ports are taken, set `RCA_WORLD_PORT` and `RCA_INVESTIGATOR_PORT` in both terminals.
+
+The read-only Streamlit viewer (incidents, monitors, investigations, evidence, events; it never writes) needs Streamlit once:
 
 ```bash
-uv run rca build-catalog
-uv run rca backfill             # takes time; do not repeat against an active shop
+uv add --group ui streamlit
+uv run streamlit run src/rca/ui/streamlit_app.py     # http://localhost:8501; INVESTIGATOR_URL and RCA_DATA_DIR if non-default
 ```
 
-Alternatively, after building the catalog, `uv run rca start --backfill-if-needed` generates history if none exists. It
-**does not** fix partially populated history: check the warning and investigate rather than deleting existing incident data.
-`data/` holds persistent local databases and logs; restarting is not a clean slate. Do not delete it to clear a live demo.
+## Configuration (`.env`, copied from `.env.example`; never commit keys)
 
-### Model and RAG configuration
+| Variables | Purpose |
+|---|---|
+| `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` (default `Qwen/Qwen3-8B`), `LLM_CA_CERT` | the upGrad-hosted chat endpoint. Without it the apps run, collect evidence and show a no-model banner |
+| `EMBEDDINGS_BASE_URL`, `EMBEDDINGS_API_KEY`, `EMBEDDINGS_MODEL`, `EMBEDDINGS_CA_CERT` | the upGrad-hosted embeddings endpoint (`bge-small-en-v1.5`, 384 dimensions) |
+| `RCA_EMBEDDER` | `auto` (hosted when configured, else the local ONNX model), `remote` (hosted only; fails loudly), `local` (offline) |
+| `LANGFUSE_BASE_URL`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` | tracing; all three set, or tracing is off |
+| `RCA_TRACE_CONTENT` | `1` attaches scrubbed prompt and reply text to spans (off by default) |
+| `RCA_DATA_DIR` | where databases and logs live (default `./data`) |
 
-For an actual model-ranked investigation, configure an authorized HTTPS OpenAI-compatible model endpoint **locally**:
+TLS verification stays on. Keys never go in commands, commits or logs. Check both endpoints without printing a key:
 
 ```bash
-uv run rca configure-model          # interactive: key is entered without echo, stored in ignored data/ (mode 600)
-uv run rca configure-model --check  # checks local settings without printing the key
+uv run --env-file .env python tools/check_endpoints.py     # one tiny chat call, one embeddings call, hosted vs local vectors
 ```
 
-Or use `LLM_BASE_URL`, `LLM_API_KEY`, optional `LLM_MODEL` (default `Qwen/Qwen3-8B`), and optional `LLM_CA_CERT` in the
-process environment. Environment values take precedence over local settings. Never put keys in commands, commits, or
-issue comments. Without a configured endpoint the apps still run, collect evidence, and show a no-AI banner; they cannot
-produce a model ranking.
+## Retrieval (RAG)
 
-RAG needs the pinned embedding model **and a dated corpus index** in the **same data directory** as the running apps.
-Once the corpus passes checks, build its index before starting the investigator:
+Retrieval needs a dated corpus index in the same data directory as the running apps:
 
 ```bash
 uv run rca build-corpus --check
-uv run rca build-corpus
+RCA_EMBEDDER=remote uv run --env-file .env rca build-corpus --allow-incomplete    # writes data/corpus.db
 ```
 
-The corpus is still a pilot: team-authored records and human review are outstanding. If the strict check reports those
-missing records, for local exploration **only** use `uv run rca build-corpus --allow-incomplete` (writes `data/corpus.db`),
-and do not describe that as a reviewed/accepted corpus. Keep dated sources, incident cutoff, and provenance intact. If
-retrieval is unavailable or returns no historical matches, do not invent any. RAG only runs **after** a model ranking
-passes code-owned evidence and citation validation; simply injecting an incident does not guarantee RAG will run.
+The corpus is a pilot: 473 documents (450 scripted incident records and 23 reference documents); the 50 hand-written records of the
+plan were never supplied, so the strict check fails and `--allow-incomplete` is needed. Do not describe it as reviewed. Retrieval
+runs only after a model ranking has passed validation, and returns at most three dated, pre-incident references that are labelled
+"hints, not evidence". If the index or the endpoint is missing, nothing is invented.
 
-## 2. Start the live synthetic shop
+## Run an incident
 
 ```bash
-uv run rca start                # terminal A; world at http://127.0.0.1:8100, investigator at http://127.0.0.1:8200
-# Avoid --demo-mode for end-to-end tests: it queues episodes but currently does not auto-collect evidence.
+uv run rca inject --list                # the CL-xx scenarios
+uv run rca inject CL-01 --preview       # read-only: proposed changes, decoys, quirks, artifacts
+uv run rca inject CL-01                 # changes only the running synthetic shop; one injection at a time (a second gets HTTP 409)
+uv run rca inject --reset               # end the episode; wait five minutes before the next scenario
 ```
 
-Leave terminal A running. Open the [shop](http://127.0.0.1:8100/store),
-[live shop metrics](http://127.0.0.1:8100/store/metrics), and
-[investigations](http://127.0.0.1:8200/investigations). `/healthz` on each port checks process readiness; it does not
-assert a healthy baseline, configured model, or completed investigation. Run `uv run rca kpi --last 12` in another terminal
-to inspect final KPI buckets. By default the simulator generates shoppers. `RCA_SIMULATOR=0` turns it off, so there will
-be no new simulated traffic for the detector to evaluate.
+A successful injection publishes an episode marker and queues an investigation within the 30-second poll. Collection waits for a
+real alarm on final detector buckets, then the investigator runs the checklist, re-tests with fresh data, and either asks for human
+review or, if a ranking validates, adds historical hints and saves an **inconclusive** hypothesis report. The detail page shows every
+tool result, unavailable or provisional signal, validation, hint and limitation. A matching runbook or past incident is not a
+confirmed cause or an authorized fix. `uv run rca close-incident <id>` closes one waiting detector incident (use the numeric
+detector id, not the CL-xx label); reset keeps the audit history.
 
-For a continuous demo on macOS, keep the lid **open** and use `caffeinate -dims uv run rca start`. Sleep pauses shoppers
-and telemetry; missing minutes are not backfilled or silently treated as healthy. Ctrl-C stops both programs gracefully.
-If ports are occupied, set `RCA_WORLD_PORT` and `RCA_INVESTIGATOR_PORT` in **both** terminal environments; `rca inject`
-can also take `--port` for a non-default world port. `RCA_DATA_DIR` selects a separate local data directory, but its
-catalog, history, corpus index, and model settings must be prepared there too. Never point an exploratory run at an
-existing live data directory expecting isolation.
-
-## 3. Inject and inspect an incident
-
-In terminal B, while the shop is running:
+Offline rehearsals that change nothing in the running shop and use a scripted model:
 
 ```bash
-uv run rca inject --list                # available CL-xx scenarios (including demo roles)
-uv run rca inject CL-01 --preview      # read-only: proposed changes, decoys, quirks, artifacts
-uv run rca inject CL-01                # mutate ONLY the running synthetic shop
-# Replace CL-01 with an ID from --list; e.g. preview CL-05 before trying that scenario.
+uv run python tools/fast_workflow.py --rag     # synthetic price evidence -> validated hypothesis -> dated hints -> report
+uv run python tools/fast_alarm.py              # detector-only smoke test with a fake clock
 ```
 
-One injection at a time: a second active injection is refused (HTTP 409). A successful injection publishes an episode
-marker and queues a new investigation, usually within the investigator's 30-second poll. A provisional five-minute drop
-may appear earlier, but collection **waits for a real alarm on final detector buckets**. Finality, baseline availability,
-traffic volume, effect size, and detector state affect timing; some incidents never alarm. Once alerted, the investigator
-collects tool evidence, re-tests with fresh final data, and either requests human review or (if a supported ranking
-validates) retrieves pre-incident references and saves an **inconclusive** evidence report. Use the investigation detail page for tool results, unavailable/provisional signals, model validation, historical hints,
-and report limitations. `--demo-mode` suspends the automatic collector; a presenter Start control is not currently wired,
-so use normal `rca start` for the full workflow. Do **not** interpret a matching runbook or past
-incident as a confirmed cause or an authorized fix.
+## Tracing (Langfuse)
 
-To end this synthetic episode and return the shop to baseline:
+One trace per investigation: a root span `investigation`, with a `tool:` span per tool call, an `llm:` generation per model attempt
+(with token counts) and an `event:` span per stored step. No keys and no prompt text unless `RCA_TRACE_CONTENT=1`. Produce traces
+with `bash tools/langfuse_demo_traces.sh 3` (needs the endpoints) or run the app with
+`uv run --env-file .env --with 'langfuse==5.2.0' rca start`. Making a trace public is done per trace in the Langfuse UI
+([docs/OBSERVABILITY.md](docs/OBSERVABILITY.md)).
+
+## Evaluation
+
+The harness (`src/rca/harness/`) scores a system on frozen, synthetic gold sets: `eval/` (80 incidents: 20 dev, 60 held-out) and
+`eval_b/` (60 fresh incidents, a second held-out set). Each item names the true cause only in sealed truth files that the system never
+sees. Scoring follows `spec/scoring_policy.toml`, whose hash is recorded in every frozen configuration. A held-out run is possible
+only once per system, from a committed frozen configuration and a tagged set, and the guard checks the manifest root, the policy hash
+and (for this line's system) the exact source tree.
 
 ```bash
-uv run rca inject --reset
-# Wait at least five minutes after reset before injecting a different scenario (otherwise HTTP 409).
+uv run python -m rca.harness.freeze --verify                 # root b942c929…
+uv run python -m rca.harness.fresh --verify --out eval_b     # root 6f96f300…
+uv run --env-file .env python tools/eval_run.py --split dev --system submitted --fresh
 ```
 
-Reset preserves audit/evidence history and closes the prior episode's open incidents and investigations; it does not
-rewrite an old result into a diagnosis. For a *single waiting detector incident* only, `uv run rca close-incident <id>`
-previews selective manual closure; `--reason 'demo ended' --confirm` closes it without resetting the shop. Use the
-numeric detector ID, **not** the CL-xx scenario label. This does not clear an active detector alarm or force a new one.
+How the evaluation works, in three layers (retrieval, reasoning, final result), what is compared with what, how failures are
+classified and what is still to run: [docs/PROJECT_GUIDE.md](docs/PROJECT_GUIDE.md) section 8 and
+[docs/review/EVAL_PLAN_THEIRS.md](docs/review/EVAL_PLAN_THEIRS.md).
 
-## 4. Fast, isolated workflow rehearsal (no live injection)
-
-For a no-wait end-to-end **offline** test without changing the running shop, its database, or its UI:
+## Tests and checks
 
 ```bash
-uv run python tools/fast_workflow.py          # generic KPI-only drop -> honest model abstention -> human review
-uv run python tools/fast_workflow.py --rag    # synthetic price evidence -> validated hypothesis -> dated RAG -> report
-```
-
-These commands use disposable telemetry and a **scripted model**, not your configured endpoint. They print a `file://`
-HTML snapshot: open it locally. It has an OFFLINE SYNTHETIC TEST banner and disabled controls. The `--rag` run copies the
-existing `data/corpus.db` into its isolated directory (build it first), retrieves at most three pre-incident hints, and
-ends with `report_ready`, `outcome=inconclusive`, `validated=false`. It does **not** test a live CL-05 injection, real model,
-verified diagnosis, or remediation. For a shorter detector-only smoke test: `uv run python tools/fast_alarm.py`.
-
-## 5. Tests and UI assets
-
-```bash
-uv run pytest tests/integration/test_fast_workflow.py -q  # both offline modes and evidence gates
-uv run pytest -m "not owed"                      # implemented tests; may take a while
+uv run pytest -m "not owed" --ignore=tests/browser -q      # implemented tests (several minutes)
 uv run ruff check src tests tools
+uv run rca spec-check
 ```
 
-The full `uv run pytest` also includes generated `owed` edge-case stubs not yet implemented. Browser accessibility tests
-need `cd ui && npm install` once (axe from `ui/node_modules`). Node is **not** needed to run the apps. Rebuild the
-committed CSS/vendor assets only if changing the UI: `cd ui && npm run build:css && npm run build:vendor`.
+Plain `uv run pytest` also collects generated `owed` stubs that fail by design. A few tests fail on a clean machine and did before the
+changes of this branch (listed in `docs/CHANGES.md`, "Known limitations"). Browser accessibility tests need `cd ui && npm install`
+once; Node is not needed to run the apps.
+
+## Repository map
+
+| Path | What |
+|---|---|
+| `src/rca/shop`, `simulator`, `telemetry` | the synthetic shop, its shoppers, the published telemetry and the operator that injects faults |
+| `src/rca/detector` | CUSUM monitors over the funnel, with alarms, incidents and a per-incident event log |
+| `src/rca/tools` | 13 read-only evidence tools with typed arguments (`spec/tools.toml`) |
+| `src/rca/agent` | the checklist, signal labels, the re-test, model ranking and validation, historical hints, the report, follow-ups |
+| `src/rca/llm` | the gateway: call budget, prompt limits, retries, call log |
+| `src/rca/rag` | chunking, the hybrid (keyword and vector) index, hosted and local encoders |
+| `src/rca/console`, `src/rca/ui` | the htmx console (8200) and the read-only Streamlit viewer (8501) |
+| `src/rca/obs` | Langfuse tracing |
+| `src/rca/harness` | the evaluation harness, scoring, taxonomy, guards |
+| `src/rca/truth` | sealed truth of injected faults (the investigator packages never import it) |
+| `spec/` | the specification: shop, causes, thresholds, tools, checklist, scoring policy |
+| `corpus/` | incident records and reference documents for retrieval |
+| `eval/`, `eval_b/` | the frozen gold sets, with manifests |
+| `docs/` | the guide, change log, deviations, plans, reviews and result files |
+| `Dockerfile`, `docker-compose.yml`, `docker/` | the container deployment |
