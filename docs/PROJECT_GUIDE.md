@@ -331,7 +331,8 @@ Evaluation scores can be attached to traces with `RCA_TRACE_IDS_FILE` (a file of
 `docker compose up --build -d` starts `init` (one-shot catalog and seven-day history), `shop` (8100), `investigator` (8200) and `ui`
 (8501), all on 127.0.0.1, with a read-only root filesystem, dropped capabilities, a non-root user and no secret in the image. It was run
 on 28 Nov: after one fix (an editable install, [CHANGES.md](CHANGES.md) entry 7) `init` completed, the shop was healthy and the
-investigator answered. The `ui` service was added afterwards and has not been run in Docker yet.
+investigator answered. The `ui` service was added afterwards; on 29 Nov a fresh clone of the pull-request branch built on a Mac with all
+three services healthy.
 
 Two front ends: the htmx console on 8200 (incidents, investigations with every tool result and event, the human-review and
 retry controls) and the Streamlit viewer on 8501 (read-only: incidents, monitors, investigations, evidence, events).
@@ -356,14 +357,14 @@ belonged to other causes (addressed by the repair, section 6). The numbers are i
 | # | Step | Where it runs | State |
 |---|---|---|---|
 | 1 | Dev run with the 10-call limit, hosted embeddings and the citation repair; commit its `metrics.json` | Mac (endpoints) | done: 10 of 20 passed |
-| 2 | Run the Rule-based system on dev here and compare with the other line's dev numbers (validity of the paired rows) | cloud or Mac, no key | to do |
+| 2 | Run the Rule-based system on dev here and compare with the other line's dev numbers (validity of the paired rows) | cloud or Mac, no key | not done |
 | 3 | Freeze: `tools/make_baseline_config.py --system submitted --eval-dir eval_b`, commit the config, tag `submitted-frozen-v1` and the set tags | Mac | done |
 | 4 | One `eval_b` run of `submitted` with Langfuse on | Mac (endpoints), about 45 to 75 minutes | done: pass 0.43 |
 | 5 | Paired comparison, taxonomy counts, reasoning and retrieval measurements done; a person confirming the pre-labels and the guardrail items still to do | Mac and a person | partly done |
-| 6 | Public Langfuse trace links from real runs; screenshots | Mac, browser | to do |
-| 7 | Evaluation report written (`docs/EVALUATION_REPORT.md`); its PDF and the 12-page technical report truthful to this repository; replace the old PDFs at the same paths | cloud | report written, PDFs to do |
-| 8 | Demo update: re-record the scenes that show old numbers or the old call limit | person | to do after 4 |
-| 9 | Pull request from `evals_langfuse_submission` to `main` | person | last |
+| 6 | Public Langfuse trace links from real runs; screenshots | Mac, browser | links done (five, in `docs/OBSERVABILITY.md`); screenshots left to the author |
+| 7 | Evaluation report and 12-page technical report written for this repository; both PDFs replaced at the paths the submission links to | cloud | done |
+| 8 | Demo: check the video for old numbers or the old call limit; add a short addendum if needed (script in `docs/HANDOFF.md`) | person | open |
+| 9 | Pull request from `evals_langfuse_submission` to `main` | person | open; merge after the Docker check on a second machine |
 
 Open problems worth knowing about, in order of cost: the corpus is 473 documents against the minimum of 500; no refusal, personal-data
 or injection suite; the held-out comparison depends on rows from the other line's simulator (step 2); some tests fail on a clean

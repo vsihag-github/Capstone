@@ -1,8 +1,7 @@
 # Portfolio write-up: Autonomous RCA Investigator
 
 A short, self-contained description of the project for a portfolio page, a CV line or an interview. It states what was built, the
-decisions that mattered, what was measured and what was not. Numbers are filled in only from committed result files; slots marked
-(fill after the run) are waiting for the held-out evaluation. The shop is simulated (about a fifth of its product titles and queries are real public text from two open datasets; see `THIRD_PARTY_NOTICES.md`). The longer explanation is in
+decisions that mattered, what was measured and what was not. Every number comes from a committed result file. The shop is simulated (about a fifth of its product titles and queries are real public text from two open datasets; see `THIRD_PARTY_NOTICES.md`). The longer explanation is in
 [PROJECT_GUIDE.md](PROJECT_GUIDE.md); every change and its reason is in [CHANGES.md](CHANGES.md).
 
 ## One-paragraph pitch
@@ -128,8 +127,8 @@ the reports say so.
 ## Links
 
 Repository and branch: `vsihag-github/Capstone`, `evals_langfuse_submission`. Reports: the evaluation report and the technical report
-(PDFs at the paths the submission links to). Traces: one public Langfuse trace per real run (fill after the run). Demo: the
-recorded walkthrough (update after the run). Related implementation of the same idea: `deepak-m1shra/agentic-ai-capstone`.
+(PDFs at the paths the submission links to). Traces: five public Langfuse traces from the held-out run, listed in `docs/OBSERVABILITY.md`. Demo: the
+recorded walkthrough, which may need a short addendum with the final results. Related implementation of the same idea: `deepak-m1shra/agentic-ai-capstone`.
 
 ## Role and contribution
 
