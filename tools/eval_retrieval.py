@@ -12,7 +12,8 @@ the query record. Reported per search mode (keyword, vector, hybrid) and per que
   * "agent": the query the investigator sends today, which carries no stage (`similar_incident_query([])`).
 Metrics: hit@3, hit@5 (at least one relevant result in the top k), precision@3, precision@5 and MRR over the top 5, each with
 a 95% bootstrap interval, and a random-pick baseline computed from the corpus itself. The local and the hosted encoder give
-the same vectors (cosine 1.0 on a check), so the local one is the default and spares the shared endpoint's quota. The records are scripted
+the same vectors (cosine 1.0 on a check), so the local one is the default and spares the shared endpoint's quota. The records
+are scripted
 (`corpus/PROVENANCE.md`): these numbers describe this corpus, not real incidents.
 """
 
