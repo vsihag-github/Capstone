@@ -77,7 +77,7 @@ def test_frozen_code_is_rechecked_by_the_guard(tmp_path):
 def _run(folder, rows, sha, items=None):
     folder.mkdir()
     (folder / "scored.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
-    (folder / "metrics.json").write_text(json.dumps({"policy_sha256": sha}))
+    (folder / "metrics.json").write_text(json.dumps({"policy": {"policy_sha256": sha}}))  # as the harness writes it
     if items is not None:
         (folder / "items.jsonl").write_text("".join(json.dumps(r) + "\n" for r in items))
     return folder / "scored.jsonl"

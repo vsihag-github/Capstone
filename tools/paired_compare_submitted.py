@@ -34,7 +34,8 @@ def main(argv: list[str] | None = None) -> int:
     shas = {}
     for name, path in (("submitted", args.submitted), ("rules", args.rules)):
         metrics = path.with_name("metrics.json")
-        shas[name] = json.loads(metrics.read_text(encoding="utf-8")).get("policy_sha256") if metrics.is_file() else None
+        data = json.loads(metrics.read_text(encoding="utf-8")) if metrics.is_file() else {}
+        shas[name] = (data.get("policy") or {}).get("policy_sha256") or data.get("policy_sha256")
     if shas["submitted"] is None or shas["submitted"] != shas["rules"]:
         print(f"the two runs were not scored under the same policy (policy_sha256: {shas}); re-score or fix before comparing",
               file=sys.stderr)
