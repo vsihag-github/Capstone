@@ -36,3 +36,21 @@ and the real Qwen3-8B ranking run. In Langfuse, Tracing, filter `name = investig
 spans, one or more `llm:rank_causes` generations with token counts, and an `event:` span for every stored step, ending with
 `event:review_requested` or `event:report_ready`. All runs use the id `INV-1` (each has its own disposable data folder).
 For the live app, `uv run --env-file .env --with 'langfuse==5.2.0' rca start` traces every investigation it runs.
+
+## Public example traces (29 Nov 2026)
+
+Five traces from the one held-out run of the investigator on `eval_b` (60 incidents, 29 Nov), each shared publicly from its Share menu
+in Langfuse and checked in a private window. They were chosen to show a mix of outcomes, not the best ones. Each has the `investigation`
+root, ten `tool:` spans, the `llm:rank_causes` generation with token counts, and the `event:` spans of the stored steps. Prompt and reply
+text is off by default (`RCA_TRACE_CONTENT=0`), so these show ids, counts, timings and token usage, not prompt text.
+
+| # | What the incident was | Public trace |
+|---|---|---|
+| 1 | passed (a cause list that was right) | https://us.cloud.langfuse.com/project/cmwsajm6x09ypad0evz2p8836/traces/ddf8140a5985deaaee821166fcf4b95f |
+| 2 | passed (a cause list that was right) | https://us.cloud.langfuse.com/project/cmwsajm6x09ypad0evz2p8836/traces/1ccaf2aba07a9ec7bcb30b14d0aa6c75 |
+| 3 | failed: a wrong cause | https://us.cloud.langfuse.com/project/cmwsajm6x09ypad0evz2p8836/traces/8a6b5160f26ea235dc3dcd7a8f0dc0ef |
+| 4 | failed: a wrong cause | https://us.cloud.langfuse.com/project/cmwsajm6x09ypad0evz2p8836/traces/d5e7f4840dba13bd4598c667b85a2e41 |
+| 5 | failed: named a cause when "inconclusive" was right | https://us.cloud.langfuse.com/project/cmwsajm6x09ypad0evz2p8836/traces/ae531a80ea49a5854b6c0e56d6d5fd36 |
+
+A trace recorded with prompt and reply text on (`RCA_TRACE_CONTENT=1`, a demo run on the practice set) is the one linked from the
+submission's short link: https://us.cloud.langfuse.com/project/cmwsajm6x09ypad0evz2p8836/traces/5a4d616d812bce6dd76afcaf7a5f47cc?observation=6f7056d33035a08f

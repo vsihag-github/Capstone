@@ -33,6 +33,7 @@ time, against 85% for the baseline. It also gives no usable share split for two-
   95% bootstrap intervals. 60 incidents give wide intervals.
 - **Baselines:** the rule-based baseline's `eval_b` run from the other line (0 model calls, same set and policy hash). It was produced by
   a different implementation's simulator, so this is a comparison on the same incidents, not on the same code path (section 8).
+- **Traces:** each investigation of the held-out run is a Langfuse trace (tool, model and event spans with token counts); five public ones are listed in `docs/OBSERVABILITY.md`.
 - **Tuning:** only on the 20 dev incidents, before the freeze: 5 of 20 passed at first, 6 after a crash fix, 10 after the ranking
   repair, the 10-call limit and the hosted embeddings (`docs/review/results/submitted_dev_v3_metrics.json`).
 
