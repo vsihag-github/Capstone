@@ -34,6 +34,7 @@ limit required it (each such change is listed below with its reason).
 | 13 | 28 Nov | `d0ee587` | Corpus stays at 473 documents (minimum 500) | The plan counts 523 (23 reference, 450 scripted, 50 hand-written); the hand-written 50 were never supplied. Regenerating would reshuffle every scripted record the day before a mentor session | stated as a limitation |
 | 14 | 28 Nov | `f5b0154` | Read-only Streamlit front end (`src/rca/ui/streamlit_app.py`) and a third compose service | Track B asks for a Streamlit front end; the console here is FastAPI/htmx. Approvals, review and retry stay in the console | tested with Streamlit's own test harness |
 | 15 | 29 Nov | `0efa546` | Corpus index built and queried with the upGrad embeddings endpoint (`RemoteEncoder`, `RCA_EMBEDDER`), local model as fallback | upGrad's mail of 13 Nov provides the endpoint "required for RAG" in Track B; this line embedded locally with the same model | tested offline; *run* pending |
+| 16 | 29 Nov | (next commit) | `tools/check_endpoints.py`: one tiny chat call and one embeddings call with this line's own settings, plus a hosted-versus-local vector comparison | This line had no endpoint check; the other line's `smoke_endpoints.py` does not exist here and depends on code this line lacks. Prints no key | tested without keys (reports what is missing); *run* pending |
 
 ## Evaluation results of this line
 
