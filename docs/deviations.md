@@ -1,5 +1,35 @@
 Every time the build departs from the plan, add a dated entry with the reason.
 
+## 2026-11-28, post-deadline minimal additions (branch `post-deadline-minimal`)
+
+Audit in `docs/review/GAPS.md`. Ported files come from `deepak-m1shra/agentic-ai-capstone`, `feature/upgrad-endpoints` at `4ce7355`.
+
+- **Langfuse tracing added after the deadline.** `src/rca/obs/` is copied unchanged except one addition: `review_requested`
+  ends the trace, because this line hands an unvalidated ranking to a person instead of finishing. Hooks only, no logic
+  change: `gateway.py`, `tools/base.py` (`call_tool` wraps the unchanged body, renamed `_call_tool`), `store.py`, `queue.py`
+  (the existing block re-indented under the trace context). Reason: the trace dashboard is a must-have deliverable.
+- **The Langfuse SDK is not added to `pyproject.toml`/`uv.lock`.** The lock resolves only against an office registry that the
+  cloud cannot reach; relocking against public PyPI would rewrite every entry. Scripts use `uv run --with 'langfuse==5.2.0'`
+  (the version verified in the other line). To make it a locked dependency, run `uv add 'langfuse==5.2.0'` on the office network.
+- **Docker added after the deadline** (`Dockerfile`, `docker-compose.yml`, `docker/init.sh`), adapted to this line: two
+  services (shop, investigator console) instead of three, because this line has no Streamlit front end. The image installs
+  the `uv.lock` versions from public PyPI with `uv export`, because the lock's registry is office-only. Not run yet (no Docker
+  in the cloud); reason: a working deployment is graded.
+- **Evaluation assets imported after the deadline**: `eval/`, `eval_b/` (frozen 24 Nov in the other line, unchanged, both
+  verify here), `spec/scoring_policy.toml`, `src/rca/harness/` (without the other line's systems and without
+  `retrieval_policy.py`, whose embedder this line lacks), two leaf modules it needs (`src/rca/rag/stats.py`,
+  `src/rca/corpus/overlap.py`), `tools/make_baseline_config.py`, `tools/taxonomy_counts.py`, the passing harness tests
+  (`tests/unit/test_harness_core.py` minus its `rca eval-run` CLI test, `tests/harness_fixtures.py`), and the other line's
+  results (`docs/review/results/`, `docs/EVAL_METRICS.md`), labelled as measured with that line's systems. Three edits to
+  ported files: `submitted` added to `BUILTIN_SYSTEMS` (`run.py`), to `BASELINE_SYSTEMS` (`guards.py`, own config tag
+  `submitted-frozen-v1`) and to `make_baseline_config.py`. Reason: the evaluation report is a must-have and this line had none.
+- **The system wrapper `src/rca/harness/systems/submitted.py`** calls this line's `collect` and `rank_collected` unchanged.
+  Its output mapping (`hypothesis`, a validated ranking scored as a cause list) is a scoring choice, pre-registered in
+  `docs/review/EVAL_PLAN_THEIRS.md` before any run; this line itself always reports `inconclusive`.
+- **Not fixed (their agent logic is out of scope here):** the model-call budget of 12 (Track B allows 10), the two remediation
+  purposes missing from `PURPOSE_TOKENS`, the corpus of 473 documents (Track B needs 500), 10 failing tests and 5 errors,
+  54 ruff findings, no Streamlit front end. Each is listed in `docs/review/GAPS.md` and needs a decision.
+
 ## 2026-11-24, step 7/8 (private live-reloadable model configuration)
 
 - **Avoid requiring a process restart for model settings.** Instead of hardcoding credentials or asking users to inject them into review notes, `rca configure-model` saves a mode-600 file inside git-ignored `data/`; settings reload each retry poll, with environment variables winning. Invalid configuration keeps the queued retry visible. Review text is never loaded as configuration by the app. The previously supplied key was transferred once to private storage after explicit request and validation, but the original append-only note still contains it: rotate it.
@@ -271,3 +301,90 @@ Every time the build departs from the plan, add a dated entry with the reason.
   Ctrl-C then cannot stop the launcher (it failed once in a full run started that way; reproduced 100%, now fixed in both modes). The
   8-day synthetic history and the 12-day real history are session fixtures shared by every test that needs them.
 
+
+## 28 Nov 2026: Docker image uses an editable install
+
+The code finds `spec/` and `corpus/` relative to its source tree. A regular install put the package in `site-packages`, so the
+`init` container failed with "shop.toml: the file is missing". The image now installs the package editable (`-e .`), keeping the
+source under `/app/src`. Checked: `docker compose up --build -d` gives a healthy shop, and the investigator starts.
+
+## 28 Nov 2026: fix in `agent/runner.py` (dev, before the freeze `submitted-frozen-v1`)
+
+First dev run of the `submitted` system (20 incidents, one run, synthetic): 5 passed (0.25), 2 errored. Both errors
+(`ValueError: persisted ranking no longer passes validation`) came from `publish_inconclusive_report`: after a first model attempt
+that was filtered, a clean retry that validated wrote no filter event, and the function published the first attempt's filtered copy,
+which then differed from the validated order. It now takes the filtered copy only when it belongs to the same attempt as the last
+proposal. Test: `tests/integration/test_stale_filtered_ranking.py` (fails before, passes after). Dev result after the fix: see the
+next entry once the dev run is repeated. Nothing is changed after the freeze; the one `eval_b` run uses the frozen code.
+
+Also: the harness resumes an interrupted run and skips items already in `items.jsonl`; a repeated dev run needs `--fresh`.
+`harness/systems/submitted.py` now records why a ranking was rejected in the trace (diagnostic only).
+
+## 28 Nov 2026: pre-freeze changes after the independent review (`docs/review/CRITIC_SUBMISSION.md`)
+
+All before `submitted-frozen-v1`; none touches the gold sets or the scoring policy.
+- **Model-call limit 10** (`core/constants.py`, `llm/gateway.py`): was 12; Track B allows 10 agent steps. One step is one model call,
+  retries included; tool calls are reported separately. Dev must be re-run (the 6 dev results before this change were made with 12).
+- **Corpus required**: `submitted` now declares `needs_corpus`, so a run without `data/corpus.db` is refused instead of running
+  without historical hints.
+- **Trace fields for the failure taxonomy** (`harness/systems/submitted.py`): `tools_called`, `labeler`, `retrieved`,
+  `invalid_output`, and `model_failure` (endpoint down, budget out, or the ranking failed validation). Built from the investigation's
+  events; they change no outcome.
+- **Frozen config pins the code** (`tools/make_baseline_config.py`, `harness/guards.py`): the config records the git HEAD, the hash of
+  the `src/` tree, a hash of the corpus files, the call budget and the eval set; the held-out guard refuses a run when `src/` differs
+  from the frozen tree or `src/`, `spec/` or `corpus/` has uncommitted changes. Configs of the other systems are unchanged.
+- **`submitted` cannot be scored on `eval/` held-out** (`SPENT`): it runs on `eval_b` only.
+- **Paired comparison** (`tools/paired_compare_submitted.py`): refuses runs scored under different policies; reads two ways
+  (supported / not supported / rules better); adds a secondary row in which an item with a model failure never counts as a pass,
+  because a dead endpoint otherwise scores as a correct abstention on the items whose gold answer is "inconclusive".
+Not changed: the worlds used for the Rule-based rows come from the other line's simulator (finding 3.2 of the review); see the
+next entry when it is resolved.
+
+## 28 Nov 2026: citation repair in the ranking step (dev, before the freeze)
+
+Dev run after the crash fix: 6 of 20 passed; 5 items had a model ranking that their validator rejected twice, because Qwen3-8B cited
+signals that belong to other causes and left out labelled contradictions. `agent/model_ranker.py` now repairs the citations in code
+before validating (`repair_citations`): it keeps only the supports that code labelled `supports` for that cause, sets `contradicts` to
+the signals code labelled `contradicts`, and a candidate left with no support is dropped as before. The model still chooses the
+candidates, their order, the confidence and the wording. Nothing unlabelled can reach a report; unknown causes and abstentions still
+fail the validator; every repair is logged (`ranking_repaired` event, with the removed citations), and the raw proposal is kept. This
+reverses the earlier rule "a fabricated citation fails the whole ranking" (`test_filter_never_repairs_fabricated_citations` became
+`test_fabricated_citations_are_removed_and_never_make_a_ranking_valid`). Dev before: 6/20; after: see the next entry.
+
+## 28 Nov 2026: corpus stays at 473 documents (below the 500 minimum)
+
+The plan counts 523 documents (23 reference documents, 450 scripted records, 50 hand-written records). The 50 hand-written records were
+never supplied, so the corpus has 473. Raising the scripted count would reshuffle every scripted record and break the checks that
+enforce 523, which is not done the day before the mentor session. Stated as a limitation in the reports.
+
+## 28 Nov 2026: Streamlit front end added (read-only)
+
+Track B asks for a Streamlit front end; this line's console is FastAPI/htmx. `src/rca/ui/streamlit_app.py` is a read-only Streamlit
+view (incidents and monitors from the investigator's JSON routes; investigations, evidence and events from `investigator.db`, opened
+read-only). Approvals, review and retry stay in the htmx console on 8200. It is a third compose service (`ui`, port 8501, the data
+volume mounted read-only); `streamlit>=1.50` is installed in the image next to `langfuse`. Run it without Docker:
+`uv run --with streamlit streamlit run src/rca/ui/streamlit_app.py` (checked from a fresh clone on 29 Nov; `uv add --group ui streamlit` also works but edits `pyproject.toml` and `uv.lock`).
+
+## 28 Nov 2026: the citation repair does not repair invented ids (narrowing of the entry above)
+
+`repair_citations` repairs a mix-up only: a real signal id that is not labelled for that cause. A candidate that cites an id existing
+nowhere in the spec (an invention), an unknown cause and an abstention are left as they are, so the validator still rejects the whole
+ranking. Test: `test_an_invented_signal_id_still_fails_the_ranking_while_a_mix_up_is_repaired`.
+
+## 29 Nov 2026: the corpus index is built and queried with the upGrad embeddings endpoint
+
+upGrad provides an embeddings endpoint "required for RAG as part of Capstone Track B" (their mail of 13 Nov); this line embedded
+locally with a pinned ONNX copy of the same model (`bge-small-en-v1.5`). `rag/embed.py` now has the hosted encoder from the other
+line (`RemoteEncoder`, 16 texts per request, retry on 429/503, the same token truncation as the local encoder) and `default_encoder`:
+with `EMBEDDINGS_BASE_URL` and `EMBEDDINGS_API_KEY` set, index build and search use the hosted service (`RCA_EMBEDDER=auto`; `remote`
+refuses to run without it; `local` is the offline fallback and the one the unit tests use). The index records which encoder built it
+(`meta.embedder`). The corpus index must be rebuilt with the hosted encoder before the dev run that precedes the freeze.
+
+## 29 Nov 2026: the held-out run of the submitted system on `eval_b`
+
+One run, 60 incidents, from the frozen configuration `submitted-frozen-v1` (hash `74c1b14a…`, source tree `26ba5afc…`). Result: pass
+0.43 [0.32, 0.55] against 0.73 [0.62, 0.83] for the rule-based baseline's `eval_b` run of the other implementation; reading under the
+pre-registered rule: **rules better** (`docs/EVALUATION_REPORT.md`). During the run a merge of documents and tools into the branch
+happened by mistake; afterwards the source-tree hash in the frozen configuration and the one on disk were identical and nothing under
+`src`, `spec` or `corpus` was uncommitted, so the run is valid. The paired tool had a bug (it read the policy hash from the wrong place
+of `metrics.json`; fixed, [CHANGES.md](CHANGES.md) entry 23) that delayed the comparison but did not change any run.

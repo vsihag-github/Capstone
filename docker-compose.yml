@@ -1,0 +1,73 @@
+# docker compose up --build   (first run builds the catalog and seven days of synthetic history; console at http://127.0.0.1:8200)
+# Adapted on 28 Nov 2026 from deepak-m1shra/agentic-ai-capstone (feature/upgrad-endpoints, 4ce7355) to this line's entry points,
+# the same two programs that `rca start` launches (src/rca/launcher.py). Secrets only through .env (git-ignored; see .env.example).
+# Ports are published on 127.0.0.1 only.
+x-rca: &rca
+  build: .
+  image: rca-shop-investigator:local
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    RCA_DATA_DIR: /app/data
+    RCA_WORLD_PORT: "8100"
+    RCA_INVESTIGATOR_PORT: "8200"
+    HOME: /tmp
+  volumes:
+    - rca-data:/app/data
+    # for the live endpoint, also mount the certificate read-only and set LLM_CA_CERT=/certs/vm04-ca.crt in .env:
+    #   - ./data/certs:/certs:ro   (and EMBEDDINGS_CA_CERT=/certs/vm02-ca.crt for the embeddings service)
+    # for retrieval, run `uv run rca setup-model` on the host once, then mount the model and set INIT_BUILD_CORPUS=1:
+    #   - ./models:/app/models:ro
+  read_only: true
+  tmpfs: [/tmp]
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  restart: unless-stopped
+
+services:
+  init:
+    <<: *rca
+    command: ["rca-init"]
+    restart: "no"
+    read_only: false
+  shop:
+    <<: *rca
+    command: ["python", "-m", "uvicorn", "rca.shop.app:app", "--host", "0.0.0.0", "--port", "8100", "--log-level", "warning"]
+    depends_on:
+      init: {condition: service_completed_successfully}
+    ports: ["127.0.0.1:8100:8100"]
+    healthcheck: &health
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8100/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 20s
+  investigator:
+    <<: *rca
+    command: ["python", "-m", "uvicorn", "rca.console.app:app", "--host", "0.0.0.0", "--port", "8200", "--log-level", "warning"]
+    depends_on:
+      shop: {condition: service_healthy}
+    ports: ["127.0.0.1:8200:8200"]
+    healthcheck:
+      <<: *health
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8200/healthz"]
+  ui:
+    <<: *rca
+    command: ["python", "-m", "streamlit", "run", "src/rca/ui/streamlit_app.py", "--server.address", "0.0.0.0",
+              "--server.port", "8501", "--server.headless", "true", "--browser.gatherUsageStats", "false"]
+    environment:
+      RCA_DATA_DIR: /app/data
+      INVESTIGATOR_URL: http://investigator:8200
+      HOME: /tmp
+    volumes:
+      - rca-data:/app/data:ro
+    depends_on:
+      investigator: {condition: service_healthy}
+    ports: ["127.0.0.1:8501:8501"]
+    healthcheck:
+      <<: *health
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8501/_stcore/health"]
+
+volumes:
+  rca-data:

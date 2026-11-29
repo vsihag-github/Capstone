@@ -1,0 +1,58 @@
+{
+  "citations": {
+    "needed_repair": {
+      "high": 0.6382978723404256,
+      "k": 23,
+      "low": 0.3404255319148936,
+      "n": 47,
+      "rate": 0.48936170212765956
+    },
+    "note": "a ranking that reaches a report passed the gate: each citation resolves to evidence labelled for that cause",
+    "rankings_attempted": 47,
+    "reached_a_report": 46,
+    "rejected_by_the_gate": {
+      "high": 0.06382978723404255,
+      "k": 1,
+      "low": 0.0,
+      "n": 47,
+      "rate": 0.02127659574468085
+    },
+    "valid_as_written": {
+      "high": 0.2553191489361702,
+      "k": 7,
+      "low": 0.06382978723404255,
+      "n": 47,
+      "rate": 0.14893617021276595
+    }
+  },
+  "data_label": "synthetic; one run of the submitted system on the held-out set; aggregates only",
+  "label_correctness": {
+    "decisive_evidence_labelled_supports": {
+      "high": null,
+      "k": 0,
+      "low": null,
+      "n": 0,
+      "rate": null
+    },
+    "items_with_decisive_evidence_comparable": 0,
+    "note": "not comparable"
+  },
+  "n_items": 60,
+  "ranking_quality": {
+    "confident_wrong": 0,
+    "top1_single_cause_items": {
+      "high": 0.8823529411764706,
+      "k": 25,
+      "low": 0.5882352941176471,
+      "n": 34,
+      "rate": 0.7352941176470589
+    },
+    "top3_two_cause_items": {
+      "high": 0.5454545454545454,
+      "k": 3,
+      "low": 0.0,
+      "n": 11,
+      "rate": 0.2727272727272727
+    }
+  }
+}

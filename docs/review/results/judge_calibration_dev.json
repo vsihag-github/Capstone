@@ -1,0 +1,66 @@
+{
+  "data_label": "synthetic outputs; judge is the same small model as the system",
+  "gate_kappa": 0.6,
+  "judge_prompt_hash": "34ffaa763e1ab228f0a067adcad347f4b3e7d8cd30a94c66ed0b0184da55bea1",
+  "judge_vs_human": {
+    "J1": {
+      "decision": "human-only",
+      "kappa": {
+        "high": 0.0,
+        "low": -0.14285714285714332,
+        "n": 30,
+        "point": -0.07142857142857098
+      },
+      "n": 30,
+      "raw_agreement": 0.8666666666666667
+    },
+    "J2": {
+      "decision": "human-only",
+      "kappa": {
+        "high": 0.32203389830508455,
+        "low": 0.0,
+        "n": 30,
+        "point": 0.11764705882352942
+      },
+      "n": 30,
+      "raw_agreement": 0.5333333333333333
+    },
+    "J3": {
+      "decision": "human-only",
+      "kappa": {
+        "high": 0.0,
+        "low": 0.0,
+        "n": 4,
+        "point": 0.0
+      },
+      "n": 4,
+      "raw_agreement": 0.0
+    },
+    "J4": {
+      "decision": "human-only",
+      "decision_reason": "kappa undefined or no shared labels",
+      "kappa": {
+        "high": null,
+        "low": null,
+        "n": 30,
+        "point": null
+      },
+      "n": 30,
+      "raw_agreement": 1.0
+    },
+    "J5": {
+      "decision": "human-only",
+      "decision_reason": "kappa undefined or no shared labels",
+      "kappa": {
+        "high": null,
+        "low": null,
+        "n": 30,
+        "point": null
+      },
+      "n": 30,
+      "raw_agreement": 1.0
+    }
+  },
+  "n_invalid": 0,
+  "n_outputs_judged": 30
+}

@@ -1,0 +1,14 @@
+{
+  "causes_sha256": "d2f1f9849b063b0e3958bf6ad00d79fd1df908d951431be96563bab24ce63bbb",
+  "checklist_sha256": "937b64819c875cd3b045c53a5542925fcdf9b7ece6b85b663f2010d8f37a477c",
+  "corpus_sha256": "391c801bb2f69f8f42636b4426e368d56637414d17f0a5fcb7a17b90ed31935b",
+  "eval_dir": "eval_b",
+  "git_head": "6cfbfa781172c169aae8aab1cde1e4e27e657256",
+  "gold_root_hash": "6f96f300d6a9a1d5094d1d8c5f20c0c89a4d32ec113a76b0f7f8797bbac4a34c",
+  "mapping": "hypothesis",
+  "model_call_budget": 10,
+  "scoring_policy_sha256": "70775bb940c21cc9f49794ed92d1fd19e47b1b382e164b3df9082ae30b79c8e4",
+  "src_tree": "26ba5afc6a055365d9c2c046ef1779245d46a675",
+  "system": "submitted",
+  "thresholds_sha256": "c43909cd22fc271b65444dae7db1fe1a2d3235281cfbccfda89a1db193ebd13c"
+}

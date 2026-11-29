@@ -1,0 +1,50 @@
+{
+  "data_label": "synthetic; held-out runs; code pre-labels from each system's own trace, a person confirms before quoting",
+  "note": "the agent's stored trace has no labeler, claim or retrieved fields, so F2, F5 and F7 cannot fire from it; an item with no cause in its trace stays unclassified",
+  "systems": {
+    "submitted": {
+      "any_label_counts": {
+        "F1": 0,
+        "F2": 0,
+        "F2c": 0,
+        "F3": 28,
+        "F4": 0,
+        "F5": 0,
+        "F6": 0,
+        "F7": 0
+      },
+      "n_failures": 34,
+      "n_items": 60,
+      "names": {
+        "F1": "wrong tool or plan",
+        "F2": "misread evidence",
+        "F2c": "context lost",
+        "F3": "wrong ranking or attribution",
+        "F4": "invalid output",
+        "F5": "unsupported claim",
+        "F6": "budget or loop",
+        "F7": "retrieval miss",
+        "unclassified": "no cause in the trace"
+      },
+      "primary_counts": {
+        "F1": 0,
+        "F2": 0,
+        "F2c": 0,
+        "F3": 28,
+        "F4": 0,
+        "F5": 0,
+        "F6": 0,
+        "F7": 0,
+        "unclassified": 6
+      },
+      "rollup_counts": {
+        "hallucination": 0,
+        "reasoning error": 28,
+        "retrieval miss": 0,
+        "tool-call error": 0,
+        "unclassified": 6
+      },
+      "run": "heldout-run-1"
+    }
+  }
+}

@@ -17,6 +17,7 @@ from pydantic import BaseModel, ValidationError
 from rca.core.clock import Clock, RealClock
 from rca.core.config import Settings
 from rca.llm.client import ModelClient, Reply, stable_seed, strip_thinking
+from rca.obs import get_tracer
 from rca.rag.index import estimate_tokens
 
 T = TypeVar("T", bound=BaseModel)
@@ -41,7 +42,7 @@ class ModelOutputInvalid(Exception):
 
 @dataclass
 class CallBudget:
-    limit: int = 12
+    limit: int = 10  # the Track B limit: one step is one model call, retries included
     used: int = 0
 
     def consume(self):
@@ -204,6 +205,10 @@ class Gateway:
                 transient_retries = timeout_retries = 0
                 while True:
                     budget.consume()
+                    span = get_tracer().llm_start(  # tracing hook (rca.obs): a no-op unless Langfuse is configured
+                        investigation_id, purpose, attempt, model=payload["model"], max_tokens=payload["max_tokens"],
+                        prompt_tokens=estimate_tokens(system + user), prompt_text=user,
+                    )
                     start = self.clock()
                     reply = None
                     outcome = "ok"
@@ -260,6 +265,7 @@ class Gateway:
                             raise ModelUnavailable("model unreachable") from None
                         await self.sleep(2)
                     finally:
+                        span.end(reply=reply, outcome=outcome, queue_ms=queue_ms, wire_ms=(self.clock() - start) * 1000)
                         if self.log:
                             self.log.write(
                                 investigation_id,

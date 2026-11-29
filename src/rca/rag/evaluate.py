@@ -11,7 +11,7 @@ import random
 import sqlite3
 from pathlib import Path
 
-from rca.rag.embed import BGEEncoder
+from rca.rag.embed import BGEEncoder, RemoteEncoder, default_encoder
 from rca.rag.index import corpus_version, document_paths, parse_document
 from rca.rag.queries import similar_incident_query
 from rca.rag.search import search_docs
@@ -46,7 +46,7 @@ def _query(record: dict) -> str:
 
 def evaluate(
     index_path: Path, corpus_dir: Path, *, sample_size: int = 50, seed: int = 42,
-    encoder: BGEEncoder | None = None, report_path: Path | None = None,
+    encoder: BGEEncoder | RemoteEncoder | None = None, report_path: Path | None = None,
 ) -> dict:
     """Evaluate 50 sampled scripted and 50 source-labelled handwritten incidents.
 
@@ -83,7 +83,7 @@ def evaluate(
               "handwritten_authorship": "source-labelled; independently verify team authorship before citing scores",
               "sources": {}}
     if any(chosen.values()):
-        encoder = encoder if encoder is not None else BGEEncoder()
+        encoder = encoder if encoder is not None else default_encoder()
     for source in SOURCES:
         if not chosen[source]:
             report["sources"][source] = {
