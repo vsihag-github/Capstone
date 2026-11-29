@@ -12,7 +12,7 @@ from pathlib import Path
 
 import numpy as np
 
-from rca.core.constants import artifact_id
+from rca.core.constants import INJECTION_SETTLE_MINUTES, artifact_id
 from rca.core.spec.incidents import Decoy, Fault, Incident
 from rca.shop.artifacts import plan_artifacts
 from rca.shop.world import World
@@ -122,9 +122,10 @@ class Operator:
             previous = self.world.telemetry.last_episode()
             if previous and previous[2] == "reset":
                 elapsed = (now - datetime.fromisoformat(previous[1]).replace(tzinfo=now.tzinfo)).total_seconds()
-                if elapsed < 5 * 60:
+                settle_seconds = INJECTION_SETTLE_MINUTES * 60
+                if elapsed < settle_seconds:
                     raise IncidentActive(
-                        f"previous alert is settling; wait {max(1, int((5 * 60 - elapsed + 59) // 60))} more minute(s) "
+                        f"previous alert is settling; wait {max(1, int((settle_seconds - elapsed + 59) // 60))} more minute(s) "
                         "after reset before injecting another fault"
                     )
             truth_id = self.truth.add_incident(
@@ -239,7 +240,7 @@ class Operator:
             cancelled = self.truth.cancel_pending()
             self.world.telemetry.record_episode("reset")
             return {"reset": True, "ended_injections": len(ended), "cancelled": cancelled,
-                    "settling_minutes": 5}
+                    "settling_minutes": INJECTION_SETTLE_MINUTES}
 
     def markers(self) -> list[dict]:
         return self.truth.markers()

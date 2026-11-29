@@ -11,6 +11,7 @@ from rca.agent.checklist import ordered_signals, plan
 from rca.agent.store import InvestigationStore
 from rca.core.clock import FakeClock
 from rca.core.spec import get_spec
+from rca.telemetry.reader import naive_utc
 from rca.tools import Evidence, IncidentContext, Status, ToolContext
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -37,7 +38,9 @@ def test_order_matches_seven_runbooks_and_baseline_can_skip_retrieval(tmp_path):
         assert len([check for check in checks if check.tool == "change_log"]) == 1
         change_args = next(check.args for check in checks if check.tool == "change_log")
         assert change_args["start"] == "2026-11-15T07:00:00"
-        assert change_args["end"] == "2026-11-15T11:00:00"
+        final_end = ctx.final_end(True)
+        assert final_end < naive_utc(ctx.as_of)  # the newest bucket is still provisional, so the window stops one bucket short
+        assert change_args["end"] == final_end.isoformat()
         assert "kind" not in change_args
         assert next(check.args for check in checks if check.tool == "segment_breakdown")["dimension"] == "device"
         assert "kind" not in next(check.args for check in checks if check.tool == "funnel_compare")

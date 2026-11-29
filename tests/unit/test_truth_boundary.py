@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from boundary import violations
+from rca.core.constants import INJECTION_SETTLE_MINUTES
 from rca.core.spec import load_spec
 
 SRC = Path(__file__).resolve().parents[2] / "src" / "rca"
@@ -63,11 +64,18 @@ def after_every_incident(world, operator):
         world.clock.advance(3 * 3600)
         operator.tick()
         operator.reset()
+        world.clock.advance(INJECTION_SETTLE_MINUTES * 60)  # the operator refuses a new fault while the last alert settles
     return world
 
 
 def test_published_tables_are_only_the_published_ones(after_every_incident, world):
-    names = {r[0] for r in sqlite3.connect(world.telemetry.path).execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+    # sqlite_* tables are SQLite's own bookkeeping (e.g. sqlite_sequence), not something the shop publishes
+    names = {
+        r[0]
+        for r in sqlite3.connect(world.telemetry.path).execute(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\'"
+        )
+    }
     published = {"change_log", "config_versions", "data_quirks", "text_artifacts"}  # step 2
     metrics = {  # step 3: counts and samples of what shoppers did, never anything about why
         "minute_agg",

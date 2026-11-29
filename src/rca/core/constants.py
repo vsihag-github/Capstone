@@ -125,6 +125,7 @@ INVESTIGATOR_PORT_DEFAULT: Final = 8200
 LLM_ENV_VARS: Final = ("LLM_API_KEY", "LLM_BASE_URL")  # required for explanations; LLM_MODEL has a default
 DEFAULT_LLM_MODEL: Final = "Qwen/Qwen3-8B"
 FOOTER_TEXT: Final = "Synthetic data, demo shop"  # on every page (decision D12)
+INJECTION_SETTLE_MINUTES: Final = 5  # after a reset the detector needs this long before the next fault may be injected
 
 
 # --------------------------------------------------------------------------- limits (plan chapter 2)

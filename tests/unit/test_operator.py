@@ -4,6 +4,7 @@ from datetime import timedelta
 
 import pytest
 
+from rca.core.constants import INJECTION_SETTLE_MINUTES
 from rca.core.spec import load_spec
 from rca.shop.operator import IncidentActive, UnknownIncident
 
@@ -82,11 +83,14 @@ def test_the_truth_records_the_incident_and_each_injection(world, operator, trut
     assert world.telemetry.change(injection["change_id"]).type == "ranker_config"
 
 
-def test_one_incident_at_a_time(operator):
+def test_one_incident_at_a_time(operator, fake_clock):
     operator.inject("CL-01")
     with pytest.raises(IncidentActive):
         operator.inject("CL-02")
     operator.reset()
+    with pytest.raises(IncidentActive, match="settling"):  # the detector needs time to settle after a reset
+        operator.inject("CL-02")
+    fake_clock.advance(INJECTION_SETTLE_MINUTES * 60)
     operator.inject("CL-02")
 
 

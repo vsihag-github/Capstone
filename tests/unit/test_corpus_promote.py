@@ -30,7 +30,13 @@ def staged(tmp_path_factory) -> tuple[Path, list[str]]:
 
 @pytest.fixture
 def root(tmp_path) -> Path:
+    """The real corpus with every scripted record put back to its deterministic text.
+
+    The committed corpus holds a growing number of model-written records; these tests must not depend on which ones.
+    """
     shutil.copytree(REPO_ROOT / "corpus", tmp_path / "corpus", ignore=shutil.ignore_patterns("cards*", "audit"))
+    for identifier, card in CARDS.items():
+        (tmp_path / "corpus" / "records" / "scripted" / f"{identifier}.md").write_text(record(card, SPEC))
     return tmp_path / "corpus"
 
 

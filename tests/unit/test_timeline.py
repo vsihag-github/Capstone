@@ -4,6 +4,7 @@ from datetime import timedelta
 
 import pytest
 
+from rca.core.constants import INJECTION_SETTLE_MINUTES
 from rca.core.spec import load_spec
 from rca.shop.operator import Operator
 from rca.simulator import behaviour as bh
@@ -68,13 +69,19 @@ def test_a_scheduled_second_fault_changes_the_shop_when_it_is_due(lab):
     assert segments[2].tables.available.mean() < segments[1].tables.available.mean()  # then the stock
 
 
+def reset_and_settle(lab):
+    """Back to the baseline, then past the settling window the operator enforces before the next fault."""
+    lab.operator.reset()
+    lab.world.clock.advance(INJECTION_SETTLE_MINUTES * 60)
+
+
 def test_segments_cover_the_run_without_gaps_or_overlaps(lab):
     for label in ("CL-02", "CL-06", "CL-10", "CL-13"):
         world_start = lab.world.clock.now()
         segments = state_timeline(lab.world, world_start + timedelta(hours=3), lab.operator, lab.checklist[label], world_start)
         assert segments[0].start == world_start and segments[-1].end == world_start + timedelta(hours=3)
         assert all(a.end == b.start for a, b in zip(segments, segments[1:], strict=False)), label
-        lab.operator.reset()  # the next incident starts from the baseline again
+        reset_and_settle(lab)  # the next incident starts from the baseline again
 
 
 def test_the_fingerprint_changes_with_every_kind_of_fault(lab):
@@ -83,7 +90,7 @@ def test_the_fingerprint_changes_with_every_kind_of_fault(lab):
     for label in ("CL-01", "CL-02", "CL-03", "CL-04", "CL-05", "CL-08", "CL-12", "CL-13"):
         lab.operator.inject(label)
         seen.add(state_fingerprint(lab.world))
-        lab.operator.reset()
+        reset_and_settle(lab)
         assert state_fingerprint(lab.world) == baseline, f"{label} left something behind"
     assert len(seen) == 9  # each of the eight is a different state from the baseline and from the others
 

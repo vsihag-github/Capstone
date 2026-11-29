@@ -70,9 +70,12 @@ def test_filters_exclusion_and_no_data(index):
 def test_missing_index_or_model_returns_error(index, tmp_path):
     assert search_docs("stock", as_of="2026-10-01", db_path=tmp_path / "missing.db")["status"] == "error"
     # Default encoder needs the verified model; force verification failure regardless of working directory.
+    # Patch the class itself: it holds however search reaches it (a direct call or a default-encoder helper).
     from unittest.mock import patch
 
-    with patch("rca.rag.search.BGEEncoder", side_effect=RuntimeError("model missing")):
+    from rca.rag.embed import BGEEncoder
+
+    with patch.object(BGEEncoder, "__init__", side_effect=RuntimeError("model missing")):
         assert search_docs("stock", as_of="2026-10-01", db_path=index)["status"] == "error"
 
 
