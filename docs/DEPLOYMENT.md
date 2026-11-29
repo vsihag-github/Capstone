@@ -3,7 +3,8 @@
 Added on 28 Nov 2026, adapted from `deepak-m1shra/agentic-ai-capstone` (`feature/upgrad-endpoints` at `4ce7355`), where the
 same layout ran healthy on a Mac on 26 Nov. **Run on the Mac on 28 Nov:** the first run failed (the package was not found under `/app`), which an editable install fixed ([CHANGES.md](CHANGES.md)
 entry 7); after that `init` exited 0, the shop was healthy and the investigator answered `/healthz`. The `ui` service (Streamlit, 8501)
-was added afterwards and has only been checked statically (`tests/meta/test_docker_files.py`) and with Streamlit's test harness.
+was added afterwards. **On 29 Nov** a fresh clone of the pull-request branch was built on a Mac (a separate folder, no keys): `init` exited 0
+and `shop`, `investigator` and `ui` all reported healthy in `docker compose ps`.
 
 ## What runs
 
