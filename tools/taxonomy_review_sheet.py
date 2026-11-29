@@ -5,8 +5,8 @@
 
 The pre-labels are computed here with the same classifier as `tools/taxonomy_counts.py`. The sheet shows the true causes
 so a person can judge each pre-label, so it is written under `data/review/` (git-ignored) and is for the human reviewer
-only; do not paste it into a prompt, a commit or a report. Fill `confirmed_label` (F1 to F7, F2c, or `other`) and `note`; the counts that go in
-the report are the confirmed ones.
+only; do not paste it into a prompt, a commit or a report. Fill `confirmed_label` (F1 to F7, F2c, or `other`) and
+`note`; the counts that go in the report are the confirmed ones.
 """
 
 import argparse
