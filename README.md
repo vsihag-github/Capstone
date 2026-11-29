@@ -56,7 +56,7 @@ docker compose up --build -d && docker compose ps    # shop, investigator, ui: h
 ```
 
 Then open http://127.0.0.1:8100/store (the shop), http://127.0.0.1:8200/investigations (the console) and http://127.0.0.1:8501 (the viewer).
-The pages are empty until an incident exists; how to create one and what each page should show is in `docs/DEPLOYMENT.md`, section "Using the Streamlit viewer".
+The pages are empty until an incident exists; how to create one, what each page should show over time, and a form to report back is in [docs/VALIDATION_HANDOFF.md](docs/VALIDATION_HANDOFF.md). The viewer's own "Start here" page explains itself.
 Without keys the investigator collects evidence but cannot rank causes; with keys it runs the full path. Some tests of the full suite fail on
 a clean machine and did before the changes of this branch (see `docs/CHANGES.md`). Where each result in the reports comes from:
 `docs/EVALUATION_REPORT.md` and `docs/review/results/`.
