@@ -1,16 +1,15 @@
 # Portfolio write-up: Autonomous RCA Investigator
 
 A short, self-contained description of the project for a portfolio page, a CV line or an interview. It states what was built, the
-decisions that mattered, what was measured and what was not. Numbers are filled in only from committed result files; slots marked
-**(fill after the run)** are waiting for the held-out evaluation. The shop is simulated (about a fifth of its product titles and queries are real public text from two open datasets; see `THIRD_PARTY_NOTICES.md`). The longer explanation is in
+decisions that mattered, what was measured and what was not. Every number comes from a committed result file. The shop is simulated (about a fifth of its product titles and queries are real public text from two open datasets; see `THIRD_PARTY_NOTICES.md`). The longer explanation is in
 [PROJECT_GUIDE.md](PROJECT_GUIDE.md); every change and its reason is in [CHANGES.md](CHANGES.md).
 
 ## One-paragraph pitch
 
 An AI investigator for an online shop: when conversion drops, it gathers evidence with read-only tools, asks a small hosted language
-model (Qwen3-8B, 8k window) to rank possible causes, and lets **code verify every claim** before reporting, saying "inconclusive"
+model (Qwen3-8B, 8k window) to rank possible causes, and lets code verify every claim before reporting, saying "inconclusive"
 rather than guessing. It runs against a simulated shop that injects known faults, so its answers can be graded against the truth. The
-project is as much about **measuring an AI system honestly** as about building one: frozen test sets, a one-shot final run enforced by a
+project is as much about measuring an AI system carefully as about building one: frozen test sets, a one-shot final run enforced by a
 guard, a comparison with a no-AI baseline, and a sorted account of every failure.
 
 ## The problem and the constraints
@@ -57,7 +56,7 @@ flowchart LR
     SC --> TR[Langfuse traces<br/>with scores]
 ```
 
-Three layers are measured: **retrieval** (precision, recall, MRR), **reasoning** (citation validity, labels) and the **final result**
+Three layers are measured: retrieval (precision, recall, MRR), reasoning (citation validity, labels) and the final result
 (pass rate, top-1/top-3, abstention, confident-wrong rate, cost). Every rate carries a 95% interval. The agent is compared with a
 rule-based program with no AI on the same incidents; a strict secondary row never counts a model outage as a correct "I can't tell".
 
@@ -75,13 +74,13 @@ rule-based program with no AI on the same incidents; a strict secondary row neve
 
 ## What I would highlight as engineering
 
-- A **trustworthy evaluation pipeline**: synthetic gold sets with sealed truth, hashed manifests, a scoring policy whose hash is part
+- A trustworthy evaluation pipeline: synthetic gold sets with sealed truth, hashed manifests, a scoring policy whose hash is part
   of each frozen config, a one-run lock, paired statistics (bootstrap interval, exact McNemar test).
-- **Defensive integration of a small model**: strict JSON output, typed tool arguments, a token budget with a hard prompt cap, a call
+- Defensive integration of a small model: strict JSON output, typed tool arguments, a token budget with a hard prompt cap, a call
   budget of 10, retries counted, untrusted text marked as data.
-- **Operability**: one trace per investigation in Langfuse (tool, model and event spans with token counts, no keys, no prompt text by
+- Operability: one trace per investigation in Langfuse (tool, model and event spans with token counts, no keys, no prompt text by
   default), a Docker Compose deployment with a read-only root filesystem and dropped capabilities, a read-only Streamlit viewer.
-- **Honest engineering process**: every departure from the plan is dated with a reason (`docs/deviations.md`), an independent review
+- A documented process: every departure from the plan is dated with a reason (`docs/deviations.md`), an independent review
   was run and acted on, and the change log says what changed and why.
 
 ## Stack
@@ -95,8 +94,8 @@ Langfuse, Docker Compose, `uv`, pytest (about 300 test files) and Ruff. About 24
 | What | Result |
 |---|---|
 | Dev set (20 incidents, tuning only), after the pre-freeze changes | 10 passed, 0 errored (`docs/review/results/submitted_dev_v3_metrics.json`) |
-| Held-out set (60 unseen incidents, one run): pass rate with 95% interval | **0.43** [0.32, 0.55] (`docs/EVALUATION_REPORT.md`) |
-| Paired comparison with the rule-based baseline (0.73 [0.62, 0.83]) | difference **−0.30** [−0.43, −0.17]: rules better. Abstention is the main gap (40% against 85%) |
+| Held-out set (60 unseen incidents, one run): pass rate with 95% interval | 0.43 [0.32, 0.55] (`docs/EVALUATION_REPORT.md`) |
+| Paired comparison with the rule-based baseline (0.73 [0.62, 0.83]) | difference −0.30 [−0.43, −0.17]: rules better. Abstention is the main gap (40% against 85%) |
 | Failure taxonomy (pre-labelled by code; a person confirms) | 34 of 60 failed: 28 reasoning errors, 6 unclassified |
 | Reasoning layer | only 15% of the model's rankings had valid citations as written; the gate made 98% reportable; top cause right for 74% of single-cause incidents |
 | Retrieval layer | hybrid hit@3 0.92 with the stage in the query, but about chance (0.42) with the query the agent sends today |
@@ -117,7 +116,7 @@ a valid and useful finding.
 - An independent review early finds the problems you have stopped seeing (a dead endpoint scoring as a correct abstention, a
   "frozen" config that did not freeze the code).
 
-## Honest limitations
+## Limitations
 
 The corpus has 473 documents against the minimum of 500 (the planned 50 hand-written records were never supplied). There is no refusal
 policy, personal-data handling or injection suite in this investigator. The baseline rows come from a separate implementation's
@@ -128,14 +127,14 @@ the reports say so.
 ## Links
 
 Repository and branch: `vsihag-github/Capstone`, `evals_langfuse_submission`. Reports: the evaluation report and the technical report
-(PDFs at the paths the submission links to). Traces: one public Langfuse trace per real run **(fill after the run)**. Demo: the
-recorded walkthrough **(update after the run)**. Related implementation of the same idea: `deepak-m1shra/agentic-ai-capstone`.
+(PDFs at the paths the submission links to). Traces: five public Langfuse traces from the held-out run, listed in `docs/OBSERVABILITY.md`. Demo: the
+recorded walkthrough, which may need a short addendum with the final results. Related implementation of the same idea: `deepak-m1shra/agentic-ai-capstone`.
 
 ## Role and contribution
 
-**(To be written by the author in their own words: what you personally designed, built, measured and decided, and what the team did.
+(To be written by the author in their own words: what you personally designed, built, measured and decided, and what the team did.
 The evaluation methodology, the harness, the tracing and the deployment described above are the parts added in this branch; say which
-of them you did.)**
+of them you did.)
 
 ## A 60-second version for an interview
 
@@ -143,4 +142,4 @@ of them you did.)**
 truth. The model is small, so I gave it a narrow job: order the likely causes. Code gathers the evidence, labels it, re-tests the drop
 and checks every citation, and the system says 'inconclusive' when it cannot tell. The part I'm proudest of is the evaluation: frozen
 test sets, a guard that allows exactly one final run, a comparison against a no-AI baseline, and a classification of every failure. The
-honest takeaway was that a small model alone cannot abstain, which is why the checking code owns the verdict."
+main takeaway was that a small model alone cannot abstain, which is why the checking code owns the verdict."

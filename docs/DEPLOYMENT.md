@@ -37,28 +37,12 @@ For the live endpoint, mount the certificate (`./data/certs:/certs:ro`, `LLM_CA_
 ## Using the Streamlit viewer (what to click, what you should see)
 
 The viewer (http://127.0.0.1:8501 with Docker; `uv run --with streamlit streamlit run src/rca/ui/streamlit_app.py` without) is read-only. It
-reads the investigator's JSON routes (`/api/incidents`, `/api/monitors`) and opens `investigator.db` read-only; the sidebar shows which
-investigator it talks to (`INVESTIGATOR_URL`; in Docker it is `http://investigator:8200`).
+opens on a **Start here** page that explains the project, shows whether the investigator is answering (counts of incidents, monitors and
+investigations), describes each page and tells you how to make an incident. The sidebar has browser links to the investigator console and
+the shop (the viewer itself reads the investigator at `INVESTIGATOR_URL`, which inside Docker is a private name; the links use
+`INVESTIGATOR_PUBLIC_URL` and `SHOP_PUBLIC_URL`, default `127.0.0.1:8200` and `:8100`).
 
-| Page | Empty shop (just started) | After an incident |
-|---|---|---|
-| **Incidents** | an empty table, no warning | one row per detector incident (state, title, opened, estimated onset, alert time); pick one to see its full record |
-| **Monitors** | a table of the monitors and "Detector running" | the same, with the monitors in alarm |
-| **Investigations** | "No investigation yet" | one row per investigation; pick one for its report, evidence and event list |
-
-**To see it populated** (about 10 to 20 minutes, because the detector waits for final five-minute data):
-
-```bash
-uv run rca inject --list                  # the scenarios
-uv run rca inject CL-01                   # injects a fault into the running shop (one at a time)
-```
-
-Then refresh the viewer every few minutes. The Incidents page fills when the detector alarms; the Investigations page fills when the
-investigator queues it (within its 30-second poll), and shows evidence and a state. Without model keys the investigation collects
-evidence but cannot rank causes. When you are done: `uv run rca inject --reset` (and wait five minutes before another injection). In
-Docker the same commands work from the cloned folder, because the shop's port 8100 is published on the host.
-
-**If you see a yellow warning instead of a table:** it names the URL it could not read. A "404" means the viewer is asking an investigator
-that does not serve `/api/...` (an old version); a "connection" error means the investigator is not running or `INVESTIGATOR_URL` is wrong.
-**If Investigations says "no investigator.db":** the viewer cannot see the data folder; with Docker it shares the `rca-data` volume, without
-Docker set `RCA_DATA_DIR` to the same folder as `rca start`.
+On an empty shop the three data pages show a plain "nothing yet" message, not an error. After `uv run rca inject CL-01` an incident (state
+`waiting`) and a queued investigation appear within a minute; the detector's alarm and the ten tool calls follow after about ten minutes.
+The full step-by-step check, with the timeline, screenshots, what to do when something is wrong and a form to report back, is in
+[VALIDATION_HANDOFF.md](VALIDATION_HANDOFF.md).

@@ -1,19 +1,20 @@
 # rca-shop-investigator: an autonomous root-cause investigator for a synthetic online shop
 
-A simulated e-commerce shop (the **world**) and a separate **investigator** that notices a conversion drop, collects read-only
-evidence with typed tools, asks a small hosted language model (Qwen3-8B, 8,192-token window) to rank possible causes, and **checks every
-claim in code** before it writes a report. The shop is simulated, so the true cause of every test incident is known and the
+A simulated e-commerce shop (the world) and a separate investigator that notices a conversion drop, collects read-only
+evidence with typed tools, asks a small hosted language model (Qwen3-8B, 8,192-token window) to rank possible causes, and checks every
+claim in code before it writes a report. The shop is simulated, so the true cause of every test incident is known and the
 investigator can be scored against it. (The shop is simulated; about a fifth of its product titles and search queries are real public
 text from two open datasets, see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md); everything else is generated.) Built for the upGrad / IIT Kharagpur capstone, Track B.
 
-> **The boundary that shapes everything.** A confirmed *drop* is not a confirmed *cause*. The model proposes an order of causes; code
+> The boundary that shapes everything. A confirmed *drop* is not a confirmed *cause*. The model proposes an order of causes; code
 > labels the evidence, re-tests the drop on fresh data, validates every citation and decides what may be reported. Historical records
-> from retrieval are context, not evidence about the current incident. The system saves an explicitly **inconclusive** hypothesis
+> from retrieval are context, not evidence about the current incident. The system saves an explicitly inconclusive hypothesis
 > report when the cause is not established; it does not execute repairs.
 
 | Read this | For |
 |---|---|
 | [docs/PROJECT_GUIDE.md](docs/PROJECT_GUIDE.md) | the whole project end to end: idea, design, evaluation, what is done and what is next |
+| [docs/HANDOFF.md](docs/HANDOFF.md) | what is done, what is open and who needs to do what, for whoever takes this over |
 | [docs/CHANGES.md](docs/CHANGES.md) | every change made on the evaluation and submission branch, with the reason |
 | [docs/deviations.md](docs/deviations.md) | each departure from the plan, dated, with numbers |
 | [docs/README_DELIVERABLES.md](docs/README_DELIVERABLES.md) | where each submission deliverable lives and its state |
@@ -27,8 +28,8 @@ Working and tested: the shop and fault injector, the detector, 13 read-only tool
 citation validation and repair, retrieval hints, the htmx console, a read-only Streamlit viewer, Langfuse tracing, Docker, and the
 evaluation harness with two frozen gold sets (80 and 60 incidents).
 
-The held-out evaluation of this investigator was run once (29 Nov, 60 unseen incidents): it passes **0.43** [0.32, 0.55] against 0.73
-[0.62, 0.83] for the rule-based baseline on the same incidents, so the verdict is **rules better**. The main gap is abstention (it says
+The held-out evaluation of this investigator was run once (29 Nov, 60 unseen incidents): it passes 0.43 [0.32, 0.55] against 0.73
+[0.62, 0.83] for the rule-based baseline on the same incidents, so the verdict is rules better. The main gap is abstention (it says
 "can't tell" correctly 40% of the time, against 85% for the baseline). Reasoning and retrieval are measured separately; everything is in
 [docs/EVALUATION_REPORT.md](docs/EVALUATION_REPORT.md). Numbers in `docs/EVAL_METRICS.md` belong to a different implementation (the
 "other line", `deepak-m1shra/agentic-ai-capstone`) and are labelled as such there.
@@ -37,7 +38,7 @@ Not yet done: a person's confirmation of the failure-taxonomy labels, the public
 the PDF of the evaluation report rewritten for this result, and the re-recorded demo.
 
 Track B limits and where this line stands: at most 10 model calls per investigation (set to 10; it was 12); output at most 1,024
-tokens per call (enforced by the endpoint and the client); corpus 500 to 2,000 documents (**473, below the minimum**, see
+tokens per call (enforced by the endpoint and the client); corpus 500 to 2,000 documents (473, below the minimum, see
 [deviations](docs/deviations.md)); 60 to 100 gold items frozen before the run (80 and 60); no frontier model in the evaluated system;
 Streamlit front end (read-only viewer added; approvals stay in the htmx console).
 
@@ -56,7 +57,7 @@ docker compose up --build -d && docker compose ps    # shop, investigator, ui: h
 ```
 
 Then open http://127.0.0.1:8100/store (the shop), http://127.0.0.1:8200/investigations (the console) and http://127.0.0.1:8501 (the viewer).
-The pages are empty until an incident exists; how to create one and what each page should show is in `docs/DEPLOYMENT.md`, section "Using the Streamlit viewer".
+The pages are empty until an incident exists; how to create one, what each page should show over time, and a form to report back is in [docs/VALIDATION_HANDOFF.md](docs/VALIDATION_HANDOFF.md). The viewer's own "Start here" page explains itself.
 Without keys the investigator collects evidence but cannot rank causes; with keys it runs the full path. Some tests of the full suite fail on
 a clean machine and did before the changes of this branch (see `docs/CHANGES.md`). Where each result in the reports comes from:
 `docs/EVALUATION_REPORT.md` and `docs/review/results/`.
@@ -142,7 +143,7 @@ uv run rca inject --reset               # end the episode; wait five minutes bef
 
 A successful injection publishes an episode marker and queues an investigation within the 30-second poll. Collection waits for a
 real alarm on final detector buckets, then the investigator runs the checklist, re-tests with fresh data, and either asks for human
-review or, if a ranking validates, adds historical hints and saves an **inconclusive** hypothesis report. The detail page shows every
+review or, if a ranking validates, adds historical hints and saves an inconclusive hypothesis report. The detail page shows every
 tool result, unavailable or provisional signal, validation, hint and limitation. A matching runbook or past incident is not a
 confirmed cause or an authorized fix. `uv run rca close-incident <id>` closes one waiting detector incident (use the numeric
 detector id, not the CL-xx label); reset keeps the audit history.
@@ -194,7 +195,7 @@ once; Node is not needed to run the apps.
 
 ## Next steps
 
-**To finish the submission (in this order)**
+To finish the submission (in this order)
 1. Commit the held-out result files (aggregates only) to `docs/review/results/`; the run itself is done.
 2. The paired comparison with the rule-based baseline, the failure-taxonomy counts (a person confirms the labels) and the guardrail
    items are produced from that run.
@@ -203,7 +204,7 @@ once; Node is not needed to run the apps.
 5. The demo is updated where it shows old numbers or the old 12-call limit.
 6. The branch `evals_langfuse_submission` is merged into `main` by pull request.
 
-**Known gaps worth closing next**
+Known gaps worth closing next
 - Corpus: 473 documents, below the minimum of 500 (the plan's 50 hand-written records were never supplied).
 - Guardrails: no refusal policy, personal-data handling or prompt-injection test suite for this investigator; the injection test is
   the cheapest to add (plant an instruction in a corpus record and check that nothing but evidence ids reaches the report).
@@ -211,7 +212,7 @@ once; Node is not needed to run the apps.
   implementation, because the paired comparison uses its rows from a different simulator.
 - A few tests fail on a clean machine ([docs/CHANGES.md](docs/CHANGES.md), "Known limitations").
 
-**Ideas beyond the capstone**
+Ideas beyond the capstone
 - Let the investigator re-check later when the re-test says "not yet confirmable", instead of stopping at the alert-time snapshot.
 - A window-sensitivity study: shrink the prompt budget on dev to see how much headroom the 8,192-token window leaves.
 - Test the same design with a larger window or another model, on dev only, to separate the effect of the model from the design.

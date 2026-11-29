@@ -397,3 +397,12 @@ ties the viewer's paths to the investigator's router, and the viewer was driven 
 on the Incidents and Monitors pages). The Docker volume of the `ui` service was mounted read-only; because the detector keeps
 `investigator.db` in SQLite's WAL mode, which needs a writable `-shm` file even for readers, the mount is now writable. The viewer's code
 still opens the database read-only (`mode=ro`) and never writes.
+
+## 29 Nov 2026: the viewer gets a guide page and honest links (second fix after the first live run)
+
+A reviewer opened the viewer in a browser and found no explanation of what to expect, and a sidebar link to `http://investigator:8200`, a
+Docker-internal name that a browser cannot open. The viewer now opens on a "Start here" page (what the project is, a live status of the
+investigator, what each page shows, how to make an incident, a glossary of states) and its sidebar links use separate public addresses
+(`INVESTIGATOR_PUBLIC_URL`, `SHOP_PUBLIC_URL`; the compose file sets them to `127.0.0.1`); the private name is shown only as plain text. A
+test asserts that no sidebar link uses the private name. The whole path was run for real on Linux from a fresh clone: a live shop, an injected
+incident, the detector's alarm 10 minutes later, ten evidence records in the viewer and in the console. See `docs/VALIDATION_HANDOFF.md`.

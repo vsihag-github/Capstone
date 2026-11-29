@@ -42,3 +42,22 @@ def test_the_viewer_asks_for_routes_the_investigator_really_serves():
         assert needed in paths, f"the investigator no longer serves {needed}"
         assert f'"{needed}"' in source, f"the viewer does not request {needed}"
     assert spec is not None
+
+
+def test_browser_links_never_use_the_private_docker_name(tmp_path, monkeypatch):
+    """The sidebar link to the investigator once pointed at http://investigator:8200, which only containers can resolve."""
+    monkeypatch.setenv("RCA_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("INVESTIGATOR_URL", "http://investigator:8200")  # what Docker sets for the container
+    monkeypatch.delenv("INVESTIGATOR_PUBLIC_URL", raising=False)
+    monkeypatch.delenv("SHOP_PUBLIC_URL", raising=False)
+    page = streamlit_testing.AppTest.from_file(str(APP), default_timeout=30)
+    page.run()
+    import re
+
+    targets = re.findall(r"\]\(([^)]+)\)", " ".join(block.value for block in page.sidebar.markdown))
+    assert "http://127.0.0.1:8200/investigations" in targets and "http://127.0.0.1:8100/store" in targets
+    assert not any("investigator:8200" in target for target in targets)  # shown as plain text at most, never as a link
+    assert page.sidebar.radio[0].options[0] == "Start here"
+    assert any("Start here" in block.value for block in page.subheader)
+    page.sidebar.radio[0].set_value("Incidents").run()
+    assert not page.exception

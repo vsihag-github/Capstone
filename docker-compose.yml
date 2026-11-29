@@ -58,7 +58,9 @@ services:
               "--server.port", "8501", "--server.headless", "true", "--browser.gatherUsageStats", "false"]
     environment:
       RCA_DATA_DIR: /app/data
-      INVESTIGATOR_URL: http://investigator:8200
+      INVESTIGATOR_URL: http://investigator:8200        # what this container reads (a private Docker name)
+      INVESTIGATOR_PUBLIC_URL: http://127.0.0.1:8200    # what the browser links in the sidebar open
+      SHOP_PUBLIC_URL: http://127.0.0.1:8100
       HOME: /tmp
     volumes:
       - rca-data:/app/data   # writable on purpose: SQLite's WAL mode needs the -shm file; the viewer opens the database read-only
