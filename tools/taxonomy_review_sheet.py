@@ -3,7 +3,7 @@
 
     uv run python tools/taxonomy_review_sheet.py --run data/eval/runs_b/heldout/submitted/heldout-run-1 --eval-dir eval_b
 
-Run `tools/taxonomy_counts.py` first (it writes `taxonomy.jsonl` beside the run). The sheet shows the true causes so a person can
+The pre-labels are computed here with the same classifier as `tools/taxonomy_counts.py`. The sheet shows the true causes so a person can
 judge each pre-label, so it is written under `data/review/` (git-ignored) and is for the human reviewer only; do not paste it into
 a prompt, a commit or a report. Fill `confirmed_label` (F1 to F7, F2c, or `other`) and `note`; the counts that go in
 the report are the confirmed ones.
@@ -51,13 +51,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, default=ROOT / "data" / "review" / "taxonomy_review_eval_b.csv")
     args = parser.parse_args(argv)
     from rca.harness.gold import load_truth
+    from rca.harness.taxonomy import classify_failure
 
-    labels_file = args.run / "taxonomy.jsonl"
-    if not labels_file.is_file():
-        print(f"{labels_file} is missing: run tools/taxonomy_counts.py first", file=sys.stderr)
-        return 2
     items, scored = read(args.run / "items.jsonl"), read(args.run / "scored.jsonl")
-    rows = build_rows(items, scored, read(labels_file), load_truth(args.eval_dir))
+    truth, outputs = load_truth(args.eval_dir), {row["item_id"]: row for row in items}
+    labelled = [classify_failure(outputs.get(s["item_id"], {}), truth[s["item_id"]], s) for s in scored]
+    rows = build_rows(items, scored, [row for row in labelled if row["primary"] is not None], truth)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with args.out.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=COLUMNS)
