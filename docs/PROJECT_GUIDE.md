@@ -6,9 +6,96 @@ pending. All data is synthetic. Two implementations are discussed and kept apart
 the one submitted) and the **other line** (`deepak-m1shra/agentic-ai-capstone`, a separate implementation of the same idea whose
 evaluation machinery was imported here).
 
-Contents: 1 the idea, 2 the constraints, 3 the system map, 4 the simulated world, 5 detection, 6 the investigation, 7 retrieval,
+Contents: **0 start here, in plain words (read this first)**, 1 the idea, 2 the constraints, 3 the system map, 4 the simulated world, 5 detection, 6 the investigation, 7 retrieval,
 8 evaluation, 9 failure taxonomy, 10 guardrails, 11 observability, 12 deployment and front ends, 13 history and how to read the
 other line's results, 14 status and what to do next, 15 glossary, 16 file map.
+
+---
+
+## 0. Start here, in plain words
+
+If you read nothing else, read this section. Everything after it is the same story in more detail.
+
+### 0.1 What the project is
+An online shop notices that fewer visitors are buying. Something changed, but what? A person would spend hours checking charts. This
+project is an **AI detective** for that job. It notices the drop, runs a set of read-only checks (like an analyst opening dashboards),
+asks a small language model to suggest which cause is most likely, and then **a normal program double-checks everything the model
+says** before anything is reported. The shop is simulated, so we always know the real cause, which lets us grade the detective.
+
+### 0.2 One incident, start to finish (an invented example, not a real run)
+1. Monday 14:00: the shop's buying rate falls from about 9% to about 7%. A watcher program (the *detector*) raises an alarm.
+2. The investigator runs about ten checks: the sales funnel, the change log, price history, stock, delivery fees, page speed...
+3. It finds that a search-ranking setting was changed at 13:40, and that visitors stopped clicking through to products.
+4. It re-checks with fresher data: the drop is still there, so it is real and not noise.
+5. It asks the model: "given these findings, rank the likely causes." The model answers with an ordered list and the evidence it relies on.
+6. The checking program verifies that every piece of evidence the model cited really exists and really points at that cause. A wrong
+   or invented citation is removed or the whole answer is rejected.
+7. The report says: "most likely a ranking change, medium confidence. This is a hypothesis, not a proven diagnosis", with the evidence
+   attached. If the evidence is too thin, it says **"inconclusive"** instead of guessing.
+
+The golden rule: the model suggests, code decides. A confident wrong answer is the worst outcome; "I can't tell" is acceptable when true.
+
+### 0.3 Why we need an evaluation: the exam analogy
+An AI agent that looks good in a demo may still be unreliable. So we grade it, like an exam:
+
+| In the exam | In this project | What it is |
+|---|---|---|
+| Practice questions | **dev set**: 20 incidents | We run the agent on these again and again to find and fix problems. Looking at the answers is allowed. |
+| The final exam | **held-out set**: 60 incidents the agent has never seen | Run **once**. This is the number we report. |
+| The answer key, sealed | **truth files** | The real cause of each incident. The agent never sees them; only the grader does. |
+| Handing in your paper | **the freeze** | Before the final exam we record exactly which code and settings are being tested and lock them. After that, nothing may change, so nobody can say we tuned the agent after seeing the exam. |
+| The invigilator | **the guard** | A program that refuses to run the final exam if the paper was changed, the questions were changed, or it was already taken. |
+
+The sets are fixed and fingerprinted (the "root hash" printed by the verify commands), so we can prove they were not altered.
+
+### 0.4 A score alone means nothing: the baselines
+If the agent scores 60%, is that good? You can only say by comparing it with simple alternatives on the **same** exam:
+- **The rule-based baseline:** a plain program with fixed rules and no AI. It is the yardstick: does the AI add anything over plain rules?
+- **The single prompt:** just give the model all the facts in one go and ask for the answer, with no checking around it.
+
+What the other implementation of this project found (so, a result for its systems, not for this repository's agent): the single
+prompt does **not** know when to say "I can't tell" (it abstained correctly in 30% of the cases where it should, against 80% for the
+rule-based program). That is why this project lets code own the final verdict. For this repository's agent, the one comparison that
+is planned is against the rule-based program's score on the same 60 fresh incidents.
+
+### 0.5 How an answer is graded
+- **Pass or fail per incident**, by that incident's own rule (for example: the top-ranked cause equals the true cause; for two-cause
+  incidents, both are in the top 3; for "cannot be known" incidents, the right answer is "inconclusive").
+- **Three layers**, because a wrong answer can have different roots: *retrieval* (did the search return useful past cases?), *reasoning*
+  (were the explanation and citations backed by evidence?), and *final result* (is the answer right, honest, and within budget?).
+- **The failure taxonomy:** every failed incident is sorted into a reason: search missed, evidence misread, wrong ranking, invalid
+  output, unsupported claim, or budget exceeded. A program suggests the label and a person confirms it. This tells us not just *how
+  often* the agent fails but *why*.
+- **Honest uncertainty:** with 60 incidents, a result such as 0.60 really means "somewhere between about 0.48 and 0.72". Every
+  percentage in the reports comes with such a range, and small differences are not claimed.
+
+### 0.6 The commands, in plain words
+| Command (short) | What it does | Needs the model? |
+|---|---|---|
+| `docker compose up --build -d` | starts the shop, the investigator and the viewer in containers (proves Docker works) | no |
+| `tools/check_endpoints.py` | one tiny test call to each of the two upGrad services | yes |
+| `rca build-corpus` | builds the searchable index over the past-incident records | embeddings only |
+| `rca.harness.freeze --verify`, `rca.harness.fresh --verify` | proves the exam questions and answer key were not altered | no |
+| `tools/eval_run.py --split dev` | runs the agent on the 20 practice incidents (repeatable) | yes |
+| `tools/make_baseline_config.py` | writes the "paper to hand in": the exact code and settings to be tested | no |
+| `git tag ...` | stamps that configuration and the exam set so they cannot be quietly replaced | no |
+| `tools/eval_run.py --split heldout ...` | the **final exam**: 60 unseen incidents, once only | yes |
+| `tools/paired_compare_submitted.py` | compares the agent with the rule-based program, incident by incident | no |
+| `tools/taxonomy_counts.py` | sorts the failures into reasons | no |
+
+### 0.7 What a good outcome looks like
+It is not "the agent wins". A good submission shows a working system (code, Docker, traces), a measurement made fairly (frozen,
+one run, a guard that enforces it), an honest comparison with simple alternatives, and a clear explanation of where and why the
+agent fails. If the agent does not beat the rule-based program, saying so, with the reasons, is the correct result.
+
+### 0.8 Where we are, and how to read the rest
+As of 29 Nov 2026 the practice runs are done (10 of 20 passed on the last one), the configuration is frozen, and the single final
+exam on the 60 fresh incidents is the step in progress. After it: the comparison, the failure sorting, public trace links, the two
+rewritten reports and the demo update (section 14 has the full list).
+
+Reading order: this section; then 1 (the idea), 6 (the investigation step by step), 8 (the evaluation), 14 (what is left). Sections 2 to
+5, 7 and 9 to 13 are reference. Section 15 explains the terms; section 16 says where each thing lives in the code. The change log
+(`docs/CHANGES.md`) lists every change made to the repository and why.
 
 ---
 
