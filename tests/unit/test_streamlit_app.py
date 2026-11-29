@@ -27,3 +27,18 @@ def test_every_page_renders_and_the_database_is_only_read(tmp_path, monkeypatch)
     page.sidebar.radio[0].set_value("Monitors").run()
     assert not page.exception
     assert (tmp_path / "investigator.db").stat().st_mtime_ns == before
+
+
+def test_the_viewer_asks_for_routes_the_investigator_really_serves():
+    """A wrong path made the live viewer show a 404 while the offline test passed; tie the paths to the real router."""
+    import importlib.util
+
+    from rca.console import incident_api
+
+    spec = importlib.util.spec_from_file_location("streamlit_app_paths", APP)
+    paths = {route.path for route in incident_api.router.routes}
+    source = APP.read_text(encoding="utf-8")
+    for needed in ("/api/incidents", "/api/monitors"):
+        assert needed in paths, f"the investigator no longer serves {needed}"
+        assert f'"{needed}"' in source, f"the viewer does not request {needed}"
+    assert spec is not None

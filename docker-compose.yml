@@ -61,7 +61,7 @@ services:
       INVESTIGATOR_URL: http://investigator:8200
       HOME: /tmp
     volumes:
-      - rca-data:/app/data:ro
+      - rca-data:/app/data   # writable on purpose: SQLite's WAL mode needs the -shm file; the viewer opens the database read-only
     depends_on:
       investigator: {condition: service_healthy}
     ports: ["127.0.0.1:8501:8501"]

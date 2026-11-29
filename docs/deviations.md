@@ -362,7 +362,7 @@ enforce 523, which is not done the day before the mentor session. Stated as a li
 Track B asks for a Streamlit front end; this line's console is FastAPI/htmx. `src/rca/ui/streamlit_app.py` is a read-only Streamlit
 view (incidents and monitors from the investigator's JSON routes; investigations, evidence and events from `investigator.db`, opened
 read-only). Approvals, review and retry stay in the htmx console on 8200. It is a third compose service (`ui`, port 8501, the data
-volume mounted read-only); `streamlit>=1.50` is installed in the image next to `langfuse`. Run it without Docker:
+volume mounted read-only; changed on 29 Nov, see the entry below); `streamlit>=1.50` is installed in the image next to `langfuse`. Run it without Docker:
 `uv run --with streamlit streamlit run src/rca/ui/streamlit_app.py` (checked from a fresh clone on 29 Nov; `uv add --group ui streamlit` also works but edits `pyproject.toml` and `uv.lock`).
 
 ## 28 Nov 2026: the citation repair does not repair invented ids (narrowing of the entry above)
@@ -388,3 +388,12 @@ pre-registered rule: **rules better** (`docs/EVALUATION_REPORT.md`). During the 
 happened by mistake; afterwards the source-tree hash in the frozen configuration and the one on disk were identical and nothing under
 `src`, `spec` or `corpus` was uncommitted, so the run is valid. The paired tool had a bug (it read the policy hash from the wrong place
 of `metrics.json`; fixed, [CHANGES.md](CHANGES.md) entry 23) that delayed the comparison but did not change any run.
+
+## 29 Nov 2026: the Streamlit viewer asked for the wrong routes; its data volume is writable
+
+Run for real on a Mac, the viewer's Incidents page showed a 404: it requested `/incidents` and `/monitors`, but the investigator serves
+them under `/api`. The offline test had only covered "nothing answers", so it passed. Fixed (`/api/incidents`, `/api/monitors`); a test now
+ties the viewer's paths to the investigator's router, and the viewer was driven against a live `rca start` (200 on both routes, no warning
+on the Incidents and Monitors pages). The Docker volume of the `ui` service was mounted read-only; because the detector keeps
+`investigator.db` in SQLite's WAL mode, which needs a writable `-shm` file even for readers, the mount is now writable. The viewer's code
+still opens the database read-only (`mode=ro`) and never writes.
