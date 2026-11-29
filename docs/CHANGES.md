@@ -44,17 +44,23 @@ limit required it (each such change is listed below with its reason).
 | 23 | 30 Nov | `c4f88b5` | The paired comparison reads the scoring-policy hash from `policy.policy_sha256` in `metrics.json` (where the harness writes it); the test now uses that layout | My check of entry 11 looked for the hash at the top level, so it refused two valid runs; the test had been written to match the same wrong layout | tested |
 | 24 | 30 Nov | `e4c9e17` | `tools/taxonomy_review_sheet.py`: a CSV for the person who confirms the failure pre-labels (the item, our outcome, the true causes, the pre-label, empty columns for the confirmed label and a note); written under `data/review/`, which is git-ignored | The taxonomy is pre-labelled by code and must be confirmed by a person before it is quoted; the sheet contains true causes, so it must stay out of git and out of prompts | tested offline |
 | 25 | 30 Nov | `4ab0dfd` | `tools/publish_results.py`: copies a held-out run's metrics into `docs/review/results/` without the per-item rows, strips item ids from the taxonomy file, and fails if any held-out item id is left in a file it wrote | The held-out metrics contain per-item, truth-derived spreads and the taxonomy lists item ids per class; the results README promises aggregates only | tested offline |
+| 26 | 30 Nov | (next commit) | `docs/EVALUATION_REPORT.md`: the evaluation report of this repository (three layers, the comparison with the baseline, the failure taxonomy, limitations); the README, the guide, the portfolio write-up and this log updated with the held-out result | The held-out run is done; the documents no longer say it is pending, and each number cites its result file | docs only |
 
 ## Evaluation results of this line
 
-Filled in only from files committed under `docs/review/results/`; until then this section stays empty rather than quoting a number.
+Every figure is in a file under `docs/review/results/` once the results commit is made (aggregates only; `tools/publish_results.py`).
+The report that explains them is [EVALUATION_REPORT.md](EVALUATION_REPORT.md).
 
 | What | Result | File |
 |---|---|---|
 | Dev, first run (20 incidents, one run, synthetic) | 5 passed, 2 errored | none committed (not quotable) |
-| Dev after the crash fix (entry 9) | 6 of 20 passed, 0 errored | pending commit of `metrics.json` |
-| Dev after entries 11, 12 and 15 | pending | |
-| `eval_b` held-out, one run | pending | |
+| Dev after the crash fix (entry 9) | 6 of 20 passed, 0 errored | none committed |
+| Dev after entries 11, 12 and 15 | 10 of 20 passed, 0 errored | `submitted_dev_v3_metrics.json` |
+| `eval_b` held-out, one run (30 Nov) | pass 0.43 [0.32, 0.55]; outcome accuracy 0.68; abstention recall 0.40 [0.19, 0.63]; confident-wrong 0.00 | `submitted_eval_b_metrics.json` |
+| Paired comparison with the rule-based baseline | difference −0.30 [−0.43, −0.17], rules better; abstention −0.45 [−0.65, −0.25]; strict row −0.32 | `submitted_fresh_comparison.json` |
+| Failure pre-labels | 34 of 60 failed: 28 reasoning error, 6 unclassified; a person confirms | `submitted_taxonomy_eval_b.json` |
+| Reasoning layer | citations valid as written 15%; reached a report 98%; top-1 right 74% on single-cause incidents | `submitted_reasoning_eval_b.json` |
+| Retrieval layer | hybrid hit@3 0.92 with the stage, 0.42 with the agent's query today (chance 0.38) | `submitted_retrieval_eval.json` |
 
 ## Not changed, deliberately
 
