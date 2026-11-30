@@ -52,6 +52,10 @@ Source: `submitted_eval_b_metrics.json`, `submitted_fresh_comparison.json`.
 | Detection rate / alert delay | 100% detected; median 15 minutes, 90th percentile 25.5 |
 | Within the call budget | 100%; 0 errors |
 
+False alarms are not here (every held-out incident has a fault). Tuning on 24 simulated fault-free 12-week runs gave a median of 15 alarms
+across the 14 monitors (range 7 to 24; target 6 to 20; `docs/detector-tuning.md`); that is a simulation, and the five-minute provisional
+signal's rate is unmeasured.
+
 Pass rate by family:
 
 | Family | Pass | n |
@@ -164,13 +168,13 @@ the share split was off.
   report faithfulness; a window-sensitivity or larger-model comparison.
 - The investigator takes one snapshot at alert time in the harness; two dev incidents stopped at "not yet confirmable" where the live
   system would re-check later.
-- Guardrails: five offline tests (`tests/unit/test_injection_guardrails.py`) play a model that obeys an instruction planted in a tool result and check that the code removes or rejects the result. The model in them is scripted, so they test the checking code, not Qwen. They cannot show that the real model resists injection, and the checks do not stop a model from ordering causes wrongly when each has real support.
+- Guardrails: five offline tests (`tests/unit/test_injection_guardrails.py`) use a scripted model that obeys an instruction planted in a tool result, and check that the code removes or rejects it. They test the checking code, not Qwen, so they cannot show that the real model resists injection, and the checks do not stop a wrong order among causes that all have real support.
 - Confidence is always Medium: the High gate is strict, so the confident-wrong rate says little about calibration.
 
 ## 9. What would improve the result (not done; the system is frozen)
 
 1. Pass the confirmed stage into the retrieval query (section 5).
-2. Refuse to rank when the evidence is missing or the cause is outside the catalog: the largest single gap is abstention.
+2. Abstain when the evidence is missing or the cause is outside the catalog (the largest gap).
 3. Produce a share split for two-cause incidents, or abstain from naming shares.
 4. Re-check "not yet confirmable" incidents later, as the live system does.
 5. Add the missing guardrail tests and the 50 hand-written corpus records.
