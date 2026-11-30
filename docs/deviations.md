@@ -1,5 +1,8 @@
 Every time the build departs from the plan, add a dated entry with the reason.
 
+Some entries below name files that were removed on 30 Nov 2026 (`docs/review/GAPS.md`, `docs/review/CRITIC_SUBMISSION.md`, `docs/PROGRESS.md`,
+`docs/EVAL_METRICS.md`, `docs/agent/llm-ranked-workflow.md`). They are in git history before commit `7a3ef6a`; the entries stand on their own.
+
 ## 2026-11-28, post-deadline minimal additions (branch `post-deadline-minimal`)
 
 Audit in `docs/review/GAPS.md`. Ported files come from `deepak-m1shra/agentic-ai-capstone`, `feature/upgrad-endpoints` at `4ce7355`.

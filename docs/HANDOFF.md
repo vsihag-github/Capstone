@@ -68,8 +68,9 @@ are not counted separately in a file.
 
 ## Known problems
 
-- On a clean machine 6 unit tests fail and 5 error out (a checklist end-time test, an operator test, two corpus-promotion tests, two timeline tests
-  and a fixture for the truth-boundary tests). They failed before any of our changes. The rest of the unit and meta suites, 1,429 tests, pass. Plain `pytest` skips the 162 generated edge-case stubs; run them with `-m owed`.
+- On a clean machine 7 unit and meta tests fail and 5 error out (a checklist end-time test, an operator test, two corpus-promotion tests, two timeline tests,
+  the no-system-clock test, which flags `generate.py`, `llm.py` and `gateway.py`, and a fixture for the truth-boundary tests). They failed at the frozen
+  commit too. The rest, 1,426 tests, pass. `ruff check src tests tools` reports 54 findings (51 are long lines), all in code that predates this branch; `src/` is frozen, so they stay. Plain `pytest` skips the 162 generated edge-case stubs; run them with `-m owed`.
 - The remediation grounding code (`src/rca/remediation/grounding.py`, `queries.py`) is not called from the live path and was not evaluated. If
   it were, it would fail with the real client: two of its model purposes (`remediation_queries`, `rank_remediation`) are not registered in
   `src/rca/llm/client.py`, and it opens its own call budget on top of the investigation's. Treat remediation as a foundation only.
