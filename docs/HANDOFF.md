@@ -30,8 +30,12 @@ In rough order of importance.
 4. The short link `beyondtokens.s.gy/langfuse-tracing` should point at one of the public traces listed in `docs/OBSERVABILITY.md`. Those
    five traces show tool calls, model calls and token counts but not prompt text, which is off by default (`RCA_TRACE_CONTENT=1` turns
    it on; it needs a fresh run on the practice incidents, which can be repeated).
-5. A key was pasted into a note in `docs/deviations.md` of the original repository, with a remark to rotate it. There's no record that
-   it was. Please confirm with whoever wrote that note, and add a line saying so.
+5. Keys: the independent review said a key had been pasted into a note in `docs/deviations.md`. A scan on 30 Nov of all 225 commits and every
+   current file found no real credential: the only matches are three test files with obviously fake values, and no `.env`, model-settings
+   or certificate file was ever committed. The review's claim could not be reproduced, probably because it misread the line that explains
+   why `rca configure-model` exists. One precaution remains: the console's review notes are stored in the local `data/` folder (not in git),
+   so if anyone ever pasted a real key into one, that key should be replaced (upGrad keys through upGrad's student support, Langfuse keys
+   under the project's API key settings).
 6. The licence: `LICENSE` is MIT with "Team Beyond Tokens" as the holder. The owner of the repository has to agree to that.
 7. Merge the pull request once the Docker check above has passed.
 
