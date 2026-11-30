@@ -34,8 +34,8 @@ The held-out evaluation of this investigator was run once (29 Nov, 60 unseen inc
 [docs/EVALUATION_REPORT.md](docs/EVALUATION_REPORT.md). Numbers in `docs/EVAL_METRICS.md` belong to a different implementation (the
 "other line", `deepak-m1shra/agentic-ai-capstone`) and are labelled as such there.
 
-Not yet done: a person's confirmation of the failure-taxonomy labels, the public Langfuse trace links, the 12-page technical report and
-the PDF of the evaluation report rewritten for this result, and the re-recorded demo.
+Still open: nobody has reviewed the failure-taxonomy labels yet (they are code pre-labels), the demo video has not been checked for
+out-of-date content, and the pull request is not merged. The full list is in [docs/HANDOFF.md](docs/HANDOFF.md).
 
 Track B limits and where this line stands: at most 10 model calls per investigation (set to 10; it was 12); output at most 1,024
 tokens per call (enforced by the endpoint and the client); corpus 500 to 2,000 documents (473, below the minimum, see
@@ -206,8 +206,8 @@ To finish the submission (in this order)
 
 Known gaps worth closing next
 - Corpus: 473 documents, below the minimum of 500 (the plan's 50 hand-written records were never supplied).
-- Guardrails: no refusal policy, personal-data handling or prompt-injection test suite for this investigator; the injection test is
-  the cheapest to add (plant an instruction in a corpus record and check that nothing but evidence ids reaches the report).
+- Guardrails: there is no refusal policy or personal-data handling. Five offline tests check the ranking gate against instructions planted in
+  tool results (`tests/unit/test_injection_guardrails.py`), but with a scripted model; the real model has not been tested against injection.
 - Validity of the baseline: run the rule-based system on dev in this repository and confirm it matches the numbers of the other
   implementation, because the paired comparison uses its rows from a different simulator.
 - A few tests fail on a clean machine ([docs/CHANGES.md](docs/CHANGES.md), "Known limitations").

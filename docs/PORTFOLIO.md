@@ -119,7 +119,7 @@ a valid and useful finding.
 ## Limitations
 
 The corpus has 473 documents against the minimum of 500 (the planned 50 hand-written records were never supplied). There is no refusal
-policy, personal-data handling or injection suite in this investigator. The baseline rows come from a separate implementation's
+policy or personal-data handling in this investigator, and the real model has not been tested against prompt injection (five offline tests check the code with a scripted model). The baseline rows come from a separate implementation's
 simulator. The held-out set is 60 items, so intervals are wide. The investigator takes a single alert-time snapshot in the harness
 where the live system would re-check later. The scripted corpus records were drafted with AI assistance (see `corpus/PROVENANCE.md`) and
 the reports say so.
@@ -129,12 +129,6 @@ the reports say so.
 Repository and branch: `vsihag-github/Capstone`, `evals_langfuse_submission`. Reports: the evaluation report and the technical report
 (PDFs at the paths the submission links to). Traces: five public Langfuse traces from the held-out run, listed in `docs/OBSERVABILITY.md`. Demo: the
 recorded walkthrough, which may need a short addendum with the final results. Related implementation of the same idea: `deepak-m1shra/agentic-ai-capstone`.
-
-## Role and contribution
-
-(To be written by the author in their own words: what you personally designed, built, measured and decided, and what the team did.
-The evaluation methodology, the harness, the tracing and the deployment described above are the parts added in this branch; say which
-of them you did.)
 
 ## A 60-second version for an interview
 

@@ -1,6 +1,6 @@
 # Evaluation report: the Autonomous RCA Investigator (this repository)
 
-Written 29 Nov 2026. This report evaluates the investigator in this repository (called `submitted` in the harness) on three layers:
+Written 30 Nov 2026. This report evaluates the investigator in this repository (called `submitted` in the harness) on three layers:
 retrieval, reasoning and the final result. It also sorts the failures. All incidents are simulated, and part of the shop's catalog text
 comes from public datasets (`THIRD_PARTY_NOTICES.md`). Every number comes from a file under `docs/review/results/`. Results that belong
 to the other implementation of this project (`deepak-m1shra/agentic-ai-capstone`) are labelled as such. The investigator's held-out
@@ -22,7 +22,7 @@ baseline. It also gives no usable split of the drop between two causes.
 
 - System: the investigator of this repository: a 10-tool checklist, code-owned labels and re-test, Qwen3-8B (upGrad endpoint,
   8,192-token window) ranking the causes, a code gate (repair of mix-ups, citation and confidence validation), retrieval hints, a report.
-  At most 10 model calls per incident (it used 1 or 2).
+  At most 10 model calls per incident; all 60 held-out incidents stayed within that budget.
 - Set: `eval_b/`, 60 simulated incidents, fresh seed, frozen on 24 Nov (root hash `6f96f300…`). Families: single numeric (20),
   single text-supported (8), two-cause "compound" (12), evidence missing (8), cause outside the catalog (6), transient (6).
 - Freeze and guard: configuration `docs/review/configs/submitted-frozen-v1.json` (hash `74c1b14a…`, tag `submitted-frozen-v1`;
@@ -133,8 +133,7 @@ design does not run into the window; whether a larger window would help was not 
 
 ## 7. Failure taxonomy
 
-Source: `submitted_taxonomy_eval_b.json`. Each failed incident is pre-labelled by code from its trace and a person confirms the label
-before it is quoted; the confirmation of the sheet (`data/review/taxonomy_review_eval_b.csv`) is pending at the time of writing.
+Source: `submitted_taxonomy_eval_b.json`. Each failed incident is pre-labelled by code from its trace and no person has reviewed the labels yet. Read the class counts as a first sort made by code, not as a verified diagnosis of each failure.
 
 | Class (roll-up of F1 to F7) | Pre-labelled |
 |---|---|
@@ -161,10 +160,11 @@ the share split was off.
 - Scoring policy: some lenient routes named in it apply to the first gold set only; on this set the evidence-missing incidents need an
   exact "inconclusive" for both systems.
 - Corpus: 473 scripted documents; no hand-written records; AI-assisted drafting (`corpus/PROVENANCE.md`).
-- Not built or not measured: a refusal policy, personal-data handling, a prompt-injection suite; label correctness; a human rating of
+- Not built or not measured: a refusal policy, personal-data handling, a test of the real model against prompt injection; label correctness; a human rating of
   report faithfulness; a window-sensitivity or larger-model comparison.
 - The investigator takes one snapshot at alert time in the harness; two dev incidents stopped at "not yet confirmable" where the live
   system would re-check later.
+- Guardrails: five offline tests (`tests/unit/test_injection_guardrails.py`) play a model that obeys an instruction planted in a tool result and check that the code removes or rejects the result. The model in them is scripted, so they test the checking code, not Qwen. They cannot show that the real model resists injection, and the checks do not stop a model from ordering causes wrongly when each has real support.
 - Confidence is always Medium: the High gate is strict, so the confident-wrong rate says little about calibration.
 
 ## 9. What would improve the result (not done; the system is frozen)

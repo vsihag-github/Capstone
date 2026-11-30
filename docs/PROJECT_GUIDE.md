@@ -312,10 +312,10 @@ Counts for this line come from `tools/taxonomy_counts.py` after the `eval_b` run
 
 Present in this line: tool and document text is marked untrusted in every prompt; citations must resolve to stored evidence and
 uncited causes are dropped; a failed ranking goes to a human instead of producing a claim; no repair is ever executed; secrets are
-redacted in logs and traces; one request at a time to the shared endpoint; TLS verification stays on. Missing: a refusal policy,
-personal-data handling and a prompt-injection test suite. The plan is an offline injection test (plant an instruction in a corpus
-record and check that nothing but evidence ids reaches the report) and a hand count of how the follow-up path answers the 30 refusal
-items in `eval/gold/`. Refusal and personal-data handling are stated as limitations.
+redacted in logs and traces; one request at a time to the shared endpoint; TLS verification stays on. Tested: five offline tests
+(`tests/unit/test_injection_guardrails.py`) play a model that obeys an instruction planted in a tool result and check that the code removes
+or rejects the result; the model in them is scripted, so they test the checking code and not Qwen. Missing: a refusal policy, personal-data
+handling, and a test of the real model against prompt injection. These are stated as limitations.
 
 ## 11. Observability
 
@@ -366,8 +366,7 @@ belonged to other causes (addressed by the repair, section 6). The numbers are i
 | 8 | Demo: check the video for old numbers or the old call limit; add a short addendum if needed (script in `docs/HANDOFF.md`) | person | open |
 | 9 | Pull request from `evals_langfuse_submission` to `main` | person | open; merge after the Docker check on a second machine |
 
-Open problems worth knowing about, in order of cost: the corpus is 473 documents against the minimum of 500; no refusal, personal-data
-or injection suite; the held-out comparison depends on rows from the other line's simulator (step 2); some tests fail on a clean
+Open problems worth knowing about, in order of cost: the corpus is 473 documents against the minimum of 500; no refusal policy or personal-data handling and no test of the real model against injection; the held-out comparison depends on rows from the other line's simulator (step 2); some tests fail on a clean
 machine; the investigator stops at "not yet confirmable" when the re-test needs data that arrives later than the alert-time snapshot
 the harness uses.
 
