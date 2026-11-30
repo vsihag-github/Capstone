@@ -58,3 +58,6 @@ Planned, offline unless stated, without changing their code:
 
 Porting the other line's guardrail code (`rca/safety`: refusal, PII, injection probes) would change this line's behaviour and is
 outside the minimal-change policy: it needs a decision first.
+
+Final cleanup note (30 Nov 2026): this plan is kept as written. The audit it cites (`docs/review/GAPS.md`) and the files of the other
+implementation's results that are not quoted anywhere were removed from the repository; they remain in the git history.

@@ -1,10 +1,6 @@
 # Investigator foundation (step 8, partial)
 
-Diagram-first overview: [proposed end-to-end workflow](proposed-workflow.html) (shows live, standalone and planned steps).
-
-Approved direction and local-demo review limits for the LLM-ranked workflow:
-[llm-ranked-workflow.md](llm-ranked-workflow.md). This changes the original Step 8 cause-ranking
-policy, but is not a shipped end-to-end feature. `rca.agent.ranking` holds typed proposals and a pure
+The ranking is proposed by the model and validated in code (this changed the original Step 8 cause-ranking policy). `rca.agent.ranking` holds typed proposals and a pure
 validation gate. `rca.agent.labels` has conservative four-way checks on published evidence; unknown
 timing/coverage stays unavailable. `rca.agent.model_ranker` can ask the gateway for an order, validate
 it and request review on failure. `rca.agent.followups` provides a standalone post-report question

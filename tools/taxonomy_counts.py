@@ -11,7 +11,7 @@ Each argument is ``name=run folder``. A run folder holds ``items.jsonl`` (the sy
 ``rescored/scored.jsonl`` exists (the 25 Nov re-score) it is used instead. Every failed item is pre-labelled by
 `rca.harness.taxonomy.classify_failure` from the system's own trace and the truth row the scorer already reads; nothing about
 the truth is written out, only counts and item ids. The output (default ``docs/review/results/taxonomy_heldout.json``) is a
-code pre-label: a person confirms each label before the counts are quoted as a result (EVAL_METRICS.md section 6).
+code pre-label: a person confirms each label before the counts are quoted as a result (docs/EVALUATION_REPORT.md section 7).
 """
 
 import argparse

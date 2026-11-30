@@ -414,3 +414,9 @@ changed is `src/rca/ui/streamlit_app.py`, the read-only viewer, in two commits m
 "Start here" page with browser links). None of the investigator, gateway, harness, detector, tool or retrieval code changed, and the corpus
 hash still matches. The held-out result therefore still describes the code that produced it. The guard would refuse a second held-out run on
 this tree, which is the intended behaviour. Checked on 30 Nov with `git diff 6cfbfa7 HEAD --stat -- src` on a full clone of the branch.
+
+## 30 Nov 2026: final cleanup of the repository
+
+Files removed or moved are listed in `docs/CHANGES.md` entry 42; all remain in the git history. Two comments inside `src/` still mention removed
+documents (`src/rca/detector/report.py`, `src/rca/harness/taxonomy.py`). They were left as they are, because changing `src/` would add to the
+source-tree difference documented above, and a comment does not affect behaviour.

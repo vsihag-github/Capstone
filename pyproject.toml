@@ -43,9 +43,9 @@ pythonpath = ["tests"]  # so tests can share helpers such as tests/boundary.py
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 # the edge and browser folders reuse file names (test_ec_a1.py in both), so import files by path
-addopts = "--import-mode=importlib"
+addopts = "--import-mode=importlib -m 'not owed'"
 markers = [
-    "owed: a generated edge-case stub that is not implemented yet (plan step 12). Run `pytest -m 'not owed'` for the rest.",
+    "owed: a generated edge-case stub that is not implemented yet (plan step 12). Plain `pytest` skips them; run them with `-m owed`.",
 ]
 
 [tool.ruff]
