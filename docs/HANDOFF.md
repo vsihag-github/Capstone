@@ -93,6 +93,9 @@ the repository root, where the submission links to them.
 To re-run the practice incidents (this does not touch the held-out set): `uv run --env-file .env python tools/eval_run.py --split dev --system submitted --fresh`.
 The held-out run itself will refuse to start a second time.
 
+To see how much the practice result moves from run to run on the same code (about 20 minutes, needs `.env`): `bash tools/repeat_dev_runs.sh`. It runs the
+practice incidents three times into `data/eval/repeat/` and prints which incidents changed. Nobody has run it yet, so the reports make no claim about run-to-run spread.
+
 ## Who to ask
 
 The author of the evaluation and the reports has the run data on one Mac and wrote the change log, so questions about why something
