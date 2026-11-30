@@ -255,9 +255,8 @@ artifact was cited, tool calls, tokens, wall time and whether it stayed within t
 bootstrap interval; with 60 items the intervals are wide and the reports say so.
 
 ### 8.3 The three layers
-1. Retrieval: does search return the right past incidents? Precision, recall and MRR at 3 and 5, on 100 generated queries (50
-   incidents, each as a structured and as a symptom query), against a chance baseline. Measured in the other line's work
-   (`docs/EVAL_METRICS.md` section 2); not yet re-run for this line's index.
+1. Retrieval: does search return useful past incidents? Hit rate, precision and MRR at 3 and 5, from a leave-one-out test on the
+   corpus's own incident records, against a random-pick baseline (`docs/EVALUATION_REPORT.md` section 5).
 2. Reasoning: is the explanation faithful to its evidence? Citation validity (the id exists, numbers equal the evidence, the quote
    is verbatim), a rubric judged by a model with human agreement (kappa), and whether the labels are right. In the other line the model
    judge failed its calibration and is not used for any claim; for this line the plan reports citation validity and labels only.
@@ -267,9 +266,9 @@ bootstrap interval; with 60 items the intervals are wide and the reports say so.
 ### 8.4 What is compared with what
 | System | Calls model? | Where it lives | Held-out result |
 |---|---|---|---|
-| Rule-based baseline | no (0 calls) | other line | pass 0.77 [0.65, 0.87] on its 60 held-out (`docs/EVAL_METRICS.md`); on `eval_b` 0.73 [0.62, 0.83] (`docs/review/results/fresh_rules_metrics.json`) |
-| Single prompt (one call, three strategies) | yes | other line | pass 0.63 [0.52, 0.75]; abstention recall 0.30 against the rules' 0.80 |
-| The other line's agent | yes | other line | pass 0.78 against the rules' 0.77, one item apart: level, not better; far safer than the single prompt where evidence is missing |
+| Rule-based baseline | no (0 calls) | other line | pass 0.77 [0.65, 0.87] on its 60 held-out (`docs/review/results/rules_heldout_rescored.json`); on `eval_b` 0.73 [0.62, 0.83] (`docs/review/results/fresh_rules_metrics.json`) |
+| Single prompt (one call, three strategies) | yes | other line | pass 0.63 [0.52, 0.75]; abstention recall 0.30 against the rules' 0.80 (`prompt_heldout_rescored.json`) |
+| The other line's agent | yes | other line | pass 0.78 against the rules' 0.77, one item apart: level, not better; far safer than the single prompt where evidence is missing (`agent_run1_heldout_rescored.json`) |
 | This line's investigator (`submitted`) | yes | this repository | pass 0.43 [0.32, 0.55] on the 60 held-out incidents of `eval_b` (one run, 29 Nov); the baseline passes 0.73 [0.62, 0.83] on the same set; paired difference −0.30 [−0.43, −0.17], reading "rules better" (`docs/EVALUATION_REPORT.md`) |
 
 The finding of the other line, which motivates the design here: a small model alone cannot abstain (30% against 80% for code), so code
@@ -293,7 +292,7 @@ runs scored under different policies.
 
 ### 8.7 Known weaknesses of the evaluation (stated, not fixed)
 - The Rule-based rows come from the other line's simulator and detector; this line's differ in details. The plan is to run the rules
-  system here on dev and compare before trusting those rows (open, [CRITIC_SUBMISSION.md](review/CRITIC_SUBMISSION.md) finding 3.2).
+  system here on dev and compare before trusting those rows (open; see `docs/HANDOFF.md`).
 - The scoring policy names some items of `eval/` (for example the evidence-missing ones); on `eval_b` those lenient routes do not
   apply, so evidence-missing items need an exact "inconclusive" for both systems.
 - Sixty items give wide intervals; small differences will not be called.
@@ -342,8 +341,8 @@ retry controls) and the Streamlit viewer on 8501 (read-only: incidents, monitors
 The capstone started as one idea and became two implementations. The other line is a larger build: its own simulator, 13 tools, a
 verdict engine in code, a rule-based baseline, a single-prompt baseline, an agent, a judge, guardrails, a 1,000-record audited corpus,
 gold sets and a full evaluation with taxonomy pre-labels. The submitted line (this repository) is a teammate's implementation
-whose strength is the investigator described in section 6 and whose gaps (no evaluation, tracing or Docker) were found by an audit
-(`docs/review/GAPS.md`). Rather than rebuild, the missing parts were added here in small steps, with the harness and the frozen gold
+whose strength is the investigator described in section 6 and whose gaps (no evaluation, tracing or Docker) were found by an audit made on 28 Nov
+(removed in the final cleanup; it is in the git history). Rather than rebuild, the missing parts were added here in small steps, with the harness and the frozen gold
 sets imported so this investigator can be measured with the same ruler. Results of the other line stay labelled as results of the other
 line wherever they appear in this repository. The log of what was changed here, and why, is [CHANGES.md](CHANGES.md); the dated
 reasoning is [deviations.md](deviations.md).
@@ -396,5 +395,5 @@ the harness uses.
 | This line's adapter to the harness | `src/rca/harness/systems/submitted.py` |
 | Freezing and the held-out guard | `tools/make_baseline_config.py`, `src/rca/harness/guards.py` |
 | The paired comparison | `tools/paired_compare_submitted.py` |
-| Results and their labels | `docs/review/results/README.md`, `docs/EVAL_METRICS.md` |
+| Results and their labels | `docs/review/results/README.md` |
 | Every change and its reason | `docs/CHANGES.md`, `docs/deviations.md` |

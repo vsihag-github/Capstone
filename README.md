@@ -17,10 +17,9 @@ text from two open datasets, see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md
 | [docs/HANDOFF.md](docs/HANDOFF.md) | what is done, what is open and who needs to do what, for whoever takes this over |
 | [docs/CHANGES.md](docs/CHANGES.md) | every change made on the evaluation and submission branch, with the reason |
 | [docs/deviations.md](docs/deviations.md) | each departure from the plan, dated, with numbers |
-| [docs/README_DELIVERABLES.md](docs/README_DELIVERABLES.md) | where each submission deliverable lives and its state |
 | [docs/review/EVAL_PLAN_THEIRS.md](docs/review/EVAL_PLAN_THEIRS.md) | the evaluation plan, written before any run |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), [docs/OBSERVABILITY.md](docs/OBSERVABILITY.md) | Docker and Langfuse tracing |
-| [docs/review/GAPS.md](docs/review/GAPS.md), [docs/review/CRITIC_SUBMISSION.md](docs/review/CRITIC_SUBMISSION.md) | known gaps and an independent review |
+| [docs/README.md](docs/README.md) | an index of everything under `docs/` |
 
 ## Status (29 Nov 2026)
 
@@ -31,8 +30,8 @@ evaluation harness with two frozen gold sets (80 and 60 incidents).
 The held-out evaluation of this investigator was run once (29 Nov, 60 unseen incidents): it passes 0.43 [0.32, 0.55] against 0.73
 [0.62, 0.83] for the rule-based baseline on the same incidents, so the verdict is rules better. The main gap is abstention (it says
 "can't tell" correctly 40% of the time, against 85% for the baseline). Reasoning and retrieval are measured separately; everything is in
-[docs/EVALUATION_REPORT.md](docs/EVALUATION_REPORT.md). Numbers in `docs/EVAL_METRICS.md` belong to a different implementation (the
-"other line", `deepak-m1shra/agentic-ai-capstone`) and are labelled as such there.
+[docs/EVALUATION_REPORT.md](docs/EVALUATION_REPORT.md). Result files that belong to a different implementation (the "other line",
+`deepak-m1shra/agentic-ai-capstone`) are listed and labelled in `docs/review/results/README.md`.
 
 Still open: nobody has reviewed the failure-taxonomy labels yet (they are code pre-labels), the demo video has not been checked for
 out-of-date content, and the pull request is not merged. The full list is in [docs/HANDOFF.md](docs/HANDOFF.md).
@@ -189,7 +188,7 @@ uv run ruff check src tests tools
 uv run rca spec-check
 ```
 
-Plain `uv run pytest` also collects generated `owed` stubs that fail by design. A few tests fail on a clean machine and did before the
+Plain `uv run pytest` skips the generated `owed` edge-case stubs (placeholders for planned tests; run them with `-m owed`). A few tests fail on a clean machine and did before the
 changes of this branch (listed in `docs/CHANGES.md`, "Known limitations"). Browser accessibility tests need `cd ui && npm install`
 once; Node is not needed to run the apps.
 

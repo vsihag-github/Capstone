@@ -69,7 +69,7 @@ are not counted separately in a file.
 ## Known problems
 
 - On a clean machine 6 unit tests fail and 5 error out (a checklist end-time test, an operator test, two corpus-promotion tests, two timeline tests
-  and a fixture for the truth-boundary tests). They failed before any of our changes. The rest of the unit suite, 1,412 tests, passes.
+  and a fixture for the truth-boundary tests). They failed before any of our changes. The rest of the unit and meta suites, 1,429 tests, pass. Plain `pytest` skips the 162 generated edge-case stubs; run them with `-m owed`.
 - The corpus has 473 documents; the brief's minimum is 500. The 50 hand-written records in the plan were never written.
 - There is no refusal policy or personal-data handling. Five offline tests check the ranking gate against planted instructions
   (`tests/unit/test_injection_guardrails.py`), but with a scripted model; nobody has tested the real model against injection. A short
