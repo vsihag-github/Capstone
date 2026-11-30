@@ -1,7 +1,11 @@
-# Remediation (step 9: guarded foundation only)
+# Remediation
 
-`plan.propose` creates a deterministic, catalog-only draft from a caller-provided confirmed report, verified-active flags and published-state targets. It returns no plan for unconfirmed, incomplete, unsupported or inactive causes. Its SHA-256 binds the steps and state fingerprint. **This function does not verify those inputs itself.** Until step 8 produces and persists a code-validated report and the real shop's published state is checked, it must not be exposed as a public proposal endpoint.
+A foundation only. It is not on the live path and was not part of the evaluation.
 
-`grounding.recommend` is a **post-report-only** advisory selector: given a separately verified report and a guarded catalog proposal, it searches dated material using two deterministic cause-and-action/mechanism queries, optionally supplemented by up to two code-validated model queries per cause. Neither query path uses device, category, target, or incident prose; iOS and Android cases with the same cause use the same retrieval requests. Healthy searches with zero matches may still try model queries, while broken retrieval does not spend a model call. The model ranks only existing plan step numbers, cites retrieved document IDs, and must abstain if there is no applicable document or a citation fails validation. This does not prove a report is validated: the caller must attest and independently check it; the current live pipeline cannot call this function because it has no validated report or fresh-state plan yet. Documents are background guidance, never proof of a current cause. No automatic execution or public winner is wired in.
+- `plan.propose` builds a catalog-only draft plan from a confirmed report, and returns nothing for unconfirmed, incomplete or inactive
+  causes. It does not check those inputs itself, so it must not be exposed as an endpoint before something upstream does.
+- `grounding.recommend` picks which plan step a retrieved past incident supports. The model may only choose existing steps and cite
+  retrieved document ids. See `docs/HANDOFF.md`, Known problems, for why it would fail with the real client today.
+- `audit.AuditLog` is an append-only SQLite log (triggers reject updates and deletes), tied to a plan hash.
 
-`audit.AuditLog` has SQLite triggers rejecting updates and deletes. An audit row is tied to a plan hash. There is **no approval, feedback, execution or undo route yet**. Nothing in this slice can mutate the shop. Future approval must check latest version, plan hash, open incident, live fingerprint and target locks atomically; execution must require that exact approval and the shop's `expected_current` guard. Do not interpret an executed action as verified recovery.
+There is no approval, execution or undo route, so nothing here can change the shop.

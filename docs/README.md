@@ -44,15 +44,15 @@ The submitted PDFs are at the repository root. Their Markdown sources are here; 
 
 ## Components
 
-Notes on parts of the system, written while building it.
+Notes on parts of the system.
 
 | Document | What it is |
 |---|---|
 | [agent/README.md](agent/README.md) | the investigator: checklist, labels, re-test, ranking and its gate, retrieval hints |
 | [agent/offline-model-replay.md](agent/offline-model-replay.md) | replaying recorded model calls offline |
-| [console/README.md](console/README.md) | the investigator console |
+| [console/README.md](console/README.md) | the investigator's own pages and routes |
 | [llm/README.md](llm/README.md) | the model gateway |
-| [remediation/README.md](remediation/README.md) | the guarded remediation plan builder |
+| [remediation/README.md](remediation/README.md) | the remediation plan builder (foundation only) |
 | [shop-metrics/README.md](shop-metrics/README.md) | the shop's live metrics |
 | [detector-tuning.md](detector-tuning.md) | how the detector's thresholds were tuned and its false-alarm rate |
 | [calibration.md](calibration.md) | the calibration of the simulated shop |

@@ -1,7 +1,10 @@
-# Model gateway (step 7)
+# Model gateway
 
-`rca.llm.client.ModelClient` is the only HTTP transport to an OpenAI-compatible chat endpoint. `Gateway` serializes calls in one investigator process, counts every attempt against a per-investigation budget, validates JSON via a caller-provided Pydantic model, and logs only metadata to `CallLog(data/investigator.db)`. `fit_prompt` trims optional evidence before mandatory instructions. The seven supported purposes include the A1 extraction/follow-up additions. Thinking is disabled and removed from final output; the configured key is supplied through `Settings.from_env()` and never written to the call log.
+`rca.llm.client.ModelClient` is the only HTTP transport to the chat endpoint (OpenAI-compatible). `Gateway` runs one call at a time per
+investigator process, counts every attempt against the per-investigation budget of 10 calls, checks the reply against a Pydantic model
+the caller supplies, and logs only metadata (no prompts, no key) to the call log in `data/investigator.db`. `fit_prompt` trims optional
+evidence before mandatory instructions so a prompt stays inside the 8,192-token window. Thinking mode is off.
 
-Use `Gateway(Settings.from_env())` after configuring `LLM_API_KEY` and `LLM_BASE_URL` in the process environment; `LLM_MODEL` defaults to `Qwen/Qwen3-8B`, and `LLM_CA_CERT` can supply a certificate. Without a configured endpoint the gateway raises `NotConfigured`, and the investigator should show evidence without an AI explanation. No real model was contacted as part of step 7; the offline stand-in in `tests/doubles/fake_llm.py` exercises transport and reply shape.
-
-Remaining integration work: step 8 will attach the gateway to the investigation lifecycle, budget and UI events, and own the live-process PID marker `data/llm.lock`. Step 11 must refuse concurrent evaluation while that marker names a live process. Step 13 will test the real approved model, stream chunk timing, tokenizer safety margin and model-health status pill. The step-6 corpus remains a pilot until human-authored records and review arrive.
+Settings come from `Settings.from_env()`: `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL` (default `Qwen/Qwen3-8B`) and optionally
+`LLM_CA_CERT`. Without them the gateway raises `NotConfigured` and the investigator shows its evidence without a ranking.
+`tests/doubles/fake_llm.py` is the offline stand-in the tests use.
