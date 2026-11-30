@@ -406,3 +406,11 @@ investigator, what each page shows, how to make an incident, a glossary of state
 (`INVESTIGATOR_PUBLIC_URL`, `SHOP_PUBLIC_URL`; the compose file sets them to `127.0.0.1`); the private name is shown only as plain text. A
 test asserts that no sidebar link uses the private name. The whole path was run for real on Linux from a fresh clone: a live shop, an injected
 incident, the detector's alarm 10 minutes later, ten evidence records in the viewer and in the console. See `docs/VALIDATION_HANDOFF.md`.
+
+## 30 Nov 2026: the source tree on the branch no longer has the frozen hash, because of the Streamlit viewer
+
+The frozen configuration pins the hash of `src/` (`26ba5afc…`, commit `6cfbfa7`). The branch's `src/` hash is now different. The only file that
+changed is `src/rca/ui/streamlit_app.py`, the read-only viewer, in two commits made after the held-out run (the `/api` route fix and the
+"Start here" page with browser links). None of the investigator, gateway, harness, detector, tool or retrieval code changed, and the corpus
+hash still matches. The held-out result therefore still describes the code that produced it. The guard would refuse a second held-out run on
+this tree, which is the intended behaviour. Checked on 30 Nov with `git diff 6cfbfa7 HEAD --stat -- src` on a full clone of the branch.

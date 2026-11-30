@@ -38,7 +38,9 @@ In rough order of importance.
 ## Things not to change
 
 The held-out configuration is frozen (`docs/review/configs/submitted-frozen-v1.json`, tag `submitted-frozen-v1`). It pins the source tree,
-so changing anything under `src/`, `spec/` or `corpus/` makes the numbers in the reports describe different code. If you must change
+so changing anything under `src/`, `spec/` or `corpus/` makes the numbers in the reports describe different code. (Today the branch's
+`src/` hash differs from the frozen one for a harmless reason: the read-only viewer, `src/rca/ui/streamlit_app.py`, was fixed after the run.
+Everything else under `src/` is identical; check with `git diff 6cfbfa7 HEAD --stat -- src`, which should list only that file.) If you must change
 something, say in `docs/deviations.md` that it came after the evaluation, and do not edit the reports' numbers.
 
 The scoring policy, the gold sets under `eval/` and `eval_b/`, and the sealed truth files stay as they are.
