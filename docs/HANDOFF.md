@@ -65,7 +65,10 @@ are not counted separately in a file.
 - On a clean machine 6 unit tests fail and 5 error out (a checklist end-time test, an operator test, two corpus-promotion tests, two timeline tests
   and a fixture for the truth-boundary tests). They failed before any of our changes. The rest of the unit suite, 1,412 tests, passes.
 - The corpus has 473 documents; the brief's minimum is 500. The 50 hand-written records in the plan were never written.
-- There is no refusal policy, personal-data handling or prompt-injection test for this investigator.
+- There is no refusal policy or personal-data handling. Five offline tests check the ranking gate against planted instructions
+  (`tests/unit/test_injection_guardrails.py`), but with a scripted model; nobody has tested the real model against injection. A short
+  script that plants the same instruction in about 20 practice incidents and counts how often the planted cause reaches a report would
+  settle it.
 - The comparison with the baseline uses that baseline's rows from the other implementation's simulator. Running the rule-based system on
   the practice set here and comparing would settle whether the two worlds match. It was not done.
 
