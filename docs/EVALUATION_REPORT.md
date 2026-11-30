@@ -28,7 +28,7 @@ baseline. It also gives no usable split of the drop between two causes.
 - Freeze and guard: configuration `docs/review/configs/submitted-frozen-v1.json` (hash `74c1b14a…`, tag `submitted-frozen-v1`;
   set tag `eval-b-frozen-v1`). The guard checked the set's manifest, the scoring-policy hash and the exact source tree (`26ba5afc…`),
   and wrote a lock so the run could happen once. A later merge of documents and tools during the run left the source tree identical to
-  the frozen one (checked by hash). Lock and log: `data/eval/runs_b/heldout/submitted/` (`heldout-run.lock`, `run.log`).
+  the frozen one (checked by hash). After the run, one file under `src/` changed: the read-only Streamlit viewer, `src/rca/ui/streamlit_app.py` (two fixes after a first live look). Every other file under `src/`, and the corpus, is identical to the frozen version; `git diff 6cfbfa7 HEAD --stat -- src` shows the single file. Lock and log: `data/eval/runs_b/heldout/submitted/` (`heldout-run.lock`, `run.log`).
 - Scoring: `spec/scoring_policy.toml` (hash `70775bb9…` in the run's metrics). Each incident passes under its own rule. Intervals are
   95% bootstrap intervals. 60 incidents give wide intervals.
 - Baselines: the rule-based baseline's `eval_b` run from the other line (0 model calls, same set and policy hash). It was produced by
