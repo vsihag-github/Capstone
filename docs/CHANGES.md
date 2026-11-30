@@ -64,7 +64,7 @@ limit required it (each such change is listed below with its reason).
 | 43 | 30 Nov | `bc5be8e` | The handover note records the remediation problem that the removed audit files used to carry (two unregistered model purposes, a second call budget, code not on the live path) | Removing the audit must not lose an open item | docs only |
 | 44 | 30 Nov | `5d01cb5` | The four component notes (`docs/llm`, `console`, `remediation`, `agent`) rewritten as short descriptions of the current code | They were dated build diaries with step numbers and out-of-date counts | docs only |
 | 45 | 30 Nov | `7b50d9d` | Handover corrected to 7 failing tests, 5 errors, 1,426 passing and 54 lint findings, measured on the merged branch; the deviations log says which files it mentions were removed | A check of the merged branch found the earlier counts out of date | docs only |
-| 46 | 30 Nov | (next commit) | Detector false-alarm numbers added to both reports (median 15 per 12 weeks, range 7 to 24) from `docs/detector-tuning.md`, with a limitation that held-out cannot measure them | The reports gave detection rate and delay but not false alarms | docs only; PDFs rebuilt |
+| 46 | 30 Nov | `151848a` | Detector false-alarm numbers added to both reports (median 15 per 12 weeks, range 7 to 24) from `docs/detector-tuning.md`, with a limitation that held-out cannot measure them | The reports gave detection rate and delay but not false alarms | docs only; PDFs rebuilt |
 
 ## Evaluation results of this line
 
