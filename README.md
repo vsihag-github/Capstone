@@ -45,6 +45,31 @@ process environment. Environment values take precedence over local settings. Nev
 issue comments. Without a configured endpoint the apps still run, collect evidence, and show a no-AI banner; they cannot
 produce a model ranking.
 
+Optional Langfuse tracking (no new Python dependency) exports **metadata only** for every gateway HTTP attempt and retry,
+as one OpenTelemetry span per attempt. (Langfuse Cloud shut down its older ingestion API on 2026-11-16; OTLP is the supported path.)
+
+```bash
+# .env  (git-ignored; keep both keys out of commands, commits and chat)
+LANGFUSE_PUBLIC_KEY=pk-lf-...
+LANGFUSE_SECRET_KEY=sk-lf-...
+LANGFUSE_BASE_URL=https://us.cloud.langfuse.com   # your project's region; with none set, the EU https://cloud.langfuse.com
+```
+
+```bash
+uv run --env-file .env --no-sync rca start
+```
+
+`LANGFUSE_HOST` still works as the older name for the base URL. Keys sent to the wrong region are rejected with HTTP 401,
+which the log reports. On start, the log says `Langfuse metadata export enabled for <host>`.
+
+Set both keys to enable it; without them the feature is off. The exporter sends an investigation-linked trace ID,
+model, purpose, attempt number, outcome, duration and token usage when available. **No prompts, responses, or model keys
+are sent to Langfuse.** Local `llm_calls` and redacted investigator events remain the primary audit trail. Langfuse
+failures are logged as warnings with the HTTP status and never block an investigation (but an unreachable host can add up to 1.5
+seconds per attempt). Restart `rca start` after changing these environment values; the offline scripted tests do not
+require Langfuse. Attempts share one trace per investigation within a running process; restarting may create a new
+trace for a resumed investigation.
+
 RAG needs the pinned embedding model **and a dated corpus index** in the **same data directory** as the running apps.
 Once the corpus passes checks, build its index before starting the investigator:
 

@@ -13,7 +13,7 @@ from rca.agent.retest import run as retest
 from rca.agent.store import InvestigationStore
 from rca.core.spec import Spec
 from rca.llm.gateway import Gateway
-from rca.rag.queries import similar_incident_query
+from rca.rag.queries import incident_baseline_queries, incident_extra_queries, label_queries
 from rca.tools import Evidence, ToolContext, call_tool
 from rca.tools.base import Status
 
@@ -154,21 +154,72 @@ def publish_inconclusive_report(investigation_id: str, store: InvestigationStore
     store.finish_report(investigation_id, report)
 
 
-def retrieve_historical_hints(investigation_id: str, store: InvestigationStore, ctx: ToolContext) -> None:
-    """Bounded, dated references after ranking; never current evidence or a diagnosis."""
+async def retrieve_historical_hints(
+    investigation_id: str, store: InvestigationStore, ctx: ToolContext,
+    spec: Spec, gateway: Gateway,
+) -> None:
+    """Bounded, dated references after ranking; uses hybrid queries from metrics and LLM."""
     if any(event["type"] == "historical_hints_result" for event in store.events_after(0, investigation_id)):
         return
-    query = similar_incident_query([])  # no observed stage signature is confirmed by ranking alone
+
+    # Extract ranked causes from persisted events
+    events = store.events_after(0, investigation_id)
+    ranking_payload = next(
+        (json.loads(event["payload"]) for event in reversed(events) if event["type"] in ("ranking_filtered", "ranking_proposed")),
+        None,
+    )
+    causes = [c["cause"] for c in (ranking_payload.get("proposal", {}).get("candidates", []) if ranking_payload else [])]
+
+    # Baseline queries from spec (stages + mechanisms), not a hardcoded string
+    baseline = incident_baseline_queries(spec, causes)
     cutoff = min(time for time in (ctx.incident.onset, ctx.incident.started, ctx.as_of) if time is not None)
-    store.event(investigation_id, "historical_hints_started", {"query": query, "as_of": cutoff.isoformat()})
-    result = call_tool("search_docs", {"query": query, "document_type": "incident"}, ctx)
-    documents = result.data.get("documents", []) if result.status == Status.OK else []
+
+    llm_queries: list[str] = []
+
+    # LLM-generated extra queries (validated in code), only when a model is available
+    if causes and gateway is not None:
+        from rca.llm.gateway import CallBudget
+
+        try:
+            extra = await incident_extra_queries(spec, causes, gateway, investigation_id, CallBudget(limit=2))
+            llm_queries = [query for cause in causes for query in extra.get(cause, [])]
+        except Exception:
+            pass  # extra queries are optional; baseline stands alone
+
+    # Every query carries who wrote it (original = code, llm = model) from here to the console
+    all_queries = label_queries(baseline, llm_queries)
+
+    # Search with all queries, merge results
+    documents: dict[str, dict] = {}
+    last_result = None
+    any_ok = False
+    for query in all_queries:
+        result = call_tool("search_docs", {"query": query.text, "document_type": "incident"}, ctx)
+        last_result = result
+        if result.status == Status.OK:
+            any_ok = True
+            for item in result.data.get("documents", []):
+                if item["id"] not in documents:
+                    documents[item["id"]] = item
+
+    # Determine overall status: ok if documents found, error if all failed, no_data otherwise
+    if documents:
+        overall_status = Status.OK
+    elif last_result is not None and not any_ok and last_result.status == Status.ERROR:
+        overall_status = Status.ERROR
+    else:
+        overall_status = Status.NO_DATA
+
+    combined_query = "; ".join(query.text for query in all_queries)  # kept for readers of older events
+    labelled = [query.as_dict() for query in all_queries]
+    store.event(investigation_id, "historical_hints_started", {
+        "query": combined_query, "queries": labelled, "as_of": cutoff.isoformat()})
     store.event(investigation_id, "historical_hints_result", {
-        "query": query, "as_of": cutoff.isoformat(), "status": result.status.value,
-        "reason": result.reason, "version": result.data.get("version"),
+        "query": combined_query, "queries": labelled, "as_of": cutoff.isoformat(), "status": overall_status.value,
+        "reason": last_result.reason if last_result else "", "version": last_result.data.get("version") if last_result else None,
         "documents": [{"id": item["id"], "date": item.get("date"), "type": item.get("type"),
                        "text": item.get("text", "")[:1000], "historical_hint_only": True}
-                      for item in documents[:3]],
+                      for item in list(documents.values())[:3]],
     })
 
 
@@ -187,7 +238,7 @@ async def rank_collected(
         raise ValueError("ranking requires a persisted confirmed re-test")
     if any(event["type"] == "ranking_validated" for event in events):
         if context is not None:
-            retrieve_historical_hints(investigation_id, store, context)
+            await retrieve_historical_hints(investigation_id, store, context, spec, gateway)
             publish_inconclusive_report(investigation_id, store, spec)
         else:
             store.finish_incomplete(investigation_id, "validated ranking retained; report not implemented")
@@ -216,7 +267,7 @@ async def rank_collected(
         return
     if result.accepted:
         if context is not None:
-            retrieve_historical_hints(investigation_id, store, context)
+            await retrieve_historical_hints(investigation_id, store, context, spec, gateway)
             publish_inconclusive_report(investigation_id, store, spec)
         else:
             store.finish_incomplete(investigation_id, "ranking validated; report not implemented")

@@ -136,11 +136,28 @@ def reading_view(events: list[dict], evidence: dict[str, dict]) -> dict:
         "validated": any(event["type"] == "ranking_validated" for event in events),
         "validated_order": next((event["data"].get("order", []) for event in reversed(events)
                                  if event["type"] == "ranking_validated"), []),
-        "historical_hints": next((event["data"] for event in reversed(events)
-                                  if event["type"] == "historical_hints_result"), None),
+        "historical_hints": with_labelled_queries(next((event["data"] for event in reversed(events)
+                                                         if event["type"] == "historical_hints_result"), None)),
         "stop_reason": next((event["data"].get("reason") for event in reversed(events)
                              if event["type"] in ("review_requested", "incomplete")), None),
     }
+
+
+def with_labelled_queries(hints: dict | None) -> dict | None:
+    """The historical-hints record with `queries` as [{text, source}], whichever shape it was stored in.
+
+    `source` is "original" (built by code) or "llm" (suggested by the model). Records written before sources were kept hold
+    one joined `query` string or plain strings; their source is None, shown as "not recorded", never guessed.
+    """
+    if not hints:
+        return None
+    stored = hints.get("queries") or ([hints["query"]] if hints.get("query") else [])
+    labelled = []
+    for item in stored:
+        text, source = (item.get("text"), item.get("source")) if isinstance(item, dict) else (item, None)
+        if text:
+            labelled.append({"text": str(text), "source": source if source in ("original", "llm") else None})
+    return {**hints, "queries": labelled}
 
 
 def trace_rows(events: list[dict], evidence: dict[str, dict]) -> list[dict]:

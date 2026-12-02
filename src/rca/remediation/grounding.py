@@ -11,6 +11,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from rca.llm.gateway import CallBudget, Gateway, ModelOutputInvalid, ModelUnavailable
+from rca.rag.queries import QuerySource, SearchQuery
 from rca.remediation.plan import Proposal
 from rca.remediation.queries import baseline_queries, extra_queries
 from rca.tools import ToolContext, call_tool
@@ -35,7 +36,7 @@ class Recommendation:
     document_ids: tuple[str, ...] = ()
     rationale: str = ""
     plan_hash: str = ""
-    queries: tuple[str, ...] = ()  # every search that was run, baseline first
+    queries: tuple[SearchQuery, ...] = ()  # every search that was run, each labelled original or llm, baseline first
 
 
 SYSTEM = (
@@ -66,9 +67,9 @@ async def recommend(
     causes = list(dict.fromkeys(step.cause for step in proposal.steps))  # code chooses causes, never the model
     documents, searched = {}, []
 
-    def search(cause: str, query: str) -> bool:
+    def search(cause: str, query: SearchQuery) -> bool:
         searched.append(query)
-        result = call_tool("search_docs", {"query": query, "cause": cause}, ctx)
+        result = call_tool("search_docs", {"query": query.text, "cause": cause}, ctx)
         for item in result.data.get("documents", []) if result.status == Status.OK else []:
             documents.setdefault(item["id"], {"document": item, "causes": set()})["causes"].add(cause)
         # A healthy search with zero hits is exactly when an extra query may help.
@@ -77,12 +78,16 @@ async def recommend(
 
     # The baseline is always searched first. Model-written queries (validated in code) can only add to it, and are
     # only requested once search is known to work: a failing index is no reason to spend a model call.
-    working = [search(cause, query) for cause in causes for query in baseline_queries(ctx.spec, cause)]
+    working = [
+        search(cause, SearchQuery(query, QuerySource.ORIGINAL))
+        for cause in causes
+        for query in baseline_queries(ctx.spec, cause)
+    ]
     if model_queries and any(working):
         extra = await extra_queries(report, ctx.spec, causes, gateway, investigation_id, budget)
         for cause in causes:
             for query in extra.get(cause, []):
-                search(cause, query)
+                search(cause, SearchQuery(query, QuerySource.LLM))
     # Retrieval failure and no applicable results are not grounds for a winner.
     if not documents:
         return Recommendation("unavailable", "no applicable dated remediation documents")

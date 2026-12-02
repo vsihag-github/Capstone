@@ -114,7 +114,8 @@ def test_baseline_is_searched_first_and_model_queries_are_added(monkeypatch):
     ranking = Selection(abstain=False, step_numbers=(1,), cited_document_ids=("rb-ranking",), rationale="Rollback")
     result, searched = _recommend(monkeypatch, Gateway(ExtraQueries(queries={"ranking": (GOOD,)}), ranking))
     assert searched[:2] == baseline_queries(SPEC, "ranking") and searched[2:] == [GOOD]
-    assert result.status == "selected" and result.queries == tuple(searched)
+    assert result.status == "selected" and [q.text for q in result.queries] == searched
+    assert [q.source.value for q in result.queries] == ["original", "original", "llm"]  # baseline first, then the model's
 
 
 def test_if_the_model_step_fails_the_baseline_results_still_decide(monkeypatch):

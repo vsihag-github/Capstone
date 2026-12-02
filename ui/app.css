@@ -14,3 +14,65 @@
     font-size: 16px; /* presentation mode raises this in step 10 */
   }
 }
+
+/* Light-blue investigation surfaces against the night page; dark ink stays readable. */
+@layer components {
+  .investigation-panel {
+    background-color: #a9cbed;
+    color: #102b46;
+    border-color: #537da5;
+    box-shadow: 0 3px 12px rgb(4 18 34 / 22%);
+  }
+
+  .historical-card {
+    background-color: #e1f0ff;
+    color: #102b46;
+    border-color: #7799b8;
+  }
+
+  .investigation-panel code {
+    color: #163d63;
+  }
+
+  .investigation-panel a.link {
+    color: #124970;
+    text-decoration: underline;
+  }
+
+  .investigation-panel .badge-outline {
+    color: #102b46;
+    border-color: #537da5;
+  }
+
+  /* Who wrote a search query. A text label always accompanies the colour, so it is never colour-only. */
+  .query-source {
+    display: inline-block;
+    flex-shrink: 0; /* the label keeps its size; a long query wraps beside it instead of dropping below */
+    padding: 0 0.5rem;
+    border: 1px solid;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.5rem;
+    white-space: nowrap;
+  }
+
+  .query-source-original {
+    background-color: #ffffff;
+    color: #102b46;
+    border-color: #537da5;
+  }
+
+  .query-source-llm {
+    background-color: #fff1c2;
+    color: #4a2f00;
+    border-color: #a06a00;
+  }
+
+  .query-source-unknown {
+    background-color: transparent;
+    color: #102b46;
+    border-color: #537da5;
+    border-style: dashed;
+  }
+}

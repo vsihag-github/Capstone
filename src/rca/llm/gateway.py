@@ -17,6 +17,7 @@ from pydantic import BaseModel, ValidationError
 from rca.core.clock import Clock, RealClock
 from rca.core.config import Settings
 from rca.llm.client import ModelClient, Reply, stable_seed, strip_thinking
+from rca.llm.langfuse import Langfuse
 from rca.rag.index import estimate_tokens
 
 T = TypeVar("T", bound=BaseModel)
@@ -156,6 +157,7 @@ class Gateway:
         sleep=asyncio.sleep,
         clock=time.monotonic,
         wall_clock: Clock | None = None,
+        langfuse: Langfuse | None = None,
     ):
         self.settings = settings
         self.client = client or ModelClient(settings)
@@ -163,6 +165,7 @@ class Gateway:
         self.timeout, self.busy_limit = timeout, busy_limit
         self.sleep, self.clock = sleep, clock
         self.wall_clock = wall_clock or RealClock()
+        self.langfuse = langfuse if langfuse is not None else Langfuse.from_env()
         self._lock = asyncio.Lock()
         self._waiting = 0
         self._health: tuple[str, datetime, float] | None = None
@@ -205,6 +208,7 @@ class Gateway:
                 while True:
                     budget.consume()
                     start = self.clock()
+                    started_at = self.wall_clock.now()
                     reply = None
                     outcome = "ok"
                     try:
@@ -271,6 +275,14 @@ class Gateway:
                                 (self.clock() - start) * 1000,
                                 outcome,
                                 request=payload, base_url=self.settings.llm_base_url, secret=self.settings.llm_api_key,
+                            )
+                        if self.langfuse:
+                            await self.langfuse.record(
+                                investigation_id=investigation_id, purpose=purpose, attempt=attempt,
+                                model=self.settings.llm_model, outcome=outcome, start=started_at,
+                                end=self.wall_clock.now(), prompt_tokens=reply.prompt_tokens if reply else None,
+                                completion_tokens=reply.completion_tokens if reply else None,
+                                queue_ms=queue_ms, wire_ms=(self.clock() - start) * 1000,
                             )
                     attempt += 1
                     payload["seed"] = stable_seed(investigation_id, purpose, attempt)
